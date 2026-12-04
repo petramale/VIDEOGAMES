@@ -45,6 +45,8 @@ class Stellaria : public GiocoArcade {
 public:
     const char* Nome() const override { return "stellaria"; }
     std::string Titolo() const override { return "Stellaria: l'Invasione dei Prismi"; }
+    const char* ChiaveEffetti() const override { return "ondate"; }
+    int IndiceEffetti() const override { return (ondata - 1) % NOndate(); }
     std::string Tappa() const override { return "Ondata " + std::to_string(ondata) + " - " + NomeCielo(Cielo()); }
     std::vector<std::string> Aiuto() const override {
         return { "Frecce, A/D, levetta o mouse: muovi il cannone", "Spazio, J, clic sinistro o pulsante A: spara",
@@ -86,6 +88,8 @@ public:
         json su = json::object();
         for (auto& n : NomiSuoni()) su[n.first] = "";
         j["suoni"] = su;
+        // effetti speciali realistici in alcune ondate (si cambiano nel campo "Effetti speciali")
+        for (auto kv : { std::pair<int, int>{ 3, 4 }, { 6, 3 }, { 9, 7 }, { 12, 6 }, { 15, 12 } }) if (kv.first < (int)j["ondate"].size()) j["ondate"][kv.first]["effetti"] = kv.second;
         return j;
     }
     static std::vector<std::pair<std::string, std::string>> NomiSuoni() {
@@ -118,7 +122,8 @@ public:
               Rf("riga4", "Riga 4", "specie", "(vuota)"), Rf("riga5", "Riga 5 (in basso)", "specie", "(vuota)"),
               S("evento", "Evento", { "Nessuno", "Pioggia di meteore", "Corazzati in prima fila", "Doppio disco bonus", "Alieni frenetici", "A sorpresa (cambia ogni partita)" }),
               N("velocita", "Velocita' della formazione", 0.4, 2.5, 0.05, "%.2f"), N("fuoco", "Quanto sparano", 0.2, 3, 0.05, "%.2f"),
-              N("discesa", "Parte piu' in basso (righe)", 0, 6, 1), V("barriereNuove", "Barriere nuove all'inizio") }, 1, 99, "Ondata");
+              N("discesa", "Parte piu' in basso (righe)", 0, 6, 1), V("barriereNuove", "Barriere nuove all'inizio"),
+              S("effetti", "Effetti speciali", VociEffettiArcade()) }, 1, 99, "Ondata");
         Cat("specie", "Alieni", true, "Le cinque specie di alieni: nome, colori del cristallo, forma e punti. I colori ridipingono gli alieni.",
             { T("nome", "Nome"), G, C("chiaro", "Colore chiaro"), C("scuro", "Colore scuro"), S("forma", "Forma", { "Prisma", "Cuneo", "Granchio", "Torre", "Stella" }),
               N("punti", "Punti", 10, 5000, 10) }, 5, 5, "Alieno");

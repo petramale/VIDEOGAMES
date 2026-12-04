@@ -102,6 +102,33 @@ std::vector<std::string> NomiEffetti() {
     return v;
 }
 
+// Grandezza di un effetto appena posato (pixel della mappa): la base sta nel punto scelto.
+Vector2 GrandezzaEffetto(int tipo) {
+    switch ((Fx)tipo) {
+        case Fx::Fuoco: return { 28, 16 };
+        case Fx::Esplosione: return { 48, 48 };
+        case Fx::Lava: return { 192, 30 };
+        case Fx::Calore: return { 96, 64 };
+        case Fx::Scintille: return { 20, 20 };
+        case Fx::Acqua: return { 208, 40 };
+        case Fx::Cascata: return { 40, 110 };
+        case Fx::Subacqueo: return { 240, 140 };
+        case Fx::Nebbia: return { 400, 90 };
+        case Fx::Tornado: return { 100, 150 };
+        case Fx::Frana: return { 120, 70 };
+        case Fx::Fango: return { 128, 16 };
+        case Fx::Incantesimo: return { 40, 48 };
+        case Fx::Ghiaccio: return { 160, 32 };
+        case Fx::Elettricita: return { 90, 60 };
+        case Fx::Gas: return { 112, 80 };
+        case Fx::Portale: return { 40, 40 };
+        case Fx::Natura: return { 400, 160 };
+        case Fx::Fumo: return { 16, 12 };
+        case Fx::Raggi: return { 360, 190 };
+        default: return { 32, 32 };
+    }
+}
+
 ParamFx ParamPredefiniti(int tipo) {
     ParamFx p;
     switch ((Fx)tipo) {

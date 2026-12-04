@@ -4,6 +4,7 @@
 // con pausa (riprendi, salva, carica, ricomincia, musica, effetti, menu), salvataggio automatico
 // a ogni tappa e tre spazi di salvataggio accanto all'eseguibile.
 #include "arcade.h"
+#include "effetti.h"
 #include "immagini.h"
 #include "audio.h"
 #include "flusso.h"
@@ -250,6 +251,7 @@ int GiocaArcade(const DatiGioco& dati) {
             if (IsKeyPressed(KEY_ESCAPE) || gInput.Premuto(Azione::Pausa) || IsKeyPressed(KEY_P)) { fase = Fase::Pausa; menuPausa.scelta = 0; tFase = 0; gAudio.Suona(Effetto::Menu); }
             else {
                 gioco->Aggiorna(dt, pad);
+                gioco->AggiornaEffettiArcade(dt, true);
                 if (gioco->puntiDiControllo != ultimoAuto && !gioco->finito) { ultimoAuto = gioco->puntiDiControllo; Salva(0); }
                 if (gioco->finito) tFine += dt;
                 if (gioco->finito && tFine > 3.0f && (GetKeyPressed() != 0 || pad.fuocoP || pad.clicP || tFine > 10)) {
@@ -268,12 +270,13 @@ int GiocaArcade(const DatiGioco& dati) {
 
         bool inPartita = fase == Fase::Gioca || fase == Fase::Pausa || (fase == Fase::Slot && faseDopoSlot == Fase::Pausa);
         gSilenzio = true;
-        if (!inPartita) vetrina->Aggiorna(dt, vetrina->Automatico());
+        if (!inPartita) { vetrina->Aggiorna(dt, vetrina->Automatico()); vetrina->AggiornaEffettiArcade(dt, false); }
         if (!inPartita && vetrina->finito) vetrina->Nuova((uint64_t)(tempo * 1000) + 7, 0);
         gSilenzio = false;
         BeginTextureMode(rt);
         ClearBackground(BLACK);
         (inPartita ? gioco : vetrina)->Disegna();
+        (inPartita ? gioco : vetrina)->DisegnaEffettiArcade(rt);
         EndTextureMode();
 
         BeginDrawing();
@@ -447,6 +450,7 @@ int GiocaArcade(const DatiGioco& dati) {
         PulsanteAudio(pa, opzioni);
         PulsantiAudioGioco(pa, opzioni);
         gAudio.MusicaAttiva(gMusicaGioco);
+        if (fase != Fase::Gioca) MotoreEffetti::Silenzio();
         EndDrawing();
     }
     UnloadRenderTexture(rt);

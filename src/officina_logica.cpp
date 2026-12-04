@@ -188,6 +188,15 @@ void Officina::Logica(Rectangle r, float dt) {
     for (auto& m : progetto.mondo.mappe) mappe.push_back(m.nome);
     for (auto& o : progetto.oggetti) if (o.funzione == FunzioneOggetto::Proiettile) proiettili.push_back(o.nome);
     for (auto& o : progetto.oggetti) if (o.funzione == FunzioneOggetto::Porta || o.funzione == FunzioneOggetto::Chiave || o.funzione == FunzioneOggetto::Interruttore) porte.push_back(o.nome);
+    // effetti speciali realistici: quelli del catalogo (con le varianti) e quelli posati con un nome
+    std::vector<std::string> catalogoFx, effettiPosati;
+    for (int i = 0; i < NumeroEffetti(); i++) {
+        catalogoFx.push_back(InfoEffetto(i).chiave);
+        for (auto v : InfoEffetto(i).varianti) catalogoFx.push_back(std::string(InfoEffetto(i).chiave) + ":" + v);
+    }
+    for (auto& m : progetto.mondo.mappe)
+        for (auto& e : m.effetti)
+            if (!e.nome.empty() && std::find(effettiPosati.begin(), effettiPosati.end(), e.nome) == effettiPosati.end()) effettiPosati.push_back(e.nome);
 
     x = centro.x + 24 * s; y = centro.y + 16 * s; w = centro.width - 48 * s; h = 32 * s;
     Ui::Testo(TextFormat("Regola %d", selRegola + 1), x, y, WHITE, (int)(22 * s));
@@ -214,7 +223,9 @@ void Officina::Logica(Rectangle r, float dt) {
     Rectangle rc = { cx, cy, cw, h };
     const std::string& ev = rg.evento;
     if (ev == "tocca" || ev == "raccoglie" || ev == "colpisce" || ev == "vicino") {
-        std::vector<std::string> v = Con(Con(nomi, "eroe"), "(qualsiasi)");
+        std::vector<std::string> conEffetti = nomi;
+        if (ev == "tocca") conEffetti.insert(conEffetti.end(), effettiPosati.begin(), effettiPosati.end());
+        std::vector<std::string> v = Con(Con(conEffetti, "eroe"), "(qualsiasi)");
         int k = rg.conChi.empty() ? 0 : Indice(v, rg.conChi, 0);
         if (Ui::Scelta(rc, "Con chi / che cosa", k, v)) { rg.conChi = k == 0 ? "" : v[k]; cambiato = true; }
     } else if (ev == "energia") {
@@ -294,6 +305,13 @@ void Officina::Logica(Rectangle r, float dt) {
             if (a.testo.empty()) a.testo = "#ff6060";
             if (Ui::Colore("rg_c" + std::to_string(i), t1, "", c)) { a.testo = ColoreInTesto(c); cambiato = true; }
         } else if (t == "effetto") { SceltaTesto(tTesto, NomiEffettoSpeciale(), ""); Num(tNum, "", 0, 10, 0.5f); }
+        else if (t == "fx") {
+            Ui::Aiuto("L'effetto realistico che compare dove si trova chi ha fatto scattare la regola (o l'eroe). Il numero e' la durata in secondi (0 = naturale).");
+            SceltaTesto(tTesto, catalogoFx, ""); Num(tNum, "", 0, 600, 0.5f);
+        } else if (t == "fx_accendi" || t == "fx_spegni") {
+            Ui::Aiuto("Gli effetti posati nella sezione Effetti speciali con un nome. \"(tutti)\" li accende o spegne tutti.");
+            SceltaTesto(t1, effettiPosati, "(tutti)");
+        }
         else if (t == "lampo") {
             Color c = WHITE;
             if (a.testo.empty()) { a.testo = "#ffffff"; cambiato = true; }

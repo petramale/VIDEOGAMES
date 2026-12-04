@@ -648,3 +648,64 @@ void CostruisciMondi(ProgettoGioco& p, const Resa& resa, std::vector<MondoGioco>
 }
 
 }  // namespace piatt
+
+
+// --- Effetti speciali d'atmosfera nei giochi d'esempio ---------------------------------------------
+#include "effetti_dati.h"
+
+namespace piatt {
+
+namespace {
+EffettoMappa Fx1(Fx f, int variante, Rectangle z, float intensita = 1) {
+    EffettoMappa e;
+    e.tipo = (int)f; e.zona = z;
+    e.p = ParamPredefiniti((int)f);
+    e.p.variante = variante;
+    e.p.intensita = intensita;
+    return e;
+}
+bool Contiene(const std::string& s, const char* t) { return s.find(t) != std::string::npos; }
+}  // namespace
+
+void AggiungiAtmosfera(ProgettoGioco& p) {
+    for (Mappa& m : p.mondo.mappe) {
+        if (!m.effetti.empty()) continue;
+        float W = (float)m.larghezza * TILE, H = (float)m.altezza * TILE;
+        Rectangle tutta = { 0, 0, W, H };
+        bool guardiano = Contiene(m.nome, "guardiano");
+        int n = m.nome.empty() ? 0 : m.nome.back() - '0';   // 1, 2, 3 (il guardiano: 0)
+        auto Scena = [&](Fx f, int v, float k = 1) { m.effetti.push_back(Fx1(f, v, tutta, k)); };
+        // effetti che vivono in una zona: ripetuti lungo la mappa, cosi' se ne vedono sempre un po'
+        auto Lungo = [&](Fx f, int v, float y, float h, float k = 1) {
+            for (float x = 0; x < W; x += 720) m.effetti.push_back(Fx1(f, v, { x, y, std::min(560.0f, W - x), h }, k));
+        };
+        auto Fulmini = [&](float ogni) {
+            EffettoMappa e = Fx1(Fx::Fulmine, 0, { W * 0.5f - 8, H - 3 * TILE - 16, 16, 16 });
+            e.p.ogni = ogni;
+            m.effetti.push_back(e);
+        };
+        if (Contiene(m.nome, "Bosco delle Lucciole")) { Lungo(Fx::Natura, 0, 0, H * 0.8f); if (n == 3) Lungo(Fx::Raggi, 0, 0, H * 0.7f, 0.8f); }
+        else if (Contiene(m.nome, "Miniere di Cristallo")) Lungo(Fx::Nebbia, 0, H * 0.55f, H * 0.4f, 0.5f);
+        else if (Contiene(m.nome, "Citta' dei Tetti")) { if (n == 2) Scena(Fx::Pioggia, 1); if (guardiano) { Scena(Fx::Pioggia, 2); Scena(Fx::Nuvole, 1); Fulmini(8); } }
+        else if (Contiene(m.nome, "Ghiacciaio")) { Scena(Fx::Neve, n == 3 || guardiano ? 1 : 0); if (n == 3) Scena(Fx::Vento, 1); }
+        else if (Contiene(m.nome, "Fonderia")) { Lungo(Fx::Calore, 0, H * 0.62f, H * 0.36f, 0.5f); if (guardiano) Scena(Fx::Cielo, 2); }
+        else if (Contiene(m.nome, "Torre dell'Eclissi")) { Scena(Fx::Nuvole, 1); if (guardiano) Fulmini(9); }
+        else if (Contiene(m.nome, "Preistoria")) { if (guardiano) { EffettoMappa e = Fx1(Fx::Terremoto, 0, { W * 0.5f, H - 4 * TILE, 48, 48 }); e.p.ogni = 12; m.effetti.push_back(e); } else { Scena(Fx::Vento, 0, 0.6f); Lungo(Fx::Natura, 1, 0, H * 0.7f, 0.7f); } }
+        else if (Contiene(m.nome, "Antico Egitto")) Scena(Fx::Sabbia, n == 3 ? 1 : 0);
+        else if (Contiene(m.nome, "Medioevo")) { if (guardiano) { Scena(Fx::Pioggia, 2); Scena(Fx::Nuvole, 1); Fulmini(7); } else Lungo(Fx::Nebbia, 0, H * 0.5f, H * 0.45f, 0.6f); }
+        else if (Contiene(m.nome, "Caraibi")) { if (n == 2) Scena(Fx::Pioggia, 1); else if (guardiano) { Scena(Fx::Pioggia, 2); Scena(Fx::Vento, 1); Fulmini(8); } else Scena(Fx::Vento, 0, 0.5f); }
+        else if (Contiene(m.nome, "Far West")) Scena(Fx::Sabbia, 0, 0.7f);
+        else if (Contiene(m.nome, "Anno 3000")) { if (n == 2 || guardiano) Scena(Fx::Pioggia, 1); }
+        else if (Contiene(m.nome, "Isole del Vento")) { Scena(Fx::Vento, 0); Lungo(Fx::Natura, 1, 0, H * 0.7f, 0.6f); }
+        else if (Contiene(m.nome, "Giardino dei Giganti")) { Lungo(Fx::Natura, 2, 0, H * 0.7f, 0.7f); if (n == 1) Lungo(Fx::Raggi, 0, 0, H * 0.7f, 0.7f); }
+        else if (Contiene(m.nome, "Abissi di Corallo")) Scena(Fx::Subacqueo, n == 3 || guardiano ? 1 : 0);
+        else if (Contiene(m.nome, "Cuore del Vulcano")) {
+            Lungo(Fx::Calore, 0, H * 0.62f, H * 0.36f, 0.5f);
+            EffettoMappa cenere = Fx1(Fx::Neve, 0, tutta, 0.6f); cenere.p.colore = Hex(0x9a8c80); cenere.p.suono = false; m.effetti.push_back(cenere);
+            if (guardiano) { EffettoMappa e = Fx1(Fx::Terremoto, 0, { W * 0.5f, H - 4 * TILE, 48, 48 }); e.p.ogni = 11; m.effetti.push_back(e); }
+        }
+        else if (Contiene(m.nome, "Castello Sottosopra")) { Lungo(Fx::Nebbia, 2, H * 0.5f, H * 0.45f, 0.6f); if (guardiano) Fulmini(9); }
+    }
+}
+
+}  // namespace piatt

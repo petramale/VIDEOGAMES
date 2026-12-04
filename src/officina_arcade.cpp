@@ -413,11 +413,13 @@ void Officina::AnteprimaArcade(Rectangle ra, float dt, int tappa) {
     if (!anteprimaArcade) return;
     arcade::gSilenzio = true;
     anteprimaArcade->Aggiorna(std::min(dt, 1 / 30.0f), anteprimaArcade->Automatico());
+    anteprimaArcade->AggiornaEffettiArcade(std::min(dt, 1 / 30.0f), false);
     if (anteprimaArcade->finito) { anteprimaArcade->Nuova(778, 0); anteprimaArcade->IniziaDa(tappa); }
     arcade::gSilenzio = false;
     BeginTextureMode(rtArcade);
     ClearBackground(BLACK);
     anteprimaArcade->Disegna();
+    anteprimaArcade->DisegnaEffettiArcade(rtArcade);
     EndTextureMode();
     DrawTexturePro(rtArcade.texture, { 0, 0, (float)rtArcade.texture.width, -(float)rtArcade.texture.height }, ra, { 0, 0 }, 0, WHITE);
 }
@@ -478,6 +480,7 @@ void Officina::FrameProvaArcade(float dt) {
     if (tProva > 0.2f && (IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_F5))) {
         delete provaArcade;
         provaArcade = nullptr;
+        MotoreEffetti::Silenzio();
         arcade::FermaMusica();
         gAudio.ScegliBrano(0);
         tappaAnteprima = -1;   // l'anteprima riparte (le texture potrebbero essere state ridipinte)
@@ -490,9 +493,11 @@ void Officina::FrameProvaArcade(float dt) {
     if (IsKeyPressed(KEY_PAGE_DOWN)) { tappaProvaArcade = std::min(provaArcade->Tappe() - 1, tappaProvaArcade + 1); provaArcade->IniziaDa(tappaProvaArcade); }
     if (IsKeyPressed(KEY_PAGE_UP)) { tappaProvaArcade = std::max(0, tappaProvaArcade - 1); provaArcade->IniziaDa(tappaProvaArcade); }
     provaArcade->Aggiorna(std::min(dt, 1 / 20.0f), arcade::LeggiPad(area, L, A));
+    provaArcade->AggiornaEffettiArcade(std::min(dt, 1 / 20.0f), true);
     BeginTextureMode(rtArcade);
     ClearBackground(BLACK);
     provaArcade->Disegna();
+    provaArcade->DisegnaEffettiArcade(rtArcade);
     EndTextureMode();
     ClearBackground(BLACK);
     DrawTexturePro(rtArcade.texture, { 0, 0, (float)L, -(float)A }, area, { 0, 0 }, 0, WHITE);

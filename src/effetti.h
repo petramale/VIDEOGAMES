@@ -38,6 +38,12 @@ public:
 
     // Gli effetti posati nella mappa (si ricomincia da capo).
     void Imposta(const std::vector<EffettoMappa>& lista);
+    // Come Imposta, ma se gli effetti sono gli stessi (stesso numero e tipo) cambia solo zone e
+    // manopole senza farli ripartire: serve all'anteprima mentre si trascinano i cursori.
+    void Ritocca(const std::vector<EffettoMappa>& lista);
+    // Cambia zona e manopole di un effetto comandato (anteprima del catalogo).
+    void Ritocca(int id, const ParamFx& p, Rectangle zona);
+    bool Esiste(int id) const;
     // Un effetto comandato (dalla Logica, da Claude, dall'anteprima). Restituisce il suo numero.
     // durata 0 = quella del catalogo per i Colpi, per sempre per gli altri.
     int Avvia(int tipo, Vector2 pos, const ParamFx& p, float durata = 0, Vector2 dim = { 0, 0 });
@@ -72,7 +78,9 @@ public:
 
     bool audio = true;             // suoni abbinati (spento nelle anteprime mute)
     float volume = 1;
-    static void Chiudi();          // libera texture, shader e audio condivisi (alla chiusura)
+    static void Chiudi();
+    // Zittisce i suoni continui (pioggia, vento, fuoco...) quando il gioco si ferma o si esce dalla prova.
+    static void Silenzio();          // libera texture, shader e audio condivisi (alla chiusura)
     // Per i video dell'anteprima: l'audio si mescola senza scheda audio, 'campioni' alla volta.
     static void MixOffline(std::vector<float>& out, int campioni);
     static void ModoOffline(bool si);

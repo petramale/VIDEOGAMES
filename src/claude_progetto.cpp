@@ -117,6 +117,39 @@ void DisegnoInHD(Disegno& d) {
 
 // --- Istruzioni per Claude ------------------------------------------------------------------------
 
+// Gli effetti speciali realistici (sezione Effetti speciali): catalogo e azioni.
+static std::string PromptEffettiSpeciali() {
+    std::string cat;
+    const char* forme[] = { "zona", "punto", "scena", "colpo" };
+    for (int i = 0; i < NumeroEffetti(); i++) {
+        const InfoFx& f = InfoEffetto(i);
+        cat += std::string("  ") + f.chiave + " (" + f.nome + ", " + forme[(int)f.forma] + "): " + f.descrizione;
+        if (!f.varianti.empty()) {
+            cat += " Varianti:";
+            for (size_t k = 0; k < f.varianti.size(); k++) cat += std::string(k ? " |" : " ") + f.varianti[k];
+            cat += ".";
+        }
+        cat += "\n";
+    }
+    return "EFFETTI SPECIALI REALISTICI (sezione Effetti speciali)\n"
+        "Ogni mappa ha un elenco \"effetti\" (lo vedi nel mondo): effetti realistici con particelle, luci, suoni e shader. Catalogo (chiave, forma):\n" + cat +
+        "Forme: zona = occupa il riquadro x,y,w,h (pixel della mappa, 16 per casella); punto = nasce alla base del riquadro (in basso al centro); "
+        "scena = copre tutta la mappa (il riquadro non conta); colpo = istantaneo, dura qualche secondo (con \"ogni\" > 0 riparte da solo ogni tot secondi, "
+        "altrimenti parte solo dalla Logica).\n"
+        "- {\"tipo\":\"effettoSpeciale\",\"mappa\":N,\"effetto\":{\"effetto\":\"lava\",\"nome\":\"Lago di fuoco\",\"cx\":20,\"cy\":12,\"w\":192,\"h\":30,"
+        "\"variante\":\"colata\",\"attivo\":true,\"intensita\":1,\"dimensione\":1,\"velocita\":1,\"vento\":0,\"colore\":\"\",\"durata\":0,\"ogni\":0,"
+        "\"suono\":true,\"ferisce\":true,\"luce\":true}}: posa un effetto (con \"indice\":K modifica l'effetto K della mappa: manda solo i campi da cambiare). "
+        "Posizione: cx,cy = la casella vuota dove poggia la base (l'effetto sta sopra il fondo di quella casella) oppure x,y,w,h in pixel; w,h facoltativi "
+        "(misure adatte all'effetto). Pozze di lava, acqua e fango: mettile dentro una buca del terreno (caselle vuote) o lascia che coprano la cima del terreno. "
+        "intensita 0-2 (quantita'), dimensione 0.3-3, velocita 0.2-3, vento -1..1 (piega pioggia, fiamme, fumo), colore \"#rrggbb\" (\"\" = naturale), "
+        "durata in secondi (0 = continuo o naturale), ferisce = toglie energia a chi lo tocca, luce = illumina nel buio, attivo false = spento finche' la Logica non lo accende.\n"
+        "- {\"tipo\":\"togliEffettoSpeciale\",\"mappa\":N,\"indice\":K} oppure con \"nome\": toglie un effetto.\n"
+        "Nella Logica: azione fx con testo \"chiave\" o \"chiave:variante\" (es. \"fulmine\", \"pioggia:temporale\", \"esplosione:grande\") fa comparire l'effetto dove si trova "
+        "chi ha fatto scattare la regola (o l'eroe), numero = durata in secondi (0 = naturale); fx_accendi / fx_spegni con testo = nome di un effetto posato (\"\" = tutti). "
+        "L'evento tocca con conChi = nome di un effetto posato scatta quando l'eroe lo tocca. Esempio di tempesta: pioggia:temporale e vento posati come scena, "
+        "fulmine con \"ogni\":7, tuono comandato dopo il fulmine. Se sei nella sezione effetti speciali, la mappa aperta e' quella scelta li'.";
+}
+
 std::string PromptProgetto() {
     std::string stili;
     for (size_t i = 0; i < StiliBrano().size(); i++) stili += (i ? ", " : "") + StiliBrano()[i];
@@ -203,7 +236,8 @@ std::string PromptProgetto() {
         "o i campi di una categoria che non e' un elenco. Senza indice (o con indice oltre la fine) AGGIUNGE un elemento in fondo, copiando l'ultimo; con \"prima\":N lo inserisce in posizione N. "
         "Con \"elimina\":true toglie l'elemento N.\n"
         "- {\"tipo\":\"arcade\",\"dati\":{...}}: cambia piu' cose insieme (gli oggetti si fondono, un elenco mandato sostituisce tutto l'elenco: mandalo completo).\n"
-        "I numeri fuori dai limiti vengono riportati nei limiti. Per i livelli difficili aumenta velocita', fuoco e aggressivita' con giudizio e alterna i livelli duri a quelli piu' calmi.";
+        "I numeri fuori dai limiti vengono riportati nei limiti. Per i livelli difficili aumenta velocita', fuoco e aggressivita' con giudizio e alterna i livelli duri a quelli piu' calmi.\n\n" +
+        PromptEffettiSpeciali();
 }
 
 std::string StatoProgettoPerClaude(const ProgettoGioco& p, int mappaAperta, const std::string& sezione, const std::string& selezionato) {
@@ -359,6 +393,57 @@ EsitoProgetto ApplicaRispostaProgetto(ProgettoGioco& p, int mappaAperta, const s
                 if (c) { *c = n; e.fatte.push_back("effetto " + n.nome + " modificato"); }
                 else { n.autore = "Claude"; copia.effetti.push_back(n); e.fatte.push_back("nuovo effetto " + n.nome); }
                 e.sezione = "audio"; e.nome = n.nome;
+            } else if (tipo == "effettoSpeciale" && a.contains("effetto") && a["effetto"].is_object()) {
+                int mi = a.contains("mappa") && a["mappa"].is_number() ? a["mappa"].get<int>() : mappaAperta;
+                if (mi < 0 || mi >= (int)copia.mondo.mappe.size()) { e.scartate.push_back("effetto speciale: mappa inesistente"); continue; }
+                Mappa& mp = copia.mondo.mappe[mi];
+                int k = a.contains("indice") && a["indice"].is_number() ? a["indice"].get<int>() : -1;
+                bool nuovo = k < 0 || k >= (int)mp.effetti.size();
+                json patch = a["effetto"];
+                if (!patch.contains("effetto") && patch.contains("tipo")) patch["effetto"] = patch["tipo"];
+                json base = nuovo ? json::object() : json::parse(EffettoMappaInJson(mp.effetti[k]));
+                // la variante anche per nome ("temporale"), e la chiave anche come "pioggia:temporale"
+                std::string chiave = patch.contains("effetto") && patch["effetto"].is_string() ? patch["effetto"].get<std::string>() : Testo(base, "effetto");
+                int tipoFx = -1, var = -1;
+                if (!EffettoDaTesto(chiave, tipoFx, var)) { e.scartate.push_back("effetto speciale sconosciuto: " + chiave); continue; }
+                patch["effetto"] = InfoEffetto(tipoFx).chiave;
+                if (patch.contains("variante") && patch["variante"].is_string()) {
+                    int t2, v2;
+                    var = EffettoDaTesto(std::string(InfoEffetto(tipoFx).chiave) + ":" + patch["variante"].get<std::string>(), t2, v2) ? v2 : -1;
+                    patch.erase("variante");
+                }
+                if (var >= 0) patch["variante"] = var;
+                // posizione: casella (cx, cy) dove poggia la base, o pixel
+                Vector2 g = GrandezzaEffetto(tipoFx);
+                float w = patch.contains("w") && patch["w"].is_number() ? patch["w"].get<float>() : (nuovo ? g.x : base.value("w", g.x));
+                float h = patch.contains("h") && patch["h"].is_number() ? patch["h"].get<float>() : (nuovo ? g.y : base.value("h", g.y));
+                if (patch.contains("cx") && patch.contains("cy") && patch["cx"].is_number() && patch["cy"].is_number()) {
+                    float bx = patch["cx"].get<float>() * TILE + TILE / 2.0f, by = (patch["cy"].get<float>() + 1) * TILE;
+                    patch["x"] = bx - w / 2; patch["y"] = by - h;
+                    patch.erase("cx"); patch.erase("cy");
+                }
+                patch["w"] = w; patch["h"] = h;
+                if (InfoEffetto(tipoFx).forma == FormaFx::Scena) { patch["x"] = 0; patch["y"] = 0; patch["w"] = mp.larghezza * TILE; patch["h"] = mp.altezza * TILE; }
+                if (nuovo && !patch.contains("x")) { patch["x"] = mp.partenza.x + 64 - w / 2; patch["y"] = mp.partenza.y - h; }
+                if (nuovo && InfoEffetto(tipoFx).forma == FormaFx::Colpo && !patch.contains("ogni") && !patch.contains("attivo")) patch["ogni"] = 6;
+                base.merge_patch(patch);
+                EffettoMappa n;
+                if (!EffettoMappaDaJson(base.dump(), n, errore)) { e.scartate.push_back("effetto speciale: " + errore); continue; }
+                if (!patch.contains("ferisce") && nuovo) n.p.ferisce = ParamPredefiniti(tipoFx).ferisce;
+                if (nuovo) { mp.effetti.push_back(n); k = (int)mp.effetti.size() - 1; e.fatte.push_back(std::string(InfoEffetto(tipoFx).nome) + " nella mappa " + mp.nome); }
+                else { mp.effetti[k] = n; e.fatte.push_back(std::string(InfoEffetto(tipoFx).nome) + " cambiato nella mappa " + mp.nome); }
+                e.sezione = "effetti"; e.nome = std::to_string(mi) + ":" + std::to_string(k);
+            } else if (tipo == "togliEffettoSpeciale") {
+                int mi = a.contains("mappa") && a["mappa"].is_number() ? a["mappa"].get<int>() : mappaAperta;
+                if (mi < 0 || mi >= (int)copia.mondo.mappe.size()) { e.scartate.push_back("effetto speciale: mappa inesistente"); continue; }
+                auto& l = copia.mondo.mappe[mi].effetti;
+                int k = a.contains("indice") && a["indice"].is_number() ? a["indice"].get<int>() : -1;
+                std::string nome = Testo(a, "nome");
+                if (k < 0 && !nome.empty()) for (int i = 0; i < (int)l.size(); i++) if (Uguale(l[i].nome, nome)) k = i;
+                if (k < 0 || k >= (int)l.size()) { e.scartate.push_back("effetto speciale da togliere non trovato"); continue; }
+                e.fatte.push_back(std::string(InfoEffetto(l[k].tipo).nome) + " tolto");
+                l.erase(l.begin() + k);
+                e.sezione = "effetti"; e.nome = std::to_string(mi) + ":-1";
             } else if (tipo == "regola" && a.contains("regola")) {
                 Regola r;
                 if (!RegolaDaJson(a["regola"], r, errore)) { e.scartate.push_back("regola: " + errore); continue; }

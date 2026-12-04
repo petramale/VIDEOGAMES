@@ -23,6 +23,8 @@
 
 class Sfondo;
 
+class MotoreEffetti;
+
 namespace arcade {
 
 using arte::K;
@@ -130,6 +132,18 @@ public:
     std::shared_ptr<Sfondo> sfondoProprio;
     std::string sfondoProprioNome;
 
+    // --- Effetti speciali realistici (campo "effetti" delle tappe: pioggia, temporale, neve, nebbia...) ---
+    // Ogni gioco dice in quale categoria sta il campo e quale elemento e' in corso; il resto lo fa la base.
+    virtual const char* ChiaveEffetti() const { return ""; }
+    virtual int IndiceEffetti() const { return -1; }
+    virtual float TerraEffetti() const { return -1; }   // y del terreno in pixel del gioco (-1 = niente terreno)
+    void AggiornaEffettiArcade(float dt, bool conSuono);
+    // Dentro BeginTextureMode(rt) della texture del gioco, dopo Disegna(): pioggia, fulmini, nebbia, colore della scena.
+    void DisegnaEffettiArcade(RenderTexture2D& rt);
+    std::shared_ptr<MotoreEffetti> fxArcade;
+    int fxPresetArcade = -1;
+    float fxTimerArcade = 0;
+
     bool finito = false, vinto = false;
     int punteggio = 0;
     float tempo = 0;
@@ -137,6 +151,9 @@ public:
     int giocatore = 0;          // 0 o 1 (partite a turni)
     int altroPunteggio = -1;    // punteggio dell'altro giocatore (per l'HUD), -1 = partita da solo
 };
+
+// Le scelte del campo "effetti" delle tappe (0 = nessuno).
+nlohmann::json VociEffettiArcade();
 
 std::unique_ptr<GiocoArcade> Crea(const std::string& nome);
 // Il progetto .gioco d'esempio di un gioco arcade: dati predefiniti, musica e titolo, pronto per lo Studio.

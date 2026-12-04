@@ -599,6 +599,7 @@ int GiocaPacchetto(const DatiGioco& dati) {
         PulsanteAudio(pa, opzioni);
         PulsantiAudioGioco(pa, opzioni);
         gAudio.MusicaAttiva(gMusicaGioco);
+        if (fase != Fase::Gioca) MotoreEffetti::Silenzio();   // pausa e menu: tacciono pioggia, vento, fuoco...
         EndDrawing();
     }
     // Chiudendo la finestra a meta' partita si salva da soli (spazio automatico).
@@ -969,6 +970,8 @@ int main(int argc, char** argv) {
     if (argc > 1 && argv[1][0] != '-') officina.ApriFile(argv[1]);
     bool aperta = Intro("Studio Videogiochi", std::string("Sviluppato da ") + SVILUPPATORE + " - Elvantis", false, 3.0f);
     gAudio.ScegliBrano(0);
+    // Per le prove automatiche: STUDIO_SEZIONE=n apre subito quella sezione.
+    if (const char* sz = getenv("STUDIO_SEZIONE")) officina.Vai((Sezione)std::max(0, std::min((int)Sezione::Totale - 1, std::atoi(sz))));
     while (aperta && !WindowShouldClose() && !officina.esci) {
         float dt = GetFrameTime();
         gInput.Aggiorna(1, { 0, 0 });

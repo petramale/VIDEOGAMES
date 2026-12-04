@@ -19,9 +19,10 @@
 #include <string>
 #include <vector>
 
-enum class Sezione { Home, Mondi, Personaggi, Oggetti, Scenari, Audio, Logica, Librerie, Comandi, Comportamenti, Arcade, Animazioni, Totale };
-// L'ordine delle schede nella barra in alto (Animazioni sta accanto a Personaggi e Oggetti).
-const int ORDINE_SEZIONI[] = { 0, 1, 2, 3, 11, 4, 5, 6, 7, 8, 9, 10 };
+enum class Sezione { Home, Mondi, Personaggi, Oggetti, Scenari, Audio, Logica, Librerie, Comandi, Comportamenti, Arcade, Animazioni, Effetti, Totale };
+// L'ordine delle schede nella barra in alto (Animazioni sta accanto a Personaggi e Oggetti,
+// Effetti speciali accanto a Scenari).
+const int ORDINE_SEZIONI[] = { 0, 1, 2, 3, 11, 4, 12, 5, 6, 7, 8, 9, 10 };
 
 namespace arcade { class GiocoArcade; }
 
@@ -187,6 +188,23 @@ private:
     float tAnimStudio = 0, scorriAnimStudio = 0, scorriFotStudio = 0;
     bool animPausa = false, animTrascinaAppoggio = false;
     Vector2 animTrascinaDa{ 0, 0 }, animAppoggioDa{ 0, 0 };
+    // Sezione Effetti speciali (officina_effetti.cpp): catalogo, anteprima dal vivo, manopole, posa nella mappa.
+    void SezioneEffetti(Rectangle r, float dt);
+    void AzioneEffetti(const std::string& codice);
+    void PreparaAnteprimaFx();
+    void ChiudiAnteprimaFx();
+    std::string ChiaveAnteprimaFx() const;
+    int MappaPerClaude() const { return sezione == Sezione::Effetti && fxMappa >= 0 ? fxMappa : editorMondo.MappaAperta(); }
+    int fxCatalogo = 0, fxMappa = -1, fxScelto = -1, fxTrascina = 0, fxIdProva = -1, fxTipoProva = -1;
+    float scorriCatalogoFx = 0, tFxColpo = 0, fxPiantaX = 0;
+    double fxUltimoClic = 0;
+    Vector2 fxFuoco{ 0, 0 }, fxPresoDa{ 0, 0 }, fxPuntoClic{ 0, 0 };
+    Rectangle fxZonaDa{ 0, 0, 0, 0 };
+    bool fxRicordato = false, fxMondoDaPassare = false, fxSuono = true;
+    ParamFx fxProva;
+    std::string fxFirma, fxChiaveAnteprima;
+    Gioco* giocoFx = nullptr;
+    RenderTexture2D rtFx{};
     void GuidaArcade();
     bool GuidaArcadeAperta() const { return guidaArcade && !sceltaArcade && sezione == Sezione::Arcade && progetto.EArcade() && finestra == 0; }
 

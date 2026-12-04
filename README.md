@@ -34,6 +34,7 @@ disegnata in alta definizione.
 | Personaggi | Disegni e animi i personaggi (matita, gomma, secchio, linee, forme, simmetria, cipolla), importi immagini o fogli di sprite, scegli il comportamento (eroe, fermo, pattuglia, insegue, vola, torretta, boss, amico che parla) e i suoni. Ogni personaggio si salva nel gioco e si usa nelle mappe o come eroe. |
 | Oggetti | Oggetti disegnati con la loro funzione: decorazione, da raccogliere, cura, chiave, porta, molla, cassa da spingere, interruttore, piattaforma mobile, pericolo, arrivo, proiettile. |
 | Scenari | Sfondi a strati con parallasse, cielo, ora del giorno, pioggia e neve; le caselle del terreno disegnate a mano. |
+| Effetti speciali | 30 effetti realistici (fuoco, lava, pioggia e temporali, fulmini, tuoni, nebbia, neve, vento, tornado, terremoti, frane, fango, magie, portali, giorno e notte...) con particelle, luci, distorsioni dell'aria e suoni: anteprima dal vivo nella mappa, manopole, posa e trascinamento nella pianta, regole della Logica. |
 | Audio | Musica a note su più tracce (piano roll), effetti sonori con sintetizzatore, import di WAV/OGG/MP3, suoni collegati agli eventi del gioco. |
 | Logica | Regole "QUANDO … SE … ALLORA …": tocchi, raccolte, colpi, tasti, timer, variabili; azioni come suonare, mostrare un messaggio, cambiare mappa, dare punti. |
 | Librerie | La libreria del gioco e 23 raccolte pronte (personaggi, oggetti, scenari, caselle, musiche, effetti) in pixel art fine o disegnate in HD. |
@@ -89,6 +90,12 @@ src/
   officina_sezioni.cpp  sezioni Mondi, Personaggi, Oggetti, Scenari
   officina_animazioni.cpp  sezione Animazioni (fotogrammi, timeline, punto d'appoggio, azioni)
   officina_audio.cpp    sezione Audio (musica, effetti, suoni degli eventi)
+  officina_effetti.cpp  sezione Effetti speciali (catalogo, anteprima dal vivo, manopole, pianta della mappa)
+  effetti_dati.*        i 30 effetti speciali: catalogo, parametri, effetti posati nelle mappe
+  effetti.*, effetti_interni.h  motore degli effetti (particelle, luci, scossa, colpi, eventi)
+  effetti_grafica.cpp   texture generate e shader (lava, acqua, nebbia, cascate, calore, onde d'urto, colore della scena)
+  effetti_audio.cpp     suoni degli effetti sintetizzati (pioggia, tuono, vento, fuoco...) e il loro mixer
+  vetrina_effetti.cpp   video dimostrativo degli effetti (--vetrina-effetti)
   officina_logica.cpp   sezioni Logica, Librerie, Comandi
   officina_comportamenti.cpp  sezione Comportamenti (profili, indole, partita unica, simulatore)
   editor_disegno.*      editor di disegno e animazione (personaggi, oggetti, caselle)

@@ -75,6 +75,8 @@ struct EffettoMappa {
 };
 
 ParamFx ParamPredefiniti(int tipo);
+// Grandezza (pixel della mappa) di un effetto appena posato: la base sta nel punto scelto.
+Vector2 GrandezzaEffetto(int tipo);
 // "fulmine", "pioggia:temporale", "fuoco:2", "Nebbia"...: tipo e variante (-1 = quella predefinita).
 bool EffettoDaTesto(const std::string& testo, int& tipo, int& variante);
 // JSON (testo) di un effetto, usato da mondo.cpp e da Claude.

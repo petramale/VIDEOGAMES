@@ -451,6 +451,7 @@ ProgettoGioco CreaLumina() {
     n.fraseFinale = "Il Re Eclisse e' sconfitto! Le lanterne del mondo tornano a brillare!";
     n.energiaBoss = 10; n.seme = 1;
     CostruisciMondi(p, resa, mondi, n);
+    AggiungiAtmosfera(p);   // effetti speciali realistici adatti a ogni mondo
     return p;
 }
 

@@ -201,6 +201,62 @@ Esempi: *quando l'eroe raccoglie la Lanterna → accendi la luce gialla 160*; *q
 effetto grande esplosione, lampo bianco 0.3, buio della mappa 0*; *quando l'eroe tocca l'Interruttore →
 buio della mappa 0.9, suona "Tuono"*.
 
+## 7c. Effetti speciali realistici (sezione Effetti speciali)
+
+La scheda **Effetti speciali** (accanto a Scenari, icona della fiamma) contiene **30 effetti realistici** fatti con
+particelle morbide, luci vere, distorsioni dell'aria e suoni abbinati:
+
+| Famiglia | Effetti |
+| --- | --- |
+| Fuoco e calore | fuoco (falò, torcia, incendio, fiamma magica), esplosione, lava (lago, colata, eruzione), calore che fa tremare l'aria, scintille |
+| Acqua | pioggia (pioggerella, pioggia, temporale), acqua con onde e riflessi, cascata, sott'acqua (bolle e luce che danza), neve e grandine |
+| Aria e cielo | vento, fulmine, lampo, tuono, nebbia, nuvole e ombre, tornado |
+| Terra | terremoto con crepe, sabbia e polvere, frana, fango con le impronte |
+| Magia ed energia | incantesimo (aura, cerchio di rune), ghiaccio, elettricità e campo di forza, veleno/gas/acido, portale |
+| Atmosfera | giorno, notte, alba e tramonto, lucciole/foglie/petali, fumo e vapore, raggi di luce |
+
+**Come si usa** (in 4 passi):
+1. In alto scegli la **mappa**. L'**anteprima** al centro è il tuo gioco vero, fermo su quella mappa, con gli effetti accesi
+   e i loro suoni (pulsante *Suono* per zittirli).
+2. A sinistra scegli un effetto nel **catalogo**: compare subito nell'anteprima, dove guarda la telecamera.
+   A destra le **manopole**: tipo (es. pioggerella/pioggia/temporale), intensità, grandezza, velocità, vento,
+   colore, durata, suono, *ferisce chi lo tocca*, *fa luce intorno*.
+3. Premi **Posa qui** (o fai **doppio clic** nella pianta): l'effetto entra nella mappa e si salva con il gioco.
+   Le pozze di lava, acqua e fango si scavano da sole nel terreno.
+4. Nella **pianta della mappa** in basso: un clic sposta lo sguardo dell'anteprima, trascinando un effetto lo sposti,
+   trascinando il quadratino giallo nell'angolo lo allarghi. La rotella scorre le mappe lunghe.
+   *Canc* elimina l'effetto scelto, *Ctrl+D* lo duplica, *Ctrl+Z* annulla.
+
+Le **forme**: *zona* (lava, acqua, nebbia, fango... occupa il riquadro), *punto* (fuoco, portale, tornado... nasce alla base),
+*scena* (pioggia, neve, vento, nuvole, giorno/notte... copre tutta la mappa), *colpo* (fulmine, esplosione, tuono,
+terremoto, frana: dura qualche secondo). Un colpo posato riparte da solo ogni tot secondi (*Da solo ogni*), oppure
+solo quando lo comanda la Logica (0). **Fai partire** lo fa vedere e sentire subito.
+
+**Con la Logica** (pulsanti nella sezione, o nella sezione Logica):
+- azione **effetto realistico**: fa comparire un effetto dove si trova chi ha fatto scattare la regola (o l'eroe);
+  il testo è la chiave con la variante, es. `fulmine`, `pioggia:temporale`, `esplosione:grande`; il numero è la durata.
+- azioni **accendi / spegni l'effetto della mappa**: per gli effetti posati con un **nome** ("(tutti)" = tutti).
+  Un effetto con *Acceso quando si entra* spento aspetta la regola.
+- evento **tocca** con il nome di un effetto: scatta quando l'eroe lo tocca.
+- *Accendilo col tasto E* / *Fallo partire col tasto F* e *Quando l'eroe lo tocca...* creano la regola già pronta.
+
+**Esempio: temporale sul vulcano.** Mappa con una buca: *Lava* (colata) nella buca, *Fuoco* (torcia) sulle colonne,
+*Pioggia* (temporale) con vento 0.35, *Vento* forte, *Fulmine* con *Da solo ogni* 7, *Fumo* sul cratere.
+Poi una regola: *quando l'eroe tocca "Lago di fuoco" → effetto realistico esplosione:grande*.
+
+**Con Claude**: "metti un temporale con fulmini in questa mappa", "fai una cascata vicino alla partenza",
+"rendi la lava più veloce", "quando premo T arriva un terremoto". Nella sezione Effetti speciali Claude lavora sulla
+mappa scelta lì.
+
+**Nei giochi arcade** ogni ondata, livello, missione o località ha il campo **Effetti speciali**: pioggerella, pioggia,
+temporale con fulmini, neve, bufera, grandine, nebbia, tempesta di sabbia, vento e foglie, lucciole nella notte,
+petali, notte, tramonto, alba, raggi di luce, ombre di nuvole, cenere e braci, terremoti. Gli esempi ne usano già
+alcuni (es. Stellaria ondata 7, Polvere da Sparo missione 4: temporale).
+
+**Nei tre giochi di piattaforme** ogni mondo ha la sua atmosfera: lucciole nel Bosco, neve sul Ghiacciaio,
+sott'acqua negli Abissi di Corallo, calore e cenere nel Cuore del Vulcano, sabbia in Egitto e nel Far West,
+temporali con fulmini su alcuni guardiani.
+
 ## 8. Logica
 
 Le **regole** si leggono come frasi: **QUANDO** *chi* *evento* (con chi) **SE** *variabile confronto valore* **ALLORA** *azioni*.
@@ -211,7 +267,8 @@ salta, tasto premuto, clic del mouse, pulsante del joypad, ogni tot secondi, var
 Azioni: suona l'effetto, metti/ferma la musica, mostra il messaggio, aumenta/imposta la variabile, dai punti, cuori,
 energia, vai alla mappa, crea, togli di mezzo, cambia animazione, velocità, fai saltare, spara, colora, apri le porte,
 scuoti lo schermo, spingi indietro l'eroe, vittoria, game over, effetto speciale, lampo sullo schermo,
-accendi/spegni la luce, buio della mappa, rallentatore (capitolo 7b).
+accendi/spegni la luce, buio della mappa, rallentatore (capitolo 7b), effetto realistico,
+accendi/spegni l'effetto della mappa (capitolo 7c).
 
 A destra le **variabili** del gioco con il loro valore iniziale.
 
@@ -459,6 +516,7 @@ Da riga di comando: `StudioVideogiochi --crea-arcade stellaria|sciame|polvere|qu
 | Canc / Backspace | Mondi | cancella l'oggetto o i blocchi selezionati |
 | Ctrl+C, Ctrl+V | Mondi | copia e incolla l'oggetto o i blocchi selezionati |
 | Esc | Mondi | toglie la selezione |
+| Canc, Ctrl+D | Effetti speciali | elimina, duplica l'effetto scelto |
 
 ## 17. File e cartelle
 

@@ -549,7 +549,11 @@ void Gioco::AggiornaTelecamera(float dt, bool subito) {
     float cx = camX + VW / 2.0f, cy = camY + VH / 2.0f;   // centro attuale
     float segui = subito ? 1.0f : Limita(dt * 4, 0, 1);
     const Telecamera& t = telecamera;
-    switch (t.modo) {
+    if (telecameraLibera) {
+        float k = subito ? 1.0f : Limita(dt * 6, 0, 1);
+        cx += (puntoTelecamera.x - cx) * k;
+        cy += (puntoTelecamera.y - cy) * k;
+    } else switch (t.modo) {
         case ModoTelecamera::Automatica:
             if (!vinto && !finito && !subito) { cx += t.dirX * t.velocita * dt; cy += t.dirY * t.velocita * dt; }
             // Sull'asse che non scorre, segue l'eroe.

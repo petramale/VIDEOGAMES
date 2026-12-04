@@ -106,6 +106,8 @@ class Sciame : public GiocoArcade {
 public:
     const char* Nome() const override { return "sciame"; }
     std::string Titolo() const override { return "Sciame di Orione"; }
+    const char* ChiaveEffetti() const override { return "livelli"; }
+    int IndiceEffetti() const override { return (livello - 1) % std::max(1, NLiv()); }
     std::string Tappa() const override { return "Livello " + std::to_string(livello) + " - " + NomeSettore(Settore()); }
     std::vector<std::string> Aiuto() const override {
         return { "Frecce, A/D, levetta o mouse: muovi il caccia", "Spazio, J, clic sinistro o pulsante A: spara",
@@ -166,6 +168,7 @@ public:
         json su = json::object();
         for (auto& n : NomiSuoni()) su[n.first] = "";
         j["suoni"] = su;
+        for (auto kv : { std::pair<int, int>{ 2, 15 }, { 5, 7 }, { 8, 3 }, { 11, 16 } }) if (kv.first < (int)j["livelli"].size()) j["livelli"][kv.first]["effetti"] = kv.second;
         return j;
     }
     json Schema() const override {
@@ -190,7 +193,7 @@ public:
               Rf("riga4", "Riga 4", "specie", "(vuota)"), Rf("riga5", "Riga 5 (in basso)", "specie", "(vuota)"),
               S("ingresso", "Traiettorie d'ingresso", { "A sorpresa", "Giro della morte", "Curva dal basso", "Serpentina", "Spirale", "Picchiata e risalita", "Doppio otto" }),
               N("picchiate", "Quanto spesso si tuffano", 0.2, 3, 0.05, "%.2f"), N("velocita", "Velocita' degli insetti", 0.5, 2, 0.05, "%.2f"),
-              N("fuoco", "Quanto sparano", 0.2, 3, 0.05, "%.2f") }, 1, 60, "Livello");
+              N("fuoco", "Quanto sparano", 0.2, 3, 0.05, "%.2f"), S("effetti", "Effetti speciali", VociEffettiArcade()) }, 1, 60, "Livello");
         Cat("specie", "Insetti", true, "Le quattro specie: nome, due coppie di colori (la seconda si vede a righe alterne e quando lo scarabeo e' ferito), punti, colpi per abbatterli e velocita' in picchiata. "
             "Scarabeo: si tuffa con due farfalle di scorta. Farfalla: fa un anello. Libellula: scende a zig-zag.",
             { T("nome", "Nome"), G, C("chiaro", "Colore chiaro"), C("scuro", "Colore scuro"), C("chiaro2", "Secondo colore chiaro"), C("scuro2", "Secondo colore scuro"),

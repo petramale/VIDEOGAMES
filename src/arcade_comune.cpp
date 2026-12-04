@@ -438,3 +438,131 @@ bool ModificaArcade(ProgettoGioco& p, const nlohmann::json& a, std::string& esit
 }
 
 }  // namespace arcade
+
+// --- Effetti speciali realistici nei giochi arcade ---------------------------------------------------
+// Il campo "effetti" di ogni tappa sceglie un'atmosfera: la base del gioco la accende con il motore
+// degli effetti (lo stesso dei giochi di piattaforme) e la disegna sopra la scena, in coordinate
+// virtuali VW x VH riportate alla risoluzione del gioco.
+#include "effetti.h"
+
+namespace arcade {
+
+namespace {
+const char* const PRESET_FX[] = { "Nessuno", "Pioggerella", "Pioggia", "Temporale con fulmini", "Neve", "Bufera di neve", "Grandine",
+                                  "Nebbia", "Tempesta di sabbia", "Vento e foglie", "Lucciole nella notte", "Petali nel vento", "Notte",
+                                  "Tramonto", "Alba", "Raggi di luce", "Ombre di nuvole", "Cenere e braci", "Terremoti" };
+constexpr int NUM_PRESET_FX = sizeof(PRESET_FX) / sizeof(PRESET_FX[0]);
+
+EffettoMappa Scena(Fx f, int variante, Rectangle z = { 0, 0, (float)VW, (float)VH }) {
+    EffettoMappa e;
+    e.tipo = (int)f; e.zona = z;
+    e.p = ParamPredefiniti((int)f);
+    e.p.variante = variante;
+    return e;
+}
+
+std::vector<EffettoMappa> EffettiDelPreset(int k) {
+    std::vector<EffettoMappa> v;
+    switch (k) {
+        case 1: v.push_back(Scena(Fx::Pioggia, 0)); break;
+        case 2: v.push_back(Scena(Fx::Pioggia, 1)); v.push_back(Scena(Fx::Nuvole, 0)); break;
+        case 3: v.push_back(Scena(Fx::Pioggia, 2)); v.back().p.vento = 0.35f; v.push_back(Scena(Fx::Vento, 1)); v.push_back(Scena(Fx::Nuvole, 1)); break;
+        case 4: v.push_back(Scena(Fx::Neve, 0)); break;
+        case 5: v.push_back(Scena(Fx::Neve, 1)); v.push_back(Scena(Fx::Vento, 2)); break;
+        case 6: v.push_back(Scena(Fx::Neve, 2)); v.push_back(Scena(Fx::Nuvole, 1)); break;
+        case 7: v.push_back(Scena(Fx::Nebbia, 1, { -40, VH * 0.3f, VW + 80.0f, VH * 0.7f })); break;
+        case 8: v.push_back(Scena(Fx::Sabbia, 1)); break;
+        case 9: v.push_back(Scena(Fx::Vento, 0)); v.push_back(Scena(Fx::Natura, 1)); break;
+        case 10: v.push_back(Scena(Fx::Cielo, 3)); v.push_back(Scena(Fx::Natura, 0)); break;
+        case 11: v.push_back(Scena(Fx::Natura, 2)); v.push_back(Scena(Fx::Vento, 0)); v.back().p.intensita = 0.6f; break;
+        case 12: v.push_back(Scena(Fx::Cielo, 3)); break;
+        case 13: v.push_back(Scena(Fx::Cielo, 2)); break;
+        case 14: v.push_back(Scena(Fx::Cielo, 0)); break;
+        case 15: v.push_back(Scena(Fx::Raggi, 1, { VW * 0.15f, 0, VW * 0.7f, VH * 0.85f })); break;
+        case 16: v.push_back(Scena(Fx::Nuvole, 0)); break;
+        case 17: v.push_back(Scena(Fx::Neve, 0)); v.back().p.colore = Hex(0x9a8c80); v.back().p.intensita = 0.7f; v.back().p.suono = false;
+                 v.push_back(Scena(Fx::Cielo, 2)); break;
+        default: break;
+    }
+    return v;
+}
+}  // namespace
+
+nlohmann::json VociEffettiArcade() {
+    nlohmann::json a = nlohmann::json::array();
+    for (int i = 0; i < NUM_PRESET_FX; i++) a.push_back(PRESET_FX[i]);
+    return a;
+}
+
+void GiocoArcade::AggiornaEffettiArcade(float dt, bool conSuono) {
+    int k = 0;
+    const char* cat = ChiaveEffetti();
+    int i = IndiceEffetti();
+    if (*cat && i >= 0 && cfg.contains(cat) && cfg[cat].is_array() && i < (int)cfg[cat].size()) {
+        const auto& el = cfg[cat][i];
+        if (el.is_object() && el.contains("effetti") && el["effetti"].is_number()) k = el["effetti"].get<int>();
+    }
+    if (k < 0 || k >= NUM_PRESET_FX) k = 0;
+    if (k == 0 && !fxArcade) return;
+    if (!fxArcade) fxArcade = std::make_shared<MotoreEffetti>();
+    if (k != fxPresetArcade) {
+        fxArcade->Imposta(EffettiDelPreset(k));
+        fxPresetArcade = k;
+        fxTimerArcade = 2.5f;
+    }
+    float terra = TerraEffetti() > 0 ? TerraEffetti() * VH / (float)A() : -1;
+    float suolo = terra > 0 ? terra : VH + 40.0f;
+    // fulmini e terremoti arrivano a caso
+    if (k == 3 || k == 18) {
+        fxTimerArcade -= dt;
+        if (fxTimerArcade <= 0) {
+            if (k == 3) {
+                ParamFx p = ParamPredefiniti((int)Fx::Fulmine);
+                p.variante = terra > 0 ? 0 : 1;
+                float x = VW * (0.12f + 0.76f * (float)GetRandomValue(0, 1000) / 1000.0f);
+                fxArcade->Avvia((int)Fx::Fulmine, { x, terra > 0 ? terra : VH * (0.25f + 0.3f * GetRandomValue(0, 100) / 100.0f) }, p);
+                fxTimerArcade = 5 + GetRandomValue(0, 500) / 100.0f;
+            } else {
+                ParamFx p = ParamPredefiniti((int)Fx::Terremoto);
+                fxArcade->Avvia((int)Fx::Terremoto, { VW / 2.0f, suolo }, p, 2.5f);
+                fxTimerArcade = 9 + GetRandomValue(0, 600) / 100.0f;
+            }
+        }
+    }
+    VistaFx v;
+    v.cx = 0; v.cy = 0; v.zoom = 1;
+    v.eroe = { -9999, -9999 };
+    v.larghezzaMappa = VW; v.altezzaMappa = VH;
+    v.terreno = [suolo](float, float y) { return y <= suolo ? suolo : 1e9f; };
+    v.solido = [suolo](float, float y) { return y >= suolo; };
+    fxArcade->audio = conSuono && !gSilenzio;
+    fxArcade->Aggiorna(dt, v);
+}
+
+void GiocoArcade::DisegnaEffettiArcade(RenderTexture2D& rt) {
+    if (!fxArcade || fxPresetArcade <= 0) return;
+    float prima = gScalaHD;
+    gScalaHD = (float)L() / VW;
+    fxArcade->Camera(0, 0, 1);
+    BeginMode2D(CameraHD({ VW / 2.0f, VH / 2.0f }, { VW / 2.0f, VH / 2.0f }, 1));
+    fxArcade->DisegnaDietro();
+    fxArcade->DisegnaDavanti();
+    EndMode2D();
+    BaseHD();
+    fxArcade->DisegnaSchermo();
+    EndMode2D();
+    float lampo = fxArcade->Lampo();
+    if (lampo > 0.01f) {
+        BeginBlendMode(BLEND_ADDITIVE);
+        DrawRectangle(0, 0, L(), A(), ConAlfa(fxArcade->ColoreLampo(), 0.35f * lampo));
+        EndBlendMode();
+    }
+    if (fxArcade->ServePost()) {
+        EndTextureMode();
+        fxArcade->Post(rt);
+        BeginTextureMode(rt);
+    }
+    gScalaHD = prima;
+}
+
+}  // namespace arcade

@@ -534,6 +534,7 @@ json DatiPredefiniti() {
                             "qv_vittoria", "qv_sconfitta", "qv_mangia", "qv_lavoro", "qv_forziere", "qv_clic", "qv_viaggio", "qv_capitolo", "qv_no" };
     for (auto s : suoni) su[s] = "";
     j["suoni"] = su;
+    for (auto kv : { std::pair<int, int>{ 1, 9 }, { 3, 2 }, { 5, 10 }, { 7, 7 }, { 9, 11 }, { 12, 3 } }) if (kv.first < (int)j["luoghi"].size()) j["luoghi"][kv.first]["effetti"] = kv.second;
     return j;
 }
 
@@ -560,7 +561,8 @@ json SchemaQuerciaverde() {
         "Le uscite verso capitoli non ancora iniziati restano nascoste.",
         { T("nome", "Nome"), Sf, N("capitolo", "Capitolo", 1, 40, 1), S("scena", "Paesaggio", SCENE, 12), S("ora", "Ora del giorno", ORE, 5), C("erba", "Colore dell'erba"),
           C("terreno", "Colore del terreno"), Rf("nord", "Uscita a nord", "luoghi", "(nessuna)"), Rf("est", "Uscita a est", "luoghi", "(nessuna)"),
-          Rf("sud", "Uscita a sud", "luoghi", "(nessuna)"), Rf("ovest", "Uscita a ovest", "luoghi", "(nessuna)"), B("musica", "Musica"), N("seme", "Variante del disegno", 0, 999, 1) },
+          Rf("sud", "Uscita a sud", "luoghi", "(nessuna)"), Rf("ovest", "Uscita a ovest", "luoghi", "(nessuna)"), B("musica", "Musica"), N("seme", "Variante del disegno", 0, 999, 1),
+          json{ { "chiave", "effetti" }, { "nome", "Effetti speciali" }, { "tipo", "scelta" }, { "voci", VociEffettiArcade() } } },
         1, 400, "Localita'");
     Cat("punti", "Elementi delle scene", true, "Tutto quello che sta in una localita': persone, risorse da raccogliere con un clic, nemici, mercanti, ostacoli che bloccano un'uscita, "
         "forzieri, posti per riposare e decorazioni (case, alberi...). Per le risorse: oggetto e quantita' che danno, l'attrezzo che serve, l'energia (costo), quante volte "
@@ -1920,6 +1922,8 @@ public:
     const char* Nome() const override { return "querciaverde"; }
     std::string Titolo() const override { return "Il Regno di Querciaverde"; }
     bool SalvaQuandoVuoi() const override { return true; }
+    const char* ChiaveEffetti() const override { return "luoghi"; }
+    int IndiceEffetti() const override { return luogo; }
     std::string Tappa() const override {
         if (caps.empty()) return "Capitolo 1";
         return "Capitolo " + std::to_string(cap + 1) + " - " + (luogo >= 0 && luogo < (int)luoghi.size() ? luoghi[luogo].nome : caps[cap].nome);

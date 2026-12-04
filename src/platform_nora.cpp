@@ -488,6 +488,7 @@ ProgettoGioco CreaNoraEBullone() {
     n.fraseFinale = "Il Dottor Clessidra e' sconfitto! La Macchina del Tempo e' salva!";
     n.energiaBoss = 10; n.seme = 2;
     CostruisciMondi(p, resa, mondi, n);
+    AggiungiAtmosfera(p);   // effetti speciali realistici adatti a ogni mondo
     return p;
 }
 

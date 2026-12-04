@@ -145,10 +145,12 @@ int FotoArcadeDaRigaDiComando(int argc, char** argv) {
     int passi = (int)(secondi * 60), ogni = std::max(1, passi / foto), n = 0;
     for (int i = 1; i <= passi && !g->finito; i++) {
         g->Aggiorna(1 / 60.0f, g->Automatico());
+        g->AggiornaEffettiArcade(1 / 60.0f, false);
         if (i % ogni == 0 || i == passi) {
             BeginTextureMode(rt);
             ClearBackground(BLACK);
             g->Disegna();
+            g->DisegnaEffettiArcade(rt);
             EndTextureMode();
             Image img = LoadImageFromTexture(rt.texture);
             ImageFlipVertical(&img);

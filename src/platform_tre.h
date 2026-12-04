@@ -103,6 +103,8 @@ void CostruisciMondi(ProgettoGioco& p, const Resa& resa, std::vector<MondoGioco>
 ProgettoGioco CreaNoraEBullone();
 ProgettoGioco CreaLumina();
 ProgettoGioco CreaNilo();
+// Effetti speciali realistici d'atmosfera (pioggia, neve, lucciole, calore, sott'acqua...) scelti dal nome di ogni mappa.
+void AggiungiAtmosfera(ProgettoGioco& p);
 
 }  // namespace piatt
 

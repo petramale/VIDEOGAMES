@@ -1544,6 +1544,45 @@ void MotoreEffetti::Imposta(const std::vector<EffettoMappa>& lista) {
     }
 }
 
+void MotoreEffetti::Ritocca(const std::vector<EffettoMappa>& lista) {
+    std::vector<Ist*> posati;
+    for (Ist& e : s->ist) if (e.posato) posati.push_back(&e);
+    bool uguali = posati.size() == lista.size();
+    for (size_t i = 0; uguali && i < lista.size(); i++) if (posati[i]->tipo != lista[i].tipo) uguali = false;
+    if (!uguali) { Imposta(lista); return; }
+    for (size_t i = 0; i < lista.size(); i++) {
+        Ist& e = *posati[i];
+        const EffettoMappa& m = lista[i];
+        const InfoFx& inf = InfoEffetto(e.tipo);
+        bool cambiaVariante = e.p.variante != m.p.variante;
+        e.nome = m.nome; e.zona = m.zona; e.p = m.p;
+        e.durata = m.p.durata > 0 ? m.p.durata : inf.durata;
+        if (inf.forma == FormaFx::Colpo) {
+            if (m.p.ogni > 0 && !e.acceso) { e.acceso = true; e.finito = false; e.t = 0; e.iniziato = false; e.prossimo = 0.5f; }
+            if (m.p.ogni <= 0 && e.prossimo > 0) e.prossimo = 0;
+        } else if (e.acceso != m.attivo) {
+            if (m.attivo) { e.t = 0; e.iniziato = false; e.progresso = 0; e.cristalli.clear(); }
+            e.acceso = m.attivo;
+        }
+        if (cambiaVariante) { e.iniziato = false; e.cristalli.clear(); e.orb.clear(); e.bolle.clear(); }
+    }
+}
+
+void MotoreEffetti::Ritocca(int id, const ParamFx& p, Rectangle zona) {
+    for (Ist& e : s->ist) if (e.id == id) {
+        if (e.p.variante != p.variante) { e.iniziato = false; e.cristalli.clear(); e.orb.clear(); e.bolle.clear(); }
+        e.p = p; e.zona = zona;
+        if (InfoEffetto(e.tipo).forma != FormaFx::Colpo) e.durata = p.durata > 0 ? p.durata : 0;
+    }
+}
+
+bool MotoreEffetti::Esiste(int id) const {
+    for (const Ist& e : s->ist) if (e.id == id && !e.finito) return true;
+    return false;
+}
+
+void MotoreEffetti::Silenzio() { MixerFx::IniziaFotogramma(); MixerFx::FineFotogramma(0); }
+
 int MotoreEffetti::Avvia(int tipo, Vector2 pos, const ParamFx& p, float durata, Vector2 dim) {
     if (tipo < 0 || tipo >= NumeroEffetti()) return -1;
     Ist e;

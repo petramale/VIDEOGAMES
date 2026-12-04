@@ -298,7 +298,8 @@ void Officina::AzioneSezione(const std::string& c) {
         LibreriaCambiata();
     } else {
         // Musica ed effetti (officina_audio.cpp); regole, librerie e comandi (officina_logica.cpp).
-        if (!c.empty() && (c[0] == 'b' || c[0] == 'e')) AzioneAudio(c);
+        if (c.rfind("fx:", 0) == 0) AzioneEffetti(c);
+        else if (!c.empty() && (c[0] == 'b' || c[0] == 'e')) AzioneAudio(c);
         else if (c.rfind("m:", 0) == 0) AzioneComportamenti(c);
         else AzioneLogica(c);
     }

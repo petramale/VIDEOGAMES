@@ -21,7 +21,7 @@ using nlohmann::json;
 
 namespace {
 
-const char* NOMI_SEZIONI[] = { "Home", "Mondi", "Personaggi", "Oggetti", "Scenari", "Audio", "Logica", "Librerie", "Comandi", "Comportamenti", "Gioco arcade", "Animazioni" };
+const char* NOMI_SEZIONI[] = { "Home", "Mondi", "Personaggi", "Oggetti", "Scenari", "Audio", "Logica", "Librerie", "Comandi", "Comportamenti", "Gioco arcade", "Animazioni", "Effetti speciali" };
 const char* AIUTO_SEZIONI[] = { "Pagina iniziale: nuovo gioco, apri, salva e tutte le sezioni.",
     "Mondi (Alt+1): disegna le mappe a blocchi, metti oggetti e personaggi, porte, telecamera e scenario di ogni mappa.",
     "Personaggi (Alt+2): disegna e anima i personaggi, scegli l'eroe e il comportamento dei nemici e degli amici.",
@@ -33,8 +33,9 @@ const char* AIUTO_SEZIONI[] = { "Pagina iniziale: nuovo gioco, apri, salva e tut
     "Comandi (Alt+8): tasti, mouse e joypad, con la prova dal vivo.",
     "Comportamenti (Alt+9): il carattere e la mente di nemici e personaggi, l'indole degli oggetti, come cambia ogni partita.",
     "Gioco arcade (Alt+0): livelli, nemici, boss, colori, regole e suoni del gioco arcade, con l'anteprima dal vivo.",
-    "Animazioni: lo studio delle animazioni di personaggi e oggetti. Carica immagini PNG, JPG, BMP, GIF, riordina i fotogrammi, scegli velocita' e azione." };
-const char* TASTI_SEZIONI[] = { "", "Alt+1", "Alt+2", "Alt+3", "Alt+4", "Alt+5", "Alt+6", "Alt+7", "Alt+8", "Alt+9", "Alt+0", "" };
+    "Animazioni: lo studio delle animazioni di personaggi e oggetti. Carica immagini PNG, JPG, BMP, GIF, riordina i fotogrammi, scegli velocita' e azione.",
+    "Effetti speciali: fuoco, lava, pioggia, fulmini, tuoni, nebbia, terremoti, magie e altri 30 effetti realistici, con l'anteprima dal vivo nella mappa." };
+const char* TASTI_SEZIONI[] = { "", "Alt+1", "Alt+2", "Alt+3", "Alt+4", "Alt+5", "Alt+6", "Alt+7", "Alt+8", "Alt+9", "Alt+0", "", "" };
 
 bool Ctrl() { return IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL); }
 bool Alt() { return IsKeyDown(KEY_LEFT_ALT) || IsKeyDown(KEY_RIGHT_ALT); }
@@ -78,6 +79,11 @@ void IconaSezione(int i, Rectangle r, Color c) {
             DrawRectangleRec({ cx - 7 * u, cy - 5 * u, 14 * u, 10 * u }, c);
             for (int k = 0; k < 4; k++) { DrawRectangleRec({ cx - 6 * u + k * 3.5f * u, cy - 4.4f * u, 1.6f * u, 1.4f * u }, Hex(0x0d0f24)); DrawRectangleRec({ cx - 6 * u + k * 3.5f * u, cy + 3 * u, 1.6f * u, 1.4f * u }, Hex(0x0d0f24)); }
             DrawRectangleRec({ cx - 5 * u, cy - 2 * u, 4 * u, 4 * u }, Hex(0x0d0f24)); DrawRectangleRec({ cx + u, cy - 2 * u, 4 * u, 4 * u }, Hex(0x0d0f24)); break;
+        case 12:   // fiamma con scintille
+            DrawTriangle({ cx, cy - 7 * u }, { cx - 5 * u, cy + 5 * u }, { cx + 5 * u, cy + 5 * u }, c);
+            DrawCircleV({ cx, cy + 3 * u }, 5 * u, c);
+            DrawTriangle({ cx + u, cy - 2 * u }, { cx - 2.5f * u, cy + 5 * u }, { cx + 2.5f * u, cy + 5 * u }, Hex(0x0d0f24));
+            DrawCircleV({ cx + 6 * u, cy - 5 * u }, u, c); DrawCircleV({ cx - 6 * u, cy - 3 * u }, 0.8f * u, c); break;
     }
 }
 
@@ -128,6 +134,7 @@ void Officina::NuovoGioco(Genere g, StileGrafico stile, const std::string& titol
     annulla.clear(); ripeti.clear();
     modificato = false;
     selPersonaggio = selOggetto = selScenario = selCasella = selBrano = selEffetto = selRegola = 0;
+    fxScelto = -1; fxMappa = 0; fxFuoco = { 0, 0 };
     catArcade = selArcade = 0; datiArcadeTesto.clear(); tipoSchemaArcade.clear();
     editorDisegno.Chiudi();
     editorMondo.Apri(progetto.mondo, "", "");
@@ -142,6 +149,7 @@ void Officina::ApriArcade(const std::string& nome, const std::string& titoloNuov
     percorso.clear();
     annulla.clear(); ripeti.clear();
     selPersonaggio = selOggetto = selScenario = selCasella = selBrano = selEffetto = selRegola = 0;
+    fxScelto = -1; fxMappa = 0; fxFuoco = { 0, 0 };
     catArcade = selArcade = 0; datiArcadeTesto.clear(); tipoSchemaArcade.clear(); SincronizzaArcade();
     editorDisegno.Chiudi();
     editorMondo.Apri(progetto.mondo, "", "");
@@ -164,6 +172,7 @@ bool Officina::ApriFile(const std::string& f) {
     annulla.clear(); ripeti.clear();
     modificato = false;
     selPersonaggio = selOggetto = selScenario = selCasella = selBrano = selEffetto = selRegola = 0;
+    fxScelto = -1; fxMappa = 0; fxFuoco = { 0, 0 };
     catArcade = selArcade = 0; datiArcadeTesto.clear(); tipoSchemaArcade.clear(); SincronizzaArcade();
     editorDisegno.Chiudi();
     for (auto& im : progetto.immagini) AggiungiFileImmagine(im.first, im.second);
@@ -298,6 +307,11 @@ void Officina::Vai(Sezione s) {
     if (sezione == Sezione::Mondi) SincronizzaMondo();
     if (s == Sezione::Mondi) { editorMondo.Sostituisci(progetto.mondo); editorMondo.SegnaSalvato(); LibreriaCambiata(); editorMondo.Entra(); }
     if (sezione == Sezione::Audio) { gAudio.FermaBranoPersonale(); suonaBrano = false; }
+    if (sezione == Sezione::Effetti) ChiudiAnteprimaFx();
+    if (s == Sezione::Effetti) {
+        if (fxMappa < 0) fxMappa = editorMondo.MappaAperta();
+        fxFuoco = { 0, 0 };
+    }
     sezione = s;
     scorriLista = scorriProprieta = 0;
     menuAperto = -1;
@@ -328,6 +342,7 @@ void Officina::FrameProva(float dt) {
     tProva += dt;
     if (tProva > 0.2f && (IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_F5))) {
         provando = false;
+        MotoreEffetti::Silenzio();
         gAudio.TogliSostituzioni();
         gAudio.FermaBranoPersonale();
         gAudio.ScegliBrano(0);
@@ -393,6 +408,7 @@ void Officina::Frame(float dt) {
         case Sezione::Comportamenti: Comportamenti(rCorpo, dt); break;
         case Sezione::Arcade: Arcade(rCorpo, dt); break;
         case Sezione::Animazioni: Animazioni(rCorpo, dt); break;
+        case Sezione::Effetti: SezioneEffetti(rCorpo, dt); break;
         default: break;
     }
     if (editorMondo.Provando() || provaArcade) return;   // la prova e' partita da un menu dell'editor
@@ -522,6 +538,11 @@ std::vector<Officina::MenuO> Officina::Menu() const {
             m.push_back({ "Profilo", { { "Nuovo profilo", "", "m:nuovo" }, { "Nuovo dal modello scelto", "", "m:modello" }, { "Duplica", "", "m:duplica" },
                                        { "Elimina", "", "m:elimina" }, { "Dallo a tutti i nemici", "", "m:tutti" },
                                        { "Prova con i pensieri delle creature", "", "m:prova" }, { "Esporta il profilo (.json)", "", "esporta" } } });
+            break;
+        case Sezione::Effetti:
+            m.push_back({ "Effetti", { { "Posa l'effetto scelto", "", "fx:posa" }, { "Fai partire (fulmini, esplosioni...)", "", "fx:parti" },
+                                       { "Duplica", "Ctrl+D", "fx:duplica" }, { "Elimina", "Canc", "fx:elimina" },
+                                       { "Usa in una regola", "", "fx:regola_catalogo" } } });
             break;
         default: break;
     }
@@ -975,7 +996,8 @@ void Officina::Home(Rectangle r) {
                            "Regole: quando succede qualcosa, allora...", "La libreria del gioco e le 23 raccolte pronte",
                            "Tastiera, mouse e joypad", "Carattere e mente delle creature, ogni partita diversa",
                            "Livelli, nemici, boss, colori, regole e suoni del gioco arcade",
-                           "Carica PNG, JPG, BMP, GIF: fotogrammi, velocita', azioni di personaggi e oggetti" };
+                           "Carica PNG, JPG, BMP, GIF: fotogrammi, velocita', azioni di personaggi e oggetti",
+                           "Fuoco, lava, pioggia, fulmini, nebbia, terremoti, magie: 30 effetti realistici" };
     int col = r.width > 1300 * s ? 4 : 3;
     float gap = 14 * s, cw = (r.width - 80 * s - (col - 1) * gap) / col, ch = 92 * s;
     int carta = 0;
@@ -1023,6 +1045,7 @@ std::string Officina::NomeSezione() const {
         case Sezione::Librerie: return "librerie";
         case Sezione::Comandi: return "comandi";
         case Sezione::Animazioni: return "animazioni (" + ElementoAperto() + ")";
+        case Sezione::Effetti: return "effetti speciali (" + ElementoAperto() + ")";
         case Sezione::Arcade: return progetto.EArcade() ? "gioco arcade (" + progetto.arcade + ")" : std::string("giochi arcade (scelta)");
         case Sezione::Comportamenti: {
             const char* sch[] = { "carattere", "azioni", "reazioni", "chi lo usa", "indole degli oggetti", "partita unica" };
@@ -1055,6 +1078,13 @@ std::string Officina::ElementoAperto() const {
                 return c["chiave"].get<std::string>() + (c.value("lista", false) ? " " + std::to_string(selArcade) : std::string(""));
             }
             return "";
+        case Sezione::Effetti: {
+            if (fxMappa < 0 || fxMappa >= (int)progetto.mondo.mappe.size()) return "";
+            const Mappa& m = progetto.mondo.mappe[fxMappa];
+            if (fxScelto >= 0 && fxScelto < (int)m.effetti.size())
+                return std::string("effetto ") + InfoEffetto(m.effetti[fxScelto].tipo).chiave + (m.effetti[fxScelto].nome.empty() ? "" : " \"" + m.effetti[fxScelto].nome + "\"") + " nella mappa " + m.nome;
+            return std::string("catalogo: ") + InfoEffetto(fxCatalogo).chiave + ", mappa " + m.nome;
+        }
         case Sezione::Mondi: { int m = editorMondo.MappaAperta(); return m < (int)progetto.mondo.mappe.size() ? "mappa " + progetto.mondo.mappe[m].nome : ""; }
         default: return "";
     }
@@ -1093,7 +1123,7 @@ void Officina::InviaChat(const std::string& testo) {
     SincronizzaMondo();
     // Si tengono gli ultimi scambi (lo stato completo va comunque con l'ultima richiesta).
     while (chat.storia.size() > 12) chat.storia.erase(chat.storia.begin(), chat.storia.begin() + 2);
-    chat.Invia(cfg, testo, StatoProgettoPerClaude(progetto, editorMondo.MappaAperta(), NomeSezione(), ElementoAperto()), PromptProgetto());
+    chat.Invia(cfg, testo, StatoProgettoPerClaude(progetto, MappaPerClaude(), NomeSezione(), ElementoAperto()), PromptProgetto());
     chatInAttesa = true;
     tChat = 0;
     scorriChat = 0;
@@ -1112,7 +1142,7 @@ void Officina::ControllaChat() {
     std::string grezza = chat.RispostaGrezza();
     SincronizzaMondo();
     ProgettoGioco prima = progetto;
-    EsitoProgetto e = ApplicaRispostaProgetto(progetto, editorMondo.MappaAperta(), grezza);
+    EsitoProgetto e = ApplicaRispostaProgetto(progetto, MappaPerClaude(), grezza);
     std::string mostra = e.risposta.empty() ? "(nessun messaggio)" : e.risposta;
     if (e.modificato) {
         annulla.push_back(prima);
@@ -1133,6 +1163,14 @@ void Officina::ControllaChat() {
         else if (e.sezione == "audio") {
             int i = Indice(progetto.brani, e.nome); if (i >= 0) { selBrano = i; schedaAudio = 0; }
             int k = Indice(progetto.effetti, e.nome); if (k >= 0) { selEffetto = k; schedaAudio = 1; }
+        }
+        else if (e.sezione == "effetti") {
+            int mi = std::atoi(e.nome.c_str()), k = std::atoi(e.nome.c_str() + std::min(e.nome.size(), e.nome.find(':') + 1));
+            if (mi >= 0 && mi < (int)progetto.mondo.mappe.size()) {
+                if (sezione != Sezione::Effetti) Vai(Sezione::Effetti);
+                if (fxMappa != mi) { fxMappa = mi; fxFuoco = { 0, 0 }; }
+                fxScelto = k < (int)progetto.mondo.mappe[mi].effetti.size() ? k : -1;
+            }
         }
         else if (e.sezione == "arcade") {
             SincronizzaArcade();

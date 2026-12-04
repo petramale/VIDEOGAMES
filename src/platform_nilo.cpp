@@ -452,6 +452,7 @@ ProgettoGioco CreaNilo() {
     n.fraseFinale = "Il Mago Rovescio e' sconfitto e il regno torna dritto! Grazie, Nilo e Fiocco!";
     n.energiaBoss = 10; n.seme = 3;
     CostruisciMondi(p, resa, mondi, n);
+    AggiungiAtmosfera(p);   // effetti speciali realistici adatti a ogni mondo
     return p;
 }
 

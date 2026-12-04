@@ -677,6 +677,9 @@ public:
     int L() const override { return LW; }
     int A() const override { return LH; }
     bool PixelArt() const override { return true; }
+    const char* ChiaveEffetti() const override { return "missioni"; }
+    int IndiceEffetti() const override { return missione; }
+    float TerraEffetti() const override { return TERRA; }
     std::string Tappa() const override { return "Missione " + std::to_string(missione + 1) + " - " + TestoDi(Mis(), "nome", "Missione"); }
     std::vector<std::string> Aiuto() const override {
         return { "Frecce, A/D o levetta: corri; Su: mira in alto; Giu' in volo: spara in basso",
@@ -753,6 +756,7 @@ public:
         json su = json::object();
         for (auto& n : NomiSuoni()) su[n.first] = "";
         j["suoni"] = su;
+        for (auto kv : { std::pair<int, int>{ 1, 8 }, { 3, 3 }, { 5, 18 }, { 7, 13 } }) if (kv.first < (int)j["missioni"].size()) j["missioni"][kv.first]["effetti"] = kv.second;
         return j;
     }
     json Schema() const override {
@@ -778,7 +782,7 @@ public:
             { T("nome", "Nome"), Rf("ambiente", "Ambiente", "ambienti"), N("schermi", "Lunghezza (schermate)", 3, 40, 1), N("densita", "Quanti nemici", 0.2, 3, 0.05, "%.2f"),
               Rf("nemico1", "Nemico 1", "nemici", "(nessuno)"), Rf("nemico2", "Nemico 2", "nemici", "(nessuno)"), Rf("nemico3", "Nemico 3", "nemici", "(nessuno)"),
               N("ostaggi", "Ostaggi", 0, 20, 1), V("carro", "Carro Bisonte"), Rf("boss", "Boss finale", "boss", "(nessuno)"), N("tempo", "Tempo (secondi)", 20, 99, 1),
-              B("musica", "Musica") }, 1, 40, "Missione");
+              B("musica", "Musica"), S("effetti", "Effetti speciali", VociEffettiArcade()) }, 1, 40, "Missione");
         Cat("ambienti", "Ambienti", true, "I luoghi delle missioni: la scena disegnata (canyon, citta', miniera...), i colori del cielo, delle rocce e del terreno e il tempo che fa.",
             { T("nome", "Nome"), Sf, S("scena", "Scena", scene), Co("cielo", "Cielo in alto"), Co("orizzonte", "Cielo all'orizzonte"), Co("rocce", "Rocce e montagne"),
               Co("terreno", "Terreno"), S("meteo", "Meteo", { "Sereno", "Polvere nel vento", "Neve", "Pioggia", "Braci" }) }, 1, 20, "Ambiente");

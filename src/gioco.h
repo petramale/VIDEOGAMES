@@ -114,6 +114,9 @@ public:
     MotoreEffetti fx;
     // Accende un effetto dal suo testo ("fulmine", "pioggia:temporale"...) nel punto p (durata 0 = predefinita).
     bool AvviaEffetto(const std::string& testo, Vector2 p, float durata = 0);
+    // Anteprime dello studio: la telecamera guarda questo punto invece di seguire l'eroe.
+    bool telecameraLibera = false;
+    Vector2 puntoTelecamera{ 0, 0 };
     bool UscitaAperta() const { return modello != Modello::Labirinto || gemme >= gemmeTotali; }
 
 private:
