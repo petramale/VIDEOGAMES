@@ -177,6 +177,11 @@ json MappaJson(const Mappa& m) {
         ogg.push_back(jo);
     }
     j["oggetti"] = ogg;
+    if (!m.effetti.empty()) {
+        json fx = json::array();
+        for (auto& e : m.effetti) fx.push_back(json::parse(EffettoMappaInJson(e)));
+        j["effetti"] = fx;
+    }
     json testi = json::array();
     for (auto& tc : m.testi) testi.push_back({ { "numero", tc.numero }, { "it", tc.it }, { "en", tc.en } });
     j["testi"] = testi;
@@ -258,6 +263,12 @@ bool MappaDaJson(const json& j, Mappa& m, std::string& errore) {
             Leggi(jo, "tipo", o.tipo); Leggi(jo, "x", o.x); Leggi(jo, "y", o.y); Leggi(jo, "numero", o.numero);
             Leggi(jo, "mappa", o.mappa); Leggi(jo, "destX", o.destX); Leggi(jo, "destY", o.destY);
             if (!o.tipo.empty()) m.oggetti.push_back(o);
+        }
+    m.effetti.clear();
+    if (j.contains("effetti") && j["effetti"].is_array())
+        for (auto& je : j["effetti"]) {
+            EffettoMappa e; std::string err;
+            if (je.is_object() && EffettoMappaDaJson(je.dump(), e, err)) m.effetti.push_back(e);
         }
     m.testi.clear();
     if (j.contains("testi") && j["testi"].is_array())

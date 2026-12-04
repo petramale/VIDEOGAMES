@@ -842,6 +842,13 @@ void Gioco::EseguiRegola(const Regola& r, int ent) {
             }
             if (tipo == 2) { scossa = std::max(scossa, 0.5f); tLampo = durataLampo = 0.18f; coloreLampo = Hex(0xfff0c0); }
             if (tipo == 10) { tLampo = durataLampo = 0.12f; coloreLampo = Hex(0xe8f4ff); }
+        } else if (t == "fx") {
+            std::vector<Vector2> dove;
+            for (int b : bersagli) { Rectangle bx = BoxEntita(entita[b]); dove.push_back({ bx.x + bx.width / 2, bx.y + bx.height }); }
+            if (dove.empty()) dove.push_back(eroe.pos);
+            for (Vector2 p : dove) AvviaEffetto(a.testo, p, a.numero);
+        } else if (t == "fx_accendi" || t == "fx_spegni") {
+            fx.Accendi(a.testo.empty() ? "tutti" : a.testo, t == "fx_accendi");
         } else if (t == "lampo") {
             Color c = WHITE; TestoInColore(a.testo, c);
             coloreLampo = c; durataLampo = tLampo = a.numero > 0 ? a.numero : 0.3f;
@@ -1104,7 +1111,9 @@ void Gioco::DisegnaHD(RenderTexture2D& rt, int scala) {
     BeginTextureMode(rt);
     ClearBackground(BLACK);
     BaseHD();
+    rtHD = &rt;
     Disegna();
+    rtHD = nullptr;
     EndMode2D();
     // Le cose semitrasparenti (buio, pioggia, nebbia...) abbassano l'alfa della texture: qui la si
     // riporta a 255 senza toccare i colori, cosi' l'immagine resta piena sia a schermo sia nelle foto.
@@ -1218,6 +1227,16 @@ void Gioco::DisegnaLuci(float cx, float cy) const {
         float r = l.r * zoom * (0.6f + 0.4f * k);
         if (!Fuori(s, r)) luci.push_back({ s.x, s.y, r, 1.3f * k, 0.6f * k, l.colore });
     }
+    {   // le luci degli effetti speciali (fuoco, lava, fulmini, magia...)
+        std::vector<LuceFx> lf;
+        fx.Luci(lf);
+        for (const LuceFx& l : lf) {
+            Vector2 s = Schermo(l.pos.x, l.pos.y);
+            float r = l.raggio * zoom;
+            if (r > 1 && !Fuori(s, r)) luci.push_back({ s.x, s.y, r, Limita(l.forza, 0, 2), 0.22f, l.colore });
+        }
+    }
+    const float lampoFx = fx.Lampo();
     if (buio > 0) {
         const int passo = 6;
         const int nx = VW / passo + 2, ny = VH / passo + 2;
@@ -1232,7 +1251,7 @@ void Gioco::DisegnaLuci(float cx, float cy) const {
                     v = v * v * (3 - 2 * v) * L.forza;
                     l = std::max(l, std::min(1.0f, v));
                 }
-                a[(size_t)j * nx + i] = (unsigned char)(255 * buio * (1 - l));
+                a[(size_t)j * nx + i] = (unsigned char)(255 * buio * (1 - l) * (1 - 0.85f * lampoFx));
             }
         const Color base = Hex(0x05040f);
         auto C = [&](int i, int j) { Color c = base; c.a = a[(size_t)j * nx + i]; return c; };

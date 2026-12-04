@@ -7,6 +7,7 @@
 #include "comune.h"
 #include "personaggio.h"
 #include "progetto.h"
+#include "effetti_dati.h"
 
 // I generi di gioco previsti dal progetto (piu' labirinto e puzzle, gia' esistenti).
 enum class Genere { Platform, OpenWorld, Sparatutto, Avventura, Labirinto, Puzzle, Totale };
@@ -79,6 +80,7 @@ struct Mappa {
     std::vector<Decorazione> decorazioni;
     std::vector<OggettoMappa> oggetti;
     std::vector<TestoCartello> testi;
+    std::vector<EffettoMappa> effetti;    // effetti speciali posati (fuoco, lava, pioggia, nebbia...)
     Vector2 partenza{ 32, 200 };          // piedi dell'eroe, pixel
 
     void Nuova(int w, int h, Vista v);

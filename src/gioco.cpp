@@ -109,6 +109,7 @@ bool Gioco::EntraMappa(int indice, Vector2 arrivo, std::string& errore) {
     buioObiettivo = -1; tLampo = 0; rallenta = 0; lampiLuce.clear();
     if (conLibreria) { EntitaDellaMappa(m); DestinoMappa(indice); ApplicaStatoMappa(indice); }
     particelle.Svuota();
+    fx.Imposta(m.effetti);
     proiettili.clear();
     storiaPuzzle.clear(); storiaEroe.clear();
     gemmeTotali = 0; bossIndice = -1; cartello = -1;
@@ -535,6 +536,7 @@ void Gioco::Aggiorna(float dt, const Comandi& c) {
     }
 
     AggiornaTelecamera(dt);
+    AggiornaEffetti(dt);
     if (scossa > 0) scossa -= dt;
 }
 
@@ -874,8 +876,10 @@ void Gioco::DisegnaHud() const {
 
 void Gioco::Disegna() {
     float sx = 0, sy = 0;
-    if (scossa > 0) { sx = Casuale(-2, 2) * scossa * 8; sy = Casuale(-2, 2) * scossa * 8; }
+    float tremo = std::max(scossa, fx.Scossa());
+    if (tremo > 0) { sx = Casuale(-2, 2) * tremo * 8; sy = Casuale(-2, 2) * tremo * 8; }
     float cx = camX + sx, cy = camY + sy;
+    fx.Camera(cx, cy, zoom);
     float notte = sfondo.Notte();
     bool dallAlto = vistaAlto;
 
@@ -887,6 +891,11 @@ void Gioco::Disegna() {
     if (dallAlto) livello.DisegnaPavimento(cx, cy, sfondo.tema);
     livello.Disegna(cx, cy, tempoVisivo, dallAlto ? 0.0f : notte, dallAlto);
     DisegnaDecorazioni(cx, cy, false);
+    FineCameraHD();
+    BeginMode2D(CameraHD({ VW / 2.0f, VH / 2.0f }, { cx + VW / 2.0f, cy + VH / 2.0f }, zoom));
+    fx.DisegnaDietro();
+    FineCameraHD();
+    BeginMode2D(CameraHD({ VW / 2.0f, VH / 2.0f }, { VW / 2.0f, VH / 2.0f }, zoom));
     if (conLibreria) DisegnaEntita(cx, cy, true);
 
     float salvaX = camX, salvaY = camY;
@@ -925,6 +934,7 @@ void Gioco::Disegna() {
     // Particelle nel sistema di riferimento del mondo, con lo stesso zoom.
     BeginMode2D(CameraHD({ VW / 2.0f, VH / 2.0f }, { cx + VW / 2.0f, cy + VH / 2.0f }, zoom));
     particelle.Disegna();
+    fx.DisegnaDavanti();
     FineCameraHD();
     camX = salvaX; camY = salvaY;
 
@@ -938,6 +948,15 @@ void Gioco::Disegna() {
     if (acqua) DrawRectangle(0, 0, VW, VH, Hex(0x1a6ac8, 34));   // sott'acqua: tutto un po' piu' blu
     DisegnaLuci(cx, cy);
     if (pioggia) DisegnaPioggia();
+    fx.DisegnaSchermo();
+    // Ripasso dello schermo (acqua, calore, onde d'urto, colore della scena) prima dell'HUD.
+    if (rtHD && fx.ServePost()) {
+        EndMode2D();
+        EndTextureMode();
+        fx.Post(*rtHD);
+        BeginTextureMode(*rtHD);
+        BaseHD();
+    }
     if (mostraHud) DisegnaHud();
     if (conLibreria) DisegnaExtraHud();
     if (conLibreria) DisegnaPensieri(0, 0, true);
@@ -959,3 +978,52 @@ void Gioco::DisegnaDecorazioni(float cx, float cy, bool primoPiano) const {
     }
 }
 
+
+// --- Effetti speciali realistici --------------------------------------------------------------------------
+void Gioco::AggiornaEffetti(float dt) {
+    VistaFx v;
+    v.cx = camX; v.cy = camY; v.zoom = zoom;
+    v.eroe = eroe.pos; v.eroeVel = eroe.vel; v.eroeATerra = eroe.aTerra;
+    v.larghezzaMappa = livello.Larghezza() * (float)TILE; v.altezzaMappa = livello.Altezza() * (float)TILE;
+    if (!vistaAlto) {
+        v.solido = [this](float x, float y) {
+            int tx = (int)std::floor(x / TILE), ty = (int)std::floor(y / TILE);
+            if (tx < 0 || ty < 0 || tx >= livello.Larghezza() || ty >= livello.Altezza()) return false;   // fuori dalla mappa: aria
+            return livello.Solido(tx, ty);
+        };
+        v.terreno = [this](float x, float y) {
+            int tx = (int)std::floor(x / TILE), ty = std::max(0, (int)std::floor(y / TILE));
+            if (tx < 0 || tx >= livello.Larghezza()) return 1e9f;
+            for (int k = 0; k < 64 && ty + k < livello.Altezza(); k++) if (livello.Solido(tx, ty + k)) return k == 0 ? y : (float)((ty + k) * TILE);
+            return 1e9f;
+        };
+    }
+    fx.Aggiorna(dt, v);
+    if (vinto || finito) return;
+    if (fx.Ferisce(eroe.Box())) Ferisci(eroe.vel.x > 0 ? -160.0f : 160.0f);
+    // "quando ... tocca <effetto>": all'entrata nella zona di un effetto con nome
+    if (!conLibreria) return;
+    std::vector<std::pair<std::string, Rectangle>> zone;
+    fx.ZoneConNome(zone);
+    std::set<std::pair<int, std::string>> ora;
+    for (const auto& z : zone) {
+        if (CheckCollisionRecs(eroe.Box(), z.second)) ora.insert({ -1, z.first });
+        for (size_t i = 0; i < entita.size(); i++)
+            if (entita[i].attivo && CheckCollisionRecs(BoxEntita(entita[i]), z.second)) ora.insert({ (int)i, z.first });
+    }
+    for (const auto& t : ora) {
+        if (toccaEffetti.count(t)) continue;
+        if (t.first < 0) Evento("tocca", "eroe", t.second, -1);
+        else if (t.first < (int)entita.size()) Evento("tocca", entita[t.first].nome, t.second, t.first);
+    }
+    toccaEffetti = ora;
+}
+
+bool Gioco::AvviaEffetto(const std::string& testo, Vector2 p, float durata) {
+    int tipo, variante;
+    if (!EffettoDaTesto(testo, tipo, variante)) return false;
+    ParamFx par = ParamPredefiniti(tipo);
+    if (variante >= 0) par.variante = variante;
+    fx.Avvia(tipo, p, par, durata);
+    return true;
+}

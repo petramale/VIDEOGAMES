@@ -93,7 +93,7 @@ const std::vector<std::string>& TipiAzione() {
     static const std::vector<std::string> v = { "suona", "musica", "ferma_musica", "messaggio", "aumenta", "imposta", "punti", "cuori",
                                                 "energia", "vai_mappa", "crea", "togli", "anima", "velocita", "salta", "spara",
                                                 "colore", "apri", "scuoti", "spingi", "vittoria", "game_over", "fiducia", "minaccia",
-                                                "effetto", "lampo", "luce", "buio", "rallenta" };
+                                                "effetto", "lampo", "luce", "buio", "rallenta", "fx", "fx_accendi", "fx_spegni" };
     return v;
 }
 const std::vector<std::string>& NomiAzione() {
@@ -104,7 +104,8 @@ const std::vector<std::string>& NomiAzione() {
                                                 "spingi indietro l'eroe", "vittoria", "game over",
                                                 "fiducia verso l'eroe (+/-)", "spavento (+/-)",
                                                 "effetto speciale", "lampo sullo schermo", "accendi/spegni la luce", "buio della mappa (0-1)",
-                                                "rallentatore (secondi)" };
+                                                "rallentatore (secondi)", "effetto realistico", "accendi l'effetto della mappa",
+                                                "spegni l'effetto della mappa" };
     return v;
 }
 const std::vector<std::string>& NomiScia() {

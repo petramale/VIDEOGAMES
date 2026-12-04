@@ -931,6 +931,7 @@ int main(int argc, char** argv) {
     if (argc > 3 && std::string(argv[1]) == "--crea-arcade") { extern int CreaArcadeDaRigaDiComando(int, char**); return CreaArcadeDaRigaDiComando(argc, argv); }
     if (argc > 3 && std::string(argv[1]) == "--foto-arcade") { extern int FotoArcadeDaRigaDiComando(int, char**); return FotoArcadeDaRigaDiComando(argc, argv); }
     if (argc > 2 && std::string(argv[1]) == "--prova-arcade") { extern int ProvaArcadeDaRigaDiComando(int, char**); return ProvaArcadeDaRigaDiComando(argc, argv); }
+    if (argc > 3 && std::string(argv[1]) == "--vetrina-effetti") { extern int VetrinaEffettiDaRigaDiComando(int, char**); return VetrinaEffettiDaRigaDiComando(argc, argv); }
     if (argc > 3 && std::string(argv[1]) == "--foto-gioco") { extern int FotoGiocoDaRigaDiComando(int, char**); return FotoGiocoDaRigaDiComando(argc, argv); }
     if (argc > 1 && std::string(argv[1]) == "--crea") return CreaDaRigaDiComando(argc, argv);
     if (argc > 1 && std::string(argv[1]) == "--verifica-salvataggi") { extern int VerificaSalvataggi(); return VerificaSalvataggi() ? 1 : 0; }

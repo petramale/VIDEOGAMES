@@ -8,6 +8,7 @@
 #include "personaggio.h"
 #include "livello.h"
 #include "particelle.h"
+#include "effetti.h"
 #include "progetto.h"
 #include "mondo.h"
 #include "progetto_gioco.h"
@@ -109,6 +110,10 @@ public:
     std::string Firma() const;
     // Dopo aver copiato un Gioco in un altro: le caselle puntano ai disegni della libreria della copia.
     void RicollegaRisorse();
+    // Effetti speciali realistici (effetti.h): quelli posati nella mappa e quelli accesi dalla Logica.
+    MotoreEffetti fx;
+    // Accende un effetto dal suo testo ("fulmine", "pioggia:temporale"...) nel punto p (durata 0 = predefinita).
+    bool AvviaEffetto(const std::string& testo, Vector2 p, float durata = 0);
     bool UscitaAperta() const { return modello != Modello::Labirinto || gemme >= gemmeTotali; }
 
 private:
@@ -260,4 +265,7 @@ private:
     bool saltoTagliato = false;
     int saltiFatti = 0;
     float tempoVisivo = 0;
+    RenderTexture2D* rtHD = nullptr;   // la texture di DisegnaHD (per il ripasso degli effetti)
+    void AggiornaEffetti(float dt);
+    std::set<std::pair<int, std::string>> toccaEffetti;   // chi sta gia' toccando quale effetto
 };
