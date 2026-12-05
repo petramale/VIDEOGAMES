@@ -72,7 +72,7 @@ Vector2 TerrenoSotto(const Mappa& m, Vector2 p) {
 
 const char* SpiegaForma(FormaFx f) {
     switch (f) {
-        case FormaFx::Zona: return "Occupa un riquadro della mappa: trascinalo e allargalo nella pianta qui sotto.";
+        case FormaFx::Zona: return "Occupa un riquadro della mappa: trascinalo e allargalo nella scena o nella pianta qui sotto.";
         case FormaFx::Punto: return "Nasce in un punto (la base del riquadro) e resta acceso.";
         case FormaFx::Scena: return "Copre tutta la mappa: basta posarlo una volta.";
         default: return "Istantaneo: dura qualche secondo. Si fa partire dalla Logica, oppure da solo ogni tot secondi.";
@@ -272,7 +272,7 @@ void Officina::SezioneEffetti(Rectangle r, float dt) {
     }
     const InfoFx& infCat = InfoEffetto(fxCatalogo);
     float bx = x + wm + 8 * s, bw = (w - wm - 8 * s - 3 * 6 * s) / 4;
-    Ui::Aiuto("Posa l'effetto scelto nel catalogo dove guarda l'anteprima (sul terreno). Poi trascinalo nella pianta qui sotto.");
+    Ui::Aiuto("Posa l'effetto scelto nel catalogo dove guarda l'anteprima (sul terreno). Ancora piu' facile: fai clic nella scena, nel punto dove lo vuoi.");
     if (Ui::Pulsante({ bx, y, bw, bh }, "Posa qui", true)) AzioneEffetti("fx:posa");
     bool colpoScelto = fxScelto >= 0 ? InfoEffetto(lista[fxScelto].tipo).forma == FormaFx::Colpo : infCat.forma == FormaFx::Colpo;
     Ui::Aiuto("Fa partire subito un effetto istantaneo (fulmine, esplosione, tuono, terremoto, frana...) per vederlo e sentirlo.");
@@ -292,19 +292,30 @@ void Officina::SezioneEffetti(Rectangle r, float dt) {
     if (!giocoFx || fxChiaveAnteprima != ChiaveAnteprimaFx()) PreparaAnteprimaFx();
     if (giocoFx) {
         Gioco& g = *giocoFx;
-        if (fxScelto >= 0) {
-            const EffettoMappa& e = lista[fxScelto];
-            if (InfoEffetto(e.tipo).forma != FormaFx::Scena && fxTrascina == 0)
-                fxFuoco = { e.zona.x + e.zona.width / 2, e.zona.y + e.zona.height / 2 };
+        // scelto dall'elenco o dalla pianta: l'anteprima va a guardarlo (scelto nell'anteprima: resta ferma)
+        if (fxScelto != fxCentrato) {
+            if (fxScelto >= 0 && !fxDaVista) {
+                const EffettoMappa& e = lista[fxScelto];
+                if (InfoEffetto(e.tipo).forma != FormaFx::Scena) fxFuoco = { e.zona.x + e.zona.width / 2, e.zona.y + e.zona.height / 2 };
+            }
+            fxCentrato = fxScelto; fxDaVista = false;
         }
         g.puntoTelecamera = fxFuoco;
+        // dal punto dello schermo al punto della mappa (e ritorno), con la telecamera e lo zoom dell'anteprima
+        auto VistaAMappa = [&](Vector2 m) {
+            float sxv = (m.x - vista.x) / vista.width * VW, syv = (m.y - vista.y) / vista.height * VH, z = g.Zoom();
+            return Vector2{ g.CameraX() + VW / 2.0f + (sxv - VW / 2.0f) / z, g.CameraY() + VH / 2.0f + (syv - VH / 2.0f) / z };
+        };
+        bool mouseInVista = Ui::MouseSu(vista) && finestra == 0;
+        Vector2 puntoMouse = VistaAMappa(GetMousePosition());
         // gli effetti posati nella mappa: si ritoccano senza farli ripartire
         std::string firma;
         for (auto& e : lista) firma += EffettoMappaInJson(e);
         if (firma != fxFirma) { g.fx.Ritocca(lista); fxFirma = firma; }
         // l'effetto del catalogo, finche' non lo si posa
         if (fxScelto < 0) {
-            Vector2 base = TerrenoSotto(mappa, fxFuoco), gr = GrandezzaEffetto(fxCatalogo);
+            // l'effetto di prova segue il mouse nell'anteprima: dove lo vedi, li' lo posi col clic
+            Vector2 base = TerrenoSotto(mappa, mouseInVista ? puntoMouse : fxFuoco), gr = GrandezzaEffetto(fxCatalogo);
             Rectangle z = { base.x - gr.x / 2, base.y - gr.y, gr.x, gr.y };
             if (infCat.forma == FormaFx::Colpo) {
                 tFxColpo -= dt;
@@ -323,11 +334,85 @@ void Officina::SezioneEffetti(Rectangle r, float dt) {
         int scala = std::max(1, std::min(3, (int)std::ceil(vista.width / VW)));
         g.DisegnaHD(rtFx, scala);
         DrawTexturePro(rtFx.texture, { 0, 0, (float)rtFx.texture.width, -(float)rtFx.texture.height }, vista, { 0, 0 }, 0, WHITE);
+
+        // --- Il mouse nell'anteprima: posa, scegli, sposta e allarga gli effetti direttamente sulla scena ---
+        float z = g.Zoom();
+        auto MappaAVista = [&](Rectangle r) {
+            float kx = vista.width / VW * z, ky = vista.height / VH * z;
+            return Rectangle{ vista.x + ((r.x - g.CameraX() - VW / 2.0f) * z + VW / 2.0f) * vista.width / VW,
+                              vista.y + ((r.y - g.CameraY() - VH / 2.0f) * z + VH / 2.0f) * vista.height / VH, r.width * kx, r.height * ky };
+        };
+        Vector2 mouse = GetMousePosition();
+        Ui::Ritaglia((int)vista.x, (int)vista.y, (int)vista.width, (int)vista.height);
+        // quale effetto posato e' sotto il mouse (il piu' piccolo; le zone grandissime si scelgono dall'elenco o dalla pianta)
+        int sotto = -1;
+        float areaMin = 1e30f;
+        for (int i = 0; i < (int)lista.size(); i++) {
+            const EffettoMappa& e = lista[i];
+            if (InfoEffetto(e.tipo).forma == FormaFx::Scena) continue;
+            Rectangle q = MappaAVista(e.zona);
+            if (q.width < 14 * s) { q.x -= (14 * s - q.width) / 2; q.width = 14 * s; }
+            if (q.height < 14 * s) { q.y -= 14 * s - q.height; q.height = 14 * s; }
+            bool grande = e.zona.width * e.zona.height > VW * VH / (z * z) * 0.3f;
+            if (i == fxScelto) DrawRectangleLinesEx(q, 2, Ui::Accento());
+            if (mouseInVista && CheckCollisionPointRec(mouse, q) && (!grande || i == fxScelto) && e.zona.width * e.zona.height < areaMin) { sotto = i; areaMin = e.zona.width * e.zona.height; }
+        }
+        Rectangle maniglia{ 0, 0, 0, 0 };
+        if (fxScelto >= 0 && InfoEffetto(lista[fxScelto].tipo).forma != FormaFx::Scena) {
+            Rectangle q = MappaAVista(lista[fxScelto].zona);
+            maniglia = { q.x + q.width - 7 * s, q.y + q.height - 7 * s, 14 * s, 14 * s };
+            DrawRectangleRec(maniglia, Ui::Accento());
+            DrawRectangleLinesEx(maniglia, 1, BLACK);
+        }
+        bool sopraManiglia = mouseInVista && maniglia.width > 0 && CheckCollisionPointRec(mouse, maniglia);
+        std::string suggerimento;
+        if (sopraManiglia) suggerimento = "Trascina per allargare";
+        else if (sotto >= 0) {
+            DrawRectangleLinesEx(MappaAVista(lista[sotto].zona), 1.5f, WHITE);
+            suggerimento = sotto == fxScelto ? "Trascina per spostare" : std::string("Clic: scegli ") + InfoEffetto(lista[sotto].tipo).nome;
+        } else if (mouseInVista && fxScelto < 0) {
+            // l'ombra dell'effetto che si sta per posare
+            Rectangle zg;
+            if (infCat.forma == FormaFx::Scena) zg = { g.CameraX(), g.CameraY(), (float)VW, (float)VH };
+            else {
+                Vector2 b = TerrenoSotto(mappa, puntoMouse), gr = GrandezzaEffetto(fxCatalogo);
+                zg = { b.x - gr.x / 2, b.y - gr.y, gr.x, gr.y };
+            }
+            if (infCat.forma != FormaFx::Scena) DrawRectangleLinesEx(MappaAVista(zg), 1.5f, ConAlfa(Ui::Accento(), 0.8f));
+            suggerimento = std::string("Clic: posa ") + infCat.nome + " qui";
+        } else if (mouseInVista) suggerimento = "Clic fuori dagli effetti: torna al catalogo";
+        if (!suggerimento.empty()) {
+            float lw = Ui::Larghezza(suggerimento, Ui::TP()) + 16 * s;
+            Rectangle et = { std::min(mouse.x + 16 * s, vista.x + vista.width - lw - 4 * s), std::min(mouse.y + 18 * s, vista.y + vista.height - 30 * s), lw, 26 * s };
+            DrawRectangleRounded(et, 0.4f, 6, Hex(0x0b0e24, 225));
+            Ui::Testo(suggerimento, et.x + 8 * s, et.y + 4 * s, WHITE, Ui::TP());
+        }
+        Ui::FineRitaglio();
+        if (mouseInVista && IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+            if (sopraManiglia) { fxTrascina = 4; fxZonaDa = lista[fxScelto].zona; fxPresoDa = puntoMouse; }
+            else if (sotto >= 0) {
+                if (fxScelto != sotto) { scorriProprieta = 0; fxDaVista = true; }
+                fxScelto = sotto; fxTrascina = 3; fxZonaDa = lista[fxScelto].zona; fxPresoDa = puntoMouse;
+            } else if (fxScelto < 0) { fxPuntoPosa = puntoMouse; AzioneEffetti("fx:posa_vista"); fxDaVista = true; fxCentrato = fxScelto; }
+            else { fxScelto = -1; fxCentrato = -1; }
+        }
+        if (mouseInVista && IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) { fxScelto = -1; fxCentrato = -1; }
+        if ((fxTrascina == 3 || fxTrascina == 4) && fxScelto >= 0) {
+            if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT)) fxTrascina = 0;
+            else {
+                Rectangle zn = fxZonaDa;
+                float ddx = std::round(puntoMouse.x - fxPresoDa.x), ddy = std::round(puntoMouse.y - fxPresoDa.y);
+                if (fxTrascina == 3) { zn.x += ddx; zn.y += ddy; }
+                else { zn.width = std::max(8.0f, zn.width + ddx); zn.height = std::max(6.0f, zn.height + ddy); }
+                Rectangle& zz = lista[fxScelto].zona;
+                if (zn.x != zz.x || zn.y != zz.y || zn.width != zz.width || zn.height != zz.height) { Prima(); zz = zn; }
+            }
+        }
     } else DrawRectangleRec(vista, BLACK);
     DrawRectangleLinesEx(vista, 1, Ui::Bordo());
     {
-        std::string t = fxScelto >= 0 ? (lista[fxScelto].nome.empty() ? InfoEffetto(lista[fxScelto].tipo).nome : lista[fxScelto].nome) + "  (nella mappa)"
-                                      : std::string(infCat.nome) + "  (prova dal catalogo: premi \"Posa qui\" per tenerlo)";
+        std::string t = fxScelto >= 0 ? (lista[fxScelto].nome.empty() ? InfoEffetto(lista[fxScelto].tipo).nome : lista[fxScelto].nome) + "  (nella mappa: trascinalo, il quadratino giallo lo allarga, tasto destro per lasciarlo)"
+                                      : std::string(infCat.nome) + "  -  fai clic nella scena per posarlo dove vuoi";
         DrawRectangle((int)vista.x, (int)vista.y, (int)vista.width, (int)(24 * s), Hex(0x000000, 120));
         Ui::Testo(t, vista.x + 8 * s, vista.y + 4 * s, WHITE, Ui::TP());
     }
@@ -415,7 +500,7 @@ void Officina::SezioneEffetti(Rectangle r, float dt) {
         ex -= 4 * s;
     }
     // il mouse sulla pianta
-    if (Ui::MouseSu(mrVista) || fxTrascina) {
+    if (Ui::MouseSu(mrVista) || fxTrascina == 1 || fxTrascina == 2) {
         Vector2 mm = AMappa(mouse);
         if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && Ui::MouseSu(mrVista)) {
             bool doppio = GetTime() - fxUltimoClic < 0.35 && std::hypot(mouse.x - fxPuntoClic.x, mouse.y - fxPuntoClic.y) < 6 * s;
@@ -429,7 +514,7 @@ void Officina::SezioneEffetti(Rectangle r, float dt) {
                 AzioneEffetti("fx:posa_punto");
             } else { fxFuoco = mm; if (fxScelto >= 0 && InfoEffetto(lista[fxScelto].tipo).forma != FormaFx::Scena) fxScelto = -1; }
         }
-        if (fxTrascina && fxScelto >= 0) {
+        if ((fxTrascina == 1 || fxTrascina == 2) && fxScelto >= 0) {
             if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT)) fxTrascina = 0;
             else {
                 Rectangle z = fxZonaDa;
@@ -659,7 +744,7 @@ void Officina::AzioneEffetti(const std::string& c) {
         MondoCambiato();
         Vai(Sezione::Logica);
     };
-    if (c == "fx:posa" || c == "fx:posa_punto") {
+    if (c == "fx:posa" || c == "fx:posa_punto" || c == "fx:posa_vista") {
         int tipo = fxCatalogo;
         const InfoFx& inf = InfoEffetto(tipo);
         Ricorda();
@@ -668,7 +753,7 @@ void Officina::AzioneEffetti(const std::string& c) {
         e.p = (fxTipoProva == tipo) ? fxProva : ParamPredefiniti(tipo);
         if (inf.forma == FormaFx::Scena) e.zona = { 0, 0, (float)m.larghezza * TILE, (float)m.altezza * TILE };
         else {
-            Vector2 base = c == "fx:posa" ? TerrenoSotto(m, fxFuoco) : fxFuoco;
+            Vector2 base = c == "fx:posa" ? TerrenoSotto(m, fxFuoco) : c == "fx:posa_vista" ? TerrenoSotto(m, fxPuntoPosa) : fxFuoco;
             Vector2 g = GrandezzaEffetto(tipo);
             e.zona = { std::round(base.x - g.x / 2), std::round(base.y - g.y), g.x, g.y };
             // pozze (lava, acqua, fango, ghiaccio): scavate nel terreno, col pelo appena sopra l'erba

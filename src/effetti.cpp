@@ -1446,9 +1446,12 @@ void DisParticelle(const Stato& s, int strato) {
     for (int modo = 0; modo < 2; modo++) {
         if (modo == 1) BeginBlendMode(BLEND_ADDITIVE);
         for (const Pt& p : s.pt) {
-            if (p.add != modo || p.strato != strato) continue;
+            // le fiamme (luce che si somma) hanno anche un "corpo" normale: cosi' si vedono pure davanti al cielo bianco
+            bool corpo = modo == 0 && p.add == 1 && p.tex == T_FIAMMA;
+            if ((p.add != modo && !corpo) || p.strato != strato) continue;
             float k = Limita(p.vita / p.durata, 0, 1);
             Color c = k < p.meta ? Mescola(p.c0, p.c1, k / std::max(0.001f, p.meta)) : Mescola(p.c1, p.c2, (k - p.meta) / std::max(0.001f, 1 - p.meta));
+            if (corpo) c = { (unsigned char)std::min(255.0f, c.r * 1.0f), (unsigned char)(c.g * 0.48f), (unsigned char)(c.b * 0.18f), (unsigned char)std::min(255.0f, c.a * 0.9f) };
             if (c.a == 0) continue;
             float d = Lerp1(p.dim0, p.dim1, k);
             const Texture2D& t = RisorseFx::Tex(p.tex);
@@ -1952,6 +1955,12 @@ bool MotoreEffetti::Ferisce(Rectangle box) const {
                 float k = e.p.dimensione * (e.p.variante == 1 ? 0.55f : 1), w = std::max(6.0f, e.zona.width);
                 Vector2 b = e.Base();
                 if (CheckCollisionRecs(box, { b.x - w / 2, b.y - 24 * k, w, 24 * k })) return true;
+                break;
+            }
+            case Fx::Esplosione: {   // la palla di fuoco: solo nel primo mezzo secondo
+                float r = 30 * e.p.dimensione * (e.p.variante == 0 ? 0.6f : (e.p.variante == 1 ? 1.3f : 1.0f));
+                Vector2 c = e.Centro();
+                if (e.t < 0.5f && CheckCollisionCircleRec(c, r, box)) return true;
                 break;
             }
             case Fx::Elettricita: if ((!e.segs.empty() || e.p.variante == 1) && CheckCollisionRecs(box, e.zona)) return true; break;

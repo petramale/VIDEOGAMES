@@ -1041,6 +1041,7 @@ bool Gioco::AvviaEffetto(const std::string& testo, Vector2 p, float durata) {
     if (!EffettoDaTesto(testo, tipo, variante)) return false;
     ParamFx par = ParamPredefiniti(tipo);
     if (variante >= 0) par.variante = variante;
+    par.ferisce = false;   // comparso dalla Logica (spesso proprio sull'eroe): fa scena ma non ferisce
     fx.Avvia(tipo, p, par, durata);
     return true;
 }
