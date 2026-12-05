@@ -47,7 +47,8 @@ public:
     // Un effetto comandato (dalla Logica, da Claude, dall'anteprima). Restituisce il suo numero.
     // durata 0 = quella del catalogo per i Colpi, per sempre per gli altri.
     int Avvia(int tipo, Vector2 pos, const ParamFx& p, float durata = 0, Vector2 dim = { 0, 0 });
-    // Accende o spegne gli effetti posati con quel nome (anche "tutti").
+    // Accende o spegne gli effetti posati con quel nome (anche "tutti"); se nessuno ha quel nome, quelli di quel
+    // tipo ("fuoco", "nebbia"...).
     void Accendi(const std::string& nome, bool acceso);
     void Ferma(int id);
     void Svuota();
@@ -73,8 +74,9 @@ public:
     bool Calpestabile(float x, float y) const;
     // Il vento di tutta la scena (pixel al secondo): per chi vuole piegare erba, bandiere, proiettili...
     float VentoScena() const { return ventoScena; }
-    // Gli effetti accesi che hanno un nome, con la loro zona (per l'evento "tocca" della Logica).
-    void ZoneConNome(std::vector<std::pair<std::string, Rectangle>>& out) const;
+    // Gli effetti accesi che hanno un nome, con la loro zona (per gli eventi "tocca", "resta dentro", "esce" della Logica).
+    // Con la grandezza della mappa ci sono anche gli effetti di scena (la zona e' tutta la mappa).
+    void ZoneConNome(std::vector<std::pair<std::string, Rectangle>>& out, float larghezza = 0, float altezza = 0) const;
 
     bool audio = true;             // suoni abbinati (spento nelle anteprime mute)
     float volume = 1;

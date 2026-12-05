@@ -63,6 +63,7 @@ public:
     void MusicaAttiva(bool attiva);
     bool MusicaAttiva() const { return musicaAttiva; }
     float volumeMusica = 0.55f;
+    float smorzaMusica = 1.0f;     // abbassata per un po' da un effetto speciale (0-1); non si salva
     float volumeEffetti = 1.0f;
     bool muto = false;                     // audio spento del tutto (pulsante altoparlante)
 

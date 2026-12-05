@@ -251,6 +251,34 @@ Le **forme**: *zona* (lava, acqua, nebbia, fango... occupa il riquadro), *punto*
 terremoto, frana: dura qualche secondo). Un colpo posato riparte da solo ogni tot secondi (*Da solo ogni*), oppure
 solo quando lo comanda la Logica (0). **Fai partire** lo fa vedere e sentire subito.
 
+**Interazioni: che cosa fa l'effetto agli altri.** Sotto le manopole di un effetto posato c'e' il riquadro
+**INTERAZIONI**. Premi **+ Aggiungi un'interazione** e scegli con le frecce:
+
+| Con chi | Cosa puo' succedere |
+| --- | --- |
+| **Eroe** | ferisce, cura, spinge, rallenta, congela, fa saltare, da' o toglie punti |
+| **Personaggi** (i nemici, tutti, o uno per nome) | ferisce, spinge, rallenta, congela (diventano azzurri e non fanno male), fa scappare, fa saltare, li toglie di mezzo |
+| **Scenario** | brucia o scioglie le caselle che l'effetto tocca, spegne o riaccende le luci, fa tremare lo schermo, lampo |
+| **Musica e suoni** | cambia la musica, rimette quella della mappa, abbassa la musica, la ferma, suona un effetto sonoro |
+| **Altri effetti** | accende o spegne un altro effetto (per nome, oppure "ogni fuoco", "ogni nebbia"...), ne fa comparire uno |
+| **Comportamenti** | un personaggio diventa: scappa, sta fermo, pattuglia, insegue l'eroe, vola, spara, torna come prima (per tot secondi o per sempre) |
+
+Poi **Chi** la fa scattare (l'eroe, i nemici, tutti i personaggi, un personaggio per nome, oppure *l'effetto stesso*) e
+**Quando**: *entra nell'effetto*, *resta dentro* (ogni mezzo secondo), *esce dall'effetto*, *l'effetto si accende*
+(anche all'inizio della mappa), *si spegne*, *mentre e' acceso* (ogni secondo). Dove serve c'e' un numero (quanto fa male,
+quanto spinge, per quanti secondi) e una scelta (verso della spinta, brano, suono, effetto, comportamento).
+L'interruttore *Attiva* la spegne senza toglierla, la **x** la toglie.
+
+**Esempi pronti**: scegli un *Esempio* e premi **Aggiungi l'esempio**. Ogni effetto ha i suoi: il fuoco fa scappare i nemici,
+brucia le caselle, accende il fumo; la pioggia spegne il fuoco; il vento spinge l'eroe; il tornado lancia in alto i nemici;
+la neve e il ghiaccio congelano; il fango rallenta; nella nebbia cambia la musica e uscendo torna quella di prima;
+il fulmine fa scappare tutti i nemici; l'incantesimo cura l'eroe...
+
+Se l'effetto non ha un nome gliene viene dato uno ("Fuoco 1"). Ogni interazione e' anche una **regola della Logica**
+(la vedi nella sezione Logica e la puoi cambiare anche li'). Duplicando l'effetto si duplicano le sue interazioni,
+eliminandolo se ne vanno anche loro. Chiedendolo a Claude ("fai che il vento spinga l'eroe verso destra",
+"quando l'eroe entra nella nebbia cambia la musica", "la pioggia spegne il fuoco") le crea lui.
+
 **Con la Logica** (pulsanti nella sezione, o nella sezione Logica):
 - azione **effetto realistico**: fa comparire un effetto dove si trova chi ha fatto scattare la regola (o l'eroe);
   il testo è la chiave con la variante, es. `fulmine`, `pioggia:temporale`, `esplosione:grande`; il numero è la durata.

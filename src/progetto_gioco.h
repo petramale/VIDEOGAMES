@@ -208,12 +208,17 @@ struct Regola {
     std::string confronto = ">=";
     float valore = 0;
     std::vector<AzioneRegola> azioni;
+    std::string gruppo;            // "effetto": interazione di un effetto speciale (sezione Effetti speciali > Interazioni)
 };
 
 const std::vector<std::string>& TipiEvento();
 const std::vector<std::string>& NomiEvento();
 const std::vector<std::string>& TipiAzione();
 const std::vector<std::string>& NomiAzione();
+// Comportamenti che un effetto speciale (o una regola) puo' imporre per un po': "scappa", "fermo", "pattuglia", "insegue",
+// "vola", "spara", "come prima". Restituisce il TipoComportamento (-1 = scappa, -2 = come prima).
+const std::vector<std::string>& NomiComportamentoFx();
+int ComportamentoFxDaTesto(const std::string& t);
 
 // --- Il progetto ------------------------------------------------------------------------------
 

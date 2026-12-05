@@ -79,21 +79,26 @@ const char* ChiaveFunzione(FunzioneOggetto f) {
 const std::vector<std::string>& TipiEvento() {
     static const std::vector<std::string> v = { "inizio", "tocca", "raccoglie", "colpisce", "sconfitto", "energia", "vicino",
                                                 "ferito", "salta", "tasto", "clic", "joypad", "ogni", "variabile",
-                                                "diventa_amico", "chiama_aiuto", "fugge" };
+                                                "diventa_amico", "chiama_aiuto", "fugge",
+                                                "fx_dentro", "fx_esce", "fx_acceso", "fx_spento", "fx_mentre" };
     return v;
 }
 const std::vector<std::string>& NomiEvento() {
     static const std::vector<std::string> v = { "inizia la mappa", "tocca", "raccoglie", "colpisce", "viene sconfitto",
                                                 "ha energia sotto", "si avvicina a", "viene ferito", "salta", "tasto premuto",
                                                 "clic del mouse", "pulsante del joypad", "ogni tot secondi", "variabile cambia",
-                                                "diventa amico dell'eroe", "chiama aiuto", "scappa" };
+                                                "diventa amico dell'eroe", "chiama aiuto", "scappa",
+                                                "resta dentro l'effetto (ogni mezzo secondo)", "esce dall'effetto",
+                                                "l'effetto si accende", "l'effetto si spegne", "mentre l'effetto e' acceso (ogni secondo)" };
     return v;
 }
 const std::vector<std::string>& TipiAzione() {
     static const std::vector<std::string> v = { "suona", "musica", "ferma_musica", "messaggio", "aumenta", "imposta", "punti", "cuori",
                                                 "energia", "vai_mappa", "crea", "togli", "anima", "velocita", "salta", "spara",
                                                 "colore", "apri", "scuoti", "spingi", "vittoria", "game_over", "fiducia", "minaccia",
-                                                "effetto", "lampo", "luce", "buio", "rallenta", "fx", "fx_accendi", "fx_spegni" };
+                                                "effetto", "lampo", "luce", "buio", "rallenta", "fx", "fx_accendi", "fx_spegni",
+                                                "spingi_fx", "frena", "congela", "scappa", "comportamento", "brucia", "scioglie",
+                                                "musica_prima", "smorza_musica" };
     return v;
 }
 const std::vector<std::string>& NomiAzione() {
@@ -105,8 +110,24 @@ const std::vector<std::string>& NomiAzione() {
                                                 "fiducia verso l'eroe (+/-)", "spavento (+/-)",
                                                 "effetto speciale", "lampo sullo schermo", "accendi/spegni la luce", "buio della mappa (0-1)",
                                                 "rallentatore (secondi)", "effetto realistico", "accendi l'effetto della mappa",
-                                                "spegni l'effetto della mappa" };
+                                                "spegni l'effetto della mappa",
+                                                "spingi (testo: via, destra, sinistra, su)", "rallenta chi (secondi)", "congela chi (secondi)",
+                                                "fai scappare (secondi)", "cambia comportamento (testo, secondi)", "brucia le caselle dell'effetto",
+                                                "scioglie le caselle dell'effetto", "rimetti la musica della mappa", "volume della musica (0-1)" };
     return v;
+}
+const std::vector<std::string>& NomiComportamentoFx() {
+    static const std::vector<std::string> v = { "scappa", "fermo", "pattuglia", "insegue", "vola", "spara", "come prima" };
+    return v;
+}
+int ComportamentoFxDaTesto(const std::string& t) {
+    if (t == "scappa") return -1;
+    if (t == "fermo") return (int)TipoComportamento::Fermo;
+    if (t == "pattuglia") return (int)TipoComportamento::Pattuglia;
+    if (t == "insegue") return (int)TipoComportamento::Insegue;
+    if (t == "vola") return (int)TipoComportamento::Vola;
+    if (t == "spara") return (int)TipoComportamento::Spara;
+    return -2;
 }
 const std::vector<std::string>& NomiScia() {
     static const std::vector<std::string> v = { "nessuna", "scia di luce", "scintille", "fumo", "stelline", "bolle", "fiammelle", "foglie", "neve", "cuori" };
@@ -653,6 +674,7 @@ json RegolaJson(const Regola& r) {
     if (!r.conChi.empty()) j["conChi"] = r.conChi;
     if (!r.variabile.empty()) { j["variabile"] = r.variabile; j["confronto"] = r.confronto; j["valore"] = R(r.valore); }
     else if (r.valore != 0) j["valore"] = R(r.valore);
+    if (!r.gruppo.empty()) j["gruppo"] = r.gruppo;
     json az = json::array();
     for (auto& a : r.azioni) {
         json ja = { { "tipo", a.tipo } };
@@ -667,7 +689,7 @@ json RegolaJson(const Regola& r) {
 bool RegolaDaJson(const json& j, Regola& r, std::string& errore) {
     if (!j.is_object()) { errore = "regola non valida"; return false; }
     Leggi(j, "attiva", r.attiva); Leggi(j, "chi", r.chi); Leggi(j, "evento", r.evento); Leggi(j, "conChi", r.conChi);
-    Leggi(j, "variabile", r.variabile); Leggi(j, "confronto", r.confronto); Leggi(j, "valore", r.valore);
+    Leggi(j, "variabile", r.variabile); Leggi(j, "confronto", r.confronto); Leggi(j, "valore", r.valore); Leggi(j, "gruppo", r.gruppo);
     const auto& ev = TipiEvento();
     if (std::find(ev.begin(), ev.end(), r.evento) == ev.end()) { errore = "evento sconosciuto \"" + r.evento + "\""; return false; }
     static const std::vector<std::string> confronti = { ">=", "<=", "==", "!=", ">", "<" };

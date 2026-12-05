@@ -147,7 +147,20 @@ static std::string PromptEffettiSpeciali() {
         "Nella Logica: azione fx con testo \"chiave\" o \"chiave:variante\" (es. \"fulmine\", \"pioggia:temporale\", \"esplosione:grande\") fa comparire l'effetto dove si trova "
         "chi ha fatto scattare la regola (o l'eroe), numero = durata in secondi (0 = naturale); fx_accendi / fx_spegni con testo = nome di un effetto posato (\"\" = tutti). "
         "L'evento tocca con conChi = nome di un effetto posato scatta quando l'eroe lo tocca. Esempio di tempesta: pioggia:temporale e vento posati come scena, "
-        "fulmine con \"ogni\":7, tuono comandato dopo il fulmine. Se sei nella sezione effetti speciali, la mappa aperta e' quella scelta li'.";
+        "fulmine con \"ogni\":7, tuono comandato dopo il fulmine. Se sei nella sezione effetti speciali, la mappa aperta e' quella scelta li'.\n"
+        "INTERAZIONI DEGLI EFFETTI (riquadro Interazioni della sezione): cosa fa un effetto all'eroe, ai personaggi, allo scenario, alla musica, agli altri effetti "
+        "e ai comportamenti. Ognuna e' una regola con \"gruppo\":\"effetto:Eroe|Personaggi|Scenario|Musica e suoni|Altri effetti|Comportamenti\", "
+        "conChi = nome dell'effetto posato (dagli un nome) e UNA sola azione. chi: eroe, nemici, personaggi, il nome di un personaggio, oppure effetto (l'effetto stesso). "
+        "evento: tocca (entra nell'effetto), fx_dentro (ogni mezzo secondo finche' resta dentro), fx_esce, fx_acceso (l'effetto si accende, anche all'inizio della mappa), "
+        "fx_spento, fx_mentre (ogni secondo mentre e' acceso). Con chi = nemici/personaggi e un evento dell'effetto stesso l'azione tocca a tutti quelli della mappa. Azioni: "
+        "Eroe: cuori (negativo = ferisce), spingi_fx (testo via|destra|sinistra|su|giu', numero forza 100-600), frena (secondi), congela (secondi), salta (forza), punti; "
+        "Personaggi: energia (negativo = ferisce), spingi_fx, frena, congela, scappa (secondi), salta, togli; Scenario: brucia o scioglie (caselle tolte per volta fra quelle che "
+        "l'effetto tocca), buio (0-1, 0 = riaccende), scuoti (secondi), lampo; Musica e suoni: musica (testo = brano), musica_prima (rimette quella della mappa), "
+        "smorza_musica (volume 0-1), ferma_musica, suona; Altri effetti: fx_accendi / fx_spegni (testo = nome di un effetto, oppure la chiave di un tipo = tutti quelli di "
+        "quel tipo, es. \"fuoco\"), fx (chiave); Comportamenti: comportamento (testo scappa|fermo|pattuglia|insegue|vola|spara|come prima, numero secondi, 0 = per sempre). "
+        "Esempio, il vento spinge l'eroe: {\"tipo\":\"regola\",\"regola\":{\"chi\":\"eroe\",\"evento\":\"fx_dentro\",\"conChi\":\"Vento forte\",\"gruppo\":\"effetto:Eroe\","
+        "\"azioni\":[{\"tipo\":\"spingi_fx\",\"testo\":\"destra\",\"numero\":160}]}}; la pioggia spegne il fuoco: chi effetto, evento fx_acceso, conChi \"Pioggia 1\", "
+        "gruppo effetto:Altri effetti, azione fx_spegni testo fuoco.";
 }
 
 std::string PromptProgetto() {

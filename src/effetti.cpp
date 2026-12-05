@@ -1,6 +1,7 @@
 // Motore degli effetti speciali realistici (vedi effetti.h).
 #include "effetti_interni.h"
 #include "rlgl.h"
+#include "audio.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -1588,7 +1589,7 @@ bool MotoreEffetti::Esiste(int id) const {
     return false;
 }
 
-void MotoreEffetti::Silenzio() { MixerFx::IniziaFotogramma(); MixerFx::FineFotogramma(0); }
+void MotoreEffetti::Silenzio() { MixerFx::IniziaFotogramma(); MixerFx::FineFotogramma(0); gAudio.smorzaMusica = 1; }
 
 int MotoreEffetti::Avvia(int tipo, Vector2 pos, const ParamFx& p, float durata, Vector2 dim) {
     if (tipo < 0 || tipo >= NumeroEffetti()) return -1;
@@ -1608,8 +1609,13 @@ int MotoreEffetti::Avvia(int tipo, Vector2 pos, const ParamFx& p, float durata, 
 }
 
 void MotoreEffetti::Accendi(const std::string& nome, bool acceso) {
+    // per nome; se nessun effetto ha quel nome vale il tipo ("fuoco" = tutti i fuochi della mappa)
+    bool perNome = nome == "tutti";
+    for (const Ist& e : s->ist) if (e.nome == nome) perNome = true;
+    int tipo = -1, variante = -1;
+    if (!perNome && !EffettoDaTesto(nome, tipo, variante)) return;
     for (Ist& e : s->ist) {
-        if (nome != "tutti" && e.nome != nome) continue;
+        if (perNome ? (nome != "tutti" && e.nome != nome) : e.tipo != tipo) continue;
         if (InfoEffetto(e.tipo).forma == FormaFx::Colpo) {
             if (acceso) { e.t = 0; e.iniziato = false; e.finito = false; e.acceso = true; e.segs.clear(); e.crepe.clear(); e.tScarica = 0; e.prossimo = e.p.ogni > 0 ? e.p.ogni : 0; }
             else e.acceso = false;
@@ -1986,9 +1992,12 @@ bool MotoreEffetti::Calpestabile(float x, float y) const {
     return false;
 }
 
-void MotoreEffetti::ZoneConNome(std::vector<std::pair<std::string, Rectangle>>& out) const {
-    for (const Ist& e : s->ist)
-        if (!e.nome.empty() && e.acceso && !e.finito && InfoEffetto(e.tipo).forma != FormaFx::Scena) out.push_back({ e.nome, e.zona });
+void MotoreEffetti::ZoneConNome(std::vector<std::pair<std::string, Rectangle>>& out, float larghezza, float altezza) const {
+    for (const Ist& e : s->ist) {
+        if (e.nome.empty() || !e.acceso || e.finito) continue;
+        if (InfoEffetto(e.tipo).forma != FormaFx::Scena) out.push_back({ e.nome, e.zona });
+        else if (larghezza > 0) out.push_back({ e.nome, { -64, -400, larghezza + 128, altezza + 464 } });   // la scena copre tutta la mappa
+    }
 }
 
 void MotoreEffetti::Chiudi() { MixerFx::Chiudi(); RisorseFx::Libera(); }

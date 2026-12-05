@@ -354,10 +354,12 @@ void Gioco::AggiornaEntita(float dt, const Comandi& c) {
         if (e.lampeggio > 0) e.lampeggio -= dt;
         if (e.spinta > 0) e.spinta -= dt;
         if (e.morte > 0) { e.morte += dt; if (e.morte > 0.5f) e.attivo = false; continue; }
+        Vector2 primaPos = e.pos;
         if (e.personaggio) AggiornaPersonaggio(e, (int)i, dt, box);
         else AggiornaOggettoLib(entita[i], (int)i, dt, box);
         if (i >= entita.size()) break;
         Entita& f = entita[i];
+        if (f.personaggio) AggiornaInterazioniEntita(f, primaPos, dt);
         // eventi "tocca" e "vicino" (solo quando cominciano)
         Rectangle r = BoxEntita(f);
         bool tocca = f.attivo && Sovrappone(box, r);
@@ -392,6 +394,11 @@ void Gioco::AggiornaEntita(float dt, const Comandi& c) {
 
 void Gioco::AggiornaPersonaggio(Entita& e, int i, float dt, Rectangle eroeBox) {
     const Comportamento& c = lib.personaggi[e.def].comportamento;
+    if (e.compForzato >= 0 && e.tComp > 0) {   // comportamento imposto da un effetto speciale (o da una regola)
+        MovimentoClassico(e, i, dt, (TipoComportamento)e.compForzato);
+        FinePersonaggio(e, i, dt, eroeBox);
+        return;
+    }
     if (e.mente.attiva && c.tipo != TipoComportamento::Giocatore) { AggiornaConMente(e, i, dt, eroeBox); return; }
     MovimentoClassico(e, i, dt, c.tipo);
     FinePersonaggio(e, i, dt, eroeBox);
@@ -519,7 +526,7 @@ void Gioco::FinePersonaggio(Entita& e, int i, float dt, Rectangle eroeBox) {
     bool amico = e.mente.attiva && e.mente.azione == AzioneMente::Amico;
     // contatto con l'eroe
     Rectangle r = BoxEntita(e);
-    if (Sovrappone(eroeBox, r) && !vinto && !finito && !amico) {
+    if (Sovrappone(eroeBox, r) && !vinto && !finito && !amico && e.tGelo <= 0) {
         bool dallAlto = Laterale() && c.calpestabile && eroe.vel.y > 40 && eroe.pos.y < r.y + r.height * 0.55f;
         if (dallAlto) {
             causaColpo = 1;
@@ -733,6 +740,7 @@ void Gioco::Evento(const std::string& tipo, const std::string& chi, const std::s
         const Regola& r = lib.regole[k];
         if (!r.attiva || r.evento != tipo) continue;
         bool chiOk = Uguale(r.chi, chi) || r.chi == "*" || Uguale(r.chi, "qualsiasi");
+        if (!chiOk && ent >= 0 && ent < (int)entita.size() && (r.chi == "nemici" || r.chi == "personaggi")) chiOk = GruppoFx(r.chi, ent);
         bool conOk = r.conChi.empty() || Uguale(r.conChi, conChi) || r.conChi == "*";
         if (tipo == "inizio" && !r.conChi.empty() && !Uguale(r.conChi, conChi)) conOk = false;
         if (!chiOk || !conOk || !Condizione(r)) continue;
@@ -773,10 +781,19 @@ void Gioco::EseguiRegola(const Regola& r, int ent) {
     // A chi si applicano le azioni sui personaggi: quello dell'evento, oppure tutti quelli che si chiamano come 'chi'.
     std::vector<int> bersagli;
     if (ent >= 0 && ent < (int)entita.size()) bersagli.push_back(ent);
-    else if (!Uguale(r.chi, "eroe") && !Uguale(r.chi, "gioco"))
+    else if (r.chi == "nemici" || r.chi == "personaggi")
+        for (size_t i = 0; i < entita.size(); i++) { if (entita[i].attivo && GruppoFx(r.chi, (int)i)) bersagli.push_back((int)i); }
+    else if (!Uguale(r.chi, "eroe") && !Uguale(r.chi, "gioco") && r.chi != "effetto")
         for (size_t i = 0; i < entita.size(); i++) if (entita[i].attivo && Uguale(entita[i].nome, r.chi)) bersagli.push_back((int)i);
+    // le azioni nuove (spingi, rallenta, congela...) vanno all'eroe solo se la regola parla dell'eroe o dell'effetto
+    bool eroeBersaglio = bersagli.empty() && (Uguale(r.chi, "eroe") || Uguale(r.chi, "gioco") || r.chi == "effetto" || r.chi == "*");
     for (const AzioneRegola& a : r.azioni) {
         const std::string& t = a.tipo;
+        if (t == "spingi_fx" || t == "frena" || t == "congela" || t == "scappa" || t == "comportamento" || t == "brucia" ||
+            t == "scioglie" || t == "musica_prima" || t == "smorza_musica") {
+            AzioneFx(a, r.conChi, bersagli, eroeBersaglio);
+            continue;
+        }
         if (t == "suona") SuonaLibreria(a.testo);
         else if (t == "musica") { if (const Brano* b = lib.TrovaBrano(a.testo)) { gAudio.SuonaBrano(*b); musica = -1; } }
         else if (t == "ferma_musica") { Brano silenzio; silenzio.nome = "(silenzio)"; silenzio.battute = 1; gAudio.SuonaBrano(silenzio); musica = -1; }
@@ -877,6 +894,142 @@ void Gioco::EseguiRegola(const Regola& r, int ent) {
     }
 }
 
+// --- Interazioni degli effetti speciali (sezione Effetti speciali > Interazioni) ---------------------------
+
+bool Gioco::GruppoFx(const std::string& gruppo, int i) const {
+    if (i < 0 || i >= (int)entita.size()) return false;
+    const Entita& e = entita[i];
+    if (!e.personaggio) return false;
+    if (gruppo == "personaggi") return true;
+    const Comportamento& c = lib.personaggi[e.def].comportamento;
+    bool amico = e.mente.attiva && e.mente.azione == AzioneMente::Amico;
+    return c.danno > 0 && c.tipo != TipoComportamento::Parla && c.tipo != TipoComportamento::Giocatore && !amico;
+}
+
+void Gioco::EventoFx(const std::string& tipo, const std::string& effetto) {
+    if (!conLibreria || profonditaEventi >= 8) return;
+    struct Guardia { int& p; Guardia(int& x) : p(x) { p++; } ~Guardia() { p--; } } guardia(profonditaEventi);
+    for (size_t k = 0; k < lib.regole.size(); k++) {
+        if (k >= lib.regole.size()) break;
+        const Regola& r = lib.regole[k];
+        if (!r.attiva || r.evento != tipo || !Uguale(r.conChi, effetto) || !Condizione(r)) continue;
+        Regola copia = r;
+        if (r.chi == "nemici" || r.chi == "personaggi" || (!Uguale(r.chi, "eroe") && !Uguale(r.chi, "gioco") && r.chi != "effetto" && r.chi != "*")) {
+            // tocca a tutti quelli del gruppo (o con quel nome) che sono nella mappa
+            std::vector<int> chi;
+            for (size_t i = 0; i < entita.size(); i++)
+                if (entita[i].attivo && (r.chi == "nemici" || r.chi == "personaggi" ? GruppoFx(r.chi, (int)i) : Uguale(entita[i].nome, r.chi))) chi.push_back((int)i);
+            for (int i : chi) { EseguiRegola(copia, i); if (mappaVerso >= 0) return; }
+        } else EseguiRegola(copia, -1);
+        if (mappaVerso >= 0) return;
+    }
+}
+
+void Gioco::AzioneFx(const AzioneRegola& a, const std::string& effetto, const std::vector<int>& bersagli, bool eroeBersaglio) {
+    const std::string& t = a.tipo;
+    auto z = zoneFx.find(effetto);
+    bool conZona = z != zoneFx.end();
+    Vector2 centro = conZona ? Vector2{ z->second.x + z->second.width / 2, z->second.y + z->second.height / 2 } : eroe.pos;
+    if (t == "spingi_fx") {
+        float F = a.numero > 0 ? a.numero : 220;
+        auto Verso = [&](Vector2 p) -> Vector2 {
+            if (a.testo == "destra") return { 1, 0 };
+            if (a.testo == "sinistra") return { -1, 0 };
+            if (a.testo == "su") return { 0, -1 };
+            if (a.testo == "giu'" || a.testo == "giu") return { 0, 1 };
+            float dx = p.x - centro.x;   // "via": lontano dal centro dell'effetto
+            return { dx >= 0 ? 1.0f : -1.0f, 0 };
+        };
+        if (eroeBersaglio) {
+            Vector2 d = Verso(eroe.pos);
+            if (d.x != 0) eroe.vel.x = d.x * F;
+            if (d.y != 0) eroe.vel.y = d.y * F;
+            else if (Laterale()) eroe.vel.y = std::min(eroe.vel.y, -F * 0.45f);
+            else eroe.pos.x += d.x * 6;
+        }
+        for (int b : bersagli) {
+            Entita& e = entita[b];
+            Vector2 d = Verso(e.pos);
+            e.urto = { d.x * F, 0 };
+            if (d.y != 0) e.vel.y = d.y * F; else if (Laterale() && e.aTerra) e.vel.y = -F * 0.4f;
+        }
+    } else if (t == "frena" || t == "congela") {
+        float sec = a.numero > 0 ? a.numero : (t == "frena" ? 2.0f : 1.5f);
+        if (eroeBersaglio) {
+            if (t == "frena") eroeFreno = std::max(eroeFreno, sec);
+            else if (eroePausaGelo <= 0) { eroeGelo = std::max(eroeGelo, sec); eroePausaGelo = eroeGelo + 1.5f; }
+        }
+        for (int b : bersagli) {
+            Entita& e = entita[b];
+            if (t == "frena") e.tFreno = std::max(e.tFreno, sec);
+            else if (e.tPausaGelo <= 0) {
+                e.tPausaGelo = std::max(e.tGelo, sec) + 1.5f;
+                if (e.tGelo <= 0) { Rectangle bx = BoxEntita(e); particelle.Emetti({ bx.x + bx.width / 2, bx.y + bx.height / 2 }, 10, Hex(0xbfeaff), 50, 0.6f, 0, 2, true); }
+                e.tGelo = std::max(e.tGelo, sec);
+            }
+        }
+    } else if (t == "scappa") {
+        float sec = a.numero > 0 ? a.numero : 3;
+        for (int b : bersagli) { entita[b].tScappa = std::max(entita[b].tScappa, sec); entita[b].scappaDa = conZona ? centro : eroe.pos; }
+    } else if (t == "comportamento") {
+        int c = ComportamentoFxDaTesto(a.testo);
+        float sec = a.numero > 0 ? a.numero : 1e9f;   // 0 = da ora in poi
+        for (int b : bersagli) {
+            Entita& e = entita[b];
+            if (c == -2) { e.compForzato = -2; e.tComp = 0; e.tScappa = 0; }
+            else if (c == -1) { e.tScappa = sec; e.scappaDa = conZona ? centro : eroe.pos; }
+            else { e.compForzato = c; e.tComp = sec; e.tScappa = 0; }
+        }
+    } else if (t == "brucia" || t == "scioglie") {
+        if (!conZona) return;
+        Rectangle zz = { z->second.x - 2, z->second.y - 2, z->second.width + 4, z->second.height + 4 };
+        int x0 = (int)std::floor(zz.x / TILE), x1 = (int)std::floor((zz.x + zz.width) / TILE);
+        int y0 = (int)std::floor(zz.y / TILE), y1 = (int)std::floor((zz.y + zz.height) / TILE);
+        std::vector<std::pair<int, int>> celle;
+        for (int y = std::max(0, y0); y <= y1 && y < livello.Altezza(); y++)
+            for (int x = std::max(0, x0); x <= x1 && x < livello.Larghezza(); x++)
+                if (livello.Solido(x, y) || livello.Piattaforma(x, y)) celle.push_back({ x, y });
+        int n = std::max(1, (int)a.numero);
+        for (int k = 0; k < n && !celle.empty(); k++) {
+            int j = rng.Intero(0, (int)celle.size() - 1);
+            auto c = celle[j]; celle.erase(celle.begin() + j);
+            livello.ImpostaCella(c.first, c.second, ' ');
+            Vector2 p = { (c.first + 0.5f) * TILE, (c.second + 0.5f) * TILE };
+            if (t == "brucia") { particelle.Emetti(p, 12, Hex(0xff8a3c), 60, 0.7f, -60, 2.5f, true); particelle.Emetti(p, 8, Hex(0x5a5a60), 30, 1.2f, -40, 3); }
+            else particelle.Emetti(p, 14, Hex(0x8fd8ff), 50, 0.8f, 160, 2, true);
+        }
+    } else if (t == "musica_prima") {
+        gAudio.smorzaMusica = 1;
+        if (const Brano* b = branoMappa.empty() ? nullptr : lib.TrovaBrano(branoMappa)) { gAudio.SuonaBrano(*b); musica = -1; }
+        else musica = musicaMappa;
+    } else if (t == "smorza_musica") gAudio.smorzaMusica = Limita(a.numero, 0, 1);
+}
+
+void Gioco::AggiornaInterazioniEntita(Entita& e, Vector2 prima, float dt) {
+    if (e.tComp > 0) { e.tComp -= dt; if (e.tComp <= 0) e.compForzato = -2; }
+    if (e.tPausaGelo > 0) e.tPausaGelo -= dt;
+    if (e.tScappa > 0) {
+        e.tScappa -= dt;
+        float d = e.pos.x < e.scappaDa.x ? -1.0f : 1.0f;
+        float v = std::max(70.0f, lib.personaggi[e.def].comportamento.velocita * 1.8f);
+        float nx = prima.x + d * v * dt;
+        Rectangle b = BoxEntita(e);
+        if (!livello.Solido((int)std::floor((nx + d * b.width / 2) / TILE), (int)std::floor((e.pos.y - 4) / TILE))) e.pos.x = nx;
+        else if (Laterale() && e.aTerra) e.vel.y = -220;
+        e.dir = (int)d;
+    }
+    if (e.tFreno > 0) { e.tFreno -= dt; e.pos.x = prima.x + (e.pos.x - prima.x) * 0.35f; if (!Laterale()) e.pos.y = prima.y + (e.pos.y - prima.y) * 0.35f; }
+    if (e.tGelo > 0) { e.tGelo -= dt; e.pos.x = prima.x; e.vel.x = 0; if (!Laterale() || !lib.personaggi[e.def].comportamento.gravita) { e.pos.y = prima.y; e.vel.y = 0; } }
+    if (std::fabs(e.urto.x) > 2) {
+        float nx = e.pos.x + e.urto.x * dt;
+        Rectangle b = BoxEntita(e);
+        float lato = e.urto.x > 0 ? 1.0f : -1.0f;
+        if (!livello.Solido((int)std::floor((nx + lato * b.width / 2) / TILE), (int)std::floor((e.pos.y - 4) / TILE))) e.pos.x = nx;
+        else e.urto.x = 0;
+        e.urto.x *= std::exp(-3.5f * dt);
+    } else e.urto.x = 0;
+}
+
 // --- Disegno -----------------------------------------------------------------------------
 
 void Gioco::DisegnaEntita(float cx, float cy, bool decorazioni) const {
@@ -906,6 +1059,7 @@ void Gioco::DisegnaEntita(float cx, float cy, bool decorazioni) const {
         Color tinta = e.tinta;
         if (e.lampeggio > 0 && std::fmod(e.lampeggio, 0.12f) < 0.06f) tinta = Mescola(tinta, Hex(0xff6060), 0.7f);
         float scala = 1;
+        if (e.tGelo > 0) tinta = Mescola(tinta, Hex(0x9fe0ff), 0.65f);   // congelato da un effetto
         if (e.morte > 0) { tinta = ConAlfa(tinta, 1 - e.morte * 2); scala = 1 + e.morte; }
         if (e.rotto) tinta = ConAlfa(Mescola(tinta, Hex(0x606070), 0.6f), 0.45f);
         else if (!e.personaggio && lib.oggetti[e.def].indole.attiva && e.carica < 0.999f) tinta = Mescola(tinta, Hex(0x8a6a50), (1 - e.carica) * 0.5f);

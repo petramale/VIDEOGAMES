@@ -181,6 +181,10 @@ private:
         int luceStato = -1;
         Color luceColore{ 0, 0, 0, 0 };
         float luceRaggio = 0, tScia = 0;
+        // Interazioni con gli effetti speciali: congelato, rallentato, in fuga, comportamento imposto, spinta
+        float tGelo = 0, tFreno = 0, tScappa = 0, tComp = 0, tPausaGelo = 0;
+        int compForzato = -2;       // -2 nessuno, -1 scappa, altrimenti TipoComportamento
+        Vector2 scappaDa{ 0, 0 }, urto{ 0, 0 };
     };
     ProgettoGioco lib;
     bool conLibreria = false;
@@ -281,4 +285,15 @@ private:
     RenderTexture2D* rtHD = nullptr;   // la texture di DisegnaHD (per il ripasso degli effetti)
     void AggiornaEffetti(float dt);
     std::set<std::pair<int, std::string>> toccaEffetti;   // chi sta gia' toccando quale effetto
+    // Interazioni degli effetti speciali (regole con gruppo "effetto" e gli eventi fx_...)
+    std::map<std::string, Rectangle> zoneFx;              // effetti accesi con un nome e la loro zona
+    std::set<std::string> fxAccesi;                       // per gli eventi "si accende" / "si spegne"
+    bool fxPrimoGiro = true;
+    float tFxDentro = 0, tFxMentre = 0, eroeGelo = 0, eroeFreno = 0, eroePausaGelo = 0;   // dopo il gelo un attimo di respiro
+    std::string branoMappa;                               // per "rimetti la musica della mappa"
+    int musicaMappa = 0;
+    void EventoFx(const std::string& tipo, const std::string& effetto);   // eventi dell'effetto stesso (si accende...)
+    void AggiornaInterazioniEntita(Entita& e, Vector2 prima, float dt);
+    void AzioneFx(const AzioneRegola& a, const std::string& effetto, const std::vector<int>& bersagli, bool eroeBersaglio);
+    bool GruppoFx(const std::string& gruppo, int i) const;     // "nemici" o "personaggi": l'entita' i ne fa parte?
 };

@@ -214,6 +214,8 @@ void Officina::Logica(Rectangle r, float dt) {
     Rectangle q = Riquadro("QUANDO", 130 * s, Hex(0x5ec8ff));
     float cy = q.y + 38 * s, cx = q.x + 16 * s, cw = q.width - 32 * s;
     std::vector<std::string> chi = Con(Con(nomi, "gioco"), "eroe");
+    chi.push_back("nemici"); chi.push_back("personaggi");
+    if (rg.evento.compare(0, 3, "fx_") == 0) chi.push_back("effetto");
     int ic = Indice(chi, rg.chi, -1);
     if (ic < 0) { chi.push_back(rg.chi); ic = (int)chi.size() - 1; }
     if (Ui::Scelta({ cx, cy, cw * 0.5f - 6 * s, h }, "Chi", ic, chi)) { rg.chi = chi[ic]; cambiato = true; }
@@ -228,6 +230,15 @@ void Officina::Logica(Rectangle r, float dt) {
         std::vector<std::string> v = Con(Con(conEffetti, "eroe"), "(qualsiasi)");
         int k = rg.conChi.empty() ? 0 : Indice(v, rg.conChi, 0);
         if (Ui::Scelta(rc, "Con chi / che cosa", k, v)) { rg.conChi = k == 0 ? "" : v[k]; cambiato = true; }
+    } else if (ev == "fx_dentro" || ev == "fx_esce" || ev == "fx_acceso" || ev == "fx_spento" || ev == "fx_mentre") {
+        Ui::Aiuto("L'effetto speciale posato (con un nome) a cui si riferisce l'evento.");
+        std::vector<std::string> v = effettiPosati;
+        if (v.empty()) Ui::Testo("Dai un nome a un effetto nella sezione Effetti speciali.", rc.x, rc.y + 8 * s, Ui::TestoSpento(), Ui::TP());
+        else {
+            int k = Indice(v, rg.conChi, -1);
+            if (k < 0) { if (!rg.conChi.empty()) { v.push_back(rg.conChi); k = (int)v.size() - 1; } else { k = 0; rg.conChi = v[0]; cambiato = true; } }
+            if (Ui::Scelta(rc, "Effetto", k, v)) { rg.conChi = v[k]; cambiato = true; }
+        }
     } else if (ev == "energia") {
         float soglia = (float)std::atof(rg.conChi.c_str());
         if (Ui::Numero("rg_soglia", rc, "Energia sotto", soglia, 0, 999, 1)) { rg.conChi = TextFormat("%g", soglia); cambiato = true; }
@@ -321,6 +332,11 @@ void Officina::Logica(Rectangle r, float dt) {
         } else if (t == "luce") { SceltaTesto(tTesto, { "accendi", "spegni", "rossa", "verde", "blu", "gialla", "bianca", "viola", "azzurra" }, ""); Num(tNum, "", 0, 600, 10); }
         else if (t == "buio") Num(t1, "", 0, 1, 0.1f);
         else if (t == "rallenta") Num(t1, "", 0, 10, 0.5f);
+        else if (t == "spingi_fx") { SceltaTesto(tTesto, { "via", "destra", "sinistra", "su", "giu'" }, ""); Num(tNum, "", 0, 1000, 20); }
+        else if (t == "frena" || t == "congela" || t == "scappa") Num(t1, "", 0, 600, 0.5f);
+        else if (t == "comportamento") { SceltaTesto(tTesto, NomiComportamentoFx(), ""); Num(tNum, "", 0, 600, 1); }
+        else if (t == "brucia" || t == "scioglie") Num(t1, "", 0, 50, 1);
+        else if (t == "smorza_musica") Num(t1, "", 0, 1, 0.1f);
         else Ui::Testo("-", t1.x, t1.y + 8 * s, Ui::TestoSpento(), Ui::TP());
         if (Ui::Pulsante({ cx + cw - 34 * s, cy, 34 * s, h }, "x")) togliAz = i;
         cy += h + 8 * s;

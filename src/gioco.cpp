@@ -130,6 +130,8 @@ bool Gioco::EntraMappa(int indice, Vector2 arrivo, std::string& errore) {
     if (conLibreria) { EntitaDellaMappa(m); DestinoMappa(indice); ApplicaStatoMappa(indice); }
     particelle.Svuota();
     fx.Imposta(m.effetti);
+    toccaEffetti.clear(); fxAccesi.clear(); zoneFx.clear(); tFxDentro = tFxMentre = 0; eroeGelo = eroeFreno = eroePausaGelo = 0;
+    branoMappa = m.brano; musicaMappa = m.musica; gAudio.smorzaMusica = 1;
     proiettili.clear();
     storiaPuzzle.clear(); storiaEroe.clear();
     gemmeTotali = 0; bossIndice = -1; cartello = -1;
@@ -534,14 +536,26 @@ void Gioco::Aggiorna(float dt, const Comandi& c) {
     if (cicloGiorno) sfondo.ora = std::fmod(sfondo.ora + dt / 240.0f, 1.0f);
     sfondo.Aggiorna(dt);
     cartello = -1;
+    // Interazioni degli effetti speciali sull'eroe: congelato (non si muove) o rallentato.
+    Comandi cc = c;
+    Vector2 primaEroe = eroe.pos;
+    bool gelo = eroeGelo > 0, freno = eroeFreno > 0;
+    if (eroePausaGelo > 0) eroePausaGelo -= dt;
+    if (gelo) { eroeGelo -= dt; cc.asse = cc.asseY = 0; cc.salto = cc.saltoPremuto = cc.mouseGuida = false; }
+    if (freno) { eroeFreno -= dt; cc.asse *= 0.45f; cc.asseY *= 0.45f; }
     switch (modello) {
-        case Modello::Labirinto: FisicaLabirinto(dt, c); break;
-        case Modello::Puzzle: FisicaPuzzle(dt, c); break;
-        case Modello::Sparatutto: FisicaSparatutto(dt, c); break;
-        default: if (vistaAlto) FisicaLabirinto(dt, c); else Fisica(dt, c); break;
+        case Modello::Labirinto: FisicaLabirinto(dt, cc); break;
+        case Modello::Puzzle: FisicaPuzzle(dt, cc); break;
+        case Modello::Sparatutto: FisicaSparatutto(dt, cc); break;
+        default: if (vistaAlto) FisicaLabirinto(dt, cc); else Fisica(dt, cc); break;
+    }
+    if (gelo) {
+        eroe.pos.x = primaEroe.x; eroe.vel.x = 0;
+        if (!Laterale()) { eroe.pos.y = primaEroe.y; eroe.vel.y = 0; }
+        if (GetRandomValue(0, 100) < 25) particelle.Emetti({ eroe.pos.x + Casuale(-6, 6), eroe.pos.y - Casuale(0, 22) }, 1, Hex(0xbfeaff), 12, 0.6f, -10, 2, true);
     }
     AggiornaOggetti(dt);
-    if (conLibreria) { AggiornaEntita(dt, c); AggiornaRegole(dt); }
+    if (conLibreria) { AggiornaEntita(dt, cc); AggiornaRegole(dt); }
     AggiornaProiettili(dt);
     if (conLibreria) AggiornaScie(dt);
     particelle.Aggiorna(dt);
@@ -1025,20 +1039,38 @@ void Gioco::AggiornaEffetti(float dt) {
     fx.Aggiorna(dt, v);
     if (vinto || finito) return;
     if (fx.Ferisce(eroe.Box())) Ferisci(eroe.vel.x > 0 ? -160.0f : 160.0f);
-    // "quando ... tocca <effetto>": all'entrata nella zona di un effetto con nome
+    // Interazioni (Logica): "tocca <effetto>" all'entrata nella zona di un effetto con nome, "resta dentro",
+    // "esce", e gli eventi dell'effetto stesso: "si accende", "si spegne", "mentre e' acceso".
     if (!conLibreria) return;
     std::vector<std::pair<std::string, Rectangle>> zone;
-    fx.ZoneConNome(zone);
+    fx.ZoneConNome(zone, livello.Larghezza() * (float)TILE, livello.Altezza() * (float)TILE);
+    zoneFx.clear();
+    std::set<std::string> accesi;
+    for (const auto& z : zone) { zoneFx[z.first] = z.second; accesi.insert(z.first); }
+    for (const auto& n : accesi) if (!fxAccesi.count(n)) { EventoFx("fx_acceso", n); if (mappaVerso >= 0) return; }
+    for (const auto& n : fxAccesi) if (!accesi.count(n)) { EventoFx("fx_spento", n); if (mappaVerso >= 0) return; }
+    fxAccesi = accesi;
+    tFxMentre += dt;
+    if (tFxMentre >= 1) {
+        tFxMentre -= 1;
+        for (const auto& n : accesi) { EventoFx("fx_mentre", n); if (mappaVerso >= 0) return; }
+    }
     std::set<std::pair<int, std::string>> ora;
     for (const auto& z : zone) {
         if (CheckCollisionRecs(eroe.Box(), z.second)) ora.insert({ -1, z.first });
         for (size_t i = 0; i < entita.size(); i++)
             if (entita[i].attivo && CheckCollisionRecs(BoxEntita(entita[i]), z.second)) ora.insert({ (int)i, z.first });
     }
-    for (const auto& t : ora) {
-        if (toccaEffetti.count(t)) continue;
-        if (t.first < 0) Evento("tocca", "eroe", t.second, -1);
-        else if (t.first < (int)entita.size()) Evento("tocca", entita[t.first].nome, t.second, t.first);
+    auto Manda = [&](const char* ev, const std::pair<int, std::string>& t) {
+        if (t.first < 0) Evento(ev, "eroe", t.second, -1);
+        else if (t.first < (int)entita.size()) Evento(ev, entita[t.first].nome, t.second, t.first);
+    };
+    for (const auto& t : ora) { if (!toccaEffetti.count(t)) Manda("tocca", t); if (mappaVerso >= 0) return; }
+    for (const auto& t : toccaEffetti) { if (!ora.count(t)) Manda("fx_esce", t); if (mappaVerso >= 0) return; }
+    tFxDentro += dt;
+    if (tFxDentro >= 0.5f) {
+        tFxDentro -= 0.5f;
+        for (const auto& t : ora) { Manda("fx_dentro", t); if (mappaVerso >= 0) return; }
     }
     toccaEffetti = ora;
 }

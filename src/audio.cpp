@@ -464,7 +464,7 @@ void Audio::Callback(void* buffer, unsigned int frame) {
     if (!g.owns_lock()) { std::memset(out, 0, frame * sizeof(short)); return; }
     unsigned long pos = a.posizione.load();
     size_t n = a.brano.size();
-    float vol = (a.musicaAttiva && !a.musicaFile && !a.muto) ? a.volumeMusica : 0.0f;
+    float vol = (a.musicaAttiva && !a.musicaFile && !a.muto) ? a.volumeMusica * a.smorzaMusica : 0.0f;
     for (unsigned int i = 0; i < frame; i++) {
         out[i] = n ? (short)(a.brano[(pos + i) % n] * vol * 32000) : 0;
     }
@@ -543,7 +543,7 @@ float Audio::Campione(long indice) const {
 
 void Audio::Aggiorna(float dt) {
     if (musicaFile) {
-        SetMusicVolume(musica, (musicaAttiva && !muto) ? volumeMusica : 0.0f);
+        SetMusicVolume(musica, (musicaAttiva && !muto) ? volumeMusica * smorzaMusica : 0.0f);
         UpdateMusicStream(musica);
         return;
     }

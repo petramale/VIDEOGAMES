@@ -144,6 +144,113 @@ std::string TestoEffetto(int tipo, int variante) {
     return t;
 }
 
+// --- Interazioni: con chi, cosa succede, chi lo fa scattare, quando. Ogni riga e' una regola della Logica
+// (gruppo "effetto:<categoria>", conChi = nome dell'effetto). ---
+enum TestoVoce { TV_NIENTE, TV_VERSO, TV_BRANO, TV_SUONO, TV_EFFETTO, TV_COMPORTAMENTO, TV_CATALOGO, TV_COLORE };
+struct VoceFx {
+    int cat; const char* nome; const char* azione;
+    int segno;            // 0 qualsiasi, -1 il numero si salva negativo, 1 positivo, 2 zero
+    float numero; const char* etNum; float lo, hi, passo;   // etNum nullptr = niente numero
+    int testo; const char* testoPred;
+};
+const char* CATEGORIE_FX[] = { "Eroe", "Personaggi", "Scenario", "Musica e suoni", "Altri effetti", "Comportamenti" };
+const VoceFx VOCI_FX[] = {
+    { 0, "Ferisce (toglie cuori)", "cuori", -1, 1, "Cuori", 1, 20, 1, TV_NIENTE, "" },
+    { 0, "Cura (da' cuori)", "cuori", 1, 1, "Cuori", 1, 20, 1, TV_NIENTE, "" },
+    { 0, "Spinge", "spingi_fx", 0, 260, "Forza", 20, 1000, 20, TV_VERSO, "via" },
+    { 0, "Rallenta", "frena", 0, 2, "Secondi", 0.5f, 60, 0.5f, TV_NIENTE, "" },
+    { 0, "Congela", "congela", 0, 1.5f, "Secondi", 0.5f, 60, 0.5f, TV_NIENTE, "" },
+    { 0, "Fa saltare", "salta", 0, 320, "Forza", 50, 900, 10, TV_NIENTE, "" },
+    { 0, "Da' punti", "punti", 1, 50, "Punti", 1, 10000, 10, TV_NIENTE, "" },
+    { 0, "Toglie punti", "punti", -1, 50, "Punti", 1, 10000, 10, TV_NIENTE, "" },
+    { 1, "Ferisce (toglie energia)", "energia", -1, 1, "Energia", 1, 50, 1, TV_NIENTE, "" },
+    { 1, "Spinge", "spingi_fx", 0, 260, "Forza", 20, 1000, 20, TV_VERSO, "via" },
+    { 1, "Rallenta", "frena", 0, 2, "Secondi", 0.5f, 60, 0.5f, TV_NIENTE, "" },
+    { 1, "Congela", "congela", 0, 2, "Secondi", 0.5f, 60, 0.5f, TV_NIENTE, "" },
+    { 1, "Fa scappare", "scappa", 0, 3, "Secondi", 0.5f, 60, 0.5f, TV_NIENTE, "" },
+    { 1, "Fa saltare", "salta", 0, 250, "Forza", 50, 900, 10, TV_NIENTE, "" },
+    { 1, "Li toglie di mezzo", "togli", 0, 0, nullptr, 0, 0, 0, TV_NIENTE, "" },
+    { 2, "Brucia le caselle che tocca", "brucia", 0, 1, "Caselle per volta", 1, 50, 1, TV_NIENTE, "" },
+    { 2, "Scioglie le caselle che tocca", "scioglie", 0, 1, "Caselle per volta", 1, 50, 1, TV_NIENTE, "" },
+    { 2, "Spegne le luci (buio)", "buio", 1, 0.85f, "Buio (0-1)", 0.1f, 1, 0.05f, TV_NIENTE, "" },
+    { 2, "Riaccende le luci", "buio", 2, 0, nullptr, 0, 0, 0, TV_NIENTE, "" },
+    { 2, "Fa tremare lo schermo", "scuoti", 0, 0.5f, "Secondi", 0.1f, 5, 0.1f, TV_NIENTE, "" },
+    { 2, "Lampo di luce", "lampo", 0, 0.3f, "Secondi", 0.1f, 3, 0.1f, TV_COLORE, "#ffffff" },
+    { 3, "Cambia la musica", "musica", 0, 0, nullptr, 0, 0, 0, TV_BRANO, "" },
+    { 3, "Rimette la musica della mappa", "musica_prima", 0, 0, nullptr, 0, 0, 0, TV_NIENTE, "" },
+    { 3, "Abbassa la musica", "smorza_musica", 0, 0.3f, "Volume (0-1)", 0, 1, 0.1f, TV_NIENTE, "" },
+    { 3, "Ferma la musica", "ferma_musica", 0, 0, nullptr, 0, 0, 0, TV_NIENTE, "" },
+    { 3, "Suona un effetto sonoro", "suona", 0, 0, nullptr, 0, 0, 0, TV_SUONO, "" },
+    { 4, "Accende un altro effetto", "fx_accendi", 0, 0, nullptr, 0, 0, 0, TV_EFFETTO, "fumo" },
+    { 4, "Spegne un altro effetto", "fx_spegni", 0, 0, nullptr, 0, 0, 0, TV_EFFETTO, "fuoco" },
+    { 4, "Fa comparire un effetto", "fx", 0, 0, "Durata (s, 0 = sua)", 0, 600, 0.5f, TV_CATALOGO, "esplosione" },
+    { 5, "Cambia comportamento", "comportamento", 0, 0, "Secondi (0 = sempre)", 0, 600, 1, TV_COMPORTAMENTO, "scappa" },
+};
+const int NUM_VOCI_FX = (int)(sizeof(VOCI_FX) / sizeof(VOCI_FX[0]));
+const char* EVENTI_FX[] = { "tocca", "fx_dentro", "fx_esce", "fx_acceso", "fx_spento", "fx_mentre" };
+const char* NOMI_EVENTI_FX[] = { "entra nell'effetto", "resta dentro (ogni 1/2 s)", "esce dall'effetto",
+                                 "l'effetto si accende", "l'effetto si spegne", "mentre e' acceso (ogni s)" };
+
+int CategoriaRegolaFx(const Regola& r) {
+    if (r.gruppo.compare(0, 8, "effetto:") != 0) return -1;
+    std::string c = r.gruppo.substr(8);
+    for (int i = 0; i < 6; i++) if (c == CATEGORIE_FX[i]) return i;
+    return -1;
+}
+int VoceRegolaFx(const Regola& r) {
+    int cat = CategoriaRegolaFx(r);
+    if (cat < 0 || r.azioni.empty()) return -1;
+    const AzioneRegola& a = r.azioni[0];
+    for (int i = 0; i < NUM_VOCI_FX; i++) {
+        const VoceFx& v = VOCI_FX[i];
+        if (v.cat != cat || a.tipo != v.azione) continue;
+        if (v.segno == -1 && a.numero >= 0) continue;
+        if (v.segno == 1 && a.numero <= 0) continue;
+        if (v.segno == 2 && a.numero != 0) continue;
+        return i;
+    }
+    return -1;
+}
+void ImpostaVoceFx(Regola& r, int voce) {
+    const VoceFx& v = VOCI_FX[voce];
+    r.gruppo = std::string("effetto:") + CATEGORIE_FX[v.cat];
+    AzioneRegola a; a.tipo = v.azione; a.testo = v.testoPred;
+    a.numero = v.segno == -1 ? -v.numero : v.numero;
+    r.azioni = { a };
+    bool personaggi = v.cat == 1 || v.cat == 5;
+    if (personaggi && (r.chi == "eroe" || r.chi == "effetto")) r.chi = "nemici";
+    if (v.cat == 0 && r.chi != "eroe" && r.chi != "effetto") r.chi = "eroe";
+}
+// Una regola pronta: con chi (voce), chi la fa scattare, quando, numero e testo.
+struct EsempioFx { const char* tipi; const char* nome; const char* voce; int cat; const char* chi; const char* evento; float numero; const char* testo; };
+const EsempioFx ESEMPI_FX[] = {
+    { "fuoco esplosione lava elettricita gas", "I nemici che lo toccano scappano", "Fa scappare", 1, "nemici", "tocca", 3, "" },
+    { "fuoco", "Brucia le caselle che tocca", "Brucia le caselle che tocca", 2, "effetto", "fx_mentre", 1, "" },
+    { "fuoco", "Accende il fumo", "Accende un altro effetto", 4, "effetto", "fx_acceso", 0, "fumo" },
+    { "lava", "Scioglie le caselle che tocca", "Scioglie le caselle che tocca", 2, "effetto", "fx_mentre", 1, "" },
+    { "lava esplosione", "Fa tremare lo schermo", "Fa tremare lo schermo", 2, "effetto", "fx_acceso", 0.6f, "" },
+    { "pioggia neve cascata acqua", "Spegne il fuoco", "Spegne un altro effetto", 4, "effetto", "fx_acceso", 0, "fuoco" },
+    { "vento tornado", "Spinge l'eroe", "Spinge", 0, "eroe", "fx_dentro", 160, "destra" },
+    { "tornado", "Lancia in alto i nemici", "Spinge", 1, "nemici", "fx_dentro", 360, "su" },
+    { "neve ghiaccio", "Congela i nemici che lo toccano", "Congela", 1, "nemici", "tocca", 3, "" },
+    { "ghiaccio neve fango acqua subacqueo sabbia", "Rallenta l'eroe", "Rallenta", 0, "eroe", "fx_dentro", 1, "" },
+    { "nebbia subacqueo cielo portale incantesimo", "Cambia la musica mentre l'eroe e' dentro", "Cambia la musica", 3, "eroe", "tocca", 0, "" },
+    { "nebbia subacqueo cielo portale incantesimo", "Rimette la musica quando l'eroe esce", "Rimette la musica della mappa", 3, "eroe", "fx_esce", 0, "" },
+    { "fulmine tuono lampo terremoto frana esplosione", "Fa scappare tutti i nemici", "Fa scappare", 1, "nemici", "fx_acceso", 4, "" },
+    { "fulmine elettricita", "Congela per un attimo chi lo tocca", "Congela", 0, "eroe", "tocca", 1, "" },
+    { "incantesimo raggi natura", "Cura l'eroe", "Cura (da' cuori)", 0, "eroe", "tocca", 1, "" },
+    { "gas", "Rallenta i nemici", "Rallenta", 1, "nemici", "fx_dentro", 2, "" },
+    { "terremoto", "Fa saltare l'eroe", "Fa saltare", 0, "eroe", "fx_acceso", 260, "" },
+    { "portale", "I nemici diventano inseguitori", "Cambia comportamento", 5, "nemici", "fx_acceso", 0, "insegue" },
+    { "*", "Abbassa la musica quando l'eroe entra", "Abbassa la musica", 3, "eroe", "tocca", 0.3f, "" },
+    { "*", "Da' punti a chi lo tocca", "Da' punti", 0, "eroe", "tocca", 100, "" },
+};
+bool EsempioPer(const EsempioFx& e, int tipo) {
+    if (std::string(e.tipi) == "*") return true;
+    std::string t = std::string(" ") + e.tipi + " ";
+    return t.find(std::string(" ") + InfoEffetto(tipo).chiave + " ") != std::string::npos;
+}
+
 } // namespace
 
 // --- Anteprima dal vivo ----------------------------------------------------------------------------
@@ -656,6 +763,168 @@ void Officina::SezioneEffetti(Rectangle r, float dt) {
     if (col.Vede(q) && Ui::Interruttore(q, "Fa luce intorno", b)) { Cambia(); P.luce = b; }
 
     if (E) {
+        // --- INTERAZIONI: con chi, cosa succede, chi lo fa scattare, quando ---
+        col.Sezione("INTERAZIONI (COSA FA A...)");
+        auto Usato = [&](const std::string& x) { for (auto& m : progetto.mondo.mappe) for (auto& e : m.effetti) if (e.nome == x) return true; return false; };
+        auto DaiNome = [&]() {
+            if (!E->nome.empty()) return;
+            Prima();
+            std::string nn; int n = 1;
+            do { nn = std::string(InfoEffetto(E->tipo).nome) + " " + std::to_string(n++); } while (Usato(nn));
+            E->nome = nn;
+        };
+        if (P.ferisce) {
+            q = col.Riga(20);
+            if (col.Vede(q)) Ui::Testo("Ferisce gia' chi lo tocca (manopola \"Ferisce\" qui sopra).", q.x, q.y + 2 * s, Ui::TestoSpento(), Ui::TP());
+        }
+        std::vector<std::string> nomiPers;
+        for (auto& pd : progetto.personaggi) nomiPers.push_back(pd.nome);
+        std::vector<int> righe;
+        if (!E->nome.empty())
+            for (int k = 0; k < (int)progetto.regole.size(); k++)
+                if (CategoriaRegolaFx(progetto.regole[k]) >= 0 && progetto.regole[k].conChi == E->nome) righe.push_back(k);
+        int togliRiga = -1;
+        auto SceltaValori = [&](Rectangle rr, const char* et, std::string& val, std::vector<std::string> valori, std::vector<std::string> etichette) {
+            if (etichette.empty()) etichette = valori;
+            int k = -1;
+            for (int i = 0; i < (int)valori.size(); i++) if (valori[i] == val) k = i;
+            if (k < 0) { valori.push_back(val); etichette.push_back(val.empty() ? "(scegli)" : val); k = (int)valori.size() - 1; }
+            if (Ui::Scelta(rr, et, k, etichette) && valori[k] != val) { Prima(); val = valori[k]; return true; }
+            return false;
+        };
+        for (int n = 0; n < (int)righe.size(); n++) {
+            Regola& rg = progetto.regole[righe[n]];
+            std::string id = "fxi" + std::to_string(righe[n]);
+            int cat = CategoriaRegolaFx(rg);
+            int voce = VoceRegolaFx(rg);
+            if (voce < 0) { for (int i = 0; i < NUM_VOCI_FX; i++) if (VOCI_FX[i].cat == cat) { voce = i; break; } ImpostaVoceFx(rg, voce); }
+            const VoceFx& v = VOCI_FX[voce];
+            q = col.Riga(24);
+            if (col.Vede(q)) {
+                DrawRectangleRec({ q.x, q.y + 2 * s, 4 * s, q.height - 4 * s }, Ui::Accento());
+                Ui::TestoForte(TextFormat("Interazione %d", n + 1), q.x + 10 * s, q.y + 3 * s, WHITE, Ui::TP());
+                bool att = rg.attiva;
+                if (Ui::Interruttore({ q.x + q.width - 150 * s, q.y, 110 * s, q.height }, "Attiva", att)) { Prima(); rg.attiva = att; }
+                Ui::Aiuto("Toglie questa interazione (e la sua regola nella Logica).");
+                if (Ui::Pulsante({ q.x + q.width - 32 * s, q.y, 32 * s, q.height }, "x")) togliRiga = righe[n];
+            }
+            q = col.Riga(30);
+            int c = cat;
+            std::vector<std::string> cats(CATEGORIE_FX, CATEGORIE_FX + 6);
+            Ui::Aiuto("A chi o a che cosa fa qualcosa l'effetto: all'eroe, ai personaggi, allo scenario, alla musica, agli altri effetti o ai comportamenti.");
+            if (col.Vede(q) && Ui::Scelta(q, "Con chi", c, cats) && c != cat) {
+                Prima();
+                for (int i = 0; i < NUM_VOCI_FX; i++) if (VOCI_FX[i].cat == c) { ImpostaVoceFx(rg, i); break; }
+                continue;
+            }
+            std::vector<int> vociCat; std::vector<std::string> nomiVoci;
+            int iv = 0;
+            for (int i = 0; i < NUM_VOCI_FX; i++) if (VOCI_FX[i].cat == cat) { if (i == voce) iv = (int)vociCat.size(); vociCat.push_back(i); nomiVoci.push_back(VOCI_FX[i].nome); }
+            q = col.Riga(30);
+            Ui::Aiuto("Che cosa succede.");
+            if (col.Vede(q) && Ui::Scelta(q, "Cosa", iv, nomiVoci) && vociCat[iv] != voce) { Prima(); ImpostaVoceFx(rg, vociCat[iv]); continue; }
+            // chi lo fa scattare
+            std::vector<std::string> chiV, chiE;
+            if (cat == 0) { chiV = { "eroe", "effetto" }; chiE = { "l'eroe (quando lo tocca)", "l'effetto stesso" }; }
+            else {
+                if (cat != 1 && cat != 5) { chiV.push_back("eroe"); chiE.push_back("l'eroe"); }
+                chiV.push_back("nemici"); chiE.push_back("i nemici");
+                chiV.push_back("personaggi"); chiE.push_back("tutti i personaggi");
+                for (auto& nm : nomiPers) { chiV.push_back(nm); chiE.push_back(nm); }
+                if (cat != 1 && cat != 5) { chiV.push_back("effetto"); chiE.push_back("l'effetto stesso"); }
+            }
+            q = col.Riga(30);
+            Ui::Aiuto(cat == 1 || cat == 5 ? "A quali personaggi succede: quelli che toccano l'effetto (o tutti quelli della mappa se scatta quando l'effetto si accende)."
+                                           : "Chi fa scattare l'interazione toccando l'effetto; \"l'effetto stesso\" = quando si accende, si spegne o mentre e' acceso.");
+            if (col.Vede(q)) SceltaValori(q, cat == 1 || cat == 5 ? "A chi" : "Chi", rg.chi, chiV, chiE);
+            // quando
+            std::vector<std::string> evV, evE;
+            for (int i = 0; i < 6; i++) {
+                if (rg.chi == "effetto" && i < 3) continue;
+                evV.push_back(EVENTI_FX[i]); evE.push_back(NOMI_EVENTI_FX[i]);
+            }
+            q = col.Riga(30);
+            Ui::Aiuto("Quando succede: appena entra, ogni mezzo secondo finche' resta dentro, quando esce, oppure quando l'effetto si accende o si spegne.");
+            if (col.Vede(q)) SceltaValori(q, "Quando", rg.evento, evV, evE);
+            AzioneRegola& a = rg.azioni[0];
+            if (v.etNum) {
+                q = col.Riga(30);
+                float val = std::fabs(a.numero);
+                if (col.Vede(q) && Ui::Numero(id + "n", q, v.etNum, val, v.lo, v.hi, v.passo, "%g")) { Prima(); a.numero = v.segno == -1 ? -val : val; }
+            }
+            if (v.testo != TV_NIENTE) {
+                q = col.Riga(30);
+                if (col.Vede(q)) {
+                    if (v.testo == TV_VERSO) SceltaValori(q, "Verso", a.testo, { "via", "destra", "sinistra", "su", "giu'" },
+                                                          { "lontano dall'effetto", "verso destra", "verso sinistra", "verso l'alto", "verso il basso" });
+                    else if (v.testo == TV_BRANO || v.testo == TV_SUONO) {
+                        std::vector<std::string> l;
+                        if (v.testo == TV_BRANO) for (auto& b : progetto.brani) l.push_back(b.nome);
+                        else for (auto& e : progetto.effetti) l.push_back(e.nome);
+                        if (l.empty()) Ui::Testo(v.testo == TV_BRANO ? "Nessun brano: creane uno nella sezione Audio." : "Nessun suono: creane uno nella sezione Audio.", q.x, q.y + 7 * s, Ui::TestoSpento(), Ui::TP());
+                        else { if (a.testo.empty()) a.testo = l[0]; SceltaValori(q, v.testo == TV_BRANO ? "Brano" : "Suono", a.testo, l, {}); }
+                    } else if (v.testo == TV_EFFETTO) {
+                        std::vector<std::string> l, et;
+                        for (auto& m : progetto.mondo.mappe) for (auto& e : m.effetti)
+                            if (!e.nome.empty() && e.nome != E->nome && std::find(l.begin(), l.end(), e.nome) == l.end()) { l.push_back(e.nome); et.push_back("\"" + e.nome + "\""); }
+                        for (int i = 0; i < NumeroEffetti(); i++) { l.push_back(InfoEffetto(i).chiave); et.push_back(std::string("ogni ") + InfoEffetto(i).nome); }
+                        SceltaValori(q, "Effetto", a.testo, l, et);
+                    } else if (v.testo == TV_CATALOGO) {
+                        std::vector<std::string> l, et;
+                        for (int i = 0; i < NumeroEffetti(); i++) { l.push_back(InfoEffetto(i).chiave); et.push_back(InfoEffetto(i).nome); }
+                        SceltaValori(q, "Effetto", a.testo, l, et);
+                    } else if (v.testo == TV_COMPORTAMENTO) {
+                        SceltaValori(q, "Diventa", a.testo, NomiComportamentoFx(), { "scappa", "sta fermo", "pattuglia", "insegue l'eroe", "vola", "spara", "torna come prima" });
+                    } else if (v.testo == TV_COLORE) {
+                        Color cc = WHITE; TestoInColore(a.testo, cc);
+                        if (Ui::Colore(id + "c", q, "Colore", cc)) { Prima(); a.testo = ColoreInTesto(cc); }
+                    }
+                }
+            }
+            col.y += 6 * s;
+        }
+        if (togliRiga >= 0) { Prima(); progetto.regole.erase(progetto.regole.begin() + togliRiga); }
+        if (righe.empty()) {
+            q = col.Riga(0);
+            const char* t = "Scegli che cosa fa questo effetto all'eroe, ai personaggi, allo scenario, alla musica, agli altri effetti e ai comportamenti. "
+                            "Ogni interazione diventa anche una regola della Logica.";
+            float hh = Ui::TestoACapo(t, area.x, 0, area.width, Ui::TestoSpento(), Ui::TP(), false);
+            q = col.Riga(hh / s);
+            if (col.Vede(q)) Ui::TestoACapo(t, area.x, q.y, area.width, Ui::TestoSpento(), Ui::TP());
+        }
+        q = col.Riga(34);
+        Ui::Aiuto("Aggiunge una riga: poi scegli con chi, cosa succede, chi la fa scattare e quando. Se l'effetto non ha un nome gliene do' uno.");
+        if (col.Vede(q) && Ui::Pulsante(q, "+ Aggiungi un'interazione", true)) {
+            DaiNome(); Prima();
+            Regola nr; nr.chi = "eroe"; nr.evento = P.ferisce ? "tocca" : "fx_dentro"; nr.conChi = E->nome;
+            ImpostaVoceFx(nr, P.ferisce ? 2 : 3);
+            progetto.regole.push_back(nr);
+        }
+        std::vector<int> esempi; std::vector<std::string> nomiEs;
+        for (int i = 0; i < (int)(sizeof(ESEMPI_FX) / sizeof(ESEMPI_FX[0])); i++) if (EsempioPer(ESEMPI_FX[i], E->tipo)) { esempi.push_back(i); nomiEs.push_back(ESEMPI_FX[i].nome); }
+        static int esempioFx = 0;
+        esempioFx = std::max(0, std::min(esempioFx, (int)esempi.size() - 1));
+        q = col.Riga(30);
+        Ui::Aiuto("Interazioni gia' pronte per questo effetto: sceglila con le frecce e premi \"Aggiungi l'esempio\".");
+        if (col.Vede(q) && !esempi.empty()) Ui::Scelta(q, "Esempio", esempioFx, nomiEs);
+        q = col.Riga(30);
+        if (col.Vede(q) && !esempi.empty() && Ui::Pulsante(q, "Aggiungi l'esempio")) {
+            const EsempioFx& ex = ESEMPI_FX[esempi[esempioFx]];
+            DaiNome(); Prima();
+            Regola nr; nr.conChi = E->nome; nr.chi = ex.chi; nr.evento = ex.evento;
+            for (int i = 0; i < NUM_VOCI_FX; i++) if (VOCI_FX[i].cat == ex.cat && std::string(VOCI_FX[i].nome) == ex.voce) { ImpostaVoceFx(nr, i); break; }
+            nr.chi = ex.chi;
+            if (!nr.azioni.empty()) {
+                const VoceFx& v = VOCI_FX[VoceRegolaFx(nr) < 0 ? 0 : VoceRegolaFx(nr)];
+                if (ex.numero != 0) nr.azioni[0].numero = v.segno == -1 ? -ex.numero : ex.numero;
+                if (ex.testo[0]) nr.azioni[0].testo = ex.testo;
+                if (std::string(ex.voce) == "Spinge" && std::string(ex.testo) == "destra" && E->p.vento < 0) nr.azioni[0].testo = "sinistra";
+                if (nr.azioni[0].tipo == "musica" && nr.azioni[0].testo.empty() && !progetto.brani.empty()) nr.azioni[0].testo = progetto.brani.back().nome;
+            }
+            progetto.regole.push_back(nr);
+        }
+    }
+    if (E) {
         if (inf.forma != FormaFx::Scena) {
             col.Sezione("POSIZIONE (pixel della mappa)");
             int vals[4] = { (int)E->zona.x, (int)E->zona.y, (int)E->zona.width, (int)E->zona.height };
@@ -780,15 +1049,28 @@ void Officina::AzioneEffetti(const std::string& c) {
         }
     } else if (c == "fx:elimina" && scelto) {
         Ricorda();
+        std::string vecchio = lista[fxScelto].nome;
         lista.erase(lista.begin() + fxScelto);
         fxScelto = std::min(fxScelto, (int)lista.size() - 1);
+        // le sue interazioni se ne vanno con lui (se nessun altro effetto ha lo stesso nome)
+        bool ancora = false;
+        for (auto& mm : progetto.mondo.mappe) for (auto& e : mm.effetti) if (!vecchio.empty() && e.nome == vecchio) ancora = true;
+        if (!vecchio.empty() && !ancora)
+            progetto.regole.erase(std::remove_if(progetto.regole.begin(), progetto.regole.end(),
+                                                 [&](const Regola& r) { return CategoriaRegolaFx(r) >= 0 && r.conChi == vecchio; }), progetto.regole.end());
         modificato = true;
         MondoCambiato();
     } else if (c == "fx:duplica" && scelto) {
         Ricorda();
         EffettoMappa e = lista[fxScelto];
         if (InfoEffetto(e.tipo).forma != FormaFx::Scena) e.zona.x += e.zona.width + 16;
-        if (!e.nome.empty()) e.nome = NomeLibero(e.nome);
+        if (!e.nome.empty()) {
+            std::string vecchio = e.nome;
+            e.nome = NomeLibero(e.nome);
+            std::vector<Regola> copie;   // il doppione fa le stesse cose
+            for (auto& r : progetto.regole) if (CategoriaRegolaFx(r) >= 0 && r.conChi == vecchio) { Regola c = r; c.conChi = e.nome; copie.push_back(c); }
+            progetto.regole.insert(progetto.regole.end(), copie.begin(), copie.end());
+        }
         lista.push_back(e);
         fxScelto = (int)lista.size() - 1;
         modificato = true;
