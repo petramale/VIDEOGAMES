@@ -6,3 +6,4 @@ Makefile.win
 *.layout
 claude_chiave.txt
 *.opzioni
+bin-asan/

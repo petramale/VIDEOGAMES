@@ -1384,6 +1384,9 @@ void AggNuvole(Stato& s, Ist& e, float) {
 // --- Particelle -------------------------------------------------------------------------------------------
 void AggiornaParticelle(Stato& s, float dt) {
     float W = s.ventoScena;
+    // Gli schizzi nascono in un elenco a parte: aggiungerli a s.pt mentre lo si scorre
+    // sposterebbe la memoria sotto i piedi del ciclo (gioco che si chiude da solo con la pioggia).
+    std::vector<Pt> nuove;
     for (Pt& p : s.pt) {
         p.vita += dt;
         p.vel.y += p.grav * dt;
@@ -1400,17 +1403,17 @@ void AggiornaParticelle(Stato& s, float dt) {
         switch (p.tipo) {
             case P_GOCCIA: {
                 p.vita = p.durata;
-                if (s.pt.size() > 8000) break;
+                if (s.pt.size() + nuove.size() > 8000) break;
                 Vector2 o = { p.pos.x, sup };
                 Color c = Alfa(p.c1, 170);
                 for (int i = 0; i < 2; i++) {
                     Pt q; q.pos = o; q.vel = { Casuale(-40, 40) + p.vel.x * 0.1f, -Casuale(25, 70) }; q.durata = Casuale(0.15f, 0.3f);
                     q.dim0 = 1.0f; q.dim1 = 0.6f; q.c0 = c; q.c1 = c; q.c2 = Alfa(c, 0); q.tex = T_PUNTO; q.grav = 500;
-                    s.pt.push_back(q);
+                    nuove.push_back(q);
                 }
                 Pt r; r.pos = { o.x, o.y + 0.5f }; r.durata = 0.22f; r.dim0 = 1.5f; r.dim1 = 7; r.aspetto = 0.3f;
                 r.c0 = Alfa(c, 150); r.c1 = Alfa(c, 70); r.c2 = Alfa(c, 0); r.tex = T_ANELLO;
-                s.pt.push_back(r);
+                nuove.push_back(r);
                 break;
             }
             case P_GRANDINE:
@@ -1420,7 +1423,7 @@ void AggiornaParticelle(Stato& s, float dt) {
             case P_ROCCIA:
                 p.pos.y = sup - p.dim0 * 0.4f;
                 if (std::fabs(p.vel.y) > 60 && s.pt.size() < 8000) {
-                    for (int i = 0; i < 2; i++) { Pt q; q.pos = p.pos; q.vel = { Casuale(-30, 30), -Casuale(4, 16) }; q.durata = Casuale(0.8f, 1.4f); q.dim0 = p.dim0 * 1.2f; q.dim1 = p.dim0 * 3.5f; q.c0 = C(150, 135, 118, 0); q.c1 = C(150, 135, 118, 110); q.c2 = C(150, 135, 118, 0); q.meta = 0.2f; q.tex = (unsigned char)(T_FUMO0 + i); q.rot = Casuale(0, 360); s.pt.push_back(q); }
+                    for (int i = 0; i < 2; i++) { Pt q; q.pos = p.pos; q.vel = { Casuale(-30, 30), -Casuale(4, 16) }; q.durata = Casuale(0.8f, 1.4f); q.dim0 = p.dim0 * 1.2f; q.dim1 = p.dim0 * 3.5f; q.c0 = C(150, 135, 118, 0); q.c1 = C(150, 135, 118, 110); q.c2 = C(150, 135, 118, 0); q.meta = 0.2f; q.tex = (unsigned char)(T_FUMO0 + i); q.rot = Casuale(0, 360); nuove.push_back(q); }
                 }
                 p.vel.y = -std::fabs(p.vel.y) * 0.32f; p.vel.x = p.vel.x * 0.6f + Casuale(-25, 25); p.vrot *= 0.6f;
                 if (++p.rimbalzi > 2 || std::fabs(p.vel.y) < 20) { p.vel = { 0, 0 }; p.grav = 0; p.vrot = 0; p.tipo = P_NORMALE; p.durata = std::min(p.durata, p.vita + 1.0f); }
@@ -1439,6 +1442,7 @@ void AggiornaParticelle(Stato& s, float dt) {
             default: break;
         }
     }
+    s.pt.insert(s.pt.end(), nuove.begin(), nuove.end());
     s.pt.erase(std::remove_if(s.pt.begin(), s.pt.end(), [](const Pt& p) { return p.vita >= p.durata; }), s.pt.end());
 }
 
