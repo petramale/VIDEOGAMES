@@ -200,6 +200,9 @@ private:
     double fxUltimoClic = 0;
     Vector2 fxFuoco{ 0, 0 }, fxPresoDa{ 0, 0 }, fxPuntoClic{ 0, 0 };
     Rectangle fxZonaDa{ 0, 0, 0, 0 };
+    int fxCentrato = -2;
+    bool fxDaVista = false;
+    Vector2 fxPuntoPosa{ -1, -1 };
     bool fxRicordato = false, fxMondoDaPassare = false, fxSuono = true;
     ParamFx fxProva;
     std::string fxFirma, fxChiaveAnteprima;

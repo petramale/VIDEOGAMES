@@ -5,9 +5,19 @@ dall'inizio alla fine: dal primo disegno all'eseguibile da regalare o vendere.
 
 ## 1. Primo avvio
 
-1. Compila con Dev-C++ (F11) oppure avvia `bin\StudioVideogiochi.exe`.
+1. Avvia `bin\StudioVideogiochi.exe` (non serve installare niente), oppure compila con Dev-C++ (vedi sotto).
 2. Dopo il logo Elvantis si apre l'**officina** sulla pagina **Home**.
 3. Lo studio riapre l'ultimo gioco su cui hai lavorato; la prima volta ne crea uno nuovo ("Il mio gioco", platform, pixel art fine).
+
+**Compilare con Dev-C++** (serve solo se vuoi modificare il codice; l'exe pronto c'è già):
+1. Usa **Embarcadero Dev-C++ 6.3** (gratuito), che contiene il compilatore **TDM-GCC 9.2 a 64 bit**.
+   Il vecchio Dev-C++ 5.11 ha TDM-GCC 4.9, che non capisce il C++17 usato dallo studio: con quello non compila.
+2. Scompatta i sorgenti in una cartella **senza spazi né accenti** nel percorso, es. `C:\Studio\VIDEOGAMES`.
+3. Apri il file `StudioVideogiochi.dev` (File → Apri progetto).
+4. In alto, nella tendina del compilatore, scegli **TDM-GCC 9.2.0 64-bit Release**.
+5. Menu **Esegui → Ricompila tutto** (Ctrl+F11). La prima volta ci vogliono alcuni minuti (compila anche raylib).
+6. L'exe compare in `bin\StudioVideogiochi.exe`. Se compare un errore, copia le prime righe rosse della scheda
+   *Compilatore* in basso e incollale a Claude.
 
 Per usare Claude: menu **Gioco → Chiave di Claude…**, incolla la chiave API di Anthropic e conferma.
 La chiave resta solo nel file `claude_chiave.txt` accanto allo studio e non finisce mai dentro i giochi creati.
@@ -221,11 +231,20 @@ particelle morbide, luci vere, distorsioni dell'aria e suoni abbinati:
 2. A sinistra scegli un effetto nel **catalogo**: compare subito nell'anteprima, dove guarda la telecamera.
    A destra le **manopole**: tipo (es. pioggerella/pioggia/temporale), intensità, grandezza, velocità, vento,
    colore, durata, suono, *ferisce chi lo tocca*, *fa luce intorno*.
-3. Premi **Posa qui** (o fai **doppio clic** nella pianta): l'effetto entra nella mappa e si salva con il gioco.
-   Le pozze di lava, acqua e fango si scavano da sole nel terreno.
-4. Nella **pianta della mappa** in basso: un clic sposta lo sguardo dell'anteprima, trascinando un effetto lo sposti,
-   trascinando il quadratino giallo nell'angolo lo allarghi. La rotella scorre le mappe lunghe.
-   *Canc* elimina l'effetto scelto, *Ctrl+D* lo duplica, *Ctrl+Z* annulla.
+3. **Fai clic nell'anteprima, nel punto dove lo vuoi**: mentre muovi il mouse l'effetto ti segue e un riquadro
+   tratteggiato mostra dove andrà; al clic l'effetto entra nella mappa e si salva con il gioco.
+   (Va bene anche **Posa qui**, che lo mette al centro dell'anteprima.) Le pozze di lava, acqua e fango si scavano
+   da sole nel terreno.
+4. **Per spostarlo o allargarlo** resta tutto nell'anteprima: clic su un effetto posato per sceglierlo (bordo colorato),
+   trascinalo per spostarlo, trascina il **quadratino giallo** nell'angolo per allargarlo. Clic fuori dagli effetti
+   o **tasto destro** per tornare al catalogo. Anche la **pianta della mappa** in basso funziona: un clic sposta lo
+   sguardo, la rotella scorre le mappe lunghe. *Canc* elimina l'effetto scelto, *Ctrl+D* lo duplica, *Ctrl+Z* annulla.
+
+**Effetti che fanno male**: fuoco, lava, esplosione, elettricità e gas velenoso hanno già acceso *ferisce chi lo tocca*:
+se l'eroe ci passa sopra perde energia (come con un nemico) e lampeggia. Toglilo se vuoi un fuoco solo decorativo
+(es. una torcia sul muro). Anche gli effetti posati con la versione precedente dello studio diventano pericolosi
+quando riapri il gioco. Gli effetti fatti comparire dalla Logica (azione *effetto realistico*) invece non feriscono:
+sono solo spettacolo.
 
 Le **forme**: *zona* (lava, acqua, nebbia, fango... occupa il riquadro), *punto* (fuoco, portale, tornado... nasce alla base),
 *scena* (pioggia, neve, vento, nuvole, giorno/notte... copre tutta la mappa), *colpo* (fulmine, esplosione, tuono,

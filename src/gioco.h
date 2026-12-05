@@ -83,6 +83,7 @@ public:
 
     float CameraX() const { return camX; }
     float CameraY() const { return camY; }
+    float Zoom() const { return zoom; }
     bool VistaAlto() const { return vistaAlto; }
     const Mondo& MondoAttuale() const { return mondo; }
     int MappaAttuale() const { return mappaAttuale; }

@@ -132,7 +132,8 @@ Vector2 GrandezzaEffetto(int tipo) {
 ParamFx ParamPredefiniti(int tipo) {
     ParamFx p;
     switch ((Fx)tipo) {
-        case Fx::Lava: p.ferisce = true; break;
+        // quelli pericolosi feriscono di serie (si puo' spegnere con "Ferisce chi lo tocca")
+        case Fx::Lava: case Fx::Fuoco: case Fx::Esplosione: case Fx::Elettricita: case Fx::Gas: p.ferisce = true; break;
         case Fx::Pioggia: p.variante = 1; break;
         case Fx::Fulmine: case Fx::Tuono: p.ogni = 0; break;
         case Fx::Nebbia: p.intensita = 0.8f; break;
@@ -184,7 +185,7 @@ std::string EffettoMappaInJson(const EffettoMappa& e) {
                { "attivo", e.attivo }, { "intensita", R2(p.intensita) }, { "dimensione", R2(p.dimensione) },
                { "velocita", R2(p.velocita) }, { "vento", R2(p.vento) }, { "colore", ColoreJ(p.colore) },
                { "variante", p.variante }, { "durata", R2(p.durata) }, { "ogni", R2(p.ogni) },
-               { "suono", p.suono }, { "ferisce", p.ferisce }, { "luce", p.luce } };
+               { "suono", p.suono }, { "ferisce", p.ferisce }, { "luce", p.luce }, { "versione", 2 } };
     return j.dump();
 }
 
@@ -205,6 +206,10 @@ bool EffettoMappaDaJson(const std::string& testo, EffettoMappa& e, std::string& 
     Leggi(j, "intensita", p.intensita); Leggi(j, "dimensione", p.dimensione); Leggi(j, "velocita", p.velocita);
     Leggi(j, "vento", p.vento); Leggi(j, "variante", p.variante); Leggi(j, "durata", p.durata); Leggi(j, "ogni", p.ogni);
     Leggi(j, "suono", p.suono); Leggi(j, "ferisce", p.ferisce); Leggi(j, "luce", p.luce);
+    // effetti salvati con la prima versione (fuoco & co. non ferivano): prendono il nuovo valore di serie
+    int versione = 1;
+    Leggi(j, "versione", versione);
+    if (versione < 2 && ParamPredefiniti(t).ferisce) p.ferisce = true;
     if (j.contains("colore")) p.colore = ColoreDa(j["colore"]);
     p.intensita = Limita(p.intensita, 0, 3); p.dimensione = Limita(p.dimensione, 0.2f, 4);
     p.velocita = Limita(p.velocita, 0.1f, 4); p.vento = Limita(p.vento, -1.5f, 1.5f);
