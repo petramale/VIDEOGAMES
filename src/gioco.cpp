@@ -59,6 +59,19 @@ bool Gioco::Carica(const std::string& testoLivello, std::string& errore) {
     return CaricaMondo(m, errore);
 }
 
+int Gioco::GemmeRimaste() const {
+    int n = 0;
+    for (auto& o : oggetti) if (o.attivo && o.tipo == TipoOggetto::Gemma) n++;
+    for (auto& e : entita) {
+        if (!e.attivo || e.personaggio || e.def < 0 || e.def >= (int)lib.oggetti.size()) continue;
+        const OggettoDef& d = lib.oggetti[e.def];
+        std::string v = d.variabile;
+        for (auto& ch : v) ch = (char)std::tolower((unsigned char)ch);
+        if (d.funzione == FunzioneOggetto::Raccogli && v == "gemme") n++;
+    }
+    return n;
+}
+
 bool Gioco::CaricaMondo(const Mondo& m, std::string& errore) {
     std::string problema = m.Controlla();
     if (!problema.empty()) { errore = problema; return false; }
@@ -114,8 +127,8 @@ bool Gioco::EntraMappa(int indice, Vector2 arrivo, std::string& errore) {
     storiaPuzzle.clear(); storiaEroe.clear();
     gemmeTotali = 0; bossIndice = -1; cartello = -1;
     tSparo = 0; tFineScorrimento = 0; fineScorrimento = false;
+    gemmeTotali = GemmeRimaste();   // anche le gemme della libreria (oggetti da raccogliere che contano come "gemme")
     for (auto& o : oggetti) {
-        if (o.tipo == TipoOggetto::Gemma) gemmeTotali++;
         if (o.tipo == TipoOggetto::Boss && modello == Modello::Sparatutto && o.numero == 9) o.numero = 30;
     }
     AspettoEroe aspetto = eroe.aspetto;
@@ -832,7 +845,7 @@ void Gioco::DisegnaHud() const {
     x += 34;
     DrawTriangle({ (float)x + 4, 4 }, { (float)x, 9 }, { (float)x + 8, 9 }, Hex(0x9ff6ff));
     DrawTriangle({ (float)x, 9 }, { (float)x + 4, 15 }, { (float)x + 8, 9 }, Hex(0x2aa8e0));
-    if (modello == Modello::Labirinto) Scritta(TextFormat("%d/%d", gemme, gemmeTotali), x + 12, 4, 10, gemme >= gemmeTotali ? Hex(0x8cff6a) : WHITE);
+    if (modello == Modello::Labirinto) { int prese = std::max(0, gemmeTotali - GemmeRimaste()); Scritta(TextFormat("%d/%d", prese, gemmeTotali), x + 12, 4, 10, UscitaAperta() ? Hex(0x8cff6a) : WHITE); }
     else Scritta(TextFormat("%d", gemme), x + 12, 4, 10, WHITE);
     {   // titolo: se e' lungo resta la parte prima dei due punti, poi si accorcia
         std::string t = titolo;

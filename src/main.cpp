@@ -404,8 +404,11 @@ int GiocaPacchetto(const DatiGioco& dati) {
                     ultimoAuto = gioco.autosalvataggi;
                     Salva(0);
                 }
-                if (gioco.finito) tFine += dt;
-                if (gioco.finito && tFine > 2.2f && (GetKeyPressed() != 0 || gInput.Premuto(Azione::Conferma) || tFine > 8)) {
+                // Fine della partita: game over, oppure vittoria dell'ultimo livello (dopo i fuochi d'artificio).
+                bool fine = gioco.finito || gioco.VittoriaFinale();
+                float attesa = gioco.finito ? 2.2f : 3.5f;
+                if (fine) tFine += dt;
+                if (fine && tFine > attesa && (GetKeyPressed() != 0 || gInput.Premuto(Azione::Conferma) || tFine > attesa + 6)) {
                     punti[turno] = gioco.punteggio;
                     if (giocatori == 2 && turno == 0) { turno = 1; Carica(gioco, semeCorrente); CaricaMemoria(gioco); ultimoAuto = gioco.autosalvataggi; fase = Fase::Cambio; MusicaMenu(); }
                     else { fase = Fase::Risultati; MusicaMenu(); SalvaMemoria(); }
@@ -934,6 +937,7 @@ int main(int argc, char** argv) {
     if (argc > 2 && std::string(argv[1]) == "--prova-arcade") { extern int ProvaArcadeDaRigaDiComando(int, char**); return ProvaArcadeDaRigaDiComando(argc, argv); }
     if (argc > 3 && std::string(argv[1]) == "--vetrina-effetti") { extern int VetrinaEffettiDaRigaDiComando(int, char**); return VetrinaEffettiDaRigaDiComando(argc, argv); }
     if (argc > 3 && std::string(argv[1]) == "--foto-gioco") { extern int FotoGiocoDaRigaDiComando(int, char**); return FotoGiocoDaRigaDiComando(argc, argv); }
+    if (argc > 2 && (std::string(argv[1]) == "--collaudo" || std::string(argv[1]) == "--collaudo-schema")) { extern int CollaudoDaRigaDiComando(int, char**); return CollaudoDaRigaDiComando(argc, argv); }
     if (argc > 1 && std::string(argv[1]) == "--crea") return CreaDaRigaDiComando(argc, argv);
     if (argc > 1 && std::string(argv[1]) == "--verifica-salvataggi") { extern int VerificaSalvataggi(); return VerificaSalvataggi() ? 1 : 0; }
     if (argc > 1 && std::string(argv[1]) == "--verifica-mondi") { int e = VerificaMondi(); e += VerificaProgetti(); return e ? 1 : 0; }

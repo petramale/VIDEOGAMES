@@ -147,8 +147,9 @@ bool Applica(Mondo& m, int aperta, const json& a, std::string& fatto, std::strin
             OggettoMappa nuovo;
             nuovo.tipo = o.value("tipo", std::string());
             TipoOggetto t;
-            if (!TipoDaNome(nuovo.tipo, t)) { errore = "oggetto sconosciuto \"" + nuovo.tipo + "\""; return false; }
-            nuovo.tipo = ChiaveOggetto(t);
+            // Un oggetto del motore (moneta, slime...) oppure un personaggio o un oggetto della libreria del gioco.
+            if (TipoDaNome(nuovo.tipo, t)) nuovo.tipo = ChiaveOggetto(t);
+            else if (!NomeInLibreria(nuovo.tipo)) { errore = "oggetto sconosciuto \"" + nuovo.tipo + "\""; return false; }
             int cx = Intero(o, "cx", -1), cy = Intero(o, "cy", -1);
             if (cx < 0 || cy < 0 || cx >= mp.larghezza || cy >= mp.altezza) { errore = nuovo.tipo + " fuori dalla mappa"; return false; }
             Vector2 p = PosizioneInCasella(nuovo.tipo, cx, cy, mp.vista);
@@ -172,7 +173,11 @@ bool Applica(Mondo& m, int aperta, const json& a, std::string& fatto, std::strin
             std::string t = a["oggettiTipo"].get<std::string>();
             for (auto& ch : t) ch = (char)std::tolower((unsigned char)ch);
             std::vector<OggettoMappa> resto;
-            for (auto& o : mp.oggetti) if (o.tipo != t && t != "tutti") resto.push_back(o);
+            for (auto& o : mp.oggetti) {
+                std::string ot = o.tipo;   // anche i personaggi e gli oggetti della libreria ("Slime", "Drago")
+                for (auto& ch : ot) ch = (char)std::tolower((unsigned char)ch);
+                if (ot != t && t != "tutti") resto.push_back(o);
+            }
             mp.oggetti = resto;
         }
         if (a.contains("caselle") && a["caselle"].is_array())

@@ -117,7 +117,13 @@ public:
     // Anteprime dello studio: la telecamera guarda questo punto invece di seguire l'eroe.
     bool telecameraLibera = false;
     Vector2 puntoTelecamera{ 0, 0 };
-    bool UscitaAperta() const { return modello != Modello::Labirinto || gemme >= gemmeTotali; }
+    // Labirinto: l'uscita si apre quando nella mappa non resta nessuna gemma (del motore o della libreria).
+    bool UscitaAperta() const { return modello != Modello::Labirinto || GemmeRimaste() == 0; }
+    int GemmeRimaste() const;
+    // Vittoria dell'ultimo livello: dopo la festa la partita finisce (non c'e' una mappa dopo).
+    bool VittoriaFinale() const { return vinto && mappaDopoVittoria < 0; }
+    // Puzzle, sparatutto e boss senza bandiera: vinta la mappa si passa alla seguente nell'elenco (-1 = era l'ultima).
+    int MappaSeguente() const { return mappaAttuale + 1 < (int)mondo.mappe.size() ? mappaAttuale + 1 : -1; }
 
 private:
     void Fisica(float dt, const Comandi& c);

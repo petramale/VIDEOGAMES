@@ -85,7 +85,7 @@ void Gioco::AggiornaBoss(Oggetto& o, float dt, Rectangle box) {
             bossIndice = -1;
             bool uscita = false;
             for (auto& u : oggetti) if (u.attivo && (u.tipo == TipoOggetto::Bandiera || u.tipo == TipoOggetto::Porta)) uscita = true;
-            if (!uscita && !vinto && modello != Modello::Sparatutto) { vinto = true; tFine = 0; gAudio.Suona(Effetto::Vittoria); }
+            if (!uscita && !vinto && modello != Modello::Sparatutto) { vinto = true; tFine = 0; mappaDopoVittoria = MappaSeguente(); gAudio.Suona(Effetto::Vittoria); }
         }
         return;
     }
@@ -246,7 +246,7 @@ void Gioco::FisicaPuzzle(float dt, const Comandi& c) {
     int casse = 0, aPosto = 0;
     for (auto& o : oggetti)
         if (o.attivo && o.tipo == TipoOggetto::Cassa) { casse++; if (livello.Bersaglio((int)(o.origine.x / TILE), (int)(o.origine.y / TILE))) aPosto++; }
-    if (casse > 0 && aPosto == casse && !vinto && fermo) { vinto = true; tFine = 0; gAudio.Suona(Effetto::Vittoria); }
+    if (casse > 0 && aPosto == casse && !vinto && fermo) { vinto = true; tFine = 0; mappaDopoVittoria = MappaSeguente(); gAudio.Suona(Effetto::Vittoria); }
     if (vinto) eroe.CambiaStato(StatoEroe::Vittoria);
     eroe.AggiornaAnimazione(dt);
 }
@@ -294,7 +294,7 @@ void Gioco::FisicaSparatutto(float dt, const Comandi& c) {
     for (auto& o : oggetti) if (o.attivo && o.tipo == TipoOggetto::Boss) bossVivo = true;
     if (fineScorrimento && !bossVivo && !vinto) {
         tFineScorrimento += dt;
-        if (tFineScorrimento > 1.5f) { vinto = true; tFine = 0; gAudio.Suona(Effetto::Vittoria); }
+        if (tFineScorrimento > 1.5f) { vinto = true; tFine = 0; mappaDopoVittoria = MappaSeguente(); gAudio.Suona(Effetto::Vittoria); }
     }
     eroe.stato = vinto ? StatoEroe::Vittoria : StatoEroe::Fermo;
     if (eroe.lampeggio > 0) eroe.lampeggio -= dt;

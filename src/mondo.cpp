@@ -54,7 +54,10 @@ const char* ChiaveModoTelecamera(ModoTelecamera m) {
 namespace { std::vector<std::string> gNomiLibreria; }
 void ImpostaNomiLibreria(const std::vector<std::string>& nomi) { gNomiLibreria = nomi; }
 bool NomeInLibreria(const std::string& nome) {
-    for (auto& n : gNomiLibreria) if (n == nome) return true;
+    // Come nel motore, il nome si riconosce senza badare alle maiuscole ("slime" = "Slime").
+    auto Minuscolo = [](std::string t) { for (auto& ch : t) ch = (char)std::tolower((unsigned char)ch); return t; };
+    std::string cerca = Minuscolo(nome);
+    for (auto& n : gNomiLibreria) if (Minuscolo(n) == cerca) return true;
     return false;
 }
 
