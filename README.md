@@ -74,6 +74,7 @@ StudioVideogiochi.exe --crea MioGioco.exe livello.txt "Titolo"
 StudioVideogiochi.exe --esporta-audio cartella          effetti e musica in .wav
 StudioVideogiochi.exe --esporta-mondi cartella          i mondi d'esempio in JSON
 StudioVideogiochi.exe --verifica-mondi                  prove automatiche (mondi, progetti, risposte di Claude)
+StudioVideogiochi.exe --collaudo cartella               crea, gioca e collauda 50 giochi in 8 categorie (.gioco ed .exe)
 StudioVideogiochi.exe --crea-arcade querciaverde Gioco.exe [base.exe [progetto.gioco]]   un gioco arcade
 StudioVideogiochi.exe --prova-arcade querciaverde 900    il pilota automatico gioca e verifica i salvataggi
 ```

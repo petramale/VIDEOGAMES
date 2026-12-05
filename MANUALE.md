@@ -395,6 +395,9 @@ Nel gioco creato musica ed effetti sonori si spengono **separatamente**: **F7** 
 l'audio, oppure con i tre pulsanti in basso a destra, il menu Opzioni o la pausa. La scelta resta salvata accanto al gioco.
 
 Con 2 giocatori ognuno gioca la sua partita e alla fine si confrontano i punti.
+Quando si vince l'**ultimo livello**, dopo i fuochi d'artificio compare la schermata finale con i punti (un tasto, o da sola
+dopo qualche secondo) e si torna al menu. Nei **rompicapo** e negli **sparatutto** (che si vincono senza bandiera) e quando
+si sconfigge un boss in una mappa senza uscita, si passa da soli alla **mappa seguente** dell'elenco.
 L'eseguibile è un solo file: si copia su qualsiasi PC Windows e funziona senza installare nulla.
 
 **Licenza.** I giochi creati si possono regalare e vendere, a patto di non togliere l'intro Elvantis, i crediti
@@ -402,6 +405,15 @@ e gli avvisi delle licenze, e di non estrarre il motore o le risorse incluse. Ne
 **L** mostra la licenza di Studio Videogiochi e quelle delle librerie open source. I disegni, le musiche e le
 mappe che crei sono tuoi; immagini e suoni importati devono essere tuoi o usabili liberamente.
 La licenza completa dello studio è in `LICENSE.txt`, gli avvisi delle librerie nella cartella `licenses`.
+
+### Oggetti del motore e oggetti della libreria
+
+Nella tavolozza dell'editor gli oggetti già pronti del motore hanno il nome in minuscolo (`moneta`, `slime`, `porta`,
+`bandiera`...), quelli della libreria del gioco il loro nome (`Moneta`, `Porta`, `Chiave`, `Drago`...). Nel gioco ognuno
+fa quello che dice la sua scheda: la **Porta** della raccolta Base resta chiusa finché l'eroe non ha la **Chiave**
+(si apre toccandola da qualsiasi lato, anche nelle mappe viste dall'alto), mentre la `porta` del motore è l'uscita
+del livello o il passaggio verso un'altra mappa. Nei **labirinti** contano come gemme sia la `gemma` del motore sia
+gli oggetti della libreria da raccogliere con la variabile `gemme`; l'uscita si apre quando nella mappa non ne resta nessuna.
 
 ## 14. I tre grandi giochi di piattaforme
 
@@ -516,6 +528,20 @@ gli effetti sonori si sostituiscono con quelli creati in Audio. Anche **Claude**
 
 Da riga di comando: `StudioVideogiochi --crea-arcade stellaria|sciame|polvere|querciaverde Gioco.exe [base.exe [progetto.gioco]]`;
 `--prova-arcade nome secondi` fa giocare il pilota automatico e controlla i salvataggi.
+
+### Il collaudo con 50 giochi
+
+Lo studio contiene una prova automatica che crea **50 giochi completi** in 8 categorie (piattaforme, mondo aperto,
+sparatutto aereo, carri armati, avventura, labirinti, rompicapo, arcade) usando gli stessi strumenti che usi tu:
+Nuovo gioco, raccolte della libreria, i comandi di Claude, la Logica, gli effetti speciali e "Crea il gioco" per gli arcade.
+Poi un pilota automatico gioca ogni gioco dall'inizio alla fine, salva e riapre la partita, e crea gli eseguibili:
+
+```
+StudioVideogiochi.exe --collaudo cartella                       i 50 giochi (.gioco ed .exe) e il rapporto.txt
+StudioVideogiochi.exe --collaudo cartella - 12                  solo il gioco numero 12
+```
+
+I file `.gioco` si aprono nello studio (Gioco → Apri) per vederli e cambiarli.
 
 ## 16. Tasti utili
 
