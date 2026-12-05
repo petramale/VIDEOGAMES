@@ -114,6 +114,11 @@ bool SembraJson(const std::string& testo);
 // Nomi dei personaggi e degli oggetti della libreria del gioco: Controlla li accetta come tipi validi.
 void ImpostaNomiLibreria(const std::vector<std::string>& nomi);
 bool NomeInLibreria(const std::string& nome);
+// Un oggetto della mappa e' del motore (moneta, slime, porta...) se il suo tipo e' la chiave del motore, scritta in minuscolo
+// come la mette la tavolozza. Un nome scritto come quello di un elemento della libreria ("Porta", "Slime") e' invece
+// quell'elemento della libreria, con il suo disegno e la sua funzione (es. la "Porta" della raccolta Base vuole la "Chiave").
+struct OggettoMappa;
+bool OggettoDelMotore(const std::string& tipo);
 
 // Mondi d'esempio del nuovo motore (fase 1): mostrano viste, telecamere e mappe collegate.
 std::vector<Mondo> MondiDiProva();

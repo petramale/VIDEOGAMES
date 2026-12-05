@@ -111,8 +111,7 @@ void Gioco::PreparaLibreria() {
 void Gioco::EntitaDellaMappa(const Mappa& m) {
     for (size_t k = 0; k < m.oggetti.size(); k++) {
         const OggettoMappa& om = m.oggetti[k];
-        TipoOggetto t;
-        if (TipoDaNome(om.tipo, t)) continue;
+        if (OggettoDelMotore(om.tipo)) continue;   // moneta, slime, porta... del motore (vedi mondo.h)
         int i = CreaEntita(om.tipo, { om.x, om.y });
         if (i >= 0) {
             contatoreCreati--;                 // non e' "creata durante il gioco": il suo id e' il posto nella mappa
@@ -585,7 +584,7 @@ void Gioco::AggiornaOggettoLib(Entita& e, int i, float dt, Rectangle box) {
         }
         case FunzioneOggetto::Porta: {
             if (!e.aperta) {
-                Rectangle vicino = { r.x - 3, r.y, r.width + 6, r.height };
+                Rectangle vicino = { r.x - 3, r.y - 3, r.width + 6, r.height + 6 };   // anche da sopra e da sotto (viste dall'alto)
                 bool chiave = d.richiede.empty() || inventario[d.richiede] > 0;
                 if (Sovrappone(box, vicino) && chiave) {
                     e.aperta = true; e.anim = "aperta"; e.tAnim = 0;

@@ -61,6 +61,14 @@ bool NomeInLibreria(const std::string& nome) {
     return false;
 }
 
+bool OggettoDelMotore(const std::string& tipo) {
+    TipoOggetto t;
+    if (!TipoDaNome(tipo, t)) return false;
+    if (tipo == ChiaveOggetto(t)) return true;
+    for (auto& n : gNomiLibreria) if (n == tipo) return false;   // stesso nome di un elemento della libreria
+    return true;
+}
+
 bool SembraJson(const std::string& testo) {
     size_t i = testo.find_first_not_of(" \t\r\n");
     if (i != std::string::npos && testo.compare(i, 3, "\xEF\xBB\xBF") == 0) i += 3; // BOM UTF-8
@@ -456,7 +464,7 @@ bool MappaDaJson(const std::string& testo, Mappa& m, std::string& errore) {
 Vector2 PosizioneInCasella(const std::string& tipo, int cx, int cy, Vista vista) {
     TipoOggetto t;
     bool appoggiato = true;
-    if (TipoDaNome(tipo, t)) {
+    if (OggettoDelMotore(tipo) && TipoDaNome(tipo, t)) {
         switch (t) {
             case TipoOggetto::Moneta: case TipoOggetto::Gemma: case TipoOggetto::Pipistrello: case TipoOggetto::Cuore:
             case TipoOggetto::Fantasma: case TipoOggetto::Cassa: appoggiato = false; break;

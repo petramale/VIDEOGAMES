@@ -148,7 +148,7 @@ bool Applica(Mondo& m, int aperta, const json& a, std::string& fatto, std::strin
             nuovo.tipo = o.value("tipo", std::string());
             TipoOggetto t;
             // Un oggetto del motore (moneta, slime...) oppure un personaggio o un oggetto della libreria del gioco.
-            if (TipoDaNome(nuovo.tipo, t)) nuovo.tipo = ChiaveOggetto(t);
+            if (OggettoDelMotore(nuovo.tipo) && TipoDaNome(nuovo.tipo, t)) nuovo.tipo = ChiaveOggetto(t);
             else if (!NomeInLibreria(nuovo.tipo)) { errore = "oggetto sconosciuto \"" + nuovo.tipo + "\""; return false; }
             int cx = Intero(o, "cx", -1), cy = Intero(o, "cy", -1);
             if (cx < 0 || cy < 0 || cx >= mp.larghezza || cy >= mp.altezza) { errore = nuovo.tipo + " fuori dalla mappa"; return false; }

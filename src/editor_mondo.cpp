@@ -96,6 +96,7 @@ void EditorMondo::Sostituisci(const Mondo& m) {
 
 const Disegno* EditorMondo::DisegnoLibreria(const std::string& tipo) const {
     if (!progetto) return nullptr;
+    if (OggettoDelMotore(tipo)) return nullptr;   // si vede come nel gioco: l'oggetto del motore
     if (auto* p = progetto->Personaggio(tipo)) return &p->disegno;
     if (auto* o = progetto->Oggetto(tipo)) return &o->disegno;
     return nullptr;

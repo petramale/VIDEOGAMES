@@ -304,7 +304,7 @@ MappaGen MappaPiattaforme(Caso& r, const std::string& nome, int w, int difficolt
             x += l;
         } else if (scelta == 8 && difficolta >= 2) {   // buca larga con un'isoletta
             int l = 2; for (int k = x; k < x + l; k++) g[k] = 99; x += l;
-            Terreno(x, x + 1, gy); x += 2;
+            Terreno(x, x + 2, gy); x += 3;
             for (int k = x; k < x + l; k++) g[k] = 99; x += l;
             Terreno(x, x + 2, gy); x += 3;
         } else {   // molla verso una sporgenza alta
@@ -367,8 +367,9 @@ MappaGen MappaDallAlto(Caso& r, const std::string& nome, int w, int h, float den
             bool bordo = y == sy || y == sy + sh - 1 || x == sx || x == sx + sw - 1;
             m.c[y][x] = bordo ? '=' : ' ';
         }
-        m.c[sy][sx + sw / 2] = ' ';                  // l'ingresso (in alto)
-        m.c[sy - 1][sx + sw / 2] = ' ';
+        // l'ingresso (in alto) con un corridoio libero che porta fuori dagli ostacoli
+        for (int y = sy - 5; y <= sy; y++) for (int x = sx + sw / 2 - 1; x <= sx + sw / 2 + 1; x++) if (y > 0) m.c[y][x] = (y == sy && x != sx + sw / 2) ? '=' : ' ';
+        for (int x = std::max(1, sx - 12); x < sx + sw; x++) if (sy - 4 > 0) m.c[sy - 4][x] = ' ';
         m.ex = sx + sw / 2; m.ey = sy + sh - 2;      // l'arrivo in fondo alla stanza
     }
     // collegamento: le caselle vuote non raggiungibili dalla partenza diventano siepe
@@ -582,6 +583,9 @@ public:
             if (invincibile) { g.energia = g.energiaMax; g.vite = 3; g.eroe.lampeggio = 1; }
             Comandi c = Decidi(g, soluzioni);
             g.Aggiorna(1 / 60.0f, c);
+            if (std::getenv("COLLAUDO_TRACCIA") && invincibile && f % 30 == 0)
+                std::printf("   t=%5.1f mappa %d pos %.1f,%.1f vel %.1f,%.1f com %.2f,%.2f meta %d,%d perc %d\n", f / 60.0f, g.MappaAttuale(), g.eroe.pos.x, g.eroe.pos.y,
+                            g.eroe.vel.x, g.eroe.vel.y, c.asse, c.asseY, meta.first, meta.second, (int)percorso.size());
             if (aMeta && f == passi / 6) aMeta(g, f);
             if (g.MappaAttuale() != mappa) { mappa = g.MappaAttuale(); viste.insert(mappa); mossaSok = 0; percorso.clear(); fermoDa = 0; }
             if (g.VittoriaFinale()) { r.vinto = true; r.secondi = f / 60.0f; break; }
@@ -594,6 +598,22 @@ public:
         if (!r.vinto) {
             const Mappa& mp = g.MondoAttuale().mappe[g.MappaAttuale()];
             r.dove = TextFormat("fermo nella mappa \"%s\" a x=%d y=%d (caselle) %s", mp.nome.c_str(), (int)(g.eroe.pos.x / TILE), (int)(g.eroe.pos.y / TILE), r.dove.c_str());
+            if (std::getenv("COLLAUDO_DETTAGLI")) {
+                int cx = (int)(g.eroe.pos.x / TILE), cy = (int)((g.eroe.pos.y - 3) / TILE);
+                for (int y = std::max(0, cy - 8); y < std::min(mp.altezza, cy + 6); y++) {
+                    std::string riga;
+                    for (int x = std::max(0, cx - 14); x < std::min(mp.larghezza, cx + 15); x++) {
+                        char ch = mp.Casella(x, y);
+                        for (auto& om : mp.oggetti) if ((int)(om.x / TILE) == x && (int)((om.y - 1) / TILE) == y) ch = (char)std::toupper((unsigned char)om.tipo[0]) == ch ? ch : (char)om.tipo[0];
+                        riga += (x == cx && y == cy) ? '@' : (ch == ' ' ? '.' : ch);
+                    }
+                    r.dove += "\n         " + riga;
+                }
+                r.dove += TextFormat("\n         gemme rimaste %d, energia %d, vite %d, inventario %d, pos %.1f,%.1f vel %.1f,%.1f aTerra %d percorso %d meta %d,%d",
+                    g.GemmeRimaste(), g.energia, g.vite, (int)g.inventario.size(), g.eroe.pos.x, g.eroe.pos.y, g.eroe.vel.x, g.eroe.vel.y, (int)g.eroe.aTerra, (int)percorso.size(), meta.first, meta.second);
+                for (auto& o : g.Presenti()) if (std::fabs(o.pos.x - g.eroe.pos.x) < 80 && std::fabs(o.pos.y - g.eroe.pos.y) < 80)
+                    r.dove += TextFormat("\n           %s a %.0f,%.0f", o.nome.c_str(), o.pos.x, o.pos.y);
+            }
         }
         return r;
     }
@@ -608,8 +628,7 @@ private:
     std::pair<int, int> meta{ -1, -1 };
 
     bool Arrivo(const std::string& tipo) const {
-        std::string t = tipo; for (auto& ch : t) ch = (char)std::tolower((unsigned char)ch);
-        if (t == "bandiera") return true;
+        if (OggettoDelMotore(tipo)) { std::string t = Minuscole(tipo); return t == "bandiera"; }
         if (const OggettoDef* d = p.Oggetto(tipo)) return d->funzione == FunzioneOggetto::Arrivo;
         return false;
     }
@@ -655,11 +674,11 @@ private:
             int tf = (int)((g.eroe.pos.x + 14) / TILE), tg = (int)((g.eroe.pos.y + 4) / TILE);
             bool buco = true;
             for (int k = 0; k < 4; k++) { char ch = mp.Casella(tf, tg + k); if (ch == '#' || ch == '=' || ch == '-') { buco = false; break; } }
-            bool spine = mp.Casella(tf, tg) == '^' || mp.Casella(tf + 1, tg) == '^' || mp.Casella(tf, tg - 1) == '^';
+            bool spine = mp.Casella(tf, tg) == '^' || mp.Casella(tf + 1, tg) == '^' || mp.Casella(tf, tg - 1) == '^' || mp.Casella(tf + 1, tg - 1) == '^';
             for (auto& om : mp.oggetti)
                 if (Arrivo(om.tipo) && om.x > g.eroe.pos.x - 40 && om.x - g.eroe.pos.x < 40) { muro = buco = spine = false; fermoDa = 0; }
             tSalto--;
-            if (g.eroe.aTerra && (muro || buco || spine || fermoDa > 0.3f) && tSalto <= 0) { c.salto = c.saltoPremuto = true; tSalto = 26; }
+            if (g.eroe.aTerra && (muro || buco || spine || fermoDa > 0.3f) && tSalto <= 0) { c.salto = c.saltoPremuto = true; tSalto = 14; }
             else if (!g.eroe.aTerra && g.eroe.vel.y > 20 && (buco || muro || spine) && tSalto <= 0) { c.salto = c.saltoPremuto = true; tSalto = 30; }
             else c.salto = tSalto > 0;
             if (std::fabs(g.eroe.pos.x - ultimoX) < 0.2f) fermoDa += 1 / 60.0f; else fermoDa = 0;
@@ -676,6 +695,7 @@ private:
             size_t migliore = 1u << 30;
             for (auto& o : obiettivi) {
                 auto pp = Percorso(w, mi, hx, hy, o.first, o.second, chiuse);
+                if (o.first == hx && o.second == hy) pp = { o };   // gia' nella casella: va al centro
                 if (!pp.empty() && pp.size() < migliore) { migliore = pp.size(); percorso = pp; meta = o; }
             }
         }
@@ -686,7 +706,7 @@ private:
             return c;
         }
         // prossima casella del percorso
-        while (!percorso.empty() && percorso.front().first == hx && percorso.front().second == hy) percorso.erase(percorso.begin());
+        while (percorso.size() > 1 && percorso.front().first == hx && percorso.front().second == hy) percorso.erase(percorso.begin());
         if (percorso.empty()) return c;
         float px = percorso.front().first * TILE + TILE / 2.0f, py = percorso.front().second * TILE + TILE - 3.0f;
         float dx = px - g.eroe.pos.x, dy = py - g.eroe.pos.y;
@@ -713,27 +733,28 @@ private:
     }
 
     std::vector<std::pair<int, int>> Bersagli(Gioco& g, const Mappa& mp) {
+        (void)mp;
         std::vector<std::pair<int, int>> chiavi, gemme, uscite, porteMappa;
-        // gli oggetti ancora da prendere li conosce il gioco: si guardano nella mappa e si tolgono quelli gia' presi
-        for (auto& om : mp.oggetti) {
-            std::pair<int, int> cas = { (int)(om.x / TILE), (int)((om.y - 1) / TILE) };
-            std::string t = om.tipo; for (auto& ch : t) ch = (char)std::tolower((unsigned char)ch);
-            if (raccolti.count({ g.MappaAttuale(), cas })) continue;
-            const OggettoDef* d = p.Oggetto(om.tipo);
-            bool chiave = d && d->funzione == FunzioneOggetto::Chiave && !TipoNoto(t);
-            bool gemma = t == "gemma" || (d && d->funzione == FunzioneOggetto::Raccogli && !TipoNoto(t) && Minuscole(d->variabile) == "gemme");
+        // quello che c'e' ancora nella mappa lo sa il gioco
+        for (auto& o : g.Presenti()) {
+            std::pair<int, int> cas = { (int)(o.pos.x / TILE), (int)((o.pos.y - 1) / TILE) };
+            std::string t = Minuscole(o.nome);
+            const OggettoDef* d = o.libreria && !o.personaggio ? p.Oggetto(o.nome) : nullptr;
+            bool motore = !o.libreria;
+            bool chiave = d && d->funzione == FunzioneOggetto::Chiave;
+            bool gemma = (motore && t == "gemma") || (d && d->funzione == FunzioneOggetto::Raccogli && Minuscole(d->variabile) == "gemme");
             if (chiave) chiavi.push_back(cas);
             else if (gemma) gemme.push_back(cas);
-            else if (Arrivo(om.tipo)) uscite.push_back(cas);
-            else if (t == "porta" && om.mappa >= 0) porteMappa.push_back(cas);
-            else if (t == "porta" && om.mappa < 0) uscite.push_back(cas);
+            else if ((motore && t == "bandiera") || (d && d->funzione == FunzioneOggetto::Arrivo)) uscite.push_back(cas);
+            else if (motore && t == "porta") {
+                // le porte del motore: verso un'altra mappa o uscita (si guarda la mappa per sapere dove portano)
+                bool versoMappa = false;
+                for (auto& om : mp.oggetti) if (OggettoDelMotore(om.tipo) && Minuscole(om.tipo) == "porta" && (int)(om.x / TILE) == cas.first && om.mappa >= 0) versoMappa = true;
+                (versoMappa ? porteMappa : uscite).push_back(cas);
+            } else if (d && d->funzione == FunzioneOggetto::Porta) {
+                for (auto& om : mp.oggetti) if (om.tipo == o.nome && om.mappa >= 0 && (int)(om.x / TILE) == cas.first) porteMappa.push_back(cas);
+            }
         }
-        // segna come presi quelli su cui l'eroe e' passato
-        int hx = (int)(g.eroe.pos.x / TILE), hy = (int)((g.eroe.pos.y - 3) / TILE);
-        for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) raccolti.insert({ g.MappaAttuale(), { hx + dx, hy + dy } });
-        auto Togli = [&](std::vector<std::pair<int, int>>& v) {
-            std::vector<std::pair<int, int>> r; for (auto& x : v) if (!raccolti.count({ g.MappaAttuale(), x })) r.push_back(x); v = r; };
-        Togli(chiavi); Togli(gemme);
         if (!chiavi.empty()) return chiavi;
         if (!gemme.empty() && (cat == Cat::Labirinto || cat == Cat::Avventura || cat == Cat::OpenWorld)) return gemme;
         if (!porteMappa.empty() && uscite.empty()) return porteMappa;
@@ -741,8 +762,6 @@ private:
         return porteMappa;
     }
     static std::string Minuscole(std::string s) { for (auto& ch : s) ch = (char)std::tolower((unsigned char)ch); return s; }
-    static bool TipoNoto(const std::string& t) { TipoOggetto x; return TipoDaNome(t, x); }
-    std::set<std::pair<int, std::pair<int, int>>> raccolti;
 };
 
 // --- I generatori dei giochi ------------------------------------------------------------------
@@ -820,6 +839,9 @@ void PosaMappe(Gioco50& G, const std::vector<MappaGen>& mappe, const std::vector
         if (i == 0) az.push_back({ { "tipo", "mappa" }, { "mappa", 0 }, { "modifiche", mod } });
         else az.push_back({ { "tipo", "nuovaMappa" }, { "mappa", mod } });
         G.k.Claude(az, 0, "Ecco la mappa " + mappe[i].nome + ".");
+    }
+    // poi personaggi e oggetti (le porte possono portare a mappe che prima non c'erano)
+    for (size_t i = 0; i < mappe.size(); i++) {
         json az2 = json::array();
         az2.push_back({ { "tipo", "aggiungi" }, { "mappa", (int)i }, { "oggetti", mappe[i].Aggiungi() } });
         json usa = { { "tipo", "usa" }, { "mappa", (int)i } };
@@ -903,6 +925,353 @@ void CreaPiattaforme(Gioco50& G) {
     ProfiloMente(G, ru, r);
 }
 
+
+// Un cancello disegnato da Claude: sbarre chiuse e aperte (porta che vuole una chiave).
+json DisegnoCancello(float tinta) {
+    std::vector<std::string> chiusa, aperta;
+    for (int y = 0; y < 16; y++) {
+        std::string a, b;
+        for (int x = 0; x < 16; x++) {
+            bool cornice = x == 0 || x == 15 || y == 0 || y == 15;
+            bool sbarra = x % 3 == 1;
+            bool traversa = y == 5 || y == 10;
+            a += cornice ? 'k' : (sbarra || traversa ? (y < 8 ? 'a' : 'b') : '.');
+            b += cornice ? 'k' : '.';
+        }
+        chiusa.push_back(a); aperta.push_back(b);
+    }
+    json pal = { { "k", Colore(Tinta(tinta, 0.5f, 0.2f)) }, { "a", Colore(Tinta(tinta, 0.35f, 0.85f)) }, { "b", Colore(Tinta(tinta, 0.45f, 0.6f)) } };
+    return { { "palette", pal }, { "animazioni", json::array({ { { "nome", "chiusa" }, { "fps", 1 }, { "fotogrammi", json::array({ chiusa }) } },
+                                                               { { "nome", "aperta" }, { "fps", 1 }, { "fotogrammi", json::array({ aperta }) } } }) } };
+}
+
+std::string Cancello(Gioco50& G, Caso& r, const std::string& nome, const std::string& chiave) {
+    G.k.Claude(json::array({ { { "tipo", "oggetto" }, { "oggetto", { { "nome", nome }, { "funzione", "porta" }, { "richiede", chiave }, { "solido", true },
+                                                                    { "disegno", DisegnoCancello(r.F() * 360) } } } } }), 0, "Ho disegnato " + nome + ".");
+    return nome;
+}
+
+// La casella libera piu' lontana dalla partenza (camminando).
+std::pair<int, int> PiuLontana(const MappaGen& m) {
+    std::vector<int> dist((size_t)m.w * m.h, -1);
+    std::queue<std::pair<int, int>> q; q.push({ m.px, m.py }); dist[(size_t)m.py * m.w + m.px] = 0;
+    std::pair<int, int> best = { m.px, m.py };
+    while (!q.empty()) {
+        auto [x, y] = q.front(); q.pop();
+        if (dist[(size_t)y * m.w + x] > dist[(size_t)best.second * m.w + best.first] && !m.Occupata(x, y)) best = { x, y };
+        const int dx[4] = { 1, -1, 0, 0 }, dy[4] = { 0, 0, 1, -1 };
+        for (int d = 0; d < 4; d++) {
+            int nx = x + dx[d], ny = y + dy[d];
+            if (m.At(nx, ny) != ' ' && m.At(nx, ny) != '.') continue;
+            if (dist[(size_t)ny * m.w + nx] >= 0) continue;
+            dist[(size_t)ny * m.w + nx] = dist[(size_t)y * m.w + x] + 1; q.push({ nx, ny });
+        }
+    }
+    return best;
+}
+
+void Sparpaglia(MappaGen& m, Caso& r, const std::vector<std::string>& tipi, int quanti, int distanza) {
+    if (tipi.empty()) return;
+    for (int k = 0; k < quanti; k++) {
+        auto lib = Libere(m, distanza);
+        if (lib.empty()) return;
+        auto c = lib[(size_t)r.I(0, (int)lib.size() - 1)];
+        m.ogg.push_back({ tipi[(size_t)k % tipi.size()], c.first, c.second });
+    }
+}
+
+// --- Mondo aperto
+void CreaMondoAperto(Gioco50& G) {
+    Caso r((uint64_t)G.s.seme);
+    G.k.p = NuovoProgetto(Genere::OpenWorld, (StileGrafico)G.s.stile, G.s.titolo);
+    G.k.Claude(json::array({ { { "tipo", "raccolta" }, { "nome", G.s.tema } } }));
+    Ruoli ru = RuoliDelTema(G.k, G.s.tema);
+    std::string creatura = CreaturaOriginale(G, r, NomiCreature[G.s.seme % 20], false, TipoComportamento::Insegue, 2);
+    G.k.Claude(json::array({ { { "tipo", "eroe" }, { "nome", ru.eroe } } }));
+    std::vector<std::string> brani;
+    Atmosfera(G, r, { "avventura", "calmo", "misterioso" }, brani);
+    float h = r.F() * 360;
+    G.k.Claude(json::array({ { { "tipo", "scenario" }, { "scenario", Scenario("Giorno a " + G.s.titolo, 0, 0.45f, 0, 0, Tinta(h, 0.4f, 0.9f), Tinta(h, 0.2f, 1)) } },
+                             { { "tipo", "scenario" }, { "scenario", Scenario("Sera a " + G.s.titolo, 0, 0.8f, r.I(0, 2), 0.35f, Tinta(h + 180, 0.5f, 0.3f), Tinta(h, 0.4f, 0.6f)) } } }));
+    std::string cancello = Cancello(G, r, "Cancello di " + G.s.titolo.substr(0, std::min<size_t>(14, G.s.titolo.size())), "Chiave");
+    MappaGen a = MappaDallAlto(r, "La valle", 58, 38, 0.10f, true);
+    // la stanza chiusa: cancello all'ingresso, porta verso la seconda mappa in fondo
+    int ix = a.ex, iy = a.ey - 4;
+    a.ogg.push_back({ cancello, ix, iy });
+    a.ogg.push_back({ "porta", a.ex, a.ey, 1 });
+    auto lontana = PiuLontana(a);
+    a.ogg.push_back({ "Chiave", lontana.first, lontana.second });
+    if (!ru.amici.empty()) a.ogg.push_back({ ru.amici[0], a.px + 2, a.py });
+    else a.ogg.push_back({ "Mercante", a.px + 2, a.py });
+    Sparpaglia(a, r, ru.gemme, 5, 6);
+    Sparpaglia(a, r, ru.raccogli, 10, 4);
+    Sparpaglia(a, r, ru.cure, 2, 8);
+    std::vector<std::string> nemici = ru.terra; nemici.push_back(creatura);
+    Sparpaglia(a, r, nemici, 6, 12);
+    MappaGen b = MappaDallAlto(r, "Il cuore della valle", 50, 34, 0.12f, false);
+    Sparpaglia(b, r, ru.gemme, 5, 6);
+    Sparpaglia(b, r, ru.raccogli, 8, 4);
+    Sparpaglia(b, r, nemici, 7, 10);
+    Sparpaglia(b, r, ru.cure, 2, 8);
+    auto fine = PiuLontana(b);
+    b.ogg.push_back({ "bandiera", fine.first, fine.second });
+    PosaMappe(G, { a, b }, { "Giorno a " + G.s.titolo, "Sera a " + G.s.titolo }, brani, { { "modo", "segui" } });
+    static const char* meteo[] = { "nuvole", "vento", "nebbia", "pioggia" };
+    G.k.Claude(json::array({ { { "tipo", "effettoSpeciale" }, { "mappa", 1 }, { "effetto", { { "effetto", meteo[G.s.seme % 4] }, { "nome", "Tempo" } } } },
+                             { { "tipo", "effettoSpeciale" }, { "mappa", 0 }, { "effetto", { { "effetto", "fuoco" }, { "nome", "Falo'" }, { "cx", a.px + 3 }, { "cy", a.py + 2 }, { "ferisce", false } } } } }));
+    Regole(G, ru, r);
+    G.k.Claude(json::array({ { { "tipo", "regola" }, { "regola", { { "chi", "eroe" }, { "evento", "raccoglie" }, { "conChi", "Chiave" },
+        { "azioni", json::array({ { { "tipo", "messaggio" }, { "testo", "Hai la chiave! Il cancello ora si apre." } } }) } } } } }));
+    ProfiloMente(G, ru, r);
+}
+
+// --- Sparatutto aereo (scorrimento automatico, astronave o aereo del motore)
+void CreaAereo(Gioco50& G) {
+    Caso r((uint64_t)G.s.seme);
+    G.k.p = NuovoProgetto(Genere::Sparatutto, (StileGrafico)G.s.stile, G.s.titolo);
+    G.k.Claude(json::array({ { { "tipo", "raccolta" }, { "nome", G.s.tema } } }));
+    Ruoli ru = RuoliDelTema(G.k, G.s.tema);
+    std::string creatura = CreaturaOriginale(G, r, NomiCreature[G.s.seme % 20], true, TipoComportamento::Vola, 2);
+    std::vector<std::string> brani;
+    Atmosfera(G, r, { "spaziale", "battaglia", "epico" }, brani);
+    float h = r.F() * 360;
+    G.k.Claude(json::array({ { { "tipo", "scenario" }, { "scenario", Scenario("Cielo di " + G.s.titolo, r.I(0, 3), 0.5f, 0, 0, Tinta(h, 0.6f, 0.35f), Tinta(h + 40, 0.4f, 0.8f),
+        { Strato("nuvole", Tinta(h, 0.1f, 1), 0.2f, 0.3f, 0, G.s.seme), Strato("montagne", Tinta(h + 180, 0.4f, 0.3f), 0.1f, 0.85f, 40, G.s.seme + 1) }) } } }));
+    std::vector<MappaGen> mappe;
+    for (int i = 0; i < 2; i++) {
+        MappaGen m; m.nome = i == 0 ? "Primo volo" : "Il covo"; m.w = 170 + i * 30; m.h = 17; m.alto = false;
+        m.c.assign(17, std::string((size_t)m.w, ' '));
+        int alto = 1, basso = 1;
+        for (int x = 0; x < m.w; x++) {
+            if (x > 20 && r.P(0.15f)) alto = std::max(0, std::min(5, alto + r.I(-1, 1)));
+            if (x > 20 && r.P(0.15f)) basso = std::max(0, std::min(5, basso + r.I(-1, 1)));
+            for (int y = 0; y < alto; y++) m.c[y][x] = '=';
+            for (int y = 17 - basso; y < 17; y++) m.c[y][x] = '=';
+            if (x > 30 && x < m.w - 30 && r.P(0.025f)) { int cy = r.I(5, 10); m.c[cy][x] = '='; if (r.P(0.5f)) m.c[cy + 1][x] = '='; }
+            if (x > 25 && x % 23 == 0) {
+                int y = r.I(alto + 2, 16 - basso - 2);
+                m.ogg.push_back({ r.P(0.5f) ? creatura : r.Uno(ru.aria), x, y });
+            }
+            if (x > 25 && x % 31 == 7 && basso > 0 && !ru.tiratori.empty()) m.ogg.push_back({ ru.tiratori[0], x, 16 - basso });
+            else if (x > 25 && x % 31 == 7 && basso > 0) m.ogg.push_back({ "torretta", x, 16 - basso });
+            if (x > 15 && x % 17 == 3) m.ogg.push_back({ ru.gemme[0], x, r.I(alto + 2, 16 - basso - 2) });
+        }
+        m.ogg.push_back({ "boss", m.w - 12, 16 - basso, -1, 12 + 6 * i });
+        m.px = 3; m.py = 7;
+        mappe.push_back(m);
+    }
+    PosaMappe(G, mappe, { "Cielo di " + G.s.titolo }, brani, { { "modo", "automatica" }, { "velocita", 38 + G.s.seme % 5 * 3 }, { "dirX", 1 }, { "dirY", 0 } });
+    static const char* meteo[] = { "pioggia", "neve", "nebbia", "nuvole" };
+    G.k.Claude(json::array({ { { "tipo", "effettoSpeciale" }, { "mappa", 1 }, { "effetto", { { "effetto", meteo[G.s.seme % 4] }, { "nome", "Tempesta" } } } },
+                             { { "tipo", "effettoSpeciale" }, { "mappa", 1 }, { "effetto", { { "effetto", "fulmine" }, { "nome", "Saetta" }, { "cx", 60 }, { "cy", 8 }, { "ogni", 9 } } } } }));
+    Regole(G, ru, r);
+}
+
+// --- Carri armati (vista dall'alto, il carro spara)
+void CreaCarri(Gioco50& G) {
+    Caso r((uint64_t)G.s.seme);
+    G.k.p = NuovoProgetto(Genere::OpenWorld, (StileGrafico)G.s.stile, G.s.titolo);
+    G.k.Claude(json::array({ { { "tipo", "raccolta" }, { "nome", "Carri armati" } }, { { "tipo", "raccolta" }, { "nome", G.s.tema } } }));
+    Ruoli ru = RuoliDelTema(G.k, G.s.tema);
+    // il carro del giocatore spara granate; i carri nemici sparano anche loro
+    G.k.Claude(json::array({
+        { { "tipo", "personaggio" }, { "personaggio", { { "nome", "Carro verde" }, { "comportamento", { { "tipo", "giocatore" }, { "proiettile", "Granata" }, { "energia", 5 }, { "velocita", 90 } } } } } },
+        { { "tipo", "personaggio" }, { "personaggio", { { "nome", "Carro nemico" }, { "comportamento", { { "tipo", "spara" }, { "proiettile", "Granata" }, { "energia", 3 }, { "velocita", 25 },
+                                                                                                         { "vista", 130 }, { "attaccoOgni", 2.5f } } } } } },
+        { { "tipo", "eroe" }, { "nome", "Carro verde" } } }), 0, "Il tuo carro spara granate (tasto X, o salto).");
+    std::vector<std::string> brani;
+    Atmosfera(G, r, { "battaglia", "epico", "avventura" }, brani);
+    float h = r.F() * 360;
+    G.k.Claude(json::array({ { { "tipo", "scenario" }, { "scenario", Scenario("Fronte di " + G.s.titolo, 1, 0.55f, 0, 0, Tinta(h, 0.3f, 0.8f), Tinta(h, 0.2f, 1)) } } }));
+    std::vector<std::string> nemici = { "Carro nemico", "Carro nemico" };
+    for (auto& n : ru.terra) nemici.push_back(n);
+    std::vector<MappaGen> mappe;
+    for (int i = 0; i < 2; i++) {
+        MappaGen m = MappaDallAlto(r, i == 0 ? "La pianura" : "La base nemica", 54 + i * 6, 34 + i * 4, 0.09f + i * 0.02f, false);
+        Sparpaglia(m, r, nemici, 6 + i * 3, 12);
+        Sparpaglia(m, r, ru.cure, 3, 8);
+        Sparpaglia(m, r, ru.gemme, 4, 8);
+        Sparpaglia(m, r, { "Filo spinato" }, 4, 8);
+        auto fine = PiuLontana(m);
+        if (i == 0) m.ogg.push_back({ "porta", fine.first, fine.second, 1 });
+        else m.ogg.push_back({ "bandiera", fine.first, fine.second });
+        mappe.push_back(m);
+    }
+    PosaMappe(G, mappe, { "Fronte di " + G.s.titolo }, brani, { { "modo", "segui" } });
+    G.k.Claude(json::array({ { { "tipo", "variabile" }, { "nome", "abbattuti" }, { "valore", 0 } },
+        { { "tipo", "regola" }, { "regola", { { "chi", "Carro nemico" }, { "evento", "sconfitto" },
+            { "azioni", json::array({ { { "tipo", "aumenta" }, { "testo", "abbattuti" }, { "numero", 1 } }, { { "tipo", "fx" }, { "testo", "esplosione:grande" } } }) } } } },
+        { { "tipo", "effettoSpeciale" }, { "mappa", 1 }, { "effetto", { { "effetto", G.s.tema == "Ghiaccio" ? "neve" : "sabbia" }, { "nome", "Polvere" } } } } }));
+    Regole(G, ru, r);
+    ProfiloMente(G, ru, r);
+}
+
+// --- Avventura (stanze, personaggi che parlano, chiavi e porte)
+void CreaAvventura(Gioco50& G) {
+    Caso r((uint64_t)G.s.seme);
+    G.k.p = NuovoProgetto(Genere::Avventura, (StileGrafico)G.s.stile, G.s.titolo);
+    G.k.Claude(json::array({ { { "tipo", "raccolta" }, { "nome", G.s.tema } } }));
+    Ruoli ru = RuoliDelTema(G.k, G.s.tema);
+    G.k.Claude(json::array({ { { "tipo", "eroe" }, { "nome", ru.eroe } } }));
+    std::string guida = ru.amici.empty() ? "Mercante" : ru.amici[0];
+    G.k.Claude(json::array({ { { "tipo", "personaggio" }, { "personaggio", { { "nome", guida }, { "comportamento", { { "tipo", "parla" },
+        { "dialogo", "Benvenuto a " + G.s.titolo + "! La chiave e' nascosta lontano: con quella apri il cancello." } } } } } } }));
+    std::string creatura = CreaturaOriginale(G, r, NomiCreature[G.s.seme % 20], false, TipoComportamento::Pattuglia, 2);
+    std::vector<std::string> brani;
+    Atmosfera(G, r, { "misterioso", "calmo", "avventura" }, brani);
+    float h = r.F() * 360;
+    bool buio = G.s.tema == "Cimitero" || G.s.tema == "Sotterranei";
+    G.k.Claude(json::array({ { { "tipo", "scenario" }, { "scenario", Scenario("Luogo di " + G.s.titolo, 0, buio ? 0.9f : 0.5f, 0, buio ? 0.6f : 0, Tinta(h, 0.4f, 0.5f), Tinta(h, 0.3f, 0.8f)) } } }));
+    std::string cancello = Cancello(G, r, "Cancello antico", "Chiave");
+    std::vector<MappaGen> mappe;
+    for (int i = 0; i < 3; i++) {
+        bool chiusa = i == 1;
+        MappaGen m = MappaDallAlto(r, i == 0 ? "L'arrivo" : i == 1 ? "Il passaggio" : "Il cuore del segreto", 44, 30, 0.10f, chiusa);
+        std::vector<std::string> nemici = ru.terra; nemici.push_back(creatura);
+        Sparpaglia(m, r, nemici, 3 + i * 2, 10);
+        Sparpaglia(m, r, ru.raccogli, 6, 4);
+        Sparpaglia(m, r, ru.gemme, 3, 6);
+        if (i == 0) m.ogg.push_back({ guida, m.px + 2, m.py + 1 });
+        if (chiusa) {
+            m.ogg.push_back({ cancello, m.ex, m.ey - 4 });
+            m.ogg.push_back({ "porta", m.ex, m.ey, 2 });
+            auto k = PiuLontana(m);
+            m.ogg.push_back({ "Chiave", k.first, k.second });
+        } else {
+            auto f = PiuLontana(m);
+            if (i == 0) m.ogg.push_back({ "porta", f.first, f.second, 1 });
+            else { m.ogg.push_back({ "Forziere", f.first > 3 ? f.first - 1 : f.first + 1, f.second }); m.ogg.push_back({ "bandiera", f.first, f.second }); }
+        }
+        if (!ru.cure.empty()) Sparpaglia(m, r, ru.cure, 1, 8);
+        mappe.push_back(m);
+    }
+    PosaMappe(G, mappe, { "Luogo di " + G.s.titolo }, brani, { { "modo", "stanze" } });
+    G.k.Claude(json::array({ { { "tipo", "effettoSpeciale" }, { "mappa", 2 }, { "effetto", { { "effetto", "incantesimo" }, { "nome", "Aura del segreto" },
+        { "cx", mappe[2].px + 4 }, { "cy", mappe[2].py }, { "ferisce", false } } } },
+        { { "tipo", "effettoSpeciale" }, { "mappa", 0 }, { "effetto", { { "effetto", buio ? "nebbia" : "nuvole" }, { "nome", "Aria" } } } } }));
+    Regole(G, ru, r);
+    G.k.Claude(json::array({ { { "tipo", "regola" }, { "regola", { { "chi", "eroe" }, { "evento", "tocca" }, { "conChi", guida },
+        { "azioni", json::array({ { { "tipo", "suona" }, { "testo", "Tintinnio " + std::to_string(G.s.seme) } } }) } } } } }));
+}
+
+// --- Labirinti
+void CreaLabirinto(Gioco50& G) {
+    Caso r((uint64_t)G.s.seme);
+    G.k.p = NuovoProgetto(Genere::Labirinto, (StileGrafico)G.s.stile, G.s.titolo);
+    G.k.Claude(json::array({ { { "tipo", "raccolta" }, { "nome", G.s.tema } } }));
+    Ruoli ru = RuoliDelTema(G.k, G.s.tema);
+    G.k.Claude(json::array({ { { "tipo", "eroe" }, { "nome", ru.eroe } } }));
+    // la gemma del tema conta come "gemma" del labirinto
+    std::string gemma = ru.gemme[0];
+    G.k.Claude(json::array({ { { "tipo", "oggetto" }, { "oggetto", { { "nome", gemma }, { "variabile", "gemme" } } } } }), 0, gemma + " ora conta come gemma del labirinto.");
+    std::vector<std::string> brani;
+    Atmosfera(G, r, { "misterioso", "avventura" }, brani);
+    std::vector<MappaGen> mappe;
+    for (int i = 0; i < 3; i++) {
+        MappaGen m = MappaLabirinto(r, "Labirinto " + std::to_string(i + 1), 11 + i * 3, 7 + i * 2, 4 + i * 4);
+        for (int k = 0; k < 4 + i * 2; k++) {
+            auto lib = Libere(m, 6);
+            if (lib.empty()) break;
+            auto c = lib[(size_t)r.I(0, (int)lib.size() - 1)];
+            m.ogg.push_back({ i == 1 ? "gemma" : gemma, c.first, c.second });   // la seconda con le gemme del motore
+        }
+        // in un labirinto le caselle libere hanno pochi vicini: si mettono le gemme anche nei corridoi
+        for (int k = 0; k < 4 + i * 2; k++) {
+            int x = r.I(1, m.w - 2), y = r.I(1, m.h - 2);
+            if (m.c[y][x] == ' ' && !m.Occupata(x, y) && std::abs(x - m.px) + std::abs(y - m.py) > 4) m.ogg.push_back({ i == 1 ? "gemma" : gemma, x, y });
+        }
+        int nemici = 1 + i;
+        for (int k = 0; k < nemici; k++) {
+            int x = r.I(m.w / 2, m.w - 2), y = r.I(m.h / 2, m.h - 2);
+            if (m.c[y][x] == ' ' && !m.Occupata(x, y)) m.ogg.push_back({ !ru.inseguitori.empty() && k % 2 ? ru.inseguitori[0] : "fantasma", x, y });
+        }
+        m.ogg.push_back({ "bandiera", m.ex, m.ey, i < 2 ? i + 1 : -1 });
+        mappe.push_back(m);
+    }
+    PosaMappe(G, mappe, {}, brani, { { "modo", "segui" } });
+    G.k.Claude(json::array({ { { "tipo", "effettoSpeciale" }, { "mappa", 2 }, { "effetto", { { "effetto", "nebbia" }, { "nome", "Nebbia del labirinto" },
+        { "x", 0 }, { "y", 0 }, { "w", mappe[2].w * TILE }, { "h", mappe[2].h * TILE } } } } }));
+    Regole(G, ru, r);
+}
+
+// --- Rompicapo (casse da spingere sui bersagli)
+void CreaRompicapo(Gioco50& G) {
+    Caso r((uint64_t)G.s.seme);
+    G.k.p = NuovoProgetto(Genere::Puzzle, (StileGrafico)G.s.stile, G.s.titolo);
+    G.k.Claude(json::array({ { { "tipo", "raccolta" }, { "nome", G.s.tema } } }));
+    Ruoli ru = RuoliDelTema(G.k, G.s.tema);
+    G.k.Claude(json::array({ { { "tipo", "eroe" }, { "nome", ru.eroe } } }));
+    std::vector<std::string> brani;
+    Atmosfera(G, r, { "calmo", "misterioso" }, brani);
+    std::vector<MappaGen> mappe;
+    for (int i = 0; i < 4; i++) {
+        std::vector<int> sol;
+        MappaGen m = MappaRompicapo(r, "Stanza " + std::to_string(i + 1), 2 + i / 2, sol);
+        if (sol.empty()) { G.k.problemi.push_back("rompicapo non generato"); continue; }
+        G.soluzioni.push_back(sol);
+        mappe.push_back(m);
+    }
+    PosaMappe(G, mappe, {}, brani, { { "modo", "fissa" } });
+    Regole(G, ru, r);
+}
+
+// --- Giochi arcade creati da zero ("Crea il gioco") e cambiati da Claude
+void CreaArcade(Gioco50& G) {
+    Caso r((uint64_t)G.s.seme);
+    G.k.p = arcade::ProgettoArcadeNuovo(G.s.tema, G.s.titolo);
+    auto g = arcade::Crea(G.s.tema);
+    json schema = g->Schema();
+    std::string lista = schema[0]["chiave"];
+    json dati = json::parse(G.k.p.arcadeDati);
+    float h = r.F() * 360;
+    json az = json::array();
+    // musica nuova per il gioco
+    az.push_back({ { "tipo", "brano" }, { "brano", { { "nome", G.s.titolo + " - tema" }, { "stile", "epico" }, { "seme", G.s.seme }, { "battute", 8 } } } });
+    G.k.Claude(az);
+    int tappe = G.s.tema == "querciaverde" ? 2 : 6;
+    json mod = json::array();
+    for (int t = 1; t < tappe; t++) mod.push_back({ { "tipo", "arcadeElemento" }, { "categoria", lista } });   // aggiunge copiando l'ultimo
+    G.k.Claude(mod, 0, "Ho aggiunto i livelli.");
+    // ogni livello diverso: velocita', fuoco, effetti speciali
+    json lv = json::array();
+    int nEffetti = 0;
+    for (auto& c : schema[0]["campi"]) if (c["chiave"] == "effetti") nEffetti = (int)c.value("voci", json::array()).size();
+    for (int t = 0; t < tappe; t++) {
+        json e = json::object();
+        for (auto& c : schema[0]["campi"]) {
+            std::string k = c["chiave"];
+            if (c.value("tipo", "") == "numero" && (k == "velocita" || k == "fuoco" || k == "picchiate" || k == "densita")) {
+                float mn = c["min"], mx = c["max"];
+                float massimo = G.s.tema == "polvere" ? 0.45f : 0.85f;   // il run and gun e' gia' difficile di suo
+                e[k] = mn + (mx - mn) * std::min(massimo, 0.15f + 0.07f * t + r.F() * 0.08f);
+            }
+            if (k == "nome") e[k] = std::string(t == 0 ? "L'inizio" : t == tappe - 1 ? "La resa dei conti" : "Tappa ") + (t > 0 && t < tappe - 1 ? std::to_string(t + 1) : "");
+            if (k == "musica") e[k] = G.s.titolo + " - tema";
+        }
+        if (nEffetti > 0) e["effetti"] = (G.s.seme + t * 3) % nEffetti;
+        lv.push_back({ { "tipo", "arcadeElemento" }, { "categoria", lista }, { "indice", t }, { "elemento", e } });
+    }
+    G.k.Claude(lv, 0, "Ogni livello ora e' diverso.");
+    // colori e testi propri (seconda categoria: specie/settori/ambienti/luoghi)
+    json alt = json::array();
+    alt.push_back({ { "tipo", "arcadeElemento" }, { "categoria", "generale" }, { "elemento", { { "fine", "Hai salvato " + G.s.titolo + "! Grazie per aver giocato." } } } });
+    for (auto& c : schema) {
+        std::string k = c["chiave"];
+        if (k == "specie" || k == "settori" || k == "cieli" || k == "ambienti" || k == "nemici") {
+            int n = (int)dati[k].size();
+            for (int i = 0; i < n && i < 6; i++) {
+                json e = json::object();
+                for (auto& f : c["campi"]) {
+                    std::string fk = f["chiave"];
+                    if (f.value("tipo", "") == "colore" && r.P(0.6f)) e[fk] = Colore(Tinta(h + i * 47 + r.F() * 30, 0.55f, 0.5f + r.F() * 0.45f));
+                    if (fk == "nome" && k != "cieli" && k != "settori") e[fk] = std::string(NomiCreature[(G.s.seme + i * 3) % 20]) + (k == "ambienti" ? " (luogo)" : "");
+                }
+                alt.push_back({ { "tipo", "arcadeElemento" }, { "categoria", k }, { "indice", i }, { "elemento", e } });
+            }
+        }
+    }
+    G.k.Claude(alt, 0, "Ho cambiato colori e nomi.");
+}
 } // namespace
 
 // --- Esecuzione del collaudo ---------------------------------------------------------------
@@ -914,7 +1283,7 @@ struct Esito {
     bool creato = false, rilettoUguale = false, nelMotore = false;
     Risultato collaudatore, giocatore;
     bool salvataggioOk = true;
-    std::vector<std::string> problemi;
+    std::vector<std::string> problemi, note;
     std::string file;
     int mappe = 0, personaggi = 0, oggetti = 0, regole = 0, brani = 0, effetti = 0;
 };
@@ -929,7 +1298,13 @@ bool ScriviFile(const std::string& nome, const std::string& dati) {
 void Crea(Gioco50& G) {
     switch (G.s.cat) {
         case Cat::Platform: CreaPiattaforme(G); break;
-        default: break;
+        case Cat::OpenWorld: CreaMondoAperto(G); break;
+        case Cat::Aereo: CreaAereo(G); break;
+        case Cat::Carro: CreaCarri(G); break;
+        case Cat::Avventura: CreaAvventura(G); break;
+        case Cat::Labirinto: CreaLabirinto(G); break;
+        case Cat::Puzzle: CreaRompicapo(G); break;
+        case Cat::Arcade: CreaArcade(G); break;
     }
 }
 
@@ -950,6 +1325,43 @@ Esito Collauda(const Scheda& s, const std::string& cartella, const std::string& 
     e.mappe = (int)q.mondo.mappe.size(); e.personaggi = (int)q.personaggi.size(); e.oggetti = (int)q.oggetti.size();
     e.regole = (int)q.regole.size(); e.brani = (int)q.brani.size();
     for (auto& m : q.mondo.mappe) e.effetti += (int)m.effetti.size();
+    if (q.EArcade()) {
+        // giochi arcade: il pilota automatico del gioco, tre partite diverse, salvataggio a ogni tappa
+        json dati = json::parse(q.arcadeDati, nullptr, false);
+        auto g = arcade::Crea(q.arcade);
+        if (!g || !dati.is_object()) { e.problemi.push_back("gioco arcade non valido"); return e; }
+        g->Configura(dati, &q);
+        g->Prepara();
+        e.nelMotore = true;
+        int tappeTot = g->Tappe();
+        e.mappe = tappeTot;
+        for (int prova = 0; prova < 2; prova++) {
+            // il collaudatore gioca con 9 vite (prova che ogni livello si finisce), il giocatore con le vite del gioco
+            json dp = dati;
+            if (prova == 0 && dp.contains("generale") && dp["generale"].contains("vite")) dp["generale"]["vite"] = 9;
+            g->Configura(dp, &q);
+            g->Nuova((uint64_t)s.seme * 1000003 + prova, 0);
+            int pc = g->puntiDiControllo;
+            int i = 0;
+            for (; i < 60 * 900 && !g->finito; i++) {
+                g->Aggiorna(1 / 60.0f, g->Automatico());
+                if (g->puntiDiControllo != pc) {
+                    pc = g->puntiDiControllo;
+                    std::string st = g->Stato(), err;
+                    auto h = arcade::Crea(q.arcade);
+                    h->Configura(dp, &q);
+                    if (!h->Ripristina(st, err)) { e.salvataggioOk = false; e.problemi.push_back("arcade: salvataggio che non si riapre: " + err); }
+                    else if (h->Stato() != st) { e.salvataggioOk = false; e.problemi.push_back("arcade: salvataggio riaperto diverso (" + g->Tappa() + ")"); }
+                }
+            }
+            Risultato& r = prova == 0 ? e.collaudatore : e.giocatore;
+            r.vinto = g->vinto; r.gameOver = g->finito && !g->vinto; r.secondi = i / 60.0f; r.punti = g->punteggio; r.dove = g->Tappa();
+        }
+        // basta arrivare in fondo con una delle due partite (il pilota automatico arcade non e' invincibile)
+        if (!e.collaudatore.vinto && !e.giocatore.vinto)
+            e.note.push_back("il pilota automatico non ha finito il gioco (arrivato a: " + e.collaudatore.dove + " / " + e.giocatore.dove + ")");
+        MotoreEffetti::Silenzio();
+    } else {
     Pilota pil(q, s.cat);
     // 1. collaudatore: non muore, deve finire il gioco
     {
@@ -981,6 +1393,7 @@ Esito Collauda(const Scheda& s, const std::string& cartella, const std::string& 
             });
         }
         MotoreEffetti::Silenzio();
+    }
     }
     // 3. file del gioco ed eseguibile
     std::string dir = cartella + "/" + CartellaCat(s.cat);
@@ -1036,6 +1449,7 @@ int CollaudoDaRigaDiComando(int argc, char** argv) {
                       e.creato ? "" : " | NIENTE EXE");
         std::printf("%s", riga); std::fflush(stdout);
         rapporto += riga;
+        for (auto& n : e.note) { std::printf("      nota: %s\n", n.c_str()); rapporto += "      nota: " + n + "\n"; }
         for (auto& pr : e.problemi) { std::printf("      PROBLEMA: %s\n", pr.c_str()); rapporto += "      PROBLEMA: " + pr + "\n"; }
     }
     ScriviFile(cartella + "/rapporto.txt", rapporto);

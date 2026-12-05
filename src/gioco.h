@@ -109,6 +109,9 @@ public:
     std::vector<std::string> PensieriCreature() const;
     // Per le prove: firma dello stato (posizioni, energie, menti) per confrontare due partite.
     std::string Firma() const;
+    // Per le prove (pilota automatico del collaudo): cosa c'e' ancora nella mappa. nome = chiave del motore o nome della libreria.
+    struct Presente { std::string nome; Vector2 pos; bool personaggio; bool libreria; };
+    std::vector<Presente> Presenti() const;
     // Dopo aver copiato un Gioco in un altro: le caselle puntano ai disegni della libreria della copia.
     void RicollegaRisorse();
     // Effetti speciali realistici (effetti.h): quelli posati nella mappa e quelli accesi dalla Logica.

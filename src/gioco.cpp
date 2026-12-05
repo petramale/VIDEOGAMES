@@ -59,6 +59,13 @@ bool Gioco::Carica(const std::string& testoLivello, std::string& errore) {
     return CaricaMondo(m, errore);
 }
 
+std::vector<Gioco::Presente> Gioco::Presenti() const {
+    std::vector<Presente> v;
+    for (auto& o : oggetti) if (o.attivo) v.push_back({ ChiaveOggetto(o.tipo), o.pos, false, false });
+    for (auto& e : entita) if (e.attivo) v.push_back({ e.nome, e.pos, e.personaggio, true });
+    return v;
+}
+
 int Gioco::GemmeRimaste() const {
     int n = 0;
     for (auto& o : oggetti) if (o.attivo && o.tipo == TipoOggetto::Gemma) n++;

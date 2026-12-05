@@ -124,7 +124,7 @@ bool Livello::DaMappa(const Mappa& m, std::string& errore) {
     int i = 0;
     for (auto& om : m.oggetti) {
         TipoOggetto t;
-        if (!TipoDaNome(om.tipo, t)) continue;   // tipi sconosciuti: ignorati (versioni future)
+        if (!OggettoDelMotore(om.tipo) || !TipoDaNome(om.tipo, t)) continue;   // libreria o tipi sconosciuti (versioni future)
         Oggetto o = NuovoOggetto(t, { om.x, om.y }, om.numero, i++ * 7 + 3);
         o.destMappa = om.mappa;
         o.dest = { om.destX, om.destY };
