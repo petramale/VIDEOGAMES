@@ -156,7 +156,8 @@ void Officina::AggiornaMigliora() {
         scorriProposte = 0;
         MotoreEffetti::Silenzio();
         gAudio.Suona(Effetto::Vittoria, 0.5f);
-        Avvisa(TextFormat("Prova finita: %d proposte. Accetta o scarta ogni ritocco.", (int)proposte.size()));
+        Avvisa(proposte.size() == 1 ? std::string("Prova finita: 1 proposta. Accettala o scartala.")
+                                     : std::string(TextFormat("Prova finita: %d proposte. Accetta o scarta ogni ritocco.", (int)proposte.size())));
     }
 
 }
@@ -600,7 +601,7 @@ void Officina::SchedaProva(Rectangle r) {
         if (m % 2 == 0) DrawRectangleRec({ tab.x, ty - 3 * s, tab.width, rh }, Hex(0x12163a));
         std::string v[] = { st.nome, std::to_string(st.ingressi), std::to_string(st.superate), std::to_string(st.morti),
                             es.arcade ? "-" : std::to_string(st.cadute), es.arcade ? "-" : std::to_string(st.colpi),
-                            es.arcade ? "-" : std::to_string(st.blocchi), TextFormat("%.0f s", st.TempoMedio()) };
+                            es.arcade ? "-" : std::to_string(st.blocchi), es.arcade ? std::string("-") : std::string(TextFormat("%.0f s", st.TempoMedio())) };
         cx = tab.x;
         for (int i = 0; i < 8; i++) {
             Color c = Ui::TestoChiaro();

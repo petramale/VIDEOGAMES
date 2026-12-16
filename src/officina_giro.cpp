@@ -64,7 +64,17 @@ bool Officina::PassoGiro(int i, std::string& nome) {
     passi.push_back({ "arcade-guida", [this, Pulisci]() { Pulisci(); guidaArcade = true; sceltaArcade = false; Vai(Sezione::Arcade); } });
     for (int c = 1; c < 6; c++)
         passi.push_back({ "arcade-cat" + std::to_string(c), [this, c, Pulisci]() { Pulisci(); Vai(Sezione::Arcade); SincronizzaArcade(); if (c < (int)schemaArcade.size()) { catArcade = c; selArcade = 0; } } });
-    passi.push_back({ "arcade-migliora", [this, Pulisci]() { Pulisci(); Vai(Sezione::Migliora); schedaMigliora = 2; } });
+    // La scelta dei giochi arcade, la finestra "Nuovo gioco" con il genere Arcade e Agente Lince con le sue schede.
+    passi.push_back({ "arcade-scelta", [this, Pulisci]() { Pulisci(); Vai(Sezione::Arcade); sceltaArcade = true; } });
+    passi.push_back({ "finestra-nuovo-arcade", [this, Pulisci]() { Pulisci(); sceltaArcade = false; genereNuovo = (int)Genere::Totale; arcadeNuovo = 4; arcadeEsempio = 0; finestra = 1; } });
+    passi.push_back({ "lince", [this, Pulisci]() { Pulisci(); ApriArcade("lince"); guidaArcade = false; sceltaArcade = false; Vai(Sezione::Arcade); } });
+    for (int c = 1; c < 5; c++)
+        passi.push_back({ "lince-cat" + std::to_string(c), [this, c, Pulisci]() { Pulisci(); Vai(Sezione::Arcade); SincronizzaArcade(); if (c < (int)schemaArcade.size()) { catArcade = c; selArcade = 0; } } });
+    passi.push_back({ "arcade-migliora", [this, Pulisci]() {
+        Pulisci(); Vai(Sezione::Migliora); schedaMigliora = 2; impegnoProva = 0; minutiProva = 1;
+        AvviaProvaMigliora();   // il robot gioca anche il gioco arcade aperto (Agente Lince)
+        if (migliora) { double t0 = GetTime(); while (migliora->InCorso() && GetTime() - t0 < 90) migliora->Avanza(500); }
+    } });
     if (i < 0 || i >= (int)passi.size()) return false;
     nome = passi[i].nome;
     passi[i].fai();

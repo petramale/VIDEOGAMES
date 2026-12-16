@@ -754,7 +754,7 @@ void Officina::Finestre() {
             y += h + 18 * s;
             std::vector<std::string> generi;
             for (int i = 0; i < (int)Genere::Totale; i++) generi.push_back(NomeGenere((Genere)i));
-            generi.push_back("Arcade");   // i quattro giochi arcade completi
+            generi.push_back("Arcade");   // i cinque giochi arcade completi
             const int ARC = (int)Genere::Totale;
             Ui::Testo("Genere", x, y, Ui::TestoSpento(), Ui::TP());
             y += 24 * s;
@@ -766,19 +766,21 @@ void Officina::Finestre() {
             if (genereNuovo == ARC) {
                 Ui::Testo("Che tipo di gioco arcade vuoi creare?", x, y, Ui::TestoSpento(), Ui::TP());
                 y += 24 * s;
-                const char* tipi[] = { "Sparatutto a ondate", "Sparatutto a formazioni", "Corri e spara (run-and-gun)", "Avventura isometrica" };
+                const char* tipi[] = { "Sparatutto a ondate", "Sparatutto a formazioni", "Corri e spara (run-and-gun)", "Avventura isometrica", "Infiltrazione a stanze" };
                 const char* desc[] = { "Il cannone in basso, gli alieni a ondate, barriere e bonus. Stile di Stellaria, disegnato HD.",
                                        "Insetti che scendono in picchiata, boss, armi bonus. Stile di Sciame di Orione, disegnato HD.",
                                        "Un eroe che corre e salta, banditi, boss e ostaggi. Stile di Polvere da Sparo, pixel art.",
-                                       "Scene dipinte, missioni, raccolta, mercato, combattimenti. Stile di Querciaverde." };
-                float cw = w / 2 - 4 * s, ch = 84 * s;
-                for (int i = 0; i < (int)nomi.size() && i < 4; i++) {
+                                       "Scene dipinte, missioni, raccolta, mercato, combattimenti. Stile di Querciaverde.",
+                                       "Un'agente acrobatica, stanze e ascensori, robot di guardia, mobili da perquisire, codice e tempo limite. Stile di Agente Lince." };
+                const int quanti = std::min((int)nomi.size(), 5), righe = (quanti + 1) / 2;
+                float cw = w / 2 - 4 * s, ch = (quanti > 4 ? 74 : 84) * s;
+                for (int i = 0; i < quanti; i++) {
                     Rectangle b = { x + (i % 2) * (cw + 8 * s), y + (i / 2) * (ch + 8 * s), cw, ch };
                     if (Ui::Pulsante(b, "", arcadeNuovo == i)) arcadeNuovo = i;
                     Ui::Testo(tipi[i], b.x + 14 * s, b.y + 10 * s, arcadeNuovo == i ? Ui::Accento() : WHITE, Ui::T());
-                    Ui::TestoACapo(desc[i], b.x + 14 * s, b.y + 38 * s, b.width - 28 * s, Ui::TestoSpento(), Ui::TP());
+                    Ui::TestoACapo(desc[i], b.x + 14 * s, b.y + (quanti > 4 ? 34 : 38) * s, b.width - 28 * s, Ui::TestoSpento(), Ui::TP());
                 }
-                y += 2 * (ch + 8 * s) + 8 * s;
+                y += righe * (ch + 8 * s) + 8 * s;
                 Ui::Testo("Si parte da", x, y, Ui::TestoSpento(), Ui::TP());
                 y += 24 * s;
                 const char* parti[] = { "Gioco nuovo (1 livello da riempire)", "Esempio completo da cambiare" };
@@ -805,7 +807,7 @@ void Officina::Finestre() {
                 y += hStile + 20 * s;
                 Ui::TestoACapo("Il gioco nuovo parte con la raccolta Base (eroe, nemici, oggetti, scenario, musica e suoni). "
                                "Dopo puoi aggiungere altre raccolte dalla sezione Librerie o chiedere all'IA di creare tutto quello che vuoi. "
-                               "Per i quattro giochi arcade completi scegli il genere Arcade.",
+                               "Per i cinque giochi arcade completi scegli il genere Arcade.",
                                x, y, w, Ui::TestoSpento(), Ui::TP());
             }
             if (Ui::Pulsante({ f.x + f.width - pad - 200 * s, f.y + f.height - pad - 44 * s, 200 * s, 44 * s }, genereNuovo == ARC && arcadeEsempio == 1 ? "Apri l'esempio" : "Crea il gioco", true)) {
@@ -1006,7 +1008,7 @@ void Officina::Home(Rectangle r) {
     if (Ui::Pulsante({ x + bw + 12 * s, y, bw, bh }, "Apri un gioco")) ApriElenco();
     if (Ui::Pulsante({ x + 2 * (bw + 12 * s), y, bw, bh }, "Salva gioco")) Salva(false);
     if (Ui::Pulsante({ x + 3 * (bw + 12 * s), y, bw, bh }, "Prova il gioco  F5")) AvviaProva();
-    Ui::Aiuto("Stellaria, Sciame di Orione, Polvere da Sparo e Querciaverde: aprili, cambiali e crea il loro .exe.");
+    Ui::Aiuto("Stellaria, Sciame di Orione, Polvere da Sparo, Querciaverde e Agente Lince: aprili, cambiali e crea il loro .exe.");
     if (Ui::Pulsante({ x + 4 * (bw + 12 * s), y, bw, bh }, "Giochi arcade", true)) Vai(Sezione::Arcade);
     y += bh + 24 * s;
     // Le sezioni come carte.
@@ -1132,7 +1134,10 @@ std::vector<std::string> Officina::SuggerimentiClaude() const {
                                               "Fai che ogni partita abbia la nebbia o la luna rossa, mai la calma" };
         case Sezione::Arcade: return { "Rendi questo livello piu' difficile e cambia i colori dei nemici in toni di ghiaccio",
                                        "Aggiungi tre livelli finali molto difficili", "Componi una musica epica per il boss e usala" };
-        case Sezione::Migliora: return { "Scegli le sensazioni di gioco adatte: salti precisi e colpi che si sentono",
+        case Sezione::Migliora:
+            if (progetto.EArcade()) return { "Guarda i numeri della prova e rendi piu' facile la tappa dove si perde di piu'",
+                                             "Aggiungi una vita in piu' all'inizio", "Rendi il primo livello piu' facile per i principianti" };
+            return { "Scegli le sensazioni di gioco adatte: salti precisi e colpi che si sentono",
                                          "Controlla i livelli e correggi i problemi gravi", "Rendi il primo livello piu' facile per i principianti" };
         case Sezione::Mondi: return { "Aggiungi piattaforme e 10 monete fino alla bandiera", "Metti il drago della libreria alla fine del livello",
                                       "Crea una seconda mappa nel castello collegata con una porta" };
