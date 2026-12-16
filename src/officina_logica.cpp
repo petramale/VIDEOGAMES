@@ -57,6 +57,23 @@ constexpr int RIGHE_COMANDI = NUM_AZIONI + 2;
 // --- Azioni dai menu ------------------------------------------------------------------------------
 
 void Officina::AzioneLogica(const std::string& c) {
+    if (c == "f:foglio") { ApriFoglioFrasi(); return; }
+    if (c == "f:menu") { schedaLogica = 0; return; }
+    if (c == "f:sposta") { SpostaRegoleNelFoglio(); return; }
+    if (c == "f:correggi") {
+        ApriFoglioFrasi();
+        if (TraduciFrasi(progetto.frasi, progetto).errori.empty()) { Avvisa("Il foglio delle Frasi non ha errori"); return; }
+        chatAperta = true;
+        InviaChat("Correggi gli errori del foglio delle Frasi (cambia solo le righe sbagliate) e spiegami in parole semplici cosa era sbagliato.");
+        return;
+    }
+    // le regole del foglio delle Frasi si cambiano solo nel foglio
+    if ((c == "r:duplica" || c == "r:elimina" || c == "r:su" || c == "r:giu") && selRegola < (int)progetto.regole.size() &&
+        progetto.regole[selRegola].gruppo == "frasi") {
+        Avvisa("Questa regola e' scritta nel foglio delle Frasi: cambiala li'");
+        ApriFoglioFrasi(RigaFrasiDellaRegola(selRegola));
+        return;
+    }
     if (c == "r:nuova") {
         Ricorda();
         Regola r;
@@ -133,15 +150,31 @@ void Officina::AzioneLogica(const std::string& c) {
 
 // --- Logica ------------------------------------------------------------------------------------------
 
-void Officina::Logica(Rectangle r, float dt) {
-    (void)dt;
+void Officina::Logica(Rectangle r0, float dt) {
     float s = Ui::S();
+    // Due modi di scrivere le regole: con i menu (Chi / Evento / Azioni) o con le Frasi (il mini linguaggio).
+    float hT = 40 * s;
+    DrawRectangleRec({ r0.x, r0.y, r0.width, hT }, Hex(0x0f1230));
+    DrawLineEx({ r0.x, r0.y + hT }, { r0.x + r0.width, r0.y + hT }, 1, Ui::Bordo());
+    {
+        float bw = std::min(230 * s, (r0.width - 40 * s) / 2.6f);
+        Ui::Aiuto("Le regole costruite scegliendo con le frecce: QUANDO, SE, ALLORA.");
+        if (Ui::Pulsante({ r0.x + 10 * s, r0.y + 6 * s, bw, hT - 12 * s }, "Regole con i menu", schedaLogica == 0)) schedaLogica = 0;
+        Ui::Aiuto("Il foglio delle Frasi: scrivi le interazioni come frasi (when hero touches Cassa: play Colpo), con gli errori spiegati e l'IA accanto.");
+        if (Ui::Pulsante({ r0.x + 18 * s + bw, r0.y + 6 * s, bw, hT - 12 * s }, "Scrivi con le Frasi", schedaLogica == 1)) ApriFoglioFrasi();
+        int nf = 0;
+        for (auto& x : progetto.regole) nf += x.gruppo == "frasi";
+        Ui::TestoAdattato(TextFormat("%d regole, %d dal foglio delle Frasi", (int)progetto.regole.size(), nf), r0.x + 30 * s + 2 * bw, r0.y + (hT - Ui::TP()) / 2,
+                          r0.width - 40 * s - 2 * bw, Ui::TestoSpento(), Ui::TP());
+    }
+    Rectangle r = { r0.x, r0.y + hT, r0.width, r0.height - hT };
+    if (schedaLogica == 1) { ScriviFrasi(r, dt); return; }
     // Sugli schermi piccoli i due elenchi laterali si stringono: la regola al centro deve leggersi.
     Rectangle sx = { r.x, r.y, std::min(360 * s, r.width * 0.26f), r.height };
     Rectangle dx = { r.x + r.width - std::min(300 * s, r.width * 0.22f), r.y, std::min(300 * s, r.width * 0.22f), r.height };
     Rectangle centro = { sx.x + sx.width, r.y, r.width - sx.width - dx.width, r.height };
     std::vector<std::string> frasi;
-    for (auto& rg : progetto.regole) frasi.push_back((rg.attiva ? "" : "(spenta) ") + Frase(rg));
+    for (auto& rg : progetto.regole) frasi.push_back((rg.attiva ? "" : "(spenta) ") + std::string(rg.gruppo == "frasi" ? "[Frasi] " : "") + Frase(rg));
     int az = Elenco(sx, "REGOLE DEL GIOCO", frasi, selRegola, [&](int i, Rectangle q) {
         Ui::TestoCentrato(std::to_string(i + 1), q, progetto.regole[i].attiva ? Ui::Accento() : Ui::TestoSpento(), Ui::T());
     });
@@ -179,6 +212,33 @@ void Officina::Logica(Rectangle r, float dt) {
         return;
     }
     selRegola = std::min(selRegola, (int)progetto.regole.size() - 1);
+    if (progetto.regole[selRegola].gruppo == "frasi") {
+        // scritta nel foglio delle Frasi: qui si legge soltanto
+        x = centro.x + 24 * s; y = centro.y + 16 * s; w = centro.width - 48 * s;
+        int riga = RigaFrasiDellaRegola(selRegola);
+        Ui::Testo(TextFormat("Regola %d", selRegola + 1), x, y, WHITE, (int)(22 * s));
+        y += 44 * s;
+        y += Ui::TestoACapo(TextFormat("Questa regola e' scritta nel foglio delle Frasi (riga %d): si cambia li'. Eccola:", riga + 1), x, y, w, Ui::TestoSpento(), Ui::T()) + 12 * s;
+        std::string t = RegolaInFrasi(progetto.regole[selRegola]);
+        float hBox = 0;
+        for (char ch : t) hBox += ch == '\n';
+        Rectangle b = { x, y, w, hBox * Ui::T() * 1.5f + 20 * s };
+        DrawRectangleRec(b, Hex(0x0b0d22));
+        DrawRectangleLinesEx(b, 1, Ui::Bordo());
+        float ty = y + 10 * s;
+        size_t a = 0;
+        while (a < t.size()) {
+            size_t f = t.find('\n', a);
+            if (f == std::string::npos) f = t.size();
+            Ui::TestoAdattato(t.substr(a, f - a), x + 14 * s, ty, w - 28 * s, Hex(0xd8dcf0), Ui::T());
+            ty += Ui::T() * 1.5f;
+            a = f + 1;
+        }
+        y += b.height + 14 * s;
+        y += Ui::TestoACapo("In parole: " + Frase(progetto.regole[selRegola]), x, y, w, Ui::TestoSpento(), Ui::TP()) + 14 * s;
+        if (Ui::Pulsante({ x, y, 240 * s, 34 * s }, "Apri nel foglio delle Frasi", true)) ApriFoglioFrasi(riga);
+        return;
+    }
     Regola& rg = progetto.regole[selRegola];
     Regola prima = rg;
     bool cambiato = false;

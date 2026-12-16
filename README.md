@@ -118,6 +118,10 @@ src/
   effetti_audio.cpp     suoni degli effetti sintetizzati (pioggia, tuono, vento, fuoco...) e il loro mixer
   vetrina_effetti.cpp   video dimostrativo degli effetti (--vetrina-effetti)
   officina_logica.cpp   sezioni Logica, Librerie, Comandi
+  frasi.*               Frasi: il mini linguaggio delle interazioni (traduzione in regole, errori in italiano, esempi, guida per l'IA)
+  editor_testo.*        il foglio di testo delle Frasi (righe, colori, selezione, annulla, completamento)
+  officina_frasi.cpp    Logica > Scrivi con le Frasi (foglio, errori, IA accanto, esempi)
+  verifica_frasi.cpp    prova automatica delle Frasi e dei tocchi fra oggetti (--verifica-frasi)
   officina_comportamenti.cpp  sezione Comportamenti (profili, indole, partita unica, simulatore)
   editor_disegno.*      editor di disegno e animazione (personaggi, oggetti, caselle)
   editor_mondo.*        editor delle mappe (dentro la sezione Mondi)

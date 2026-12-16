@@ -286,6 +286,8 @@ bool StaScrivendo() { return !fuoco.empty(); }
 void TogliFuoco() { fuoco.clear(); }
 void DaiFuoco(const std::string& id) { fuoco = id; bozza.clear(); fuocoUsato = true; lampeggio = 0; }
 std::string Fuoco() { return fuoco; }
+void TieniFuoco(const std::string& id) { if (fuoco == id) fuocoUsato = true; }
+void TestiDiCampo(bool si) { dentroCampo = si; }
 
 bool Campo(const std::string& id, Rectangle r, std::string& testo, size_t massimo) {
     bool mio = fuoco == id;

@@ -13,6 +13,8 @@
 #include "finestra_ia.h"
 #include "editor_disegno.h"
 #include "editor_mondo.h"
+#include "editor_testo.h"
+#include "frasi.h"
 #include "gioco.h"
 #include "progetto_gioco.h"
 #include "sfondo.h"
@@ -163,6 +165,18 @@ private:
     void SuoniEventi(Rectangle r);
     // Logica
     std::string bozzaVariabile;
+    // Logica > Scrivi con le Frasi (officina_frasi.cpp): il mini linguaggio delle interazioni
+    int schedaLogica = 0;                 // 0 regole con i menu, 1 foglio delle Frasi
+    EditorTesto foglio;
+    RisultatoFrasi esitoFrasi;
+    std::string frasiFoglio, firmaAutoIA, bozzaFrasiIA;
+    bool frasiRicordato = false, iaFrasiAuto = true, vediRegoleMenu = false;
+    float scorriAiutiFrasi = 0, scorriErroriFrasi = 0, tEsitoFrasi = 0;
+    void ScriviFrasi(Rectangle r, float dt);
+    void FrasiCambiate();
+    void ApriFoglioFrasi(int riga = -1);
+    int RigaFrasiDellaRegola(int indice);
+    void SpostaRegoleNelFoglio();
     // Librerie
     int categoriaLib = 0, raccoltaScelta = 0;
     float scorriLib = 0, scorriRaccolte = 0;

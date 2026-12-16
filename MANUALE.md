@@ -450,6 +450,139 @@ Eventi della fisica: urta forte e si rompe (capitolo 5c).
 
 A destra le **variabili** del gioco con il loro valore iniziale.
 
+In alto ci sono due schede: **Regole con i menu** (quello descritto qui sopra) e **Scrivi con le Frasi**
+(il mini linguaggio del capitolo 8b). Le regole scritte con le Frasi compaiono anche nell'elenco, con **[Frasi]** davanti:
+si leggono ma si cambiano nel foglio (il pulsante "Apri nel foglio delle Frasi" porta alla riga giusta).
+
+### Esempio passo passo con i menu
+
+"Quando l'eroe tocca la cassa, suona Colpo e dai 10 punti":
+
+1. Scheda **Logica**, pulsante **+ Nuovo** (in basso a sinistra).
+2. **QUANDO**: Chi = *eroe*, Evento = *tocca*; nella casella "Con chi / che cosa" scegli **Cassa**.
+3. **SE**: lascia *(sempre)*.
+4. **ALLORA**: prima riga *suona l'effetto* - **Colpo**; poi **+ Aggiungi un'azione**, *dai punti*, **10**.
+5. **Prova (F5)** e fai camminare l'eroe contro la cassa.
+
+Le **funzioni degli oggetti** (sezione Oggetti: cassa, interruttore, porta, molla, pericolo...) fanno gia' da sole il
+comportamento di base; le **interazioni degli effetti speciali** (capitolo 7c) sono regole come queste, legate a un effetto posato.
+
+## 8b. Le Frasi: scrivere le interazioni con un mini linguaggio
+
+Quando le regole sono tante, o quando due **oggetti** devono interagire fra loro (la cassa spinta sopra l'interruttore,
+il nemico che finisce nella trappola), e' piu' comodo **scriverle**. Le Frasi sono un piccolo linguaggio fatto apposta:
+le **parole** sono in inglese (corte e sempre uguali), i **nomi** sono quelli che dai tu nello Studio, e gli **errori sono
+spiegati in italiano**. Si apre con **Logica > Scrivi con le Frasi** (oppure menu **Frasi > Scrivi con le Frasi**).
+
+```
+# La cassa fa rumore e da' punti
+when hero touches Cassa:
+    play Colpo
+    score +10
+
+# Un oggetto che tocca un altro oggetto
+when Cassa touches Interruttore:
+    open Porta Rossa
+    play Clic
+    say "Si e' aperto un passaggio!"
+```
+
+### Le 5 regole di scrittura
+
+1. Una regola comincia con **when** (quando), dice *chi fa cosa* e finisce con **:** (due punti).
+2. Sotto, **una riga per ogni azione**, spostata a destra (il foglio lo fa da solo dopo i due punti).
+   Si puo' anche scrivere tutto su una riga: `when hero touches Cassa: play Colpo, score +10`.
+3. Prima dei due punti si puo' aggiungere una condizione con **if** (se): `when hero touches Porta Blu if chiavi >= 1:`.
+4. I **nomi** (Cassa, Porta Rossa, Fuoco 1, Grotta Blu...) si scrivono come li hai chiamati, anche con gli spazi.
+   Le scritte da mostrare vanno **tra virgolette**: `say "Ciao!"`.
+5. **it** vuol dire "lui": chi ha fatto scattare la regola (o la cosa toccata dall'eroe). **other** e' l'altro del tocco.
+   Una riga che comincia con **#** e' un appunto: il gioco la ignora.
+
+Maiuscole e minuscole non contano (`WHEN Hero Touches` va bene lo stesso).
+
+### Quando (gli inizi di regola)
+
+| Scrivi | Significa |
+| --- | --- |
+| `when game starts:` | all'inizio del gioco (di ogni mappa) |
+| `when map Grotta Blu starts:` | quando si entra in quella mappa |
+| `when hero touches Cassa:` | l'eroe tocca la cassa (anche `touches an enemy`, `touches anything`) |
+| `when Cassa touches Interruttore:` | **un oggetto tocca un altro oggetto** (o un personaggio) |
+| `when an enemy touches Trappola:` | **un nemico qualsiasi** tocca un oggetto (`a character` = qualsiasi personaggio) |
+| `when hero picks up Moneta:` | l'eroe raccoglie un oggetto |
+| `when hero hits Drago:` | l'eroe colpisce un nemico |
+| `when Drago is defeated:` | il nemico e' sconfitto |
+| `when hero is hurt:` / `when hero jumps:` | l'eroe e' ferito / salta |
+| `when hero is near Mercante:` | l'eroe si avvicina |
+| `when hero has energy below 2:` | l'energia scende sotto 2 (scatta di nuovo dopo essere risalita) |
+| `when Lupo becomes friend:` / `calls for help:` / `flees:` | la mente delle creature (capitolo 11) |
+| `when an enemy enters Fuoco 1:` / `leaves Fuoco 1:` | entra / esce da un effetto speciale posato con quel nome |
+| `when Fuoco 1 turns on:` / `turns off:` / `while Fuoco 1 is on:` | l'effetto si accende / si spegne / mentre e' acceso |
+| `when key E is pressed:` | un tasto (A-Z, 0-9, SPACE, ENTER, UP, DOWN, LEFT, RIGHT, CTRL, SHIFT, TAB) |
+| `when mouse is clicked:` / `when button 1 is pressed:` | clic del mouse / pulsante del joypad |
+| `when monete >= 10:` | quando la variabile arriva a 10 |
+| `every 5 seconds:` | ogni 5 secondi |
+
+Condizione facoltativa: `if monete >= 10` (confronti: `>=` `<=` `=` `!=` `>` `<`). Variabili speciali: `score` (punti),
+`hearts` (cuori), `coins`, `gems`, `lives`, `time`; le altre sono quelle della Logica (si creano anche da sole, partono da 0).
+
+### Allora (le azioni)
+
+| Scrivi | Fa |
+| --- | --- |
+| `play Colpo` | suona un effetto sonoro |
+| `music Tema della Grotta` / `stop music` / `music back` / `music volume 0.4` | musica |
+| `say "Ciao!"` | mostra un messaggio |
+| `score +10` / `hearts -1` | punti / cuori dell'eroe |
+| `monete +1` / `monete = 0` / `set monete to 5` | cambia una variabile |
+| `open Porta Rossa` / `open all doors` | apre le porte |
+| `remove it` / `remove Cassa` | toglie di mezzo |
+| `spawn Pipistrello 2` | crea personaggi o oggetti |
+| `push it right 300` | spinge (left, right, up, down, away; la forza e' facoltativa) - **anche gli oggetti** |
+| `go to map Grotta Blu` | cambia mappa |
+| `win` / `game over` | fine del gioco |
+| `shake 0.3` / `flash white 0.3` / `slow motion 2` / `darkness 0.6` | schermo |
+| `effect explosion` | effetto (sparks, explosion, big explosion, smoke, stars, hearts, magic, fireworks, bubbles, dust, lightning, teleport, ring, gold rain) |
+| `fx fuoco` / `fx pioggia:temporale 10` | effetto realistico (capitolo 7c) |
+| `turn on Fuoco 1` / `turn off all` | accende / spegne gli effetti posati |
+| `light hero yellow 140` / `light it off` | luci (capitolo 7b) |
+| `color it red` | colora (red, green, blue, yellow, white, black, orange, purple, pink, cyan, gray o #rrggbb) |
+| `animate it attacco` / `speed it 2` / `jump it 300` / `shoot Palla di fuoco 3` | personaggi |
+| `freeze it for 2 seconds` / `slow it for 2 seconds` / `flee it for 3 seconds` | gelo, rallenta, fa scappare |
+| `behave it chase for 5 seconds` | comportamento (flee, still, patrol, chase, fly, shoot, normal) |
+| `energy it -1` / `trust it +0.3` / `fear it +0.3` | energia, fiducia, paura (capitolo 11) |
+| `burn 3` / `melt 3` | brucia / scioglie le caselle dell'effetto |
+
+Quasi tutte le azioni sui personaggi accettano **a chi**: `it`, `hero`, `other`, `enemies`, oppure un nome
+(`push hero away`, `color other red`, `remove Cassa`).
+
+### Il foglio
+
+- **Parole colorate**: azzurro = parole del linguaggio, verde = azioni, giallo = numeri, arancio = messaggi, grigio = appunti.
+- Mentre scrivi compaiono le **proposte** (parole e nomi del tuo gioco): **Tab** le scrive, le frecce scelgono.
+- **Errori** (pallino rosso): la regola non vale finche' non la correggi; le altre continuano a funzionare.
+  **Avvisi** (pallino giallo): la regola vale, ma qualcosa non torna (per esempio un nome che non c'e' nel gioco).
+  Sotto il foglio l'elenco spiega ogni errore in italiano; dove la correzione e' sicura c'e' il pulsante **Correggi**.
+  Esempi: *"Riga 2: non conosco l'azione "plai". Forse volevi "play"?"*, *"Manca il ":" alla fine"*, *"Le parole delle Frasi
+  sono in inglese: "quando" si scrive "when""*.
+- **Esempi pronti** (12) e **Modelli** a destra: un clic li scrive nel foglio.
+- **Regole dei menu**: mostra le regole fatte con i menu scritte come Frasi; **Sposta tutte nel foglio** le porta nel foglio
+  (cosi' si cambiano scrivendo). Quelle degli effetti speciali restano nella loro sezione.
+- Le regole valgono **subito**: **F5** prova il gioco anche mentre scrivi, **Ctrl+S** salva, **Ctrl+Z** annulla nel foglio
+  (Gioco > Annulla riporta indietro tutto il foglio). Le Frasi si salvano nel file .gioco e funzionano negli .exe creati.
+
+### L'IA accanto al foglio
+
+L'IA scelta (Claude o una gratuita, capitolo 12) e' sempre a portata di mano:
+
+- **Correggi gli errori**: corregge solo le righe sbagliate e spiega cosa non andava.
+- **Spiega la regola qui**: spiega in italiano la regola dove sta il cursore.
+- **Chiedi all'IA di scrivere**: scrivi in italiano cosa vuoi ("la leva accende il fuoco per 10 secondi") e l'IA lo
+  aggiunge in fondo al foglio, con i nomi del tuo gioco.
+- **Aiuto automatico sugli errori** (acceso di serie): se ti fermi qualche secondo su un errore, l'IA te lo spiega da sola
+  nella chat e ti scrive la riga giusta, senza cambiare il foglio. Si spegne con l'interruttore.
+- Nella chat a destra puoi chiedere qualsiasi cosa sul foglio; ogni modifica dell'IA si annulla con Gioco > Annulla.
+
 ## 9. Librerie
 
 In alto la **libreria del gioco** (tutto quello che il gioco contiene, per categoria). Sotto le **23 raccolte pronte** (nuova: *Suoni speciali*):

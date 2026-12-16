@@ -132,7 +132,7 @@ bool Gioco::EntraMappa(int indice, Vector2 arrivo, std::string& errore) {
     RicostruisciFisica();   // fisica avanzata: terreno e corpi della mappa
     particelle.Svuota();
     fx.Imposta(m.effetti);
-    toccaEffetti.clear(); fxAccesi.clear(); zoneFx.clear(); tFxDentro = tFxMentre = 0; eroeGelo = eroeFreno = eroePausaGelo = 0;
+    tocchiEntita.clear(); entAltro = -1; toccaEffetti.clear(); fxAccesi.clear(); zoneFx.clear(); tFxDentro = tFxMentre = 0; eroeGelo = eroeFreno = eroePausaGelo = 0;
     branoMappa = m.brano; musicaMappa = m.musica; gAudio.smorzaMusica = 1;
     proiettili.clear();
     storiaPuzzle.clear(); storiaEroe.clear();

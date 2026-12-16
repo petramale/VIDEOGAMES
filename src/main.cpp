@@ -991,6 +991,7 @@ int main(int argc, char** argv) {
     if (argc > 1 && std::string(argv[1]) == "--prova-fisica") { extern int ProvaFisicaDaRigaDiComando(int, char**); return ProvaFisicaDaRigaDiComando(argc, argv); }
     if (argc > 2 && std::string(argv[1]) == "--crea-torri") { extern int CreaTorriDaRigaDiComando(int, char**); return CreaTorriDaRigaDiComando(argc, argv); }
     if (argc > 1 && std::string(argv[1]) == "--crea") return CreaDaRigaDiComando(argc, argv);
+    if (argc > 1 && std::string(argv[1]) == "--verifica-frasi") { extern int VerificaFrasi(); return VerificaFrasi() ? 1 : 0; }
     if (argc > 1 && std::string(argv[1]) == "--verifica-salvataggi") { extern int VerificaSalvataggi(); return VerificaSalvataggi() ? 1 : 0; }
     if (argc > 2 && std::string(argv[1]) == "--controlla-livelli") { extern int ControllaLivelliDaRigaDiComando(int, char**); return ControllaLivelliDaRigaDiComando(argc, argv); }
     if (argc > 2 && std::string(argv[1]) == "--prova-e-migliora") { extern int ProvaEMiglioraDaRigaDiComando(int, char**); return ProvaEMiglioraDaRigaDiComando(argc, argv); }

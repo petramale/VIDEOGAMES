@@ -800,6 +800,7 @@ json RegolaJson(const Regola& r) {
         json ja = { { "tipo", a.tipo } };
         if (!a.testo.empty()) ja["testo"] = a.testo;
         if (a.numero != 0) ja["numero"] = R(a.numero);
+        if (!a.bersaglio.empty()) ja["bersaglio"] = a.bersaglio;
         az.push_back(ja);
     }
     j["azioni"] = az;
@@ -818,7 +819,7 @@ bool RegolaDaJson(const json& j, Regola& r, std::string& errore) {
     if (j.contains("azioni") && j["azioni"].is_array())
         for (auto& ja : j["azioni"]) {
             AzioneRegola a;
-            Leggi(ja, "tipo", a.tipo); Leggi(ja, "testo", a.testo); Leggi(ja, "numero", a.numero);
+            Leggi(ja, "tipo", a.tipo); Leggi(ja, "testo", a.testo); Leggi(ja, "numero", a.numero); Leggi(ja, "bersaglio", a.bersaglio);
             const auto& ta = TipiAzione();
             if (std::find(ta.begin(), ta.end(), a.tipo) == ta.end()) { errore = "azione sconosciuta \"" + a.tipo + "\""; return false; }
             r.azioni.push_back(a);
@@ -997,6 +998,7 @@ std::string ProgettoGioco::Json(bool compatto) const {
     a = json::array(); for (auto& b : brani) a.push_back(BranoJson(b)); j["brani"] = a;
     a = json::array(); for (auto& e : effetti) a.push_back(EffettoJson(e)); j["effetti"] = a;
     a = json::array(); for (auto& r : regole) a.push_back(RegolaJson(r)); j["regole"] = a;
+    if (!frasi.empty()) j["frasi"] = frasi;
     json v = json::object();
     for (auto& x : variabili) v[x.first] = R(x.second);
     j["variabili"] = v;
@@ -1047,6 +1049,7 @@ bool ProgettoGioco::DaJson(const std::string& testo, std::string& errore) {
     if (auto a = Elenco("brani")) for (auto& x : *a) { Brano d; if (!BranoDaJson(x, d, errore)) return false; p.brani.push_back(d); }
     if (auto a = Elenco("effetti")) for (auto& x : *a) { EffettoSuono d; if (!EffettoDaJson(x, d, errore)) return false; p.effetti.push_back(d); }
     if (auto a = Elenco("regole")) for (auto& x : *a) { Regola d; if (!RegolaDaJson(x, d, errore)) return false; p.regole.push_back(d); }
+    Leggi(j, "frasi", p.frasi);
     if (j.contains("variabili") && j["variabili"].is_object())
         for (auto it = j["variabili"].begin(); it != j["variabili"].end(); ++it) if (it.value().is_number()) p.variabili[it.key()] = it.value().get<float>();
     if (j.contains("suoniEventi") && j["suoniEventi"].is_object())

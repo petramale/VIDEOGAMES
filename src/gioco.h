@@ -40,6 +40,7 @@ void DisegnaOggetto(const Oggetto& o, float camX, float camY, float tempo, bool 
 Rectangle BoxOggetto(const Oggetto& o);
 
 class Gioco {
+    friend int VerificaFrasi();   // verifica_frasi.cpp
 public:
     // Accetta il JSON del nuovo formato e il vecchio testo a caratteri.
     bool Carica(const std::string& testoLivello, std::string& errore);
@@ -334,4 +335,11 @@ private:
     void AggiornaInterazioniEntita(Entita& e, Vector2 prima, float dt);
     void AzioneFx(const AzioneRegola& a, const std::string& effetto, const std::vector<int>& bersagli, bool eroeBersaglio);
     bool GruppoFx(const std::string& gruppo, int i) const;     // "nemici" o "personaggi": l'entita' i ne fa parte?
+    // Frasi (mini linguaggio): tocchi fra personaggi e oggetti, "a chi" di ogni azione, spinte agli oggetti.
+    int entAltro = -1;                                    // l'altro del tocco in corso (-1 = l'eroe o nessuno)
+    std::set<std::pair<int, int>> tocchiEntita;           // coppie di entita' che si stanno gia' toccando
+    bool tocchiRifare = false;                            // dopo un caricamento: si ricalcolano senza eventi
+    void TocchiFraEntita();
+    std::vector<int> BersagliAzione(const AzioneRegola& a, const std::vector<int>& base, int ent, bool& eroe) const;
+    void UrtoOggetto(Entita& e, float dt);
 };

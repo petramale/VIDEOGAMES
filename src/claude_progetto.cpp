@@ -1,4 +1,5 @@
 #include "claude_progetto.h"
+#include "frasi.h"
 #include "arcade.h"
 #include "audio.h"
 #include "claude.h"
@@ -219,6 +220,8 @@ std::string PromptProgetto() {
         "testo e' il nome dell'effetto, del brano, del messaggio, della variabile, della mappa, del personaggio o oggetto da creare (numero = quanti), dell'animazione, "
         "il colore #rrggbb; numero e' la quantita'. La condizione facoltativa (variabile confronto valore) deve essere vera perche' la regola scatti.\n"
         "- {\"tipo\":\"togliRegola\",\"indice\":N}\n"
+        "- {\"tipo\":\"frasi\",\"modo\":\"aggiungi|sostituisci\",\"testo\":\"...\"}: scrive nel foglio delle Frasi (il mini linguaggio delle interazioni, "
+        "vedi \"guidaFrasi\" nello stato quando sei nella Logica). Le regole con \"gruppo\":\"frasi\" vengono dal foglio: si cambiano solo cosi'.\n"
         "- {\"tipo\":\"variabile\",\"nome\":\"chiavi\",\"valore\":0}: valore iniziale di una variabile (le variabili si vedono nel gioco).\n"
         "- {\"tipo\":\"eroe\",\"nome\":\"personaggio\"}: chi fa da eroe (\"\" = l'eroe disegnato dal motore).\n"
         "- {\"tipo\":\"suonoEvento\",\"evento\":\"salto|moneta|gemma|colpo|molla|forziere|esplosione|vittoria|passo\",\"effetto\":\"nome effetto (\\\"\\\" = quello di serie)\"}\n"
@@ -311,6 +314,23 @@ std::string StatoProgettoPerClaude(const ProgettoGioco& p, int mappaAperta, cons
     json re = json::array();
     for (auto& x : p.regole) re.push_back(RegolaJson(x));
     j["regole"] = re;
+    // il foglio delle Frasi con i numeri di riga e i suoi errori; nella Logica anche la grammatica
+    if (!p.frasi.empty() || sezione.rfind("logica", 0) == 0) {
+        std::string righe;
+        int n = 1;
+        size_t a = 0;
+        while (a <= p.frasi.size()) {
+            size_t b = p.frasi.find('\n', a);
+            if (b == std::string::npos) b = p.frasi.size();
+            righe += std::to_string(n++) + "| " + p.frasi.substr(a, b - a) + "\n";
+            a = b + 1;
+        }
+        RisultatoFrasi rf = TraduciFrasi(p.frasi, p);
+        json err = json::array();
+        for (auto& e : rf.errori) err.push_back({ { "riga", e.riga + 1 }, { "grave", e.grave }, { "messaggio", e.messaggio }, { "correzione", e.correzione } });
+        j["foglioFrasi"] = { { "testoConNumeriDiRiga", righe }, { "errori", err }, { "regoleAttive", (int)rf.regole.size() } };
+        if (sezione.rfind("logica", 0) == 0) j["guidaFrasi"] = GuidaFrasiPerIA();
+    }
     j["variabili"] = p.variabili;
     j["suoniEventi"] = p.suoniEventi;
     json prof = json::array();
@@ -484,6 +504,33 @@ EsitoProgetto ApplicaRispostaProgetto(ProgettoGioco& p, int mappaAperta, const s
                 std::string esito;
                 if (arcade::ModificaArcade(copia, a, esito)) { e.fatte.push_back(esito); e.sezione = "arcade"; e.nome = Testo(a, "categoria"); }
                 else e.scartate.push_back(esito);
+            } else if (tipo == "frasi") {
+                std::string t = Testo(a, "testo"), modo = Testo(a, "modo");
+                if (t.empty() && modo != "sostituisci") { e.scartate.push_back("frasi: testo vuoto"); continue; }
+                // l'IA a volte manda le righe numerate come nello stato ("3| when ..."): si tolgono i numeri
+                std::string pulito;
+                size_t q = 0;
+                while (q <= t.size()) {
+                    size_t f = t.find('\n', q);
+                    if (f == std::string::npos) f = t.size();
+                    std::string riga = t.substr(q, f - q);
+                    size_t k = 0;
+                    while (k < riga.size() && riga[k] >= '0' && riga[k] <= '9') k++;
+                    if (k > 0 && k + 1 < riga.size() + 1 && k < riga.size() && riga[k] == '|') riga = riga.substr(k + 1 < riga.size() && riga[k + 1] == ' ' ? k + 2 : k + 1);
+                    pulito += riga + (f < t.size() ? "\n" : "");
+                    q = f + 1;
+                }
+                if (modo == "sostituisci") copia.frasi = pulito;
+                else {
+                    std::string prima = copia.frasi;
+                    while (!prima.empty() && (prima.back() == '\n' || prima.back() == ' ')) prima.pop_back();
+                    copia.frasi = (prima.empty() ? std::string() : prima + "\n\n") + pulito;
+                }
+                RisultatoFrasi rf = CompilaFrasi(copia);
+                std::string m = TextFormat("foglio delle Frasi %s: %d regole attive", modo == "sostituisci" ? "riscritto" : "aggiornato", (int)rf.regole.size());
+                if (rf.Gravi()) m += TextFormat(", %d errori da guardare", rf.Gravi());
+                e.fatte.push_back(m);
+                e.sezione = "frasi";
             } else if (tipo == "togliRegola") {
                 int i = a.contains("indice") && a["indice"].is_number() ? a["indice"].get<int>() : -1;
                 if (i < 0 || i >= (int)copia.regole.size()) { e.scartate.push_back("togliRegola: indice non valido"); continue; }
