@@ -159,6 +159,54 @@ Scheda **Animazioni** nella barra in alto (icona della pellicola, anche nella Ho
 
 Claude è nella chat a destra: *"fai l'animazione di corsa con 6 fotogrammi"*.
 
+## 5c. Fisica avanzata (oggetti che rotolano, rimbalzano, si impilano e crollano)
+
+Ogni oggetto può diventare un **corpo rigido**: cade, scivola, rotola giù dai pendii, rimbalza, si impila,
+si spinge, si ribalta, crolla e (se è fragile) si rompe in pezzi. Il motore fisico è scritto da zero in C++
+dentro lo Studio (nessuna libreria in più) e funziona sia nella prova F5 sia negli .exe creati.
+
+**Nella sezione Oggetti**, riquadro **FISICA AVANZATA** a destra:
+
+| Voce | Cosa fa |
+|---|---|
+| Fisica avanzata | accende la fisica per quell'oggetto |
+| Materiale | Legno, Pietra, Metallo, Gomma, Vetro, Ghiaccio, Terracotta, Pallone, Mattone: imposta tutti i valori sotto in un colpo |
+| Forma | Scatola (casse, mattoni, travi) o Palla (massi, palloni, barili) |
+| Peso (kg) | l'eroe pesa 60 kg: sotto i 60 lo spinge facilmente, sopra fa fatica; i pesi tengono giù le altalene |
+| Attrito | 0 = scivola come sul ghiaccio, 1 e oltre = fa presa |
+| Elasticità | 0 = si ferma di colpo, 1 = rimbalza quasi alla stessa altezza |
+| Frena il rotolamento | solo per le palle: quanto presto smette di rotolare |
+| Si inclina e si ribalta | spento = resta sempre dritto (comodo per le casse su cui salire) |
+| Si rompe oltre | velocità d'urto oltre cui si rompe (0 = indistruttibile) |
+| Pezzi quando si rompe | quanti frammenti volano via |
+| Danno se arriva veloce | energia tolta a chi viene travolto (un masso che rotola schiaccia gli slime) |
+| Suono dell'urto | effetto sonoro dei colpi forti |
+
+Il pulsante **Banco di prova della fisica** mette al posto del disegno un piccolo laboratorio con quattro scene
+(**Pila**, **Piramide**, **Scivolo**, **Crollo**): ogni manopola cambiata rifà la scena, così si vede subito
+l'effetto. Clic = un'altra copia, trascina = lancia, tasto destro = esplosione. **Torna al disegno** per disegnare.
+
+**Nel gioco**: l'eroe ci sale sopra, li spinge, ci salta da uno all'altro; i personaggi ci camminano sopra
+e possono esserne travolti; i proiettili li spingono e rompono quelli fragili; le esplosioni (anche quelle
+degli effetti speciali) li fanno volare. La posizione di ogni pezzo si salva con la partita.
+
+**Nella Logica**: eventi **urta forte** (con chi: il terreno o un oggetto) e **si rompe**; azioni **lancia**
+(su, destra, sinistra, via, con la forza), **onda d'urto** (forza), **gravità della fisica** (1 normale,
+0 niente, -1 al contrario) e **rompi**.
+
+**Con Claude o l'IA**: basta chiedere, per esempio "fai le casse di vetro che si rompono", "rendi il masso più
+pesante e che rotoli di più", "aggiungi un pallone che rimbalza tanto".
+
+**Per iniziare**: nel **Nuovo gioco** spunta **Con la fisica avanzata** (aggiunge la raccolta *Fisica e crolli*:
+casse, cassone, masso, sasso, pallone, palla di gomma, mattone, blocco di pietra, lastra di vetro, travi, barile,
+cubo di ghiaccio, anfora, leva della dinamite, scenario Cantiere e brano "Torri in bilico"), oppure aggiungi la
+raccolta dalla sezione **Librerie**. In **Apri** c'è il gioco d'esempio **Torri in Bilico**: spingi il cassone
+per salire, fai rotolare il masso sugli slime, tira la leva della dinamite e guarda la torre crollare,
+rompi le anfore per le monete, abbatti la piramide di casse.
+
+Prova automatica: `StudioVideogiochi.exe --prova-fisica [cartella foto]` (pile, piramidi, rimbalzi, attrito,
+crolli, salvataggi e un minuto di gioco a caso).
+
 ## 6. Scenari
 
 - Scheda **Scenari**: sfondi a strati (montagne, colline, foresta, nuvole, stelle, fasce, immagini importate) con parallasse,
@@ -324,7 +372,8 @@ Azioni: suona l'effetto, metti/ferma la musica, mostra il messaggio, aumenta/imp
 energia, vai alla mappa, crea, togli di mezzo, cambia animazione, velocità, fai saltare, spara, colora, apri le porte,
 scuoti lo schermo, spingi indietro l'eroe, vittoria, game over, effetto speciale, lampo sullo schermo,
 accendi/spegni la luce, buio della mappa, rallentatore (capitolo 7b), effetto realistico,
-accendi/spegni l'effetto della mappa (capitolo 7c).
+accendi/spegni l'effetto della mappa (capitolo 7c), lancia, onda d'urto, gravità della fisica, rompi (capitolo 5c).
+Eventi della fisica: urta forte e si rompe (capitolo 5c).
 
 A destra le **variabili** del gioco con il loro valore iniziale.
 

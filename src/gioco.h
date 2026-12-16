@@ -12,6 +12,7 @@
 #include "progetto.h"
 #include "mondo.h"
 #include "progetto_gioco.h"
+#include "fisica2d.h"
 #include <map>
 #include <set>
 
@@ -105,6 +106,8 @@ public:
     void SapereDaJson(const std::string& testo);
     std::string NomeEventoPartita() const;
     int NumeroEntita() const { return (int)entita.size(); }
+    int CorpiFisici() const;        // fisica avanzata: quanti oggetti fisici ci sono (prove)
+    const fis::Mondo& MondoFisico() const { return mondoFisico; }
     // Per le prove: riassunto (azione e umore) delle creature della mappa.
     std::vector<std::string> PensieriCreature() const;
     // Per le prove: firma dello stato (posizioni, energie, menti) per confrontare due partite.
@@ -185,6 +188,9 @@ private:
         float tGelo = 0, tFreno = 0, tScappa = 0, tComp = 0, tPausaGelo = 0;
         int compForzato = -2;       // -2 nessuno, -1 scappa, altrimenti TipoComportamento
         Vector2 scappaDa{ 0, 0 }, urto{ 0, 0 };
+        // Fisica avanzata: corpo nel mondo fisico (-1 nessuno), angolo e rotazione, pausa fra un suono d'urto e l'altro
+        int corpo = -1;
+        float ang = 0, angVel = 0, tUrto = 0;
     };
     ProgettoGioco lib;
     bool conLibreria = false;
@@ -233,6 +239,28 @@ private:
     void AggiornaRegole(float dt);
     void SolidiEntita(Vector2& pos, Vector2& vel, float w, float hgt, float piediPrima, bool& aTerra, int ignora);
     void SuonaLibreria(const std::string& effetto, float volume = 1);
+
+    // --- Fisica avanzata (gioco_fisica.cpp, motore in fisica2d.cpp) ---
+    struct FormaFisica { float hw = 6, hh = 6, r = 6, cx = 0, cy = -6; };   // cx, cy: centro rispetto ai piedi
+    fis::Mondo mondoFisico;
+    std::vector<FormaFisica> formeFisiche;          // per ogni oggetto della libreria
+    std::vector<std::vector<Color>> coloriFisici;   // colori dei frammenti
+    uint32_t firmaTerreno = 0;
+    bool fisicaPresente = false;                    // almeno un oggetto della libreria ha la fisica
+    float gravitaFisica = 1;                        // azione "gravita' della fisica"
+    int appoggioCorpo = -1;                         // corpo su cui sta l'eroe
+    bool OggettoFisico(const Entita& e) const;
+    void PreparaFisica();
+    void CostruisciTerreno();
+    uint32_t FirmaTerreno() const;
+    int CorpoPer(int i);
+    void RicostruisciFisica();
+    void AggiornaFisica(float dt);
+    void RompiEntita(int i);
+    void RettangoloControCorpi(Vector2& pos, Vector2& vel, float w, float h, bool& aTerra, float massa, int chi, float dt);
+    bool ProiettileSuCorpo(Proiettile& p);
+    void AzioneFisica(const AzioneRegola& a, const std::vector<int>& bersagli);
+    void DisegnaDetriti(float cx, float cy) const;
 
     // --- Mente e destino (gioco_mente.cpp) ---
     struct StatoMappa { std::set<int> tolti, aperti, accesi, base; };

@@ -53,6 +53,8 @@ struct Disegno {
     // Disegna centrato in orizzontale con i piedi in 'base' (coordinate del mondo).
     void DisegnaBase(int anim, float t, Vector2 base, bool specchia, Color tinta = WHITE, float scala = 1) const;
     void DisegnaIn(Rectangle r, int anim, float t, Color tinta = WHITE) const;   // dentro un riquadro (icone)
+    // Come DisegnaBase ma girato di 'gradi' intorno al punto 'perno' (fisica avanzata: oggetti che rotolano).
+    void DisegnaRuotato(int anim, float t, Vector2 base, Vector2 perno, float gradi, Color tinta = WHITE) const;
     void Ridimensiona(int nw, int nh);
     ~Disegno();
     Disegno() = default;
@@ -113,6 +115,30 @@ struct PersonaggioDef {
     LuceDef luce;             // luce e scia (sezione Personaggi > Luce ed effetti)
 };
 
+// --- Fisica avanzata (fisica2d.h) -----------------------------------------------------------------------
+// Un oggetto con la fisica accesa diventa un corpo rigido: cade, rotola, rimbalza, scivola, si impila,
+// si spinge, si rompe e crolla. Funziona insieme alla sua funzione (una cassa fisica puo' essere anche
+// un pericolo, un masso rotolante fa male, una moneta fisica rimbalza prima di essere raccolta).
+struct FisicaOggetto {
+    bool attiva = false;
+    int forma = 0;                 // 0 scatola (casse, mattoni, travi), 1 palla (massi, palloni, barili coricati)
+    float peso = 12;               // in chili: l'eroe pesa 60 (piu' pesa, piu' fatica a spingerlo)
+    float attrito = 0.6f;          // 0 scivola come il ghiaccio .. 1 non scivola
+    float elasticita = 0.15f;      // 0 non rimbalza .. 1 rimbalza come una palla di gomma
+    float rotolamento = 0.3f;      // palle: quanto in fretta smettono di rotolare (0 = mai)
+    bool ruota = true;             // si inclina e si ribalta (spento: resta sempre dritto)
+    float resistenza = 0;          // si rompe con un urto piu' forte di questo (pixel/s); 0 = non si rompe mai
+    int frammenti = 14;            // pezzi in cui si rompe
+    int danno = 0;                 // cuori tolti a chi viene colpito o schiacciato quando arriva veloce (0 = innocuo)
+    std::string suonoUrto;         // effetto quando urta forte (vuoto = suono del motore)
+};
+const std::vector<std::string>& NomiMaterialiFisici();   // "Legno", "Pietra", "Metallo", "Gomma", ...
+// La forma fisica di un disegno: il riquadro pieno (pixel non trasparenti) del primo fotogramma, in pixel del mondo.
+// cx, cy = centro rispetto ai piedi (in basso al centro); colori = alcuni colori del disegno (per i frammenti).
+struct FormaFisicaDisegno { float hw = 6, hh = 6, r = 6, cx = 0, cy = -6; std::vector<Color> colori; };
+void ApplicaMateriale(FisicaOggetto& f, int materiale);
+int MaterialeSimile(const FisicaOggetto& f);              // il materiale piu' vicino (-1 = personale)
+
 enum class FunzioneOggetto { Decorazione, Raccogli, Cura, Chiave, Porta, Molla, Cassa, Interruttore, PiattaformaMobile,
                              Pericolo, Arrivo, Proiettile, Controllo, Totale };
 const char* NomeFunzione(FunzioneOggetto f);
@@ -133,7 +159,10 @@ struct OggettoDef {
     std::string variabile;        // raccogli: variabile da aumentare (oltre ai punti)
     IndoleOggetto indole;         // usura, ricarica, adattamento... (sezione Comportamenti)
     LuceDef luce;                 // luce e scia (sezione Oggetti > Luce ed effetti)
+    FisicaOggetto fisica;         // fisica avanzata (sezione Oggetti > Fisica avanzata)
 };
+
+FormaFisicaDisegno FormaFisicaDi(const OggettoDef& o);
 
 // --- Scenari e caselle ----------------------------------------------------------------
 

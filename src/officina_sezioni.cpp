@@ -541,7 +541,8 @@ void Officina::Oggetti(Rectangle r, float dt) {
     selOggetto = std::min(selOggetto, (int)progetto.oggetti.size() - 1);
     OggettoDef& o = progetto.oggetti[selOggetto];
     editorDisegno.Apri(&o.disegno, "o:" + o.nome);
-    if (editorDisegno.Frame(centro, dt)) modificato = true;
+    if (bancoFisica && o.fisica.attiva) BancoFisica(centro, dt, o);   // fisica avanzata: il banco di prova al posto del disegno
+    else if (editorDisegno.Frame(centro, dt)) modificato = true;
 
     DrawRectangleRec(dx, Ui::Pannello());
     DrawLineEx({ dx.x, dx.y }, { dx.x, dx.y + dx.height }, 1, Ui::Bordo());
@@ -610,6 +611,72 @@ void Officina::Oggetti(Rectangle r, float dt) {
     std::vector<std::string> effetti;
     for (auto& e : progetto.effetti) effetti.push_back(e.nome);
     effetti = Con(effetti, "(nessuno)");
+    // --- Fisica avanzata: corpo rigido che rotola, rimbalza, si impila, si rompe ---
+    yPannelloFisica = col.Altezza();
+    col.Sezione("FISICA AVANZATA");
+    {
+        FisicaOggetto& F = o.fisica;
+        Ui::Aiuto("Accesa: l'oggetto diventa un corpo rigido. Cade, rotola, rimbalza, scivola, si impila, si spinge e crolla, "
+                  "con il suo peso, attrito ed elasticita'. Funziona insieme alla funzione scelta sopra.");
+        bool prima = F.attiva;
+        Leva("Fisica avanzata (rotola, rimbalza, crolla)", F.attiva);
+        if (F.attiva && !prima && MaterialeSimile(F) < 0 && F.peso == FisicaOggetto().peso) ApplicaMateriale(F, 0);
+        if (!F.attiva) bancoFisica = false;
+        if (F.attiva) {
+            std::vector<std::string> mat = NomiMaterialiFisici();
+            mat.push_back("(personale)");
+            int m = MaterialeSimile(F);
+            if (m < 0) m = (int)mat.size() - 1;
+            q = col.Riga(30);
+            Ui::Aiuto("Sceglie insieme peso, attrito, elasticita' e resistenza tipici del materiale. Poi puoi ritoccarli uno per uno.");
+            if (col.Vede(q) && Ui::Scelta(q, "Materiale", m, mat) && m < (int)NomiMaterialiFisici().size()) { ApplicaMateriale(F, m); cambiato = true; }
+            int fo = F.forma;
+            q = col.Riga(30);
+            Ui::Aiuto("Scatola: casse, mattoni, travi (si impilano e si ribaltano). Palla: massi, palloni, barili (rotolano).");
+            if (col.Vede(q) && Ui::Scelta(q, "Forma", fo, { "Scatola", "Palla" })) { F.forma = fo; cambiato = true; }
+            q = col.Riga(28);
+            Ui::Aiuto("In chili. L'eroe pesa 60: un oggetto piu' pesante si spinge a fatica e schiaccia chi ci finisce sotto.");
+            if (col.Vede(q) && Ui::Numero("o_fpeso", q, "Peso (kg)", F.peso, 0.1f, 2000, F.peso < 10 ? 0.5f : 5)) cambiato = true;
+            q = col.Riga(28);
+            Ui::Aiuto("0 scivola come sul ghiaccio, 1 non scivola quasi per niente.");
+            if (col.Vede(q) && Ui::Numero("o_fattr", q, "Attrito", F.attrito, 0, 1.5f, 0.05f, "%.2f")) cambiato = true;
+            q = col.Riga(28);
+            Ui::Aiuto("Quanto rimbalza: 0 per niente (sacco di sabbia), 0.9 come una palla di gomma.");
+            if (col.Vede(q) && Ui::Numero("o_felas", q, "Elasticita'", F.elasticita, 0, 0.98f, 0.05f, "%.2f")) cambiato = true;
+            if (F.forma == 1) {
+                q = col.Riga(28);
+                Ui::Aiuto("Quanto in fretta una palla smette di rotolare: 0 rotola per sempre, 1 si ferma presto.");
+                if (col.Vede(q) && Ui::Numero("o_frot", q, "Frena il rotolamento", F.rotolamento, 0, 5, 0.05f, "%.2f")) cambiato = true;
+            }
+            Ui::Aiuto("Acceso: si inclina, si ribalta e rotola. Spento: resta sempre dritto (come una cassa su ruote).");
+            Leva("Si inclina e si ribalta", F.ruota);
+            q = col.Riga(28);
+            Ui::Aiuto("Si rompe in pezzi se urta piu' forte di cosi' (velocita' in pixel al secondo). 0 = non si rompe mai. Vetro 160, terracotta 230, mattone 420.");
+            if (col.Vede(q) && Ui::Numero("o_fres", q, "Si rompe oltre (0 = mai)", F.resistenza, 0, 2000, 10, "%.0f")) cambiato = true;
+            if (F.resistenza > 0) {
+                q = col.Riga(28);
+                if (col.Vede(q) && Ui::NumeroIntero("o_fpezzi", q, "Pezzi quando si rompe", F.frammenti, 0, 40)) cambiato = true;
+            }
+            q = col.Riga(28);
+            Ui::Aiuto("Cuori tolti a chi viene travolto o schiacciato quando l'oggetto arriva veloce (0 = innocuo). Vale per l'eroe e per i nemici.");
+            if (col.Vede(q) && Ui::NumeroIntero("o_fdanno", q, "Danno se arriva veloce", F.danno, 0, 10)) cambiato = true;
+            int ku = F.suonoUrto.empty() ? 0 : Indice(effetti, F.suonoUrto);
+            q = col.Riga(28);
+            Ui::Aiuto("Il suono quando urta forte o si rompe. \"(nessuno)\" usa i suoni del motore (tonfo, colpo, rottura).");
+            if (col.Vede(q) && Ui::Scelta(q, "Suono dell'urto", ku, effetti)) {
+                F.suonoUrto = ku == 0 ? "" : effetti[ku];
+                cambiato = true;
+                if (auto* e = progetto.TrovaEffetto(F.suonoUrto)) gAudio.SuonaEffetto(*e);
+            }
+            q = col.Riga(34);
+            Ui::Aiuto("Un piccolo laboratorio al posto del disegno: pila, piramide, scivolo e crollo con questo oggetto. Si lancia con il mouse.");
+            if (col.Vede(q) && Ui::Pulsante(q, bancoFisica ? "Torna al disegno" : "Banco di prova della fisica", true)) bancoFisica = !bancoFisica;
+            q = col.Riga(40);
+            if (col.Vede(q)) Ui::TestoACapo("Nella Logica: eventi \"urta forte\" e \"si rompe\", azioni lancia, onda d'urto, gravita' e rompi.",
+                                            q.x, q.y, q.width, Ui::TestoSpento(), (int)(12 * s));
+        }
+    }
+    col.Sezione("SUONO");
     int k = o.suono.empty() ? 0 : Indice(effetti, o.suono);
     q = col.Riga(28);
     if (col.Vede(q) && Ui::Scelta(q, "Suono", k, effetti)) {

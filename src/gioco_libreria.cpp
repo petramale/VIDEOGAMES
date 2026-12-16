@@ -106,6 +106,7 @@ void Gioco::PreparaLibreria() {
     condizioniRegole.assign(lib.regole.size(), false);
     profiliDef.clear();
     for (auto& p : lib.personaggi) profiliDef.push_back(lib.ProfiloDi(p));
+    PreparaFisica();
 }
 
 void Gioco::EntitaDellaMappa(const Mappa& m) {
@@ -173,6 +174,11 @@ const Disegno* Gioco::DisegnoEntita(const Entita& e) const {
 }
 
 Rectangle Gioco::BoxEntita(const Entita& e) const {
+    // gli oggetti fisici: il riquadro del corpo (anche quando e' inclinato o rotola)
+    if (e.corpo >= 0 && e.corpo < (int)mondoFisico.corpi.size()) {
+        const fis::Corpo& c = mondoFisico.corpi[e.corpo];
+        if (c.attivo && c.tipo == fis::TipoCorpo::Dinamico && c.id >= 0 && &entita[c.id] == &e) return c.Box();
+    }
     const std::vector<Rectangle>& v = e.personaggio ? boxPersonaggi : boxOggetti;
     Rectangle b = e.def < (int)v.size() ? v[e.def] : Rectangle{ -6, -12, 12, 12 };
     return { e.pos.x + b.x, e.pos.y + b.y, b.width, b.height };
@@ -189,6 +195,7 @@ void Gioco::SolidiEntita(Vector2& pos, Vector2& vel, float w, float hgt, float p
     for (size_t i = 0; i < entita.size(); i++) {
         Entita& e = entita[i];
         if ((int)i == ignora || !e.attivo || e.personaggio || e.morte > 0 || e.rotto) continue;
+        if (OggettoFisico(e)) continue;   // gli oggetti fisici li tratta la fisica avanzata
         const OggettoDef& d = lib.oggetti[e.def];
         bool solido = (d.solido && !(d.funzione == FunzioneOggetto::Porta && e.aperta)) || d.funzione == FunzioneOggetto::PiattaformaMobile;
         if (!solido) continue;
@@ -520,6 +527,11 @@ void Gioco::FinePersonaggio(Entita& e, int i, float dt, Rectangle eroeBox) {
         }
         e.pos.x = nx; e.pos.y = ny;
     }
+    // fisica avanzata: i personaggi sbattono contro casse e massi, li spingono, ci salgono, ne vengono schiacciati
+    if (fisicaPresente && !mondoFisico.corpi.empty()) {
+        RettangoloControCorpi(e.pos, e.vel, std::max(4.0f, w), std::max(4.0f, h), e.aTerra, 40, i, dt);
+        if (i >= (int)entita.size() || !entita[i].attivo) return;
+    }
     if (std::fabs(e.vel.x) > 1 && c.tipo != TipoComportamento::Insegue && c.tipo != TipoComportamento::Boss) e.dir = e.vel.x > 0 ? 1 : -1;
     if (c.tipo == TipoComportamento::Parla) return;
     if (e.tContatto > 0) e.tContatto -= dt;
@@ -549,7 +561,8 @@ void Gioco::FinePersonaggio(Entita& e, int i, float dt, Rectangle eroeBox) {
 
 void Gioco::AggiornaOggettoLib(Entita& e, int i, float dt, Rectangle box) {
     const OggettoDef& d = lib.oggetti[e.def];
-    if (d.gravita && Laterale() && d.funzione != FunzioneOggetto::PiattaformaMobile) {
+    bool fisico = OggettoFisico(e);
+    if (d.gravita && Laterale() && d.funzione != FunzioneOggetto::PiattaformaMobile && !fisico) {
         Rectangle b = BoxEntita(e);
         e.vel.y = std::min(e.vel.y + fisica.gravita * dt, 420.0f);
         e.vel.x *= 1 - std::min(1.0f, dt * 8);
@@ -622,6 +635,7 @@ void Gioco::AggiornaOggettoLib(Entita& e, int i, float dt, Rectangle box) {
             break;
         }
         case FunzioneOggetto::Cassa: {
+            if (fisico) break;   // la cassa fisica la spinge la fisica avanzata
             // si spinge camminandoci contro
             Rectangle lato = { r.x - 2, r.y + 2, r.width + 4, r.height - 4 };
             if (Sovrappone(box, lato) && std::fabs(asseInput) > 0.2f) {
@@ -794,6 +808,7 @@ void Gioco::EseguiRegola(const Regola& r, int ent) {
             AzioneFx(a, r.conChi, bersagli, eroeBersaglio);
             continue;
         }
+        if (t == "fisica_spingi" || t == "fisica_esplosione" || t == "fisica_gravita" || t == "fisica_rompi") { AzioneFisica(a, bersagli); continue; }
         if (t == "suona") SuonaLibreria(a.testo);
         else if (t == "musica") { if (const Brano* b = lib.TrovaBrano(a.testo)) { gAudio.SuonaBrano(*b); musica = -1; } }
         else if (t == "ferma_musica") { Brano silenzio; silenzio.nome = "(silenzio)"; silenzio.battute = 1; gAudio.SuonaBrano(silenzio); musica = -1; }
@@ -1065,9 +1080,15 @@ void Gioco::DisegnaEntita(float cx, float cy, bool decorazioni) const {
         else if (!e.personaggio && lib.oggetti[e.def].indole.attiva && e.carica < 0.999f) tinta = Mescola(tinta, Hex(0x8a6a50), (1 - e.carica) * 0.5f);
         if (e.personaggio && lib.personaggi[e.def].comportamento.gravita && Laterale())
             DrawEllipse((int)x, (int)y, BoxEntita(e).width * 0.5f, 1.5f, Hex(0x000000, 60));
-        bool galleggia = !e.personaggio && (lib.oggetti[e.def].funzione == FunzioneOggetto::Raccogli || lib.oggetti[e.def].funzione == FunzioneOggetto::Cura ||
+        bool fisico = e.corpo >= 0 && OggettoFisico(e);
+        bool galleggia = !e.personaggio && !fisico && (lib.oggetti[e.def].funzione == FunzioneOggetto::Raccogli || lib.oggetti[e.def].funzione == FunzioneOggetto::Cura ||
                                             lib.oggetti[e.def].funzione == FunzioneOggetto::Chiave) && !lib.oggetti[e.def].gravita;
         if (galleggia) y += std::sin(e.t * 3 + e.origine.x) * 1.5f;
+        if (fisico && e.def < (int)formeFisiche.size()) {
+            // fisica avanzata: il disegno gira intorno al centro del corpo
+            const FormaFisica& ff = formeFisiche[e.def];
+            d->DisegnaRuotato(anim, tt, { x, y }, { x + ff.cx, y + ff.cy }, e.ang * RAD2DEG, tinta);
+        } else
         d->DisegnaBase(anim, tt, { x, y }, e.dir > 0 ? false : e.personaggio, tinta, scala);
         if (mostraCollisioni) {
             Rectangle r = BoxEntita(e);

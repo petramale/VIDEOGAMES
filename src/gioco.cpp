@@ -128,6 +128,7 @@ bool Gioco::EntraMappa(int indice, Vector2 arrivo, std::string& errore) {
     entita.clear(); appoggio = -1; dialogo = -1; pioggia = 0; buio = 0; acqua = false; energiaNotificata.clear();
     buioObiettivo = -1; tLampo = 0; rallenta = 0; lampiLuce.clear();
     if (conLibreria) { EntitaDellaMappa(m); DestinoMappa(indice); ApplicaStatoMappa(indice); }
+    RicostruisciFisica();   // fisica avanzata: terreno e corpi della mappa
     particelle.Svuota();
     fx.Imposta(m.effetti);
     toccaEffetti.clear(); fxAccesi.clear(); zoneFx.clear(); tFxDentro = tFxMentre = 0; eroeGelo = eroeFreno = eroePausaGelo = 0;
@@ -286,6 +287,9 @@ void Gioco::Fisica(float dt, const Comandi& c) {
     float piediPrima = eroe.pos.y;
     MuoviConCollisioni(eroe.pos, eroe.vel, Eroe::LARGHEZZA, Eroe::ALTEZZA - 2, dt, eroe.aTerra, true);
     if (conLibreria) SolidiEntita(eroe.pos, eroe.vel, Eroe::LARGHEZZA, Eroe::ALTEZZA - 2, piediPrima, eroe.aTerra, -1);
+    // fisica avanzata: si spingono le casse, si sale sui massi, si fanno inclinare le travi
+    appoggioCorpo = -1;
+    if (conLibreria && fisicaPresente) RettangoloControCorpi(eroe.pos, eroe.vel, Eroe::LARGHEZZA, Eroe::ALTEZZA - 2, eroe.aTerra, 60, -1, dt);
     // Sott'acqua non si esce dalla superficie (in cima alla mappa).
     if (acqua && eroe.pos.y < 3 * TILE + Eroe::ALTEZZA) { eroe.pos.y = 3 * TILE + Eroe::ALTEZZA; eroe.vel.y = std::max(eroe.vel.y, 0.0f); }
 
@@ -555,7 +559,7 @@ void Gioco::Aggiorna(float dt, const Comandi& c) {
         if (GetRandomValue(0, 100) < 25) particelle.Emetti({ eroe.pos.x + Casuale(-6, 6), eroe.pos.y - Casuale(0, 22) }, 1, Hex(0xbfeaff), 12, 0.6f, -10, 2, true);
     }
     AggiornaOggetti(dt);
-    if (conLibreria) { AggiornaEntita(dt, cc); AggiornaRegole(dt); }
+    if (conLibreria) { AggiornaEntita(dt, cc); AggiornaRegole(dt); AggiornaFisica(dt); }
     AggiornaProiettili(dt);
     if (conLibreria) AggiornaScie(dt);
     particelle.Aggiorna(dt);
@@ -939,7 +943,7 @@ void Gioco::Disegna() {
     float salvaX = camX, salvaY = camY;
     camX = cx; camY = cy;
     for (const auto& o : oggetti) if (o.attivo) DisegnaOggettoConInfo(o);
-    if (conLibreria) DisegnaEntita(cx, cy, false);
+    if (conLibreria) { DisegnaEntita(cx, cy, false); DisegnaDetriti(cx, cy); }
     if (conLibreria) DisegnaPensieri(cx, cy);
 
     Vector2 p = { std::round(eroe.pos.x - cx), std::round(eroe.pos.y - cy) };
@@ -1082,5 +1086,9 @@ bool Gioco::AvviaEffetto(const std::string& testo, Vector2 p, float durata) {
     if (variante >= 0) par.variante = variante;
     par.ferisce = false;   // comparso dalla Logica (spesso proprio sull'eroe): fa scena ma non ferisce
     fx.Avvia(tipo, p, par, durata);
+    // fisica avanzata: le esplosioni scagliano via gli oggetti fisici vicini
+    std::string basso = testo;
+    for (auto& ch : basso) ch = (char)std::tolower((unsigned char)ch);
+    if (basso.find("esplos") != std::string::npos) mondoFisico.Esplosione({ p.x, p.y - 8 }, 150, 480);
     return true;
 }

@@ -7,6 +7,7 @@
 //   a destra   la chat con Claude, presente in ogni sezione: sa dove sei e cosa hai aperto
 // Il gioco intero (mondo + libreria + regole) e' un solo file .gioco nella cartella "giochi".
 #pragma once
+#include "fisica2d.h"
 #include "comune.h"
 #include "claude.h"
 #include "finestra_ia.h"
@@ -96,7 +97,9 @@ private:
 
     // --- Home ---
     Sfondo sfondoHome;
-    int genereNuovo = 0, stileNuovo = 0, arcadeNuovo = 0, arcadeEsempio = 0;   // genereNuovo == Genere::Totale: gioco arcade
+    int genereNuovo = 0, stileNuovo = 0, arcadeNuovo = 0, arcadeEsempio = 0;
+    bool fisicaNuovo = false;
+    float yPannelloFisica = 0;   // dove inizia il riquadro FISICA AVANZATA (per il giro delle foto)   // "Con la fisica avanzata" nel Nuovo gioco   // genereNuovo == Genere::Totale: gioco arcade
     std::string titoloNuovo = "Il mio gioco";
     std::vector<std::string> elencoGiochi;
     float scorriElenco = 0;
@@ -121,6 +124,14 @@ private:
     void Mondi(Rectangle r, float dt);
     void Personaggi(Rectangle r, float dt);
     void Oggetti(Rectangle r, float dt);
+    // Oggetti > Fisica avanzata > Banco di prova (officina_fisica.cpp)
+    bool bancoFisica = false;
+    int bancoScena = 0, bancoPresa = -1;
+    fis::Mondo bancoMondo;
+    FormaFisicaDisegno bancoForma;
+    std::string bancoFirma;
+    void PreparaBanco(const OggettoDef& o);
+    void BancoFisica(Rectangle r, float dt, OggettoDef& o);
     void Scenari(Rectangle r, float dt);
     void Audio(Rectangle r, float dt);
     void Logica(Rectangle r, float dt);
