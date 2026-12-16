@@ -520,7 +520,7 @@ Gli stessi giochi si possono creare anche da riga di comando:
 1. Premi **Giochi arcade** nella Home (o la scheda **Gioco arcade** in alto), poi **+ Crea un gioco arcade nuovo**.
    (È la stessa finestra di **Gioco → Nuovo gioco** con il genere **Arcade**.)
 2. Scrivi il **titolo**, scegli il **tipo**: *Sparatutto a ondate*, *Sparatutto a formazioni*,
-   *Corri e spara (run-and-gun)* o *Avventura isometrica*; lascia "Gioco nuovo (1 livello da riempire)"
+   *Corri e spara (run-and-gun)*, *Avventura isometrica* o *Infiltrazione a stanze*; lascia "Gioco nuovo (1 livello da riempire)"
    e premi **Crea il gioco**. Nasce un gioco tuo con un livello già giocabile e tutto il materiale del tipo
    (nemici, boss, armi, sfondi, musiche, suoni).
 3. Nella scheda **Gioco arcade**: a sinistra scegli la parte (Ondate/Livelli/Missioni, Nemici, Boss, Armi, Colori,
@@ -532,7 +532,7 @@ Gli stessi giochi si possono creare anche da riga di comando:
    MP3/WAV/OGG/MIDI tuo; tutte le musiche e gli effetti anche nella scheda **Audio**. Puoi anche chiedere a Claude nella chat:
    *"aggiungi tre ondate sempre più difficili"*.
 
-Con "Esempio completo da cambiare" (o "Apri e modifica" su un esempio) parti invece da uno dei quattro giochi pronti.
+Con "Esempio completo da cambiare" (o "Apri e modifica" su un esempio) parti invece da uno dei cinque giochi pronti.
 
 ### Mettere i tuoi personaggi, paesaggi, suoni e musiche
 
@@ -540,8 +540,9 @@ Tutto si fa nella scheda **Gioco arcade**, scegliendo a sinistra la parte e al c
 
 | Cosa | Dove | Campo |
 |---|---|---|
-| L'eroe / la navicella | **Eroi e regole** (o Caccia/Cannone e regole, Eroe e regole) | **Grafica** |
-| I nemici | **Nemici** (Insetti, Alieni) | **Grafica** |
+| L'eroe / la navicella | **Eroi e regole** (o Caccia/Cannone e regole, Eroe e regole, Agente e regole) | **Grafica** |
+| I nemici | **Nemici** (Insetti, Alieni, Robot) | **Grafica** |
+| I mobili da perquisire (Agente Lince) | **Mobili** | **Grafica** |
 | I boss | **Boss** | **Grafica** |
 | Le persone e le cose delle scene (avventura) | **Elementi delle scene** | **Grafica** |
 | Il paesaggio | **Ambienti** / **Settori** / **Cieli** / **Località** | **Sfondo** |
@@ -559,9 +560,9 @@ Tutto si fa nella scheda **Gioco arcade**, scegliendo a sinistra la parte e al c
   scheda **Scenari** (strati, cielo, movimento). Puoi anche scegliere uno scenario disegnato da te.
 - I colori, i numeri e i comportamenti restano validi: la grafica cambia solo l'aspetto.
 
-### I quattro esempi
+### I cinque esempi
 
-Sono quattro giochi completi, scritti per lo Studio e modificabili in ogni parte. Si aprono dalla scheda
+Sono cinque giochi completi, scritti per lo Studio e modificabili in ogni parte. Si aprono dalla scheda
 **Gioco arcade** ("Apri e modifica") o da **Gioco → Apri** (elenco **Giochi arcade**). Hanno lo stesso flusso dei giochi creati: intro Elvantis, menu con 1 o 2 giocatori (a turni),
 opzioni, crediti, salvataggi; si giocano con tastiera, mouse o joypad.
 
@@ -571,6 +572,7 @@ opzioni, crediti, salvataggi; si giocano con tastiera, mouse o joypad.
 | **Sciame di Orione** | sparatutto a formazioni, disegnato HD | 15 livelli in 5 settori, insetti che entrano in volo e si tuffano, un boss ogni 3 livelli, armi bonus |
 | **Polvere da Sparo: Commando del West** | run-and-gun in pixel art fine | 10 missioni con boss, due pistoleri (giocatore 2), ostaggi che danno armi, carro corazzato "Bisonte", dinamite |
 | **Il Regno di Querciaverde** | avventura isometrica dipinta | 12 capitoli e 60 località, missioni "!", mercato, ricette, combattimenti, zaino, mappa |
+| **Agente Lince: la Torre di Cobalto** | infiltrazione a stanze, disegnato HD | 6 settori di una torre, stanze con ascensori, 5 robot di guardia, 10 mobili da perquisire, frammenti del codice da ricomporre a tempo |
 
 **Come si gioca a Querciaverde.** Tutto si fa con un clic: sugli alberi, le rocce, i campi e i pesci per
 raccogliere (serve l'attrezzo giusto e costa energia), sulle persone con il **!** per avere una missione e con
@@ -581,6 +583,27 @@ nella barra in basso ritratto, oro, vita, energia, potenza, posti nello zaino e 
 Un capitolo finisce quando tutte le sue missioni sono compiute. Si salva **in qualsiasi momento** dal menu di
 pausa (Esc). Clic destro, **Z** o **B** chiudono le finestre; con il joypad la levetta muove il puntatore e
 **X/Y** salta all'elemento successivo.
+
+**Come si gioca ad Agente Lince.** L'intelligenza artificiale OBERON-9 sta per spegnere la città: l'agente
+acrobatica Lince entra nella Torre di Cobalto. Ogni **settore** è una griglia di stanze (la mappa è in alto a destra:
+le stanze visitate si accendono, il puntino giallo indica mobili ancora da perquisire, quello viola la Sala del Nucleo).
+Le stanze hanno quattro piani collegati da **ascensori**: sulla piattaforma **Su/Giù** la muovono di un piano;
+vicino al pozzo **Su/Giù** la chiamano al tuo piano. Gli ascensori che arrivano in cima o in fondo portano nella
+stanza sopra o sotto; le **porte** verdi ai lati portano nelle stanze accanto. **Spazio** (o A, o clic) fa la
+**capriola**: correndo è un salto lungo che supera robot e pozzi, da fermi un saltello. Tieni premuto **Su** davanti a
+un mobile per **perquisirlo** (la barra si riempie; se ti interrompi riprendi da lì): dentro puoi trovare un
+**frammento del codice**, un **cronometro** (secondi in più), un **impulso** (Z, X, B o clic destro: blocca i robot
+della stanza per qualche secondo) o documenti segreti (punti). Se un robot ti tocca o una scarica ti colpisce perdi
+secondi. I robot: **Ronzino** (pattuglia), **Vedetta** (sentinella che si gira e spara; il cono giallo è la sua
+vista: salta la scarica), **Segugio** (corre verso di te se ti vede), **Grillo** (saltella), **Lucciola** (drone
+che sale e scende: passaci sotto quando è alto o saltalo quando è basso). Con tutti i frammenti vai nella **Sala
+del Nucleo** e premi **Su** alla console: per ricomporre il codice porta tutte le tacche in alto; ogni anello che
+giri (Frecce per scegliere, Su/Spazio/clic per girare) fa girare anche quelli vicini. Il tempo che avanza diventa
+bonus. Se il tempo finisce, la partita è persa. Si salva in automatico all'inizio di ogni settore e a ogni frammento.
+Nello Studio si cambiano **Settori** (stanze in larghezza e altezza, frammenti, tempo, quali robot e quanti, mobili per
+stanza, colori, musica, effetti; **Pianta fissa** 0 = le stanze cambiano a ogni partita, un numero = sempre la stessa
+pianta), **Robot** (comportamento, velocità, vista), **Mobili** (forma, colore, secondi per perquisire), **Agente e
+regole** (corsa, capriola, secondi persi, impulsi, cosa c'è nei mobili) ed **Effetti sonori**.
 
 **Ogni partita è diversa.** Il seme della partita cambia le formazioni, i nemici, le capsule, i prezzi del
 mercato e le borse di monete perse. Il **regista** (IA adattiva) osserva come giochi (precisione, vite perse,
@@ -594,7 +617,7 @@ La musica dei giochi è nella sezione **Audio** (si riscrive nota per nota) e si
 gli effetti sonori si sostituiscono con quelli creati in Audio. Anche **Claude** può cambiare i dati
 ("aggiungi un capitolo nel deserto", "rendi i boss più forti").
 
-Da riga di comando: `StudioVideogiochi --crea-arcade stellaria|sciame|polvere|querciaverde Gioco.exe [base.exe [progetto.gioco]]`;
+Da riga di comando: `StudioVideogiochi --crea-arcade stellaria|sciame|polvere|querciaverde|lince Gioco.exe [base.exe [progetto.gioco]]`;
 `--prova-arcade nome secondi` fa giocare il pilota automatico e controlla i salvataggi.
 
 ### Il collaudo con 50 giochi
