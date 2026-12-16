@@ -16,7 +16,8 @@ void Gioco::Colpito(Oggetto& o, int danno) {
         if (o.sconfitto || o.stato > 0) return;   // lampeggia: invulnerabile per un attimo
         o.numero -= danno;
         o.stato = modello == Modello::Sparatutto ? 0.08f : 0.9f;
-        scossa = 0.2f;
+        Scuoti(0.2f);
+        Fermo(Sens().fermoColpo);
         gAudio.Suona(Effetto::Colpo, 0.8f);
         particelle.Esplosione({ o.pos.x, o.pos.y - 16 }, Hex(0xff9a3a));
         if (o.numero <= 0) {
@@ -24,17 +25,19 @@ void Gioco::Colpito(Oggetto& o, int danno) {
             o.timer = 0;
             punteggio += 1000;
             gAudio.Suona(Effetto::Esplosione);
-            scossa = 0.8f;
+            Scuoti(0.8f);
+            Fermo(Sens().fermoColpo * 3);
         }
         return;
     }
     o.stato = 0.01f;
+    Fermo(Sens().fermoColpo);
     punteggio += o.tipo == TipoOggetto::Torretta ? 150 : 100;
     gAudio.Suona(Effetto::Esplosione, 0.5f);
     Color c = o.tipo == TipoOggetto::Slime ? Hex(0x7cff6a) : o.tipo == TipoOggetto::Pipistrello ? Hex(0xb07cff)
             : o.tipo == TipoOggetto::Fantasma ? Hex(0xd0e8ff) : Hex(0xff9a3a);
     particelle.Esplosione(o.pos, c);
-    scossa = 0.15f;
+    Scuoti(0.15f);
 }
 
 void Gioco::Spara(Vector2 da, Vector2 verso, float velocita, bool amico, Color c) {
@@ -124,7 +127,7 @@ void Gioco::AggiornaBoss(Oggetto& o, float dt, Rectangle box) {
         o.vy = v.y;
         if (aTerra && o.inAria) {
             // Atterraggio: onda d'urto lungo il terreno.
-            scossa = 0.25f;
+            Scuoti(0.25f);
             Spara({ o.pos.x - 14, o.pos.y - 4 }, { o.pos.x - 30, o.pos.y - 4 }, 90, false, Hex(0xffd23f));
             Spara({ o.pos.x + 14, o.pos.y - 4 }, { o.pos.x + 30, o.pos.y - 4 }, 90, false, Hex(0xffd23f));
             particelle.Polvere(o.pos, 12);

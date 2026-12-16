@@ -35,6 +35,7 @@ disegnata in alta definizione.
 | Oggetti | Oggetti disegnati con la loro funzione: decorazione, da raccogliere, cura, chiave, porta, molla, cassa da spingere, interruttore, piattaforma mobile, pericolo, arrivo, proiettile. |
 | Scenari | Sfondi a strati con parallasse, cielo, ora del giorno, pioggia e neve; le caselle del terreno disegnate a mano. |
 | Effetti speciali | 30 effetti realistici (fuoco, lava, pioggia e temporali, fulmini, tuoni, nebbia, neve, vento, tornado, terremoti, frane, fango, magie, portali, giorno e notte...) con particelle, luci, distorsioni dell'aria e suoni: anteprima dal vivo nella mappa, manopole, posa e trascinamento nella pianta, regole della Logica. |
+| Prova e migliora | Sensazioni di gioco (tempo di grazia, caduta pesante, fermo-immagine sui colpi, contraccolpo, schiaccia e allunga, polvere) con anteprima dal vivo; controllo automatico dei livelli (salti possibili, piattaforme irraggiungibili, chiavi dietro la loro porta, trappole); robot collaudatore che gioca piu' partite e propone ritocchi da accettare uno per uno, anche con l'IA; diario delle prove. |
 | Audio | Musica a note su più tracce (piano roll), effetti sonori con sintetizzatore, import di WAV/OGG/MP3, suoni collegati agli eventi del gioco. |
 | Logica | Regole "QUANDO … SE … ALLORA …": tocchi, raccolte, colpi, tasti, timer, variabili; azioni come suonare, mostrare un messaggio, cambiare mappa, dare punti. |
 | Librerie | La libreria del gioco e 23 raccolte pronte (personaggi, oggetti, scenari, caselle, musiche, effetti) in pixel art fine o disegnate in HD. |
@@ -106,6 +107,12 @@ src/
   officina_audio.cpp    sezione Audio (musica, effetti, suoni degli eventi)
   officina_effetti.cpp  sezione Effetti speciali (catalogo, anteprima dal vivo, manopole, pianta della mappa)
   effetti_dati.*        i 30 effetti speciali: catalogo, parametri, effetti posati nelle mappe
+  officina_migliora.cpp sezione Prova e migliora (sensazioni, controllo dei livelli, prova del robot, diario)
+  sensazioni.*          le manopole delle sensazioni di gioco e i modelli pronti
+  controllo_livello.*   controllo dei livelli: simulazione dei salti con la fisica del gioco, problemi, piano dei salti
+  editor_controllo.cpp  "Mostra i salti" (J) e "Controlla il livello" (K) nell'editor dei mondi
+  migliora.*            il robot collaudatore: partite simulate, numeri, proposte dello Studio e dell'IA
+  pilota.h              il pilota automatico (usato dal collaudo e dalla prova)
   effetti.*, effetti_interni.h  motore degli effetti (particelle, luci, scossa, colpi, eventi)
   effetti_grafica.cpp   texture generate e shader (lava, acqua, nebbia, cascate, calore, onde d'urto, colore della scena)
   effetti_audio.cpp     suoni degli effetti sintetizzati (pioggia, tuono, vento, fuoco...) e il loro mixer

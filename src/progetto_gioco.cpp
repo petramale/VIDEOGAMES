@@ -888,6 +888,12 @@ std::string ProgettoGioco::Json(bool compatto) const {
         a = json::array(); for (auto& p : profili) a.push_back(ProfiloJson(p)); j["comportamenti"] = a;
     }
     j["varieta"] = VarietaJson(varieta);
+    if (sensazioni != Sensazioni{}) j["sensazioni"] = json::parse(SensazioniInJson(sensazioni));
+    if (!diario.empty()) {
+        a = json::array();
+        for (auto& d : diario) { json x = json::parse(d, nullptr, false); if (x.is_object()) a.push_back(x); }
+        j["diarioProve"] = a;
+    }
     if (!arcade.empty()) {
         json d = json::parse(arcadeDati.empty() ? std::string("{}") : arcadeDati, nullptr, false);
         j["arcade"] = { { "formato", "studio-videogiochi/arcade-1" }, { "tipo", arcade }, { "dati", d.is_discarded() ? json::object() : d } };
@@ -934,6 +940,8 @@ bool ProgettoGioco::DaJson(const std::string& testo, std::string& errore) {
     if (auto a = Elenco("comportamenti"))
         for (auto& x : *a) { ProfiloComportamento d; if (!ProfiloDaJson(x, d, errore)) return false; p.profili.push_back(d); }
     if (j.contains("varieta")) VarietaDaJson(j["varieta"], p.varieta);
+    if (j.contains("sensazioni") && j["sensazioni"].is_object()) { std::string e2; SensazioniDaJson(j["sensazioni"].dump(), p.sensazioni, e2); }
+    if (auto a = Elenco("diarioProve")) for (auto& x : *a) if (x.is_object()) p.diario.push_back(x.dump());
     if (j.contains("arcade") && j["arcade"].is_object()) {
         Leggi(j["arcade"], "tipo", p.arcade);
         if (j["arcade"].contains("dati")) p.arcadeDati = j["arcade"]["dati"].dump();

@@ -1,4 +1,5 @@
 #include "gioco.h"
+#include "rlgl.h"
 #include "audio.h"
 #include "periferiche.h"
 #include "progetto.h"
@@ -214,9 +215,10 @@ void Gioco::Ferisci(float spintaX) {
     pieta = std::min(0.5f, pieta + 0.06f);   // l'eroe soffre: le creature allentano un po' (difficolta' dinamica)
     gAudio.Suona(Effetto::Colpo);
     if (conLibreria) Evento("ferito", "eroe", "", -1);
-    scossa = 0.35f;
+    Scuoti(0.35f);
+    Fermo(Sens().fermoColpo * 1.6f);
     eroe.lampeggio = 1.6f;
-    if (Laterale()) { eroe.vel = { spintaX, -200 }; eroe.CambiaStato(StatoEroe::Colpito); }
+    if (Laterale()) { eroe.vel = { spintaX * Sens().contraccolpo, -200 * std::min(1.4f, 0.6f + 0.4f * Sens().contraccolpo) }; eroe.CambiaStato(StatoEroe::Colpito); Schiaccia(1.25f, 0.8f); }
     particelle.Emetti({ eroe.pos.x, eroe.pos.y - 10 }, 14, Hex(0xff4060), 90, 0.5f, 200, 2, true);
     if (energia <= 0) {
         // Finita l'energia si perde una vita e si riparte dall'ultimo punto di controllo.
@@ -259,15 +261,17 @@ void Gioco::Fisica(float dt, const Comandi& c) {
     eroe.vel.x = Limita(eroe.vel.x, -fisica.velocita, fisica.velocita);
 
     // Salto con "coyote time" (si puo' saltare un attimo dopo il bordo) e memoria del tasto.
-    coyote = eroe.aTerra ? 0.1f : coyote - dt;
-    bufferSalto = (c.saltoPremuto && controllo) ? 0.12f : bufferSalto - dt;
+    const Sensazioni& sn = Sens();
+    coyote = eroe.aTerra ? std::max(sn.tempoGrazia, 0.001f) : coyote - dt;
+    bufferSalto = (c.saltoPremuto && controllo) ? std::max(sn.memoriaTasto, 0.001f) : bufferSalto - dt;
     if (eroe.aTerra) saltiFatti = 0;
     if (bufferSalto > 0 && coyote > 0) {
         eroe.vel.y = -fisica.salto * (acqua ? 0.6f : 1.0f); bufferSalto = 0; coyote = 0; saltoTagliato = false;
         eroe.CambiaStato(StatoEroe::Salto);
         gAudio.Suona(Effetto::Salto, 0.7f);
         if (conLibreria) Evento("salta", "eroe", "", -1);
-        particelle.Polvere(eroe.pos, 6);
+        if (sn.polvere > 0) particelle.Polvere(eroe.pos, std::max(1, (int)std::lround(6 * sn.polvere)));
+        Schiaccia(0.78f, 1.28f);
     } else if (c.saltoPremuto && controllo && !eroe.aTerra && coyote <= 0 && (saltiFatti < fisica.saltiInAria || acqua)) {
         // doppio salto: un'altra spinta a mezz'aria, con uno sbuffo di scintille (sott'acqua: una bracciata)
         saltiFatti++;
@@ -276,12 +280,14 @@ void Gioco::Fisica(float dt, const Comandi& c) {
         gAudio.Suona(Effetto::Salto, 0.6f);
         if (conLibreria) Evento("salta", "eroe", "", -1);
         particelle.Scintille({ eroe.pos.x, eroe.pos.y - 2 }, Hex(0xbfefff));
+        Schiaccia(0.85f, 1.18f);
     }
     // Salto variabile: lasciando il tasto si salta piu' basso.
-    if (!c.salto && eroe.vel.y < -90 && !saltoTagliato) { eroe.vel.y *= 0.5f; saltoTagliato = true; }
+    if (!c.salto && eroe.vel.y < -90 && !saltoTagliato) { eroe.vel.y *= sn.saltoCorto; saltoTagliato = true; }
 
     if (acqua) eroe.vel.y = std::min(eroe.vel.y + fisica.gravita * 0.3f * dt, 75.0f);   // si affonda piano
-    else eroe.vel.y = std::min(eroe.vel.y + fisica.gravita * dt, CADUTA_MAX);
+    else eroe.vel.y = std::min(eroe.vel.y + fisica.gravita * (eroe.vel.y > 0 ? sn.cadutaPesante : 1.0f) * dt, CADUTA_MAX);
+    float velCaduta = eroe.vel.y;
     bool eraATerra = eroe.aTerra;
     float piediPrima = eroe.pos.y;
     MuoviConCollisioni(eroe.pos, eroe.vel, Eroe::LARGHEZZA, Eroe::ALTEZZA - 2, dt, eroe.aTerra, true);
@@ -291,7 +297,11 @@ void Gioco::Fisica(float dt, const Comandi& c) {
 
     if (eroe.aTerra && !eraATerra) {
         eroe.CambiaStato(StatoEroe::Atterraggio);
-        particelle.Polvere(eroe.pos, 8);
+        // Piu' forte l'atterraggio, piu' polvere e piu' si schiaccia.
+        float forza = Limita(velCaduta / 380.0f, 0.25f, 1.0f);
+        if (sn.polvere > 0) particelle.Polvere(eroe.pos, std::max(1, (int)std::lround(10 * sn.polvere * forza)));
+        Schiaccia(1 + 0.38f * forza, 1 - 0.32f * forza);
+        if (forza > 0.9f && sn.tremolio > 0) Scuoti(0.08f);
         gAudio.Suona(Effetto::Passo, 0.6f);
     }
     if (vinto) eroe.CambiaStato(StatoEroe::Vittoria);
@@ -302,7 +312,12 @@ void Gioco::Fisica(float dt, const Comandi& c) {
     // Passi e polvere durante la corsa.
     if (eroe.stato == StatoEroe::Corsa) {
         tPasso -= dt;
-        if (tPasso <= 0) { tPasso = 0.28f; gAudio.Suona(Effetto::Passo, 0.25f); particelle.Polvere(eroe.pos, 1); }
+        if (tPasso <= 0) { tPasso = 0.28f; gAudio.Suona(Effetto::Passo, 0.25f); if (sn.polvere > 0.3f) particelle.Polvere(eroe.pos, sn.polvere > 1.4f ? 2 : 1); }
+    }
+    // Scia dietro l'eroe quando corre veloce.
+    if (sn.scia && std::fabs(eroe.vel.x) > fisica.velocita * 0.8f) {
+        tSciaCorsa -= dt;
+        if (tSciaCorsa <= 0) { tSciaCorsa = 0.03f; particelle.Emetti({ eroe.pos.x - eroe.dir * 4.0f, eroe.pos.y - 9 }, 1, Hex(0xbfe6ff), 8, 0.28f, 0, 2, true); }
     }
 
     // Spine e caduta nel vuoto.
@@ -342,7 +357,7 @@ void Gioco::AggiornaOggetti(float dt) {
                     o.attivo = false;
                     punteggio += o.tipo == TipoOggetto::Moneta ? 10 : 50;
                     if (o.tipo == TipoOggetto::Moneta) { monete++; gAudio.Suona(Effetto::Moneta, 0.8f); particelle.Scintille(o.pos, Hex(0xffd23f)); }
-                    else { gemme++; gAudio.Suona(Effetto::Gemma); particelle.Esplosione(o.pos, Hex(0x5ef0ff)); scossa = 0.12f; }
+                    else { gemme++; gAudio.Suona(Effetto::Gemma); particelle.Esplosione(o.pos, Hex(0x5ef0ff)); Scuoti(0.12f); }
                 }
                 break;
             }
@@ -524,6 +539,16 @@ void Gioco::Aggiorna(float dt, const Comandi& c) {
         return;
     }
     if (tTransizione < 0) tTransizione = std::min(0.0f, tTransizione + dt);
+    // Fermo-immagine all'impatto: il mondo si ferma un attimo (il tremolio continua).
+    if (fermo > 0) { fermo -= dt; if (scossa > 0) scossa -= dt; return; }
+    // Schiaccia e allunga: l'eroe torna alla sua forma come una molla smorzata.
+    {
+        float k = 320, sm = 2 * std::sqrt(k) * 0.55f;
+        vSchX += (-(schX - 1) * k - vSchX * sm) * dt; schX += vSchX * dt;
+        vSchY += (-(schY - 1) * k - vSchY * sm) * dt; schY += vSchY * dt;
+        if (std::fabs(schX - 1) < 0.002f && std::fabs(vSchX) < 0.01f) { schX = 1; vSchX = 0; }
+        if (std::fabs(schY - 1) < 0.002f && std::fabs(vSchY) < 0.01f) { schY = 1; vSchY = 0; }
+    }
     // Effetti della Logica: lampo, bagliori, buio che cambia piano piano, rallentatore.
     if (tLampo > 0) tLampo -= dt;
     for (size_t i = 0; i < lampiLuce.size();) { lampiLuce[i].t -= dt; if (lampiLuce[i].t <= 0) lampiLuce.erase(lampiLuce.begin() + i); else i++; }
@@ -914,7 +939,7 @@ void Gioco::DisegnaHud() const {
 
 void Gioco::Disegna() {
     float sx = 0, sy = 0;
-    float tremo = std::max(scossa, fx.Scossa());
+    float tremo = std::max(scossa, fx.Scossa() * Sens().tremolio);
     if (tremo > 0) { sx = Casuale(-2, 2) * tremo * 8; sy = Casuale(-2, 2) * tremo * 8; }
     float cx = camX + sx, cy = camY + sy;
     fx.Camera(cx, cy, zoom);
@@ -943,6 +968,8 @@ void Gioco::Disegna() {
     if (conLibreria) DisegnaPensieri(cx, cy);
 
     Vector2 p = { std::round(eroe.pos.x - cx), std::round(eroe.pos.y - cy) };
+    bool deforma = Laterale() && (std::fabs(schX - 1) > 0.004f || std::fabs(schY - 1) > 0.004f);
+    if (deforma) { rlDrawRenderBatchActive(); rlPushMatrix(); rlTranslatef(p.x, p.y, 0); rlScalef(Limita(schX, 0.5f, 1.6f), Limita(schY, 0.5f, 1.6f), 1); rlTranslatef(-p.x, -p.y, 0); }
     if (eroeDef >= 0) DisegnaEroeLibreria(p);
     else if (modello == Modello::Sparatutto) DisegnaNave(p);
     else {
@@ -951,6 +978,7 @@ void Gioco::Disegna() {
         DrawEllipse((int)e.pos.x, (int)e.pos.y, 5, 1, Hex(0x000000, 70));
         e.Disegna(tempoVisivo);
     }
+    if (deforma) { rlDrawRenderBatchActive(); rlPopMatrix(); }
     if (mostraCollisioni) {
         Rectangle b = eroe.Box();
         b.x -= cx; b.y -= cy;

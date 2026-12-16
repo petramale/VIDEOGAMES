@@ -22,6 +22,7 @@ bool Officina::PassoGiro(int i, std::string& nome) {
         selPersonaggio = selOggetto = selScenario = selCasella = selBrano = selEffetto = selRegola = 0;
         for (auto& im : progetto.immagini) AggiungiFileImmagine(im.first, im.second);
         annulla.clear(); ripeti.clear();
+        AzzeraMigliora();
         editorDisegno.Chiudi();
         editorMondo.Apri(progetto.mondo, "", "");
         LibreriaCambiata();
@@ -34,6 +35,17 @@ bool Officina::PassoGiro(int i, std::string& nome) {
     Sez("scenari", Sezione::Scenari, [this]() { schedaScenari = 0; });
     Sez("scenari-caselle", Sezione::Scenari, [this]() { schedaScenari = 1; });
     Sez("effetti-speciali", Sezione::Effetti);
+    // Prova e migliora: il controllo nell'editor dei mondi e le quattro schede della sezione.
+    Sez("mondi-salti-controllo", Sezione::Mondi, [this]() { if (!editorMondo.MostraSalti()) editorMondo.CambiaMostraSalti(); editorMondo.ControllaLivello(); editorMondo.TogliAvviso(); });
+    Sez("migliora-sensazioni", Sezione::Migliora, [this]() { if (editorMondo.MostraSalti()) editorMondo.CambiaMostraSalti(); schedaMigliora = 0; });
+    Sez("migliora-controllo", Sezione::Migliora, [this]() { schedaMigliora = 1; controlloFatto = false; mappaControllo = -1; });
+    Sez("migliora-prova-inizio", Sezione::Migliora, [this]() { schedaMigliora = 2; });
+    Sez("migliora-prova-in-corso", Sezione::Migliora, [this]() { schedaMigliora = 2; impegnoProva = 0; minutiProva = 1; AvviaProvaMigliora(); });
+    Sez("migliora-prova-finita", Sezione::Migliora, [this]() {
+        schedaMigliora = 2;
+        if (migliora) { double t0 = GetTime(); while (migliora->InCorso() && GetTime() - t0 < 90) migliora->Avanza(500); }
+    });
+    Sez("migliora-diario", Sezione::Migliora, [this]() { schedaMigliora = 3; });
     Sez("audio-musica", Sezione::Audio, [this]() { schedaAudio = 0; });
     Sez("audio-effetti", Sezione::Audio, [this]() { schedaAudio = 1; });
     Sez("audio-eventi", Sezione::Audio, [this]() { schedaAudio = 2; });
@@ -52,6 +64,7 @@ bool Officina::PassoGiro(int i, std::string& nome) {
     passi.push_back({ "arcade-guida", [this, Pulisci]() { Pulisci(); guidaArcade = true; sceltaArcade = false; Vai(Sezione::Arcade); } });
     for (int c = 1; c < 6; c++)
         passi.push_back({ "arcade-cat" + std::to_string(c), [this, c, Pulisci]() { Pulisci(); Vai(Sezione::Arcade); SincronizzaArcade(); if (c < (int)schemaArcade.size()) { catArcade = c; selArcade = 0; } } });
+    passi.push_back({ "arcade-migliora", [this, Pulisci]() { Pulisci(); Vai(Sezione::Migliora); schedaMigliora = 2; } });
     if (i < 0 || i >= (int)passi.size()) return false;
     nome = passi[i].nome;
     passi[i].fai();

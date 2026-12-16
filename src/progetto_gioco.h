@@ -6,6 +6,7 @@
 #include "comune.h"
 #include "mondo.h"
 #include "mente.h"
+#include "sensazioni.h"
 #include <map>
 
 enum class StileGrafico { PixelFine, Disegnato };
@@ -239,6 +240,9 @@ struct ProgettoGioco {
     std::vector<std::pair<std::string, std::string>> immagini;   // immagini importate (nome, dati PNG/JPG)
     std::vector<ProfiloComportamento> profili;  // sezione Comportamenti
     VarietaPartita varieta;                     // ogni partita e' diversa
+    Sensazioni sensazioni;                      // come "si sente" il gioco (sezione Prova e migliora)
+    // Diario delle prove automatiche (sezione Prova e migliora): una voce JSON per ogni giro di prove.
+    std::vector<std::string> diario;
     // Giochi arcade (nuovi tipi di gioco): "stellaria", "sciame", "polvere", "querciaverde"; vuoto = gioco a mappe.
     // I dati (livelli, nemici, boss, suoni...) sono un JSON che si modifica nella sezione del gioco arcade.
     std::string arcade;

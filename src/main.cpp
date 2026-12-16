@@ -3,6 +3,8 @@
 //   StudioVideogiochi.exe                                       apre l'officina (lo studio)
 //   StudioVideogiochi.exe --crea Gioco.exe liv.txt "Titolo"     crea un gioco da riga di comando
 //   StudioVideogiochi.exe --esporta-audio cartella              salva effetti e musica in .wav
+//   StudioVideogiochi.exe --controlla-livelli file.gioco        controllo dei livelli (salti, chiavi, trappole), senza finestra
+//   StudioVideogiochi.exe --prova-e-migliora file.gioco [giri]  il robot collaudatore gioca e propone i ritocchi, senza finestra
 //   StudioVideogiochi.exe --verifica-mondi                      prove automatiche (senza finestra)
 //
 // Un eseguibile creato dallo studio contiene il gioco in coda (vedi pacchetto.h) e parte
@@ -986,6 +988,8 @@ int main(int argc, char** argv) {
     if (argc > 2 && (std::string(argv[1]) == "--collaudo" || std::string(argv[1]) == "--collaudo-schema")) { extern int CollaudoDaRigaDiComando(int, char**); return CollaudoDaRigaDiComando(argc, argv); }
     if (argc > 1 && std::string(argv[1]) == "--crea") return CreaDaRigaDiComando(argc, argv);
     if (argc > 1 && std::string(argv[1]) == "--verifica-salvataggi") { extern int VerificaSalvataggi(); return VerificaSalvataggi() ? 1 : 0; }
+    if (argc > 2 && std::string(argv[1]) == "--controlla-livelli") { extern int ControllaLivelliDaRigaDiComando(int, char**); return ControllaLivelliDaRigaDiComando(argc, argv); }
+    if (argc > 2 && std::string(argv[1]) == "--prova-e-migliora") { extern int ProvaEMiglioraDaRigaDiComando(int, char**); return ProvaEMiglioraDaRigaDiComando(argc, argv); }
     if (argc > 1 && std::string(argv[1]) == "--verifica-mondi") { int e = VerificaMondi(); e += VerificaProgetti(); return e ? 1 : 0; }
     if (argc > 2 && std::string(argv[1]) == "--esporta-mondi") {
         MakeDirectory(argv[2]);

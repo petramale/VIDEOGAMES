@@ -140,6 +140,7 @@ void Officina::Mondi(Rectangle r, float dt) {
     editorMondo.area = r;
     editorMondo.Frame(dt);
     if (editorMondo.Modificato()) modificato = true;
+    if (!editorMondo.richiestaChat.empty()) { std::string t = editorMondo.richiestaChat; editorMondo.richiestaChat.clear(); chatAperta = true; InviaChat(t); }
 }
 
 // --- Azioni dai menu delle sezioni ---------------------------------------------------------------------
@@ -299,6 +300,7 @@ void Officina::AzioneSezione(const std::string& c) {
     } else {
         // Musica ed effetti (officina_audio.cpp); regole, librerie e comandi (officina_logica.cpp).
         if (c.rfind("fx:", 0) == 0) AzioneEffetti(c);
+        else if (c.rfind("pm:", 0) == 0) AzioneMigliora(c);
         else if (!c.empty() && (c[0] == 'b' || c[0] == 'e')) AzioneAudio(c);
         else if (c.rfind("m:", 0) == 0) AzioneComportamenti(c);
         else AzioneLogica(c);

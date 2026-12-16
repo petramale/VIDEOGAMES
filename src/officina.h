@@ -16,14 +16,15 @@
 #include "progetto_gioco.h"
 #include "sfondo.h"
 #include "json.hpp"
+#include "migliora.h"
 #include <functional>
 #include <string>
 #include <vector>
 
-enum class Sezione { Home, Mondi, Personaggi, Oggetti, Scenari, Audio, Logica, Librerie, Comandi, Comportamenti, Arcade, Animazioni, Effetti, Totale };
+enum class Sezione { Home, Mondi, Personaggi, Oggetti, Scenari, Audio, Logica, Librerie, Comandi, Comportamenti, Arcade, Animazioni, Effetti, Migliora, Totale };
 // L'ordine delle schede nella barra in alto (Animazioni sta accanto a Personaggi e Oggetti,
 // Effetti speciali accanto a Scenari).
-const int ORDINE_SEZIONI[] = { 0, 1, 2, 3, 11, 4, 12, 5, 6, 7, 8, 9, 10 };
+const int ORDINE_SEZIONI[] = { 0, 1, 2, 3, 11, 4, 12, 5, 6, 7, 8, 9, 10, 13 };
 
 namespace arcade { class GiocoArcade; }
 
@@ -211,6 +212,38 @@ private:
     std::string fxFirma, fxChiaveAnteprima;
     Gioco* giocoFx = nullptr;
     RenderTexture2D rtFx{};
+    // Sezione Prova e migliora (officina_migliora.cpp): sensazioni, controllo dei livelli, prova automatica, diario.
+    void ProvaEMiglioraSez(Rectangle r, float dt);
+    void SchedaSensazioni(Rectangle r, float dt);
+    void SchedaControllo(Rectangle r);
+    void SchedaProva(Rectangle r);
+    void SchedaDiario(Rectangle r);
+    void AzioneMigliora(const std::string& codice);
+    void PreparaAnteprimaSens();
+    void ScegliMappaSens();
+    void ChiudiAnteprimaSens();
+    void AvviaProvaMigliora();
+    void FermaProvaMigliora();
+    void EntraMigliora();
+    void EsceMigliora();
+    void ApplicaProposta(Proposta& p);
+    void ChiediRitocchiIA();
+    void ControllaChatMigliora();
+    void AggiornaMigliora();
+    void AzzeraMigliora();                        // un altro gioco aperto: via la prova, le proposte e l'anteprima
+    int schedaMigliora = 0, impegnoProva = 0, sensMappa = -1, mappaControllo = -1;
+    float minutiProva = 5, scorriMigliora = 0, scorriProposte = 0, tSens = 0, tChatMigliora = 0;
+    double tRicordaSens = -10;
+    bool sensRobot = true, controlloFatto = false, diarioScritto = false, copiaFatta = false, chatMiglioraAttesa = false;
+    ProgettoGioco sensProgetto;                   // copia per l'anteprima delle sensazioni (il robot ne tiene un riferimento)
+    Gioco* giocoSens = nullptr;
+    Pilota* pilotaSens = nullptr;
+    RenderTexture2D rtSens{}, rtMigliora{};
+    ProvaEMigliora* migliora = nullptr;           // il robot collaudatore (continua anche nelle altre schede della sezione)
+    std::vector<Proposta> proposte;
+    std::vector<EsitoControllo> controlloMondo;
+    ChatClaude chatMigliora;                      // richiesta separata all'IA per altri ritocchi
+    std::string messaggioIA;
     void GuidaArcade();
     bool GuidaArcadeAperta() const { return guidaArcade && !sceltaArcade && sezione == Sezione::Arcade && progetto.EArcade() && finestra == 0; }
 

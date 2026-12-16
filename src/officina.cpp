@@ -21,7 +21,7 @@ using nlohmann::json;
 
 namespace {
 
-const char* NOMI_SEZIONI[] = { "Home", "Mondi", "Personaggi", "Oggetti", "Scenari", "Audio", "Logica", "Librerie", "Comandi", "Comportamenti", "Gioco arcade", "Animazioni", "Effetti speciali" };
+const char* NOMI_SEZIONI[] = { "Home", "Mondi", "Personaggi", "Oggetti", "Scenari", "Audio", "Logica", "Librerie", "Comandi", "Comportamenti", "Gioco arcade", "Animazioni", "Effetti speciali", "Prova e migliora" };
 const char* AIUTO_SEZIONI[] = { "Pagina iniziale: nuovo gioco, apri, salva e tutte le sezioni.",
     "Mondi (Alt+1): disegna le mappe a blocchi, metti oggetti e personaggi, porte, telecamera e scenario di ogni mappa.",
     "Personaggi (Alt+2): disegna e anima i personaggi, scegli l'eroe e il comportamento dei nemici e degli amici.",
@@ -34,8 +34,9 @@ const char* AIUTO_SEZIONI[] = { "Pagina iniziale: nuovo gioco, apri, salva e tut
     "Comportamenti (Alt+9): il carattere e la mente di nemici e personaggi, l'indole degli oggetti, come cambia ogni partita.",
     "Gioco arcade (Alt+0): livelli, nemici, boss, colori, regole e suoni del gioco arcade, con l'anteprima dal vivo.",
     "Animazioni: lo studio delle animazioni di personaggi e oggetti. Carica immagini PNG, JPG, BMP, GIF, riordina i fotogrammi, scegli velocita' e azione.",
-    "Effetti speciali: fuoco, lava, pioggia, fulmini, tuoni, nebbia, terremoti, magie e altri 30 effetti realistici, con l'anteprima dal vivo nella mappa." };
-const char* TASTI_SEZIONI[] = { "", "Alt+1", "Alt+2", "Alt+3", "Alt+4", "Alt+5", "Alt+6", "Alt+7", "Alt+8", "Alt+9", "Alt+0", "", "" };
+    "Effetti speciali: fuoco, lava, pioggia, fulmini, tuoni, nebbia, terremoti, magie e altri 30 effetti realistici, con l'anteprima dal vivo nella mappa.",
+    "Prova e migliora: sensazioni di gioco (salto, colpi, schiaccia e allunga), controllo dei livelli e il robot collaudatore che gioca e propone ritocchi." };
+const char* TASTI_SEZIONI[] = { "", "Alt+1", "Alt+2", "Alt+3", "Alt+4", "Alt+5", "Alt+6", "Alt+7", "Alt+8", "Alt+9", "Alt+0", "", "", "" };
 
 bool Ctrl() { return IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL); }
 bool Alt() { return IsKeyDown(KEY_LEFT_ALT) || IsKeyDown(KEY_RIGHT_ALT); }
@@ -84,6 +85,11 @@ void IconaSezione(int i, Rectangle r, Color c) {
             DrawCircleV({ cx, cy + 3 * u }, 5 * u, c);
             DrawTriangle({ cx + u, cy - 2 * u }, { cx - 2.5f * u, cy + 5 * u }, { cx + 2.5f * u, cy + 5 * u }, Hex(0x0d0f24));
             DrawCircleV({ cx + 6 * u, cy - 5 * u }, u, c); DrawCircleV({ cx - 6 * u, cy - 3 * u }, 0.8f * u, c); break;
+        case 13:   // lente con il segno di spunta
+            DrawRing({ cx - u, cy - u }, 4 * u, 5.8f * u, 0, 360, 24, c);
+            DrawLineEx({ cx + 3.2f * u, cy + 3.2f * u }, { cx + 7 * u, cy + 7 * u }, 2.2f * u, c);
+            DrawLineEx({ cx - 3.4f * u, cy - u }, { cx - 1.6f * u, cy + u }, 1.2f * u, c);
+            DrawLineEx({ cx - 1.6f * u, cy + u }, { cx + 1.8f * u, cy - 3 * u }, 1.2f * u, c); break;
     }
 }
 
@@ -132,6 +138,7 @@ void Officina::NuovoGioco(Genere g, StileGrafico stile, const std::string& titol
     progetto = NuovoProgetto(g, stile, titolo);
     percorso.clear();
     annulla.clear(); ripeti.clear();
+    AzzeraMigliora();   // la prova e le proposte erano del gioco di prima
     modificato = false;
     selPersonaggio = selOggetto = selScenario = selCasella = selBrano = selEffetto = selRegola = 0;
     fxScelto = -1; fxMappa = 0; fxFuoco = { 0, 0 };
@@ -148,6 +155,7 @@ void Officina::ApriArcade(const std::string& nome, const std::string& titoloNuov
     if (!vuoto && !titoloNuovo.empty()) progetto.mondo.titolo = titoloNuovo;
     percorso.clear();
     annulla.clear(); ripeti.clear();
+    AzzeraMigliora();   // la prova e le proposte erano del gioco di prima
     selPersonaggio = selOggetto = selScenario = selCasella = selBrano = selEffetto = selRegola = 0;
     fxScelto = -1; fxMappa = 0; fxFuoco = { 0, 0 };
     catArcade = selArcade = 0; datiArcadeTesto.clear(); tipoSchemaArcade.clear(); SincronizzaArcade();
@@ -170,6 +178,7 @@ bool Officina::ApriFile(const std::string& f) {
     percorso = Estensione(f) == ".gioco" ? f : "";
     if (progetto.mondo.titolo.empty()) progetto.mondo.titolo = GetFileNameWithoutExt(f.c_str());
     annulla.clear(); ripeti.clear();
+    AzzeraMigliora();   // la prova e le proposte erano del gioco di prima
     modificato = false;
     selPersonaggio = selOggetto = selScenario = selCasella = selBrano = selEffetto = selRegola = 0;
     fxScelto = -1; fxMappa = 0; fxFuoco = { 0, 0 };
@@ -308,6 +317,8 @@ void Officina::Vai(Sezione s) {
     if (s == Sezione::Mondi) { editorMondo.Sostituisci(progetto.mondo); editorMondo.SegnaSalvato(); LibreriaCambiata(); editorMondo.Entra(); }
     if (sezione == Sezione::Audio) { gAudio.FermaBranoPersonale(); suonaBrano = false; }
     if (sezione == Sezione::Effetti) ChiudiAnteprimaFx();
+    if (sezione == Sezione::Migliora) EsceMigliora();
+    if (s == Sezione::Migliora) EntraMigliora();
     if (s == Sezione::Effetti) {
         if (fxMappa < 0) fxMappa = editorMondo.MappaAperta();
         fxFuoco = { 0, 0 };
@@ -391,6 +402,7 @@ void Officina::Frame(float dt) {
     if (editorMondo.Provando()) { editorMondo.Frame(dt); postoAudio = editorMondo.PostoAudio(); return; }
 
     Layout();
+    AggiornaMigliora();
     if (menuAperto >= 0 || finestra != 0 || editorDisegno.ImportAperto() || GuidaArcadeAperta()) Ui::ImpostaModale({ 0, 0, (float)GetScreenWidth(), (float)GetScreenHeight() });
     if (finestra == 0 && menuAperto < 0 && !editorDisegno.ImportAperto() && !GuidaArcadeAperta() && !Ui::StaScrivendo()) Scorciatoie();
     if (provando) { FrameProva(0); return; }
@@ -411,6 +423,7 @@ void Officina::Frame(float dt) {
         case Sezione::Arcade: Arcade(rCorpo, dt); break;
         case Sezione::Animazioni: Animazioni(rCorpo, dt); break;
         case Sezione::Effetti: SezioneEffetti(rCorpo, dt); break;
+        case Sezione::Migliora: ProvaEMiglioraSez(rCorpo, dt); break;
         default: break;
     }
     if (editorMondo.Provando() || provaArcade) return;   // la prova e' partita da un menu dell'editor
@@ -548,6 +561,16 @@ std::vector<Officina::MenuO> Officina::Menu() const {
             m.push_back({ "Effetti", { { "Posa l'effetto scelto", "", "fx:posa" }, { "Fai partire (fulmini, esplosioni...)", "", "fx:parti" },
                                        { "Duplica", "Ctrl+D", "fx:duplica" }, { "Elimina", "Canc", "fx:elimina" },
                                        { "Usa in una regola", "", "fx:regola_catalogo" } } });
+            break;
+        case Sezione::Migliora:
+            if (progetto.EArcade())
+                m.push_back({ "Prova", { { "Avvia la prova del robot", "", "pm:avvia" }, { "Ferma la prova", "", "pm:ferma" },
+                                         { "Chiedi all'IA altri ritocchi", "", "pm:ia" }, { "Diario delle prove", "", "pm:diario" } } });
+            else
+                m.push_back({ "Prova", { { "Sensazioni di gioco", "", "pm:sensazioni" }, { "Sensazioni di serie", "", "pm:serie" },
+                                         { "Controlla i livelli", "", "pm:controllo" }, { "Avvia la prova del robot", "", "pm:avvia" },
+                                         { "Ferma la prova", "", "pm:ferma" }, { "Chiedi all'IA altri ritocchi", "", "pm:ia" },
+                                         { "Diario delle prove", "", "pm:diario" } } });
             break;
         default: break;
     }
@@ -833,6 +856,7 @@ void Officina::Finestre() {
                         progetto = p;
                         percorso.clear();
                         annulla.clear(); ripeti.clear();
+    AzzeraMigliora();   // la prova e le proposte erano del gioco di prima
                         editorDisegno.Chiudi();
                         editorMondo.Apri(progetto.mondo, "", "");
                         LibreriaCambiata();
@@ -865,6 +889,7 @@ void Officina::Finestre() {
                     selPersonaggio = selOggetto = selScenario = selCasella = selBrano = selEffetto = selRegola = 0;
                     for (auto& im : progetto.immagini) AggiungiFileImmagine(im.first, im.second);
                     annulla.clear(); ripeti.clear();
+    AzzeraMigliora();   // la prova e le proposte erano del gioco di prima
                     editorDisegno.Chiudi();
                     editorMondo.Apri(progetto.mondo, "", "");
                     LibreriaCambiata();
@@ -992,7 +1017,8 @@ void Officina::Home(Rectangle r) {
                            "Tastiera, mouse e joypad", "Carattere e mente delle creature, ogni partita diversa",
                            "Livelli, nemici, boss, colori, regole e suoni del gioco arcade",
                            "Carica PNG, JPG, BMP, GIF: fotogrammi, velocita', azioni di personaggi e oggetti",
-                           "Fuoco, lava, pioggia, fulmini, nebbia, terremoti, magie: 30 effetti realistici" };
+                           "Fuoco, lava, pioggia, fulmini, nebbia, terremoti, magie: 30 effetti realistici",
+                           "Sensazioni di gioco, controllo dei livelli e il robot che prova il gioco" };
     int col = r.width > 1300 * s ? 4 : 3;
     float gap = 14 * s, cw = (r.width - 80 * s - (col - 1) * gap) / col, ch = 92 * s;
     int carta = 0;
@@ -1041,6 +1067,7 @@ std::string Officina::NomeSezione() const {
         case Sezione::Comandi: return "comandi";
         case Sezione::Animazioni: return "animazioni (" + ElementoAperto() + ")";
         case Sezione::Effetti: return "effetti speciali (" + ElementoAperto() + ")";
+        case Sezione::Migliora: return std::string("prova e migliora (") + (schedaMigliora == 0 ? "sensazioni" : schedaMigliora == 1 ? "controllo dei livelli" : schedaMigliora == 2 ? "prova del robot" : "diario") + ")";
         case Sezione::Arcade: return progetto.EArcade() ? "gioco arcade (" + progetto.arcade + ")" : std::string("giochi arcade (scelta)");
         case Sezione::Comportamenti: {
             const char* sch[] = { "carattere", "azioni", "reazioni", "chi lo usa", "indole degli oggetti", "partita unica" };
@@ -1105,6 +1132,8 @@ std::vector<std::string> Officina::SuggerimentiClaude() const {
                                               "Fai che ogni partita abbia la nebbia o la luna rossa, mai la calma" };
         case Sezione::Arcade: return { "Rendi questo livello piu' difficile e cambia i colori dei nemici in toni di ghiaccio",
                                        "Aggiungi tre livelli finali molto difficili", "Componi una musica epica per il boss e usala" };
+        case Sezione::Migliora: return { "Scegli le sensazioni di gioco adatte: salti precisi e colpi che si sentono",
+                                         "Controlla i livelli e correggi i problemi gravi", "Rendi il primo livello piu' facile per i principianti" };
         case Sezione::Mondi: return { "Aggiungi piattaforme e 10 monete fino alla bandiera", "Metti il drago della libreria alla fine del livello",
                                       "Crea una seconda mappa nel castello collegata con una porta" };
         default: return { "Fammi un platform completo con un drago come boss finale", "Come si crea un personaggio animato?",

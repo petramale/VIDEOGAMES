@@ -229,7 +229,12 @@ std::string PromptProgetto() {
         "l'oggetto cambia durante la partita (usura per uso, secondi per tornare come nuovo, -1..1 si indebolisce/rinforza, pericolo attivo solo al buio, secondi prima che un pericolo si svegli).\n"
         "- {\"tipo\":\"varieta\",\"varieta\":{\"mente\":true,\"livello\":2,\"carattere\":true,\"veterani\":true,\"ricolloca\":true,\"meteo\":true,\"eventi\":true,"
         "\"relazioni\":true,\"semeFisso\":0,\"eventiVietati\":[\"calma\"],\"variabiliCasuali\":[{\"nome\":\"tesoro\",\"minimo\":1,\"massimo\":5,\"intero\":true}]}}: "
-        "come cambia ogni partita (livello 0-3, seme 0 = nuovo ogni volta). Eventi: " + eventiPartita + ".\n\n"
+        "come cambia ogni partita (livello 0-3, seme 0 = nuovo ogni volta). Eventi: " + eventiPartita + ".\n"
+        "- {\"tipo\":\"sensazioni\",\"sensazioni\":{\"tempoGrazia\":0.1,\"memoriaTasto\":0.12,\"cadutaPesante\":1,\"saltoCorto\":0.5,\"fermoColpo\":0.05,"
+        "\"contraccolpo\":1,\"tremolio\":1,\"lampoColpo\":true,\"schiaccia\":0.5,\"polvere\":1,\"scia\":false,\"nemiciElastici\":true}}: come si sente il gioco "
+        "(secondi di grazia dopo il bordo 0-0.3, memoria del tasto di salto 0-0.3, gravita' in discesa 0.6-2.5, salto corto lasciando il tasto 0.2-1, "
+        "fermo-immagine sui colpi 0-0.2 s, contraccolpo 0-2.5, tremolio dello schermo 0-2.5, schiaccia e allunga 0-1, polvere 0-2). Manda solo i campi da cambiare, "
+        "oppure {\"modello\":\"Classico|Morbido|Scattante|Pesante|Arcade esagerato|Sobrio\"}.\n\n"
         "I DISEGNI (pixel art)\n"
         "\"disegno\":{\"palette\":{\"a\":\"#2a1a0a\",\"b\":\"#d8344a\",...},\"animazioni\":[{\"nome\":\"fermo\",\"fps\":6,\"fotogrammi\":[[\"riga\",\"riga\",...],...]}]}. "
         "Ogni fotogramma e' un elenco di righe tutte lunghe uguali; '.' e' trasparente, ogni altro carattere e' un colore della palette. "
@@ -259,6 +264,7 @@ std::string StatoProgettoPerClaude(const ProgettoGioco& p, int mappaAperta, cons
     if (!selezionato.empty()) j["elementoAperto"] = selezionato;
     j["stile"] = p.stile == StileGrafico::Disegnato ? "disegnato" : "pixel";
     j["eroe"] = p.eroe;
+    j["sensazioni"] = json::parse(SensazioniInJson(p.sensazioni));
     json pers = json::array();
     for (auto& x : p.personaggi) {
         json e = PersonaggioJson(x);
@@ -550,6 +556,12 @@ EsitoProgetto ApplicaRispostaProgetto(ProgettoGioco& p, int mappaAperta, const s
                 IndoleDaJson(base, c->indole);
                 e.fatte.push_back("indole di " + c->nome);
                 if (e.sezione.empty()) e.sezione = "comportamenti";
+            } else if (tipo == "sensazioni" && a.contains("sensazioni") && a["sensazioni"].is_object()) {
+                Sensazioni prima = copia.sensazioni;
+                if (!SensazioniDaJson(a["sensazioni"].dump(), copia.sensazioni, errore)) { e.scartate.push_back("sensazioni: " + errore); continue; }
+                std::string d = DifferenzeSensazioni(prima, copia.sensazioni);
+                e.fatte.push_back("sensazioni di gioco" + (d.empty() ? std::string(" (nessun cambiamento)") : ": " + d));
+                if (e.sezione.empty()) e.sezione = "migliora";
             } else if (tipo == "varieta" && a.contains("varieta")) {
                 json base = VarietaJson(copia.varieta);
                 base.merge_patch(a["varieta"]);

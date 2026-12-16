@@ -46,7 +46,7 @@ std::string NomeElemento(const json& schema, const json& dati, const json& cat, 
 bool Officina::SezioneVisibile(int i) const {
     Sezione s = (Sezione)i;
     if (progetto.EArcade()) return s == Sezione::Home || s == Sezione::Arcade || s == Sezione::Audio || s == Sezione::Comandi ||
-                                   s == Sezione::Personaggi || s == Sezione::Oggetti || s == Sezione::Animazioni || s == Sezione::Scenari;
+                                   s == Sezione::Personaggi || s == Sezione::Oggetti || s == Sezione::Animazioni || s == Sezione::Scenari || s == Sezione::Migliora;
     return true;   // la scheda Gioco arcade c'e' sempre: da li' si aprono i quattro giochi arcade
 }
 

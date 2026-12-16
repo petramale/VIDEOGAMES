@@ -116,6 +116,11 @@ public:
     void RicollegaRisorse();
     // Effetti speciali realistici (effetti.h): quelli posati nella mappa e quelli accesi dalla Logica.
     MotoreEffetti fx;
+    // Sensazioni di gioco (sensazioni.h): quelle del progetto; l'anteprima della sezione puo' provarne altre al volo.
+    const Sensazioni* sensazioniProva = nullptr;
+    const Sensazioni& Sens() const { static const Sensazioni serie; return sensazioniProva ? *sensazioniProva : conLibreria ? lib.sensazioni : serie; }
+    // Fermo-immagine in corso (per le prove e per l'anteprima delle sensazioni).
+    bool FermoImmagine() const { return fermo > 0; }
     // Accende un effetto dal suo testo ("fulmine", "pioggia:temporale"...) nel punto p (durata 0 = predefinita).
     bool AvviaEffetto(const std::string& testo, Vector2 p, float durata = 0);
     // Anteprime dello studio: la telecamera guarda questo punto invece di seguire l'eroe.
@@ -278,6 +283,11 @@ private:
     bool fineScorrimento = false;
     Vector2 checkpoint{ 0, 0 };
     float camX = 0, camY = 0, scossa = 0;
+    // Sensazioni: fermo-immagine, schiaccia e allunga dell'eroe (molla smorzata), scia della corsa
+    float fermo = 0, schX = 1, schY = 1, vSchX = 0, vSchY = 0, tSciaCorsa = 0;
+    void Fermo(float secondi) { fermo = std::max(fermo, secondi); }
+    void Scuoti(float quanto) { scossa = std::max(scossa, quanto * Sens().tremolio); }
+    void Schiaccia(float sx, float sy) { float k = Sens().schiaccia; schX = 1 + (sx - 1) * k; schY = 1 + (sy - 1) * k; vSchX = vSchY = 0; }
     float coyote = 0, bufferSalto = 0, tFine = 0, tPasso = 0;
     bool saltoTagliato = false;
     int saltiFatti = 0;

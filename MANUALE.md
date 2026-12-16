@@ -313,6 +313,79 @@ alcuni (es. Stellaria ondata 7, Polvere da Sparo missione 4: temporale).
 sott'acqua negli Abissi di Corallo, calore e cenere nel Cuore del Vulcano, sabbia in Egitto e nel Far West,
 temporali con fulmini su alcuni guardiani.
 
+## 7d. Prova e migliora (sensazioni, controllo dei livelli, robot collaudatore)
+
+La scheda **Prova e migliora** (l'ultima in alto, icona della lente) aiuta a rendere il gioco più bello da giocare.
+Ha quattro schede. Tutto quello che cambia si annulla con **Gioco → Annulla**.
+
+### Sensazioni
+
+Come "si sente" il gioco quando si salta, si atterra, si colpisce e si viene colpiti. A sinistra le manopole
+(si trascina il pallino o si usa la rotella sopra la manopola), a destra l'**anteprima dal vivo**: il robot gioca
+una mappa e si vede subito l'effetto. Spegni **Gioca il robot** e porta il mouse sull'anteprima per giocare tu.
+
+| Manopola | Cosa fa |
+|---|---|
+| Tempo di grazia dal bordo | si può ancora saltare un attimo dopo aver lasciato il bordo |
+| Memoria del tasto salto | un salto premuto appena prima di atterrare viene fatto lo stesso |
+| Caduta più pesante | l'eroe scende più in fretta di come sale: salti più secchi |
+| Salto corto lasciando il tasto | lasciando subito il tasto il salto si accorcia |
+| Fermo-immagine sui colpi | il gioco si ferma un istante quando un colpo va a segno |
+| Contraccolpo | quanto vengono spinti indietro eroe e nemici colpiti |
+| Tremolio dello schermo | forza dello scossone (colpi, atterraggi pesanti, terremoti) |
+| Lampo bianco | il nemico colpito diventa bianco per un attimo |
+| Schiaccia e allunga | l'eroe si allunga nel salto e si schiaccia all'atterraggio |
+| Polvere, scia | polvere nei passi e all'atterraggio, scia nella corsa |
+
+I **modelli pronti** (Classico, Morbido, Scattante, Pesante, Arcade esagerato, Sobrio) cambiano tutte le manopole
+insieme; **Valori di serie** torna al Classico. Le sensazioni sono salvate nel `.gioco` e valgono anche nell'exe.
+Anche l'IA può sceglierle ("salti precisi e colpi che si sentono").
+
+### Controlla i livelli
+
+Lo Studio prova **tutti i salti possibili** da ogni appoggio, con la stessa fisica dell'eroe del gioco
+(gravità, salto, velocità, doppio salto, molle), e segnala:
+
+- piattaforme dove l'eroe non arriva mai;
+- uscite (bandiera, porte) che non si raggiungono, mappe senza uscita;
+- una chiave chiusa dietro la porta che apre (o una chiave che non c'è);
+- monete, gemme e cuori irraggiungibili; buche da cui non si esce;
+- porte verso mappe che non esistono, oggetti dentro i muri.
+
+I problemi rossi sono **gravi** (il livello non si finisce), quelli arancioni da guardare, quelli gialli consigli.
+**Mostra** apre la mappa nella sezione Mondi e porta la vista sul punto. **Chiedi all'IA** manda tutti i problemi
+all'IA scelta, che li spiega e li corregge.
+
+Anche nell'editor dei Mondi ci sono due pulsanti in alto a destra sulla mappa:
+**Mostra i salti (J)** disegna, fermando il mouse su un appoggio, tutti i salti possibili da lì (verde atterra,
+azzurro atterra con il doppio salto, rosso cade nel vuoto, arancio finisce sulle spine) e colora le caselle dove non si arriva;
+**Controlla il livello (K)** apre l'elenco dei problemi della mappa, che si aggiorna da solo mentre la modifichi.
+
+### Prova e migliora (il robot collaudatore)
+
+1. Scegli l'**impegno**: Rapido (3 partite), Normale (8), Approfondito (16), e i minuti massimi.
+2. Premi **Avvia la prova**. Il robot gioca come tre giocatori diversi, a turno: esperto, medio (a volte
+   reagisce tardi) e principiante (sbaglia spesso). Si vede la partita dal vivo; puoi intanto lavorare in altre sezioni.
+3. Alla fine c'è la tabella di ogni mappa (partite, finite, morti, cadute nel vuoto, colpi presi, blocchi, tempo medio)
+   e l'elenco delle **proposte**: per esempio una lanterna (punto di controllo) prima del punto dove si muore,
+   una piattaforma in una buca troppo larga, nemici un po' più lenti, un cuore in più, più tempo di grazia.
+4. Per ogni proposta: **Applica**, **No, grazie** o **Mostra** (apre il punto nella mappa).
+   Le proposte "Da guardare tu" sono avvisi senza modifica automatica.
+5. **Chiedi all'IA altri ritocchi** manda i numeri della prova all'IA scelta (Claude o una IA gratuita):
+   le sue proposte (segnate [IA]) si accettano o si scartano allo stesso modo.
+
+Al primo ritocco applicato lo Studio salva accanto al gioco una copia **"(prima dei ritocchi).gioco"**.
+Il robot non sa ancora usare le piattaforme mobili: dove cade vicino a una di esse lo dice, e conviene provare tu (F5).
+Nei giochi arcade il robot gioca le tappe con il pilota automatico del gioco.
+
+### Diario delle prove
+
+Ogni prova lascia una pagina con data, impegno, partite vinte, i numeri delle mappe e i ritocchi accettati:
+così si vede se il gioco migliora da una prova all'altra.
+
+Da riga di comando: `StudioVideogiochi.exe --controlla-livelli gioco.gioco` stampa i problemi di tutte le mappe;
+`StudioVideogiochi.exe --prova-e-migliora gioco.gioco 8` fa giocare il robot 8 partite e stampa numeri e proposte.
+
 ## 8. Logica
 
 Le **regole** si leggono come frasi: **QUANDO** *chi* *evento* (con chi) **SE** *variabile confronto valore* **ALLORA** *azioni*.

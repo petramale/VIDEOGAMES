@@ -265,7 +265,13 @@ void Gioco::ColpisciEntita(int i, int danno) {
     const PersonaggioDef& p = lib.personaggi[e2.def];
     auto it = p.suoni.find("colpito");
     if (it != p.suoni.end()) SuonaLibreria(it->second); else gAudio.Suona(Effetto::Colpo, 0.7f);
-    scossa = std::max(scossa, 0.15f);
+    Scuoti(0.15f);
+    Fermo(Sens().fermoColpo * (e2.energia <= 0 ? 1.6f : 1.0f));
+    // Contraccolpo: il colpito vola un po' indietro (lontano dall'eroe).
+    if (Sens().contraccolpo > 0.01f) {
+        float lato = e2.pos.x >= eroe.pos.x ? 1.0f : -1.0f;
+        e2.urto.x = lato * 110 * Sens().contraccolpo;
+    }
     if (e2.energia <= 0) {
         e2.morte = 0.01f;
         punteggio += (int)(p.comportamento.punti * e2.puntiMolt * puntiPartitaMolt);
@@ -839,7 +845,7 @@ void Gioco::EseguiRegola(const Regola& r, int ent) {
             for (auto& p : entita)
                 if (!p.personaggio && lib.oggetti[p.def].funzione == FunzioneOggetto::Porta &&
                     (a.testo.empty() || Uguale(p.nome, a.testo) || Uguale(lib.oggetti[p.def].richiede, a.testo))) { p.aperta = true; p.anim = "aperta"; p.tAnim = 0; }
-        } else if (t == "scuoti") scossa = a.numero > 0 ? a.numero : 0.4f;
+        } else if (t == "scuoti") Scuoti(a.numero > 0 ? a.numero : 0.4f);
         else if (t == "effetto") {
             const auto& nomi = NomiEffettoSpeciale();
             int tipo = 0;
@@ -856,7 +862,7 @@ void Gioco::EseguiRegola(const Regola& r, int ent) {
                 if (tipo == 1 || tipo == 2 || tipo == 7 || tipo == 10 || tipo == 11 || tipo == 12)   // queste fanno anche luce
                     lampiLuce.push_back({ p, (tipo == 2 ? 220.0f : 120.0f) * std::sqrt(k), 0.5f, 0.5f, col });
             }
-            if (tipo == 2) { scossa = std::max(scossa, 0.5f); tLampo = durataLampo = 0.18f; coloreLampo = Hex(0xfff0c0); }
+            if (tipo == 2) { Scuoti(0.5f); tLampo = durataLampo = 0.18f; coloreLampo = Hex(0xfff0c0); }
             if (tipo == 10) { tLampo = durataLampo = 0.12f; coloreLampo = Hex(0xe8f4ff); }
         } else if (t == "fx") {
             std::vector<Vector2> dove;
@@ -1068,7 +1074,22 @@ void Gioco::DisegnaEntita(float cx, float cy, bool decorazioni) const {
         bool galleggia = !e.personaggio && (lib.oggetti[e.def].funzione == FunzioneOggetto::Raccogli || lib.oggetti[e.def].funzione == FunzioneOggetto::Cura ||
                                             lib.oggetti[e.def].funzione == FunzioneOggetto::Chiave) && !lib.oggetti[e.def].gravita;
         if (galleggia) y += std::sin(e.t * 3 + e.origine.x) * 1.5f;
+        // Sensazioni: il colpito si schiaccia e diventa bianco per un attimo.
+        const Sensazioni& sn = Sens();
+        bool appenaColpito = e.personaggio && e.morte <= 0 && e.lampeggio > 0.3f && e.lampeggio <= 0.5f;
+        float k = appenaColpito && sn.nemiciElastici ? (e.lampeggio - 0.3f) / 0.2f * sn.schiaccia : 0;
+        if (k > 0.01f) {
+            rlDrawRenderBatchActive(); rlPushMatrix();
+            rlTranslatef(x, y, 0); rlScalef(1 + 0.35f * k, 1 - 0.28f * k, 1); rlTranslatef(-x, -y, 0);
+        }
         d->DisegnaBase(anim, tt, { x, y }, e.dir > 0 ? false : e.personaggio, tinta, scala);
+        if (appenaColpito && sn.lampoColpo && e.lampeggio > 0.41f) {
+            BeginBlendMode(BLEND_ADDITIVE);
+            d->DisegnaBase(anim, tt, { x, y }, e.dir > 0 ? false : e.personaggio, WHITE, scala);
+            d->DisegnaBase(anim, tt, { x, y }, e.dir > 0 ? false : e.personaggio, WHITE, scala);
+            EndBlendMode();
+        }
+        if (k > 0.01f) { rlDrawRenderBatchActive(); rlPopMatrix(); }
         if (mostraCollisioni) {
             Rectangle r = BoxEntita(e);
             DrawRectangleLinesEx({ r.x - cx, r.y - cy, r.width, r.height }, 0.5f, Hex(0xff00ff));
@@ -1369,8 +1390,10 @@ void Gioco::DisegnaLuci(float cx, float cy) const {
         if (r <= 0 || (buio <= 0 && !propria)) continue;
         Rectangle b = BoxEntita(en);
         float alto = propria ? L.alto - 12 : 0;
+        size_t prima = luci.size();
         Aggiungi(L, Schermo(b.x + b.width / 2, b.y + b.height / 2 - alto), n * 1.37f, r, L.colore);
-        if (!propria) luci.back().alone = 0;
+        // (Aggiungi scarta le luci fuori dallo schermo: si tocca solo quella appena aggiunta)
+        if (!propria && luci.size() > prima) luci.back().alone = 0;
     }
     if (buio > 0)
         for (const Proiettile& q : proiettili) { Vector2 s = Schermo(q.pos.x, q.pos.y); if (!Fuori(s, 22 * zoom)) luci.push_back({ s.x, s.y, 22 * zoom, 1, 0, q.colore }); }

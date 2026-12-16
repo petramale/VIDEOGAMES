@@ -10,6 +10,7 @@
 #include "claude.h"
 #include "gioco.h"
 #include "mondo.h"
+#include "controllo_livello.h"
 
 enum class Strumento { Pennello, Gomma, Riempi, Rettangolo, Seleziona, Contagocce, Totale };
 enum class SchedaDestra { Proprieta, MondoTab, Strati, Claude, Totale };
@@ -171,4 +172,27 @@ private:
     void FrameProva(float dt);
     void IconaOggetto(const std::string& tipo, Rectangle r) const;
     void IconaCasella(char c, Rectangle r) const;
+
+    // Controllo dei livelli (editor_controllo.cpp): "Mostra i salti" (J) e "Controlla il livello" (K)
+public:
+    void ControllaLivello();                  // apre l'elenco dei problemi della mappa aperta
+    std::string richiestaChat;                // dentro l'officina: domanda da mandare alla chat comune (la prende l'officina)
+    bool MostraSalti() const { return mostraSalti; }
+    void CambiaMostraSalti() { mostraSalti = !mostraSalti; }
+    // Dalla sezione "Prova e migliora": apre la mappa, controlla il livello e porta la vista sulla casella.
+    void MostraProblema(int mappa, int cx, int cy);
+private:
+    int centraCx = -1, centraCy = -1;         // casella da portare al centro della vista (al prossimo fotogramma)
+    bool mostraSalti = false, controlloAperto = false;
+    EsitoControllo controllo;
+    std::string firmaControllo, firmaArchi;
+    int archiX = -1, archiY = -1, problemaScelto = -1;
+    float tControllo = 0, scorriControllo = 0;
+    std::vector<ArcoSalto> archi;
+    std::string FirmaMappa() const;
+    void AggiornaControllo(float dt);
+    void DisegnaControlloSullaMappa(int cx, int cy, bool dentro);   // dentro BeginMode2D (pixel della mappa)
+    void PannelloControllo(Rectangle vista);                         // sopra la vista, in basso a sinistra
+    void PulsantiControllo(Rectangle vista);
+    bool SopraControllo(Rectangle vista) const;                      // il mouse e' sui pulsanti o sul pannello (non sulla mappa)
 };

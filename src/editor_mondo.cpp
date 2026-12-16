@@ -29,8 +29,8 @@ const std::vector<std::vector<VoceMenuEd>>& VociMenu() {
         { { "Nuova mappa (stessa vista)", "" }, { "Nuova mappa vista dall'alto", "" }, { "Duplica mappa", "" },
           { "Rinomina mappa", "" }, { "Elimina mappa", "" }, { "Proprieta' della mappa", "" } },
         { { "Griglia", "G" }, { "Sfondo nell'anteprima", "" }, { "Inquadratura del gioco", "" }, { "Ingrandisci", "+" },
-          { "Rimpicciolisci", "-" }, { "Inquadra la partenza", "Home" } },
-        { { "Prova dall'inizio", "F5" }, { "Prova da qui (sotto il mouse)", "F6" } },
+          { "Rimpicciolisci", "-" }, { "Inquadra la partenza", "Home" }, { "Mostra i salti dell'eroe", "J" } },
+        { { "Prova dall'inizio", "F5" }, { "Prova da qui (sotto il mouse)", "F6" }, { "Controlla il livello", "K" } },
         { { "Comandi dell'editor", "F1" } },
     };
     return v;
@@ -81,6 +81,7 @@ bool EditorMondo::VoceAttiva(int menu, int voce) const {
     if (menu == 4 && voce == 0) return griglia;
     if (menu == 4 && voce == 1) return anteprimaSfondo;
     if (menu == 4 && voce == 2) return inquadratura;
+    if (menu == 4 && voce == 6) return mostraSalti;
     return false;
 }
 
@@ -768,8 +769,10 @@ void EditorMondo::Esegui(int menu, int voce) {
         case 43: zoom = std::min(8.0f, zoom * 1.25f); break;
         case 44: zoom = std::max(0.25f, zoom / 1.25f); break;
         case 45: Inquadra(); break;
+        case 46: mostraSalti = !mostraSalti; Avvisa(mostraSalti ? "Salti dell'eroe: passa col mouse sopra una piattaforma (verde = ci si arriva, rosso = no)" : "Salti nascosti"); break;
         case 50: AvviaProva(false); break;
         case 51: AvviaProva(true); break;
+        case 52: ControllaLivello(); break;
         case 60: finestra = 3; break;
     }
 }
@@ -985,7 +988,7 @@ void EditorMondo::VistaMappa(Rectangle r, float dt) {
     bool alto = m.vista == Vista::Alto;
     float s = Ui::S();
     Vector2 mouse = GetMousePosition();
-    bool sopra = Ui::MouseSu(r);
+    bool sopra = Ui::MouseSu(r) && !SopraControllo(r);
     float W = m.larghezza * (float)TILE, H = m.altezza * (float)TILE;
 
     // --- Movimento della vista: rotella, Ctrl+rotella (zoom), tasto centrale o Spazio+trascina, frecce.
@@ -1269,6 +1272,7 @@ void EditorMondo::VistaMappa(Rectangle r, float dt) {
         Texture2D t = Immagine(d.immagine);
         DrawRectangleLinesEx({ d.x - 2, d.y - 2, (t.id ? t.width : 16) * d.scala + 4, (t.id ? t.height : 16) * d.scala + 4 }, linea * 2, ConAlfa(Hex(0xff8aff), 0.6f + 0.4f * std::sin(tempo * 8)));
     }
+    DisegnaControlloSullaMappa(cx, cy, dentro && sopra);
     // Anteprima del pennello o del rettangolo.
     if (sopra && !trascinando) {
         if (strumento == Strumento::Rettangolo && rettangolo) {
@@ -1291,9 +1295,10 @@ void EditorMondo::VistaMappa(Rectangle r, float dt) {
     // Riquadri informativi sopra la mappa.
     std::string info = dentro ? TextFormat("casella %d, %d   -   zoom %.0f%%", cx, cy, zoom * 100) : TextFormat("zoom %.0f%%", zoom * 100);
     info = m.nome + "  " + std::to_string(m.larghezza) + "x" + std::to_string(m.altezza) + (alto ? "  vista dall'alto" : "  vista laterale") + "   " + info;
-    float iw = Ui::Larghezza(info, Ui::TP()) + 16 * s;
+    // (a destra ci sono i pulsanti "Mostra i salti" e "Controlla il livello": l'informazione si ferma prima)
+    float iw = std::min((float)Ui::Larghezza(info, Ui::TP()) + 16 * s, r.width - std::min(360 * s, r.width * 0.45f) - 30 * s);
     DrawRectangleRounded({ r.x + 8 * s, r.y + 8 * s, iw, Ui::TP() + 10 * s }, 0.4f, 6, Hex(0x0a0c1e, 200));
-    Ui::Testo(info, r.x + 16 * s, r.y + 13 * s, Ui::TestoChiaro(), Ui::TP());
+    Ui::TestoAdattato(info, r.x + 16 * s, r.y + 13 * s, iw - 16 * s, Ui::TestoChiaro(), Ui::TP());
     if (sceltaArrivo) {
         std::string t = "Clicca dove arriva la porta (anche in un'altra mappa: cambia scheda). Esc annulla.";
         float tw = Ui::Larghezza(t, Ui::T()) + 30 * s;
@@ -1302,6 +1307,9 @@ void EditorMondo::VistaMappa(Rectangle r, float dt) {
         Ui::TestoCentrato(t, q, Hex(0x5ef0ff), Ui::T());
     }
     Minimappa({ r.x + r.width - 190 * s, r.y + r.height - 130 * s, 180 * s, 120 * s });
+    AggiornaControllo(dt);
+    PulsantiControllo(r);
+    PannelloControllo(r);
     if (tMessaggio > 0) {
         float k = Limita(tMessaggio * 2, 0, 1);
         float tw = std::min(r.width - 40 * s, (float)Ui::Larghezza(messaggio, Ui::T()) + 30 * s);
@@ -2076,6 +2084,8 @@ void EditorMondo::Scorciatoie() {
     if (IsKeyPressed(KEY_F5)) AvviaProva(false);
     if (IsKeyPressed(KEY_F6)) AvviaProva(true);
     if (IsKeyPressed(KEY_G)) griglia = !griglia;
+    if (IsKeyPressed(KEY_J)) Esegui(4, 6);
+    if (IsKeyPressed(KEY_K)) Esegui(5, 2);
     if (IsKeyPressed(KEY_HOME)) Inquadra();
     if (IsKeyPressed(KEY_EQUAL) || IsKeyPressed(KEY_KP_ADD)) zoom = std::min(8.0f, zoom * 1.25f);
     if (IsKeyPressed(KEY_MINUS) || IsKeyPressed(KEY_KP_SUBTRACT)) zoom = std::max(0.25f, zoom / 1.25f);
