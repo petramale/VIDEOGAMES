@@ -360,6 +360,7 @@ void Gioco::AggiornaEntita(float dt, const Comandi& c) {
         if (i >= entita.size()) break;
         Entita& f = entita[i];
         if (f.personaggio) AggiornaInterazioniEntita(f, primaPos, dt);
+        else UrtoOggetto(f, dt);
         // eventi "tocca" e "vicino" (solo quando cominciano)
         Rectangle r = BoxEntita(f);
         bool tocca = f.attivo && Sovrappone(box, r);
@@ -371,11 +372,19 @@ void Gioco::AggiornaEntita(float dt, const Comandi& c) {
         if (vicino && !entita[i].vicino) Evento("vicino", "eroe", entita[i].nome, (int)i);
         if (i < entita.size()) entita[i].vicino = vicino;
     }
+    // tocchi fra personaggi e oggetti (Frasi: "when Cassa touches Interruttore", "when an enemy touches Trappola")
+    TocchiFraEntita();
     // energia sotto una soglia (regole "ha energia sotto")
     for (size_t r = 0; r < lib.regole.size(); r++) {
         const Regola& rg = lib.regole[r];
         if (!rg.attiva || rg.evento != "energia") continue;
         float soglia = (float)std::atof(rg.conChi.c_str());
+        if (Uguale(rg.chi, "eroe")) {   // l'eroe: scatta quando scende sotto la soglia, di nuovo dopo essere risalito
+            std::pair<int, int> k{ (int)r, -1 };
+            if (energia > soglia) energiaNotificata.erase(k);
+            else if (!energiaNotificata.count(k) && Condizione(rg)) { energiaNotificata.insert(k); EseguiRegola(rg, -1); }
+            continue;
+        }
         for (size_t i = 0; i < entita.size(); i++) {
             Entita& e = entita[i];
             if (!e.attivo || !e.personaggio || !Uguale(e.nome, rg.chi) || e.energia > soglia) continue;
@@ -742,6 +751,10 @@ void Gioco::Evento(const std::string& tipo, const std::string& chi, const std::s
         bool chiOk = Uguale(r.chi, chi) || r.chi == "*" || Uguale(r.chi, "qualsiasi");
         if (!chiOk && ent >= 0 && ent < (int)entita.size() && (r.chi == "nemici" || r.chi == "personaggi")) chiOk = GruppoFx(r.chi, ent);
         bool conOk = r.conChi.empty() || Uguale(r.conChi, conChi) || r.conChi == "*";
+        if (!conOk && (r.conChi == "nemici" || r.conChi == "personaggi")) {   // "touches an enemy"
+            int altro = Uguale(chi, "eroe") ? ent : entAltro;
+            conOk = altro >= 0 && altro < (int)entita.size() && GruppoFx(r.conChi, altro);
+        }
         if (tipo == "inizio" && !r.conChi.empty() && !Uguale(r.conChi, conChi)) conOk = false;
         if (!chiOk || !conOk || !Condizione(r)) continue;
         Regola copia = r;   // l'azione puo' cambiare la mappa o le entita'
@@ -779,16 +792,19 @@ void Gioco::AggiornaRegole(float dt) {
 
 void Gioco::EseguiRegola(const Regola& r, int ent) {
     // A chi si applicano le azioni sui personaggi: quello dell'evento, oppure tutti quelli che si chiamano come 'chi'.
-    std::vector<int> bersagli;
-    if (ent >= 0 && ent < (int)entita.size()) bersagli.push_back(ent);
+    std::vector<int> base;
+    if (ent >= 0 && ent < (int)entita.size()) base.push_back(ent);
     else if (r.chi == "nemici" || r.chi == "personaggi")
-        for (size_t i = 0; i < entita.size(); i++) { if (entita[i].attivo && GruppoFx(r.chi, (int)i)) bersagli.push_back((int)i); }
+        for (size_t i = 0; i < entita.size(); i++) { if (entita[i].attivo && GruppoFx(r.chi, (int)i)) base.push_back((int)i); }
     else if (!Uguale(r.chi, "eroe") && !Uguale(r.chi, "gioco") && r.chi != "effetto")
-        for (size_t i = 0; i < entita.size(); i++) if (entita[i].attivo && Uguale(entita[i].nome, r.chi)) bersagli.push_back((int)i);
+        for (size_t i = 0; i < entita.size(); i++) if (entita[i].attivo && Uguale(entita[i].nome, r.chi)) base.push_back((int)i);
     // le azioni nuove (spingi, rallenta, congela...) vanno all'eroe solo se la regola parla dell'eroe o dell'effetto
-    bool eroeBersaglio = bersagli.empty() && (Uguale(r.chi, "eroe") || Uguale(r.chi, "gioco") || r.chi == "effetto" || r.chi == "*");
+    bool eroeBase = base.empty() && (Uguale(r.chi, "eroe") || Uguale(r.chi, "gioco") || r.chi == "effetto" || r.chi == "*");
     for (const AzioneRegola& a : r.azioni) {
         const std::string& t = a.tipo;
+        // "a chi" dell'azione (Frasi: push hero, remove Cassa, color other red...): altrimenti chi ha fatto scattare la regola
+        bool eroeBersaglio = eroeBase;
+        std::vector<int> bersagli = a.bersaglio.empty() ? base : BersagliAzione(a, base, ent, eroeBersaglio);
         if (t == "spingi_fx" || t == "frena" || t == "congela" || t == "scappa" || t == "comportamento" || t == "brucia" ||
             t == "scioglie" || t == "musica_prima" || t == "smorza_musica") {
             AzioneFx(a, r.conChi, bersagli, eroeBersaglio);
@@ -816,8 +832,8 @@ void Gioco::EseguiRegola(const Regola& r, int ent) {
             if (!bersagli.empty()) { Entita& b = entita[bersagli[0]]; dove = { b.pos.x + rng.Float(-20, 20), b.pos.y - 8 }; }
             int n = std::max(1, (int)a.numero);
             for (int k = 0; k < n && k < 20; k++) CreaEntita(a.testo, { dove.x + k * 14.0f, dove.y });
-            bersagli.clear();
-            if (ent >= 0 && ent < (int)entita.size()) bersagli.push_back(ent);
+            base.clear();
+            if (ent >= 0 && ent < (int)entita.size()) base.push_back(ent);
         } else if (t == "togli") {
             for (int b : bersagli) {
                 Rectangle bx = BoxEntita(entita[b]);
@@ -827,7 +843,7 @@ void Gioco::EseguiRegola(const Regola& r, int ent) {
         } else if (t == "anima") { for (int b : bersagli) { entita[b].anim = a.testo; entita[b].tAnim = 0; } }
         else if (t == "velocita") { for (int b : bersagli) entita[b].velMolt = a.numero > 0 ? a.numero : 1; }
         else if (t == "salta") {
-            if (bersagli.empty() && Uguale(r.chi, "eroe")) eroe.vel.y = -(a.numero > 0 ? a.numero : fisica.salto);
+            if (bersagli.empty() && (Uguale(r.chi, "eroe") || (eroeBersaglio && !a.bersaglio.empty()))) eroe.vel.y = -(a.numero > 0 ? a.numero : fisica.salto);
             for (int b : bersagli) entita[b].vel.y = -(a.numero > 0 ? a.numero : 250.0f);
         } else if (t == "spara") {
             if (bersagli.empty()) SparaDa(-1, a.testo, std::max(1, (int)a.numero));
@@ -874,7 +890,7 @@ void Gioco::EseguiRegola(const Regola& r, int ent) {
             int stato = Uguale(a.testo, "spegni") ? 0 : 1;
             Color col{ 0, 0, 0, 0 };
             for (int k = 0; k < 7; k++) if (Uguale(a.testo, nomi[k])) col = Hex(colori[k]);
-            if (bersagli.empty()) { luceEroe = stato; if (col.a) luceEroeColore = col; if (a.numero > 0) luceEroeRaggio = a.numero; }
+            if (bersagli.empty() && (a.bersaglio.empty() || eroeBersaglio)) { luceEroe = stato; if (col.a) luceEroeColore = col; if (a.numero > 0) luceEroeRaggio = a.numero; }
             for (int b : bersagli) { entita[b].luceStato = stato; if (col.a) entita[b].luceColore = col; if (a.numero > 0) entita[b].luceRaggio = a.numero; }
         } else if (t == "buio") buioObiettivo = Limita(a.numero, 0, 1);
         else if (t == "rallenta") rallenta = a.numero > 0 ? a.numero : 2;
@@ -923,6 +939,85 @@ void Gioco::EventoFx(const std::string& tipo, const std::string& effetto) {
         } else EseguiRegola(copia, -1);
         if (mappaVerso >= 0) return;
     }
+}
+
+// --- Frasi: a chi va l'azione, tocchi fra entita', spinte agli oggetti -------------------------------------
+
+std::vector<int> Gioco::BersagliAzione(const AzioneRegola& a, const std::vector<int>& base, int ent, bool& eroeB) const {
+    std::vector<int> v;
+    eroeB = false;
+    const std::string& b = a.bersaglio;
+    if (b == "eroe") { eroeB = true; return v; }
+    if (b == "altro") {
+        // l'altro del tocco: con l'eroe che tocca qualcosa e' quella cosa, fra due entita' e' la seconda
+        if (entAltro >= 0 && entAltro < (int)entita.size()) v.push_back(entAltro);
+        else if (ent >= 0 && !base.empty() && base[0] != ent) v.push_back(ent);
+        else eroeB = true;
+        return v;
+    }
+    for (size_t i = 0; i < entita.size(); i++) {
+        if (!entita[i].attivo) continue;
+        if (b == "nemici" || b == "personaggi" ? GruppoFx(b, (int)i) : Uguale(entita[i].nome, b)) v.push_back((int)i);
+    }
+    return v;
+}
+
+void Gioco::UrtoOggetto(Entita& e, float dt) {
+    // un oggetto spinto da una regola ("push Masso right") scivola finche' non trova un muro
+    if (std::fabs(e.urto.x) <= 2) { e.urto.x = 0; return; }
+    const OggettoDef& d = lib.oggetti[e.def];
+    if (d.funzione == FunzioneOggetto::PiattaformaMobile) { e.urto.x = 0; return; }
+    float nx = e.pos.x + e.urto.x * dt;
+    Rectangle bx = BoxEntita(e);
+    float lato = e.urto.x > 0 ? 1.0f : -1.0f;
+    if (!livello.Solido((int)std::floor((nx + lato * bx.width / 2) / TILE), (int)std::floor((e.pos.y - 4) / TILE))) { e.pos.x = nx; e.origine.x += e.urto.x * dt; }
+    else e.urto.x = 0;
+    e.urto.x *= std::exp(-3.5f * dt);
+}
+
+void Gioco::TocchiFraEntita() {
+    // Si controllano solo le entita' che compaiono in una regola "tocca" senza l'eroe (cosi' resta leggero).
+    std::set<std::string> nomi;
+    bool gruppi = false, tutti = false;
+    for (const Regola& r : lib.regole) {
+        if (!r.attiva || r.evento != "tocca" || Uguale(r.chi, "eroe") || Uguale(r.chi, "gioco") || Uguale(r.conChi, "eroe")) continue;
+        for (const std::string* x : { &r.chi, &r.conChi }) {
+            if (*x == "nemici" || *x == "personaggi") gruppi = true;
+            else if (x->empty() || *x == "*" || Uguale(*x, "qualsiasi")) tutti = true;
+            else nomi.insert(Minuscolo(*x));
+        }
+    }
+    if (nomi.empty() && !gruppi) { tocchiEntita.clear(); return; }
+    std::vector<int> c;
+    for (size_t i = 0; i < entita.size(); i++) {
+        const Entita& e = entita[i];
+        if (!e.attivo || e.morte > 0) continue;
+        if (tutti || nomi.count(Minuscolo(e.nome)) || (gruppi && e.personaggio)) c.push_back((int)i);
+    }
+    std::set<std::pair<int, int>> ora;
+    std::vector<std::pair<int, int>> nuovi;
+    for (size_t x = 0; x < c.size(); x++) {
+        Rectangle a = BoxEntita(entita[c[x]]);
+        a = { a.x - 1, a.y - 1, a.width + 2, a.height + 2 };   // anche appoggiati uno accanto all'altro
+        for (size_t y = x + 1; y < c.size(); y++) {
+            if (!Sovrappone(a, BoxEntita(entita[c[y]]))) continue;
+            std::pair<int, int> k{ c[x], c[y] };
+            ora.insert(k);
+            if (!tocchiEntita.count(k)) nuovi.push_back(k);
+        }
+    }
+    tocchiEntita = ora;
+    if (tocchiRifare) { tocchiRifare = false; return; }
+    int prima = entAltro;
+    for (auto& k : nuovi) {
+        if (mappaVerso >= 0) break;
+        if (k.first >= (int)entita.size() || k.second >= (int)entita.size()) break;
+        std::string na = entita[k.first].nome, nb = entita[k.second].nome;
+        entAltro = k.second; Evento("tocca", na, nb, k.first);
+        if (mappaVerso >= 0 || k.first >= (int)entita.size() || k.second >= (int)entita.size()) break;
+        entAltro = k.first; Evento("tocca", nb, na, k.second);
+    }
+    entAltro = prima;
 }
 
 void Gioco::AzioneFx(const AzioneRegola& a, const std::string& effetto, const std::vector<int>& bersagli, bool eroeBersaglio) {

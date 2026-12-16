@@ -985,6 +985,7 @@ int main(int argc, char** argv) {
     if (argc > 3 && std::string(argv[1]) == "--foto-gioco") { extern int FotoGiocoDaRigaDiComando(int, char**); return FotoGiocoDaRigaDiComando(argc, argv); }
     if (argc > 2 && (std::string(argv[1]) == "--collaudo" || std::string(argv[1]) == "--collaudo-schema")) { extern int CollaudoDaRigaDiComando(int, char**); return CollaudoDaRigaDiComando(argc, argv); }
     if (argc > 1 && std::string(argv[1]) == "--crea") return CreaDaRigaDiComando(argc, argv);
+    if (argc > 1 && std::string(argv[1]) == "--verifica-frasi") { extern int VerificaFrasi(); return VerificaFrasi() ? 1 : 0; }
     if (argc > 1 && std::string(argv[1]) == "--verifica-salvataggi") { extern int VerificaSalvataggi(); return VerificaSalvataggi() ? 1 : 0; }
     if (argc > 1 && std::string(argv[1]) == "--verifica-mondi") { int e = VerificaMondi(); e += VerificaProgetti(); return e ? 1 : 0; }
     if (argc > 2 && std::string(argv[1]) == "--esporta-mondi") {

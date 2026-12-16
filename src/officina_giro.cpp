@@ -37,7 +37,28 @@ bool Officina::PassoGiro(int i, std::string& nome) {
     Sez("audio-musica", Sezione::Audio, [this]() { schedaAudio = 0; });
     Sez("audio-effetti", Sezione::Audio, [this]() { schedaAudio = 1; });
     Sez("audio-eventi", Sezione::Audio, [this]() { schedaAudio = 2; });
-    Sez("logica", Sezione::Logica);
+    Sez("logica", Sezione::Logica, [this]() { schedaLogica = 0; });
+    // Il foglio delle Frasi: vuoto, pieno (con un errore e un avviso), con le regole dei menu, e una sua regola vista dai menu.
+    Sez("frasi-vuoto", Sezione::Logica, [this]() { schedaLogica = 1; vediRegoleMenu = false; progetto.frasi.clear(); CompilaFrasi(progetto); });
+    auto Pieno = [this]() {
+        std::string ogg = progetto.oggetti.size() > 1 ? progetto.oggetti[1].nome : "Cassa", ogg2 = progetto.oggetti.size() > 2 ? progetto.oggetti[2].nome : "Leva";
+        std::string nemico;
+        for (auto& x : progetto.personaggi) if (x.comportamento.tipo != TipoComportamento::Giocatore && nemico.empty()) nemico = x.nome;
+        std::string suono = progetto.effetti.empty() ? "Colpo" : progetto.effetti[0].nome;
+        progetto.frasi = "# Le interazioni di questo mondo\nwhen hero touches " + ogg + ":\n    play " + suono + "\n    score +10\n    say \"Hai trovato " + ogg + "!\"\n\n"
+                         "# un oggetto che tocca un altro oggetto\nwhen " + ogg + " touches " + ogg2 + ":\n    open all doors, shake 0.3\n\n"
+                         "when an enemy touches " + ogg2 + ":\n    remove it\n    effect explosion\n\n"
+                         "every 10 seconds if pipistrelli < 5:\n    spawn " + nemico + " 2\n    pipistrelli +2\n\n"
+                         "when " + nemico + " is defeated:\n    plai " + suono + "\n\nwhen hero touches Cassx:\n    push it right 300\n";
+        CompilaFrasi(progetto);
+        frasiFoglio = "-";   // ricarica il foglio
+    };
+    Sez("frasi", Sezione::Logica, [this, Pieno]() { schedaLogica = 1; vediRegoleMenu = false; Pieno(); });
+    Sez("frasi-regole-menu", Sezione::Logica, [this]() { schedaLogica = 1; vediRegoleMenu = true; });
+    Sez("logica-regola-frasi", Sezione::Logica, [this]() {
+        schedaLogica = 0;
+        for (int k = 0; k < (int)progetto.regole.size(); k++) if (progetto.regole[k].gruppo == "frasi") { selRegola = k; break; }
+    });
     Sez("librerie", Sezione::Librerie);
     Sez("comandi", Sezione::Comandi);
     for (int k = 0; k < 5; k++) Sez("comportamenti-" + std::to_string(k), Sezione::Comportamenti, [this, k]() { schedaComp = k; });

@@ -393,6 +393,11 @@ void Officina::Frame(float dt) {
     Layout();
     if (menuAperto >= 0 || finestra != 0 || editorDisegno.ImportAperto() || GuidaArcadeAperta()) Ui::ImpostaModale({ 0, 0, (float)GetScreenWidth(), (float)GetScreenHeight() });
     if (finestra == 0 && menuAperto < 0 && !editorDisegno.ImportAperto() && !GuidaArcadeAperta() && !Ui::StaScrivendo()) Scorciatoie();
+    // nel foglio delle Frasi F5 prova subito il gioco (le regole sono gia' tradotte) e Ctrl+S salva
+    else if (finestra == 0 && menuAperto < 0 && foglio.HaFuoco()) {
+        if (IsKeyPressed(KEY_F5)) { Ui::TogliFuoco(); AvviaProva(); }
+        else if ((IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL)) && IsKeyPressed(KEY_S)) Azione("salva");
+    }
     if (provando) { FrameProva(0); return; }
     FileTrascinati();
 
@@ -527,6 +532,8 @@ std::vector<Officina::MenuO> Officina::Menu() const {
         case Sezione::Logica:
             m.push_back({ "Regole", { { "Nuova regola", "", "r:nuova" }, { "Duplica", "", "r:duplica" }, { "Elimina", "", "r:elimina" },
                                       { "Sposta su", "", "r:su" }, { "Sposta giu'", "", "r:giu" }, { "Aggiungi le regole d'esempio", "", "r:esempi" } } });
+            m.push_back({ "Frasi", { { "Scrivi con le Frasi", "", "f:foglio", schedaLogica == 1 }, { "Regole con i menu", "", "f:menu", schedaLogica == 0 },
+                                     { "Sposta le regole dei menu nel foglio", "", "f:sposta" }, { "Correggi gli errori con l'IA", "", "f:correggi" } } });
             break;
         case Sezione::Librerie:
             m.push_back({ "Libreria", { { "Esporta l'elemento scelto (.json)", "", "esporta" }, { "Aggiungi la raccolta scelta", "", "l:raccolta" } } });
@@ -1038,7 +1045,7 @@ std::string Officina::NomeSezione() const {
         case Sezione::Oggetti: return "oggetti";
         case Sezione::Scenari: return schedaScenari == 1 ? "scenari (caselle)" : "scenari";
         case Sezione::Audio: return schedaAudio == 0 ? "audio (musica)" : schedaAudio == 1 ? "audio (effetti)" : "audio (suoni degli eventi)";
-        case Sezione::Logica: return "logica";
+        case Sezione::Logica: return schedaLogica == 1 ? "logica (foglio delle Frasi)" : "logica";
         case Sezione::Librerie: return "librerie";
         case Sezione::Comandi: return "comandi";
         case Sezione::Animazioni: return "animazioni (" + ElementoAperto() + ")";
@@ -1065,7 +1072,8 @@ std::string Officina::ElementoAperto() const {
         case Sezione::Audio:
             if (schedaAudio == 0) return selBrano < (int)progetto.brani.size() ? progetto.brani[selBrano].nome : "";
             return selEffetto < (int)progetto.effetti.size() ? progetto.effetti[selEffetto].nome : "";
-        case Sezione::Logica: return selRegola < (int)progetto.regole.size() ? "regola " + std::to_string(selRegola) : "";
+        case Sezione::Logica: if (schedaLogica == 1) return "foglio delle Frasi, riga " + std::to_string(foglio.Riga() + 1);
+                              return selRegola < (int)progetto.regole.size() ? "regola " + std::to_string(selRegola) : "";
         case Sezione::Comportamenti:
             if (schedaComp == 4) return selOggettoInd < (int)progetto.oggetti.size() ? progetto.oggetti[selOggettoInd].nome : "";
             return selProfilo < (int)progetto.profili.size() ? "profilo " + progetto.profili[selProfilo].nome : "";
@@ -1098,7 +1106,10 @@ std::vector<std::string> Officina::SuggerimentiClaude() const {
                                         "Disegna le caselle di terra come pietre di un castello" };
         case Sezione::Audio: return { "Componi un tema epico per il boss, 16 battute", "Crea un effetto laser e uno per le esplosioni",
                                       "Fai una musica allegra con melodia, basso e batteria" };
-        case Sezione::Logica: return { "Quando l'eroe raccoglie 10 monete, apri la porta e suona una fanfara",
+        case Sezione::Logica:
+            if (schedaLogica == 1) return { "Scrivi nel foglio: quando la cassa tocca l'interruttore si apre la porta", "Spiegami gli errori del foglio",
+                                            "Aggiungi una trappola che elimina i nemici che la toccano" };
+            return { "Quando l'eroe raccoglie 10 monete, apri la porta e suona una fanfara",
                                        "Ogni 5 secondi crea un pipistrello vicino all'eroe", "Quando il boss e' sconfitto, vittoria" };
         case Sezione::Librerie: return { "Aggiungi la raccolta Fantasy e metti il drago nella mappa", "Che personaggi ci sono nel gioco?",
                                          "Crea tre nemici diversi per un livello di ghiaccio" };
@@ -1169,6 +1180,7 @@ void Officina::ControllaChat() {
                 fxScelto = k < (int)progetto.mondo.mappe[mi].effetti.size() ? k : -1;
             }
         }
+        else if (e.sezione == "frasi") { if (sezione != Sezione::Logica) Vai(Sezione::Logica); schedaLogica = 1; }
         else if (e.sezione == "arcade") {
             SincronizzaArcade();
             for (int i = 0; i < (int)schemaArcade.size(); i++) if (schemaArcade[i].value("chiave", "") == e.nome) { catArcade = i; selArcade = 0; }

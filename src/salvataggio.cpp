@@ -516,6 +516,7 @@ bool Gioco::Ripristina(const ProgettoGioco& progetto, const std::string& testo, 
     if (!parziale && j.contains("entita") && j["entita"].is_array()) {
         // Le entita' create durante il gioco si tolgono (anche quelle appena create dalle regole "inizio") e si rifanno dal salvataggio.
         entita.erase(std::remove_if(entita.begin(), entita.end(), [](const Entita& e) { return e.uid >= 1000000; }), entita.end());
+        tocchiRifare = true;   // i tocchi fra entita' gia' in corso non devono riscattare
         std::map<int, int> perUid;
         for (size_t i = 0; i < entita.size(); i++) perUid[entita[i].uid] = (int)i;
         std::set<int> viste;

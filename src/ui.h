@@ -65,5 +65,9 @@ std::vector<std::string> ProblemiTesti();   // del fotogramma appena finito
 void ZonaTesti(Rectangle r);                // una parte della finestra (barra, corpo, chat): le scritte non devono uscirne
 void DaiFuoco(const std::string& id);   // il campo con questo id riceve la tastiera (testo vuoto)
 std::string Fuoco();
+// Per i controlli fatti a mano (l'editor delle Frasi): tiene la tastiera anche in questo fotogramma.
+void TieniFuoco(const std::string& id);
+// Testi dentro un campo di scrittura (per il controllo delle scritte: possono essere tagliati dal bordo).
+void TestiDiCampo(bool si);
 
 }

@@ -197,6 +197,7 @@ struct AzioneRegola {
     std::string tipo;              // vedi TipiAzione()
     std::string testo;             // nome (suono, mappa, oggetto, variabile, messaggio...)
     float numero = 0;
+    std::string bersaglio;         // a chi (Frasi): "" = chi ha fatto scattare la regola, "eroe", "altro", "nemici", "personaggi", un nome
 };
 
 struct Regola {
@@ -234,6 +235,7 @@ struct ProgettoGioco {
     std::vector<Brano> brani;
     std::vector<EffettoSuono> effetti;
     std::vector<Regola> regole;
+    std::string frasi;             // il foglio delle Frasi (mini linguaggio): le sue regole stanno in 'regole' con gruppo "frasi"
     std::map<std::string, float> variabili;   // valori iniziali
     std::map<std::string, std::string> suoniEventi;   // evento del gioco -> effetto ("salto", "moneta"...)
     std::vector<std::pair<std::string, std::string>> immagini;   // immagini importate (nome, dati PNG/JPG)
