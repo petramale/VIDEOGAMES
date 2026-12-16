@@ -6,7 +6,11 @@ dall'inizio alla fine: dal primo disegno all'eseguibile da regalare o vendere.
 ## 1. Primo avvio
 
 1. Avvia `bin\StudioVideogiochi.exe` (non serve installare niente), oppure compila con Dev-C++ (vedi sotto).
-2. Dopo il logo Elvantis si apre l'**officina** sulla pagina **Home**.
+2. Compare il logo Elvantis; quando in basso appare la scritta **"Premi un tasto o fai clic per continuare"**,
+   premi un tasto qualsiasi o un pulsante del mouse e si apre l'**officina** sulla pagina **Home**.
+   L'exe ha la sua **icona** (un joypad con le stelline, nei colori Elvantis): la vedi in Esplora risorse,
+   sulla barra delle applicazioni e nella finestra. Se Windows mostra ancora quella vecchia, è solo la sua
+   memoria delle icone: rinomina o sposta l'exe e torna normale.
 3. Lo studio riapre l'ultimo gioco su cui hai lavorato; la prima volta ne crea uno nuovo ("Il mio gioco", platform, pixel art fine).
 
 **Compilare con Dev-C++** (serve solo se vuoi modificare il codice; l'exe pronto c'è già):
@@ -450,7 +454,7 @@ Esempi:
 **Crea .exe** (o Ctrl+E) controlla il gioco e crea `<Titolo>.exe` accanto allo studio. Il gioco creato parte con:
 
 1. intro con il logo Elvantis, "Mario Petramale presenta", il titolo e la musica;
-2. "Premi un tasto";
+2. "Premi un tasto o fai clic per continuare";
 3. menu: **1 giocatore**, **2 giocatori (a turni)**, **Opzioni** (musica, effetti, audio, schermo intero), **Crediti**, **Esci**;
 4. il gioco; **Esc** apre la pausa (Riprendi, Salva partita, Carica partita, Ricomincia, Musica, Effetti sonori, Menu principale).
    Nel menu c'è anche **Continua** quando esiste un salvataggio (vedi sezione 11).

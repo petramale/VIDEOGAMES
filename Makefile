@@ -54,7 +54,7 @@ $(OBJ_DIR)/%.o: src/%.cpp src/*.h
 # Icona dell'eseguibile (logo Elvantis), solo su Windows.
 $(OBJ_DIR)/studio_rc.o: risorse/studio.rc risorse/elvantis.ico
 	@mkdir -p $(dir $@)
-	$(WINDRES) -I risorse -i $< -o $@
+	$(WINDRES) -I . -i $< -o $@
 
 clean:
 	rm -rf build bin

@@ -53,8 +53,18 @@ void DisegnaLogo(Rectangle r, float alfa) {
                    { r.x + (r.width - w) / 2, r.y + (r.height - h) / 2, w, h }, { 0, 0 }, 0, ConAlfa(WHITE, alfa));
 }
 void CaricaRisorse() {
+    // Icona della finestra e della barra delle applicazioni: piu' misure, cosi' resta nitida
+    // anche piccola (16 e 32 punti nella barra del titolo, 48 e 256 in Alt+Tab).
     Image icona = LoadImageFromMemory(".png", ICONA_PNG, (int)sizeof(ICONA_PNG));
-    if (icona.data) { SetWindowIcon(icona); UnloadImage(icona); }
+    if (icona.data) {
+        ImageFormat(&icona, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+        const int misure[4] = { 256, 48, 32, 16 };
+        Image icone[4];
+        for (int i = 0; i < 4; i++) { icone[i] = ImageCopy(icona); if (misure[i] != icona.width) ImageResize(&icone[i], misure[i], misure[i]); }
+        SetWindowIcons(icone, 4);
+        for (int i = 0; i < 4; i++) UnloadImage(icone[i]);
+        UnloadImage(icona);
+    }
     Image logo = LoadImageFromMemory(".png", LOGO_PNG, (int)sizeof(LOGO_PNG));
     if (logo.data) {
         gLogo = LoadTextureFromImage(logo);
@@ -109,9 +119,10 @@ void DisegnaStelle(float t, float alfa) {
 }
 
 // Intro con il logo Elvantis: il logo arriva con un rimbalzo, un lampo di luce lo attraversa,
-// poi "Mario Petramale presenta" e il titolo. Con 'aspettaTasto' resta su "Premi un tasto".
+// poi "Mario Petramale presenta" e il titolo. Con 'aspettaTasto' resta su "Premi un tasto o fai clic".
+// Con 'subito' (lo studio) il primo tasto o clic entra direttamente, senza prima saltare l'animazione.
 // Ritorna false se la finestra e' stata chiusa.
-bool Intro(const std::string& titolo, const std::string& sotto, bool aspettaTasto, float durata) {
+bool Intro(const std::string& titolo, const std::string& sotto, bool aspettaTasto, float durata, bool subito) {
     float t = 0;
     bool suonato = false;
     gAudio.ScegliBrano(BRANO_INTRO);
@@ -121,9 +132,10 @@ bool Intro(const std::string& titolo, const std::string& sotto, bool aspettaTast
         gInput.Aggiorna(1, { 0, 0 });
         gAudio.Aggiorna(dt);
         if (IsKeyPressed(KEY_F11)) ToggleBorderlessWindowed();
-        bool tasto = GetKeyPressed() != 0 || IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || gInput.Premuto(Azione::Conferma) || gInput.Premuto(Azione::Salto);
+        bool tasto = GetKeyPressed() != 0 || IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || IsMouseButtonPressed(MOUSE_BUTTON_RIGHT) ||
+                     gInput.Premuto(Azione::Conferma) || gInput.Premuto(Azione::Salto);
         if (tasto && t > 0.3f) {
-            if (!aspettaTasto || t >= durata) { gAudio.Suona(Effetto::Conferma); return true; }
+            if (!aspettaTasto || subito || t >= durata) { gAudio.Suona(Effetto::Conferma); return true; }
             t = durata;   // salta l'animazione
         }
         if (!aspettaTasto && t >= durata + 0.6f) return true;
@@ -160,7 +172,8 @@ bool Intro(const std::string& titolo, const std::string& sotto, bool aspettaTast
         if (!sotto.empty()) Scritta2(sotto, sw / 2, sh * 0.64f + d1 * 1.5f, d2, ConAlfa(Hex(0xa8b4e8), a3));
         if (aspettaTasto && t >= durata) {
             float lamp = 0.45f + 0.55f * (0.5f + 0.5f * std::sin(t * 5));
-            Scritta2("PREMI UN TASTO", sw / 2, sh * 0.86f, d2 + 4, ConAlfa(Hex(0xffe066), lamp));
+            float comparsa = Limita((t - durata) / 0.4f, 0, 1);
+            Scritta2("PREMI UN TASTO O FAI CLIC PER CONTINUARE", sw / 2, sh * 0.84f, std::max(20, (int)(sh / 28)), ConAlfa(Hex(0xffe066), lamp * comparsa));
         }
         EndDrawing();
     }
@@ -1013,7 +1026,7 @@ int main(int argc, char** argv) {
     officina.Avvia();
     // Un file .gioco passato all'avvio (es. trascinato sull'icona) si apre subito.
     if (argc > 1 && argv[1][0] != '-') officina.ApriFile(argv[1]);
-    bool aperta = !giro.empty() || Intro("Studio Videogiochi", std::string("Sviluppato da ") + SVILUPPATORE + " - Elvantis", false, 3.0f);
+    bool aperta = !giro.empty() || Intro("Studio Videogiochi", std::string("Sviluppato da ") + SVILUPPATORE + " - Elvantis", true, 2.2f, true);
     int giroPasso = -1, giroFotogramma = 0;
     std::string giroNome, giroRapporto;
     if (!giro.empty()) { MakeDirectory(giro.c_str()); Ui::ControllaTesti(true); }

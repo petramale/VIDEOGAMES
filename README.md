@@ -50,7 +50,7 @@ Lo studio non usa un compilatore: copia sé stesso e attacca in coda il file del
 L'eseguibile creato parte sempre così:
 
 1. **intro** con il logo Elvantis, "Mario Petramale presenta", il titolo e la musica dell'intro;
-2. **"Premi un tasto"**;
+2. **"Premi un tasto o fai clic per continuare"**;
 3. **menu**: 1 giocatore, 2 giocatori (a turni, con confronto dei punti), Opzioni (musica, effetti, audio, schermo intero), Crediti, Esci;
 4. **il gioco**, con pausa (Esc: riprendi, ricomincia, musica, effetti, menu principale). Musica ed effetti
    si spengono separatamente anche con F7 e F6, nella prova (F5) come nel gioco creato.
