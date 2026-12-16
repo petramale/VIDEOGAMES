@@ -143,7 +143,8 @@ std::vector<Tok> Parole(const std::string& s, int& commento) {
 const std::vector<std::string>& Verbi() {
     static const std::vector<std::string> v = { "play", "music", "stop", "say", "score", "points", "hearts", "set", "go", "spawn", "remove",
         "animate", "speed", "jump", "shoot", "color", "open", "shake", "push", "win", "lose", "game", "effect", "fx", "turn", "flash",
-        "light", "darkness", "slow", "freeze", "flee", "scare", "behave", "burn", "melt", "energy", "trust", "fear" };
+        "light", "darkness", "slow", "freeze", "flee", "scare", "behave", "burn", "melt", "energy", "trust", "fear",
+        "launch", "blast", "gravity", "break" };
     return v;
 }
 const std::vector<std::string>& Chiavi() {
@@ -151,7 +152,7 @@ const std::vector<std::string>& Chiavi() {
         "enemies", "character", "characters", "anything", "something", "touches", "picks", "up", "collects", "hits", "is", "defeated",
         "hurt", "near", "gets", "jumps", "enters", "leaves", "has", "below", "becomes", "friend", "calls", "for", "help", "flees",
         "turns", "on", "off", "starts", "map", "key", "pressed", "mouse", "clicked", "button", "it", "other", "to", "left", "right",
-        "down", "away", "all", "doors", "over", "back", "volume", "motion", "game" };
+        "down", "away", "all", "doors", "over", "back", "volume", "motion", "game", "crashes", "into", "ground", "breaks" };
     return v;
 }
 bool E(const std::vector<std::string>& v, const std::string& x) { return std::find(v.begin(), v.end(), x) != v.end(); }
@@ -163,7 +164,8 @@ const std::map<std::string, std::string>& Italiane() {
         { "raccoglie", "picks up" }, { "colpisce", "hits" }, { "suona", "play" }, { "apri", "open" }, { "togli", "remove" },
         { "crea", "spawn" }, { "spingi", "push" }, { "vittoria", "win" }, { "scuoti", "shake" }, { "salta", "jump" },
         { "spara", "shoot" }, { "entra", "enters" }, { "esce", "leaves" }, { "dici", "say" }, { "messaggio", "say" },
-        { "mostra", "say" }, { "lui", "it" }, { "secondi", "seconds" } };
+        { "mostra", "say" }, { "lui", "it" }, { "secondi", "seconds" }, { "urta", "crashes" }, { "lancia", "launch" },
+        { "rompi", "break" }, { "gravita", "gravity" } };
     return m;
 }
 
@@ -270,7 +272,8 @@ struct Traduttore {
         if (k > 0) { chi = n; return i + k; }
         // nome sconosciuto: fino al verbo
         static const std::vector<std::string> verbi = { "touches", "picks", "collects", "hits", "is", "gets", "comes", "approaches", "jumps",
-            "enters", "leaves", "exits", "has", "becomes", "calls", "flees", "runs", "turns", "starts", "dies", "tocca", "raccoglie", "colpisce" };
+            "enters", "leaves", "exits", "has", "becomes", "calls", "flees", "runs", "turns", "starts", "dies", "crashes", "bumps", "breaks",
+            "tocca", "raccoglie", "colpisce" };
         int j = i;
         while (j < fine && !E(verbi, v[j].low)) j++;
         if (j == i) return i;
@@ -447,8 +450,21 @@ struct Traduttore {
             r.evento = "energia"; r.conChi = Num(v[a].n);
             return true;
         }
+        // fisica avanzata: when Masso crashes / crashes into the ground / crashes into Cassa, when Vetro breaks
+        if (w == "crashes" || w == "bumps") {
+            r.evento = "urta";
+            int a = j + 1;
+            if (a < fine && (Low(a) == "into" || Low(a) == "against" || Low(a) == "on")) a++;
+            if (a < fine && Low(a) == "the") a++;
+            if (a >= fine) { if (a > j + 1) { Errore("Contro che cosa? Per esempio: when Masso crashes into the ground:  oppure  when Masso crashes into Cassa:"); return false; } return true; }
+            if (a + 1 == fine && (Low(a) == "ground" || Low(a) == "floor" || Low(a) == "terrain")) { r.conChi = "terreno"; return true; }
+            r.conChi = Nome(v, a, fine, nomi.cose, "l'oggetto");
+            return true;
+        }
+        if (w == "breaks") return Fine(j + 1, "si_rompe");
         static const std::vector<std::string> eventi = { "touches", "picks up", "collects", "hits", "is defeated", "is hurt", "is near", "jumps",
-                                                         "enters", "leaves", "has energy below", "becomes friend", "calls for help", "flees" };
+                                                         "enters", "leaves", "has energy below", "becomes friend", "calls for help", "flees",
+                                                         "crashes", "breaks" };
         std::string forse = Vicino(w, eventi);
         Errore("Non capisco \"" + v[j].t + "\". Dopo chi fa l'azione scrivi cosa succede: touches, picks up, hits, is defeated, is hurt, is near, jumps, enters, leaves..." +
                (forse.empty() ? std::string() : " Forse volevi \"" + forse + "\"?"),
@@ -689,6 +705,33 @@ struct Traduttore {
             auto it = i + 1 == f ? modi.find(v[i].low) : modi.end();
             if (it == modi.end()) { Errore("Si scrive cosi': behave it chase for 5 seconds  (flee, still, patrol, chase, fly, shoot o normal)."); return false; }
             z.tipo = "comportamento"; z.bersaglio = b; z.testo = it->second; return Ok();
+        }
+        // fisica avanzata: launch it up 400, blast 500, gravity 0.3, break it
+        if (w == "launch") {
+            int i = Bersaglio(v, a + 1, fine, b);
+            if (NumeroInFondo(v, i, f, n)) z.numero = n;
+            static const std::map<std::string, std::string> versi = { { "left", "sinistra" }, { "right", "destra" }, { "up", "su" }, { "down", "giu" }, { "away", "via" } };
+            if (i < f) {
+                auto it = versi.find(v[i].low);
+                if (it == versi.end() || i + 1 != f) { Errore("Si scrive cosi': launch it up 400  (up, down, left, right o away; il numero e' la forza, facoltativo). Vale per gli oggetti con la fisica avanzata."); return false; }
+                z.testo = it->second;
+            }
+            z.tipo = "fisica_spingi"; z.bersaglio = b; return Ok();
+        }
+        if (w == "blast") {
+            int i = Bersaglio(v, a + 1, fine, b);
+            if (NumeroInFondo(v, i, f, n)) z.numero = n;
+            if (i != f) { Errore("Si scrive cosi': blast 500  oppure  blast it 500  (un'onda d'urto che scaglia via gli oggetti con la fisica avanzata; il numero e' la forza)."); return false; }
+            z.tipo = "fisica_esplosione"; z.bersaglio = b; return Ok();
+        }
+        if (w == "gravity") {
+            if (a + 2 != fine || v[a + 1].tipo != 1) { Errore("Si scrive cosi': gravity 0.3  (1 normale, 0.3 come sulla Luna, 0 fluttuano, -1 cadono verso l'alto)."); return false; }
+            z.tipo = "fisica_gravita"; z.numero = v[a + 1].n; return Ok();
+        }
+        if (w == "break") {
+            int i = Bersaglio(v, a + 1, fine, b);
+            if (i == a + 1 && i < fine) { z.bersaglio = Nome(v, a + 1, fine, nomi.cose, "l'oggetto"); z.tipo = "fisica_rompi"; return Ok(); }
+            z.tipo = "fisica_rompi"; z.bersaglio = b; Avanzo(v, i, fine, "break"); return Ok();
         }
         // variabili: score +10, hearts -1, monete +1, monete = 0
         int op = -1;
@@ -955,6 +998,14 @@ std::string AzioneIn(const AzioneRegola& a) {
     if (t == "scioglie") return "melt" + (a.numero > 0 ? " " + Num(a.numero) : "");
     if (t == "musica_prima") return "music back";
     if (t == "smorza_musica") return "music volume " + Num(a.numero);
+    if (t == "fisica_spingi") {
+        static const std::map<std::string, std::string> m = { { "sinistra", "left" }, { "destra", "right" }, { "su", "up" }, { "giu", "down" }, { "giu'", "down" }, { "via", "away" } };
+        auto it = m.find(a.testo);
+        return ConB("launch") + (it == m.end() ? std::string() : " " + it->second) + (a.numero > 0 ? " " + Num(a.numero) : "");
+    }
+    if (t == "fisica_esplosione") return "blast" + (a.bersaglio.empty() ? std::string() : " " + b) + (a.numero > 0 ? " " + Num(a.numero) : "");
+    if (t == "fisica_gravita") return "gravity " + Num(a.numero);
+    if (t == "fisica_rompi") return ConB("break");
     return "# " + t;
 }
 
@@ -1007,6 +1058,8 @@ std::string RegolaInFrasi(const Regola& r) {
     else if (e == "fx_acceso") h = "when " + r.conChi + " turns on";
     else if (e == "fx_spento") h = "when " + r.conChi + " turns off";
     else if (e == "fx_mentre") h = "while " + r.conChi + " is on";
+    else if (e == "urta") h = "when " + Chi(r.chi) + " crashes" + (r.conChi.empty() ? std::string() : r.conChi == "terreno" ? std::string(" into the ground") : " into " + r.conChi);
+    else if (e == "si_rompe") h = "when " + Chi(r.chi) + " breaks";
     else h = "when " + Chi(r.chi) + " " + e;
     std::string s = (r.attiva ? "" : "# (spenta) ") + h + se + ":\n";
     for (auto& a : r.azioni) s += std::string(r.attiva ? "" : "# ") + "    " + AzioneIn(a) + "\n";
@@ -1027,6 +1080,7 @@ const std::vector<EsempioFrasi>& EsempiFrasi() {
         { "Musica e buio a inizio mappa", "when map Grotta Blu starts:\n    music Tema della Grotta\n    darkness 0.6\n    say \"Che buio... accendi la lanterna con L\"\nwhen key L is pressed:\n    light hero yellow 140\n" },
         { "Il boss e la vittoria", "when Re Eclisse is defeated:\n    effect fireworks 2\n    flash white 0.4\n    win\nwhen hero has energy below 2:\n    say \"Attento! Ti resta un solo cuore\"\n" },
         { "Un amico che aiuta", "when Lupo becomes friend:\n    say \"Il lupo ora ti segue!\"\n    color it cyan\nwhen Lupo calls for help:\n    behave enemies flee for 4 seconds\n" },
+        { "Fisica: vetro, massi e dinamite", "# Servono oggetti con la fisica avanzata (sezione Oggetti)\nwhen Lastra di vetro breaks:\n    score +50\nwhen Masso rotolante crashes into the ground:\n    shake 0.15\nwhen hero touches Leva della dinamite:\n    blast 520\n    say \"BOOM! La torre crolla\"\n" },
         { "Interruttore a tempo", "when hero touches Leva:\n    turn on Fuoco 1\n    play Clic\nevery 20 seconds:\n    turn off Fuoco 1\n" },
     };
     return v;
@@ -1044,7 +1098,8 @@ std::string GuidaFrasiPerIA() {
         "when <chi> has energy below N | when <chi> becomes friend | when <chi> calls for help | when <chi> flees | "
         "when <chi> enters <effetto> | when <chi> leaves <effetto> | when <effetto> turns on | when <effetto> turns off | "
         "when key <A-Z|0-9|SPACE|ENTER|UP|DOWN|LEFT|RIGHT|CTRL|SHIFT|TAB> is pressed | when mouse is clicked | when button N is pressed | "
-        "when <variabile> >= N | every N seconds | while <effetto> is on.\n"
+        "when <variabile> >= N | every N seconds | while <effetto> is on | "
+        "(fisica avanzata) when <oggetto> crashes [into the ground | into <oggetto>] | when <oggetto> breaks.\n"
         "<chi>/<altro>: hero, an enemy, a character, anything, oppure il nome di un personaggio o oggetto. Anche oggetto contro oggetto: "
         "'when Cassa touches Interruttore:'; nemico contro oggetto: 'when an enemy touches Trappola:'. <effetto> = effetto posato con un nome.\n"
         "AZIONI (<a chi> facoltativo: it = chi ha fatto scattare la regola o la cosa toccata dall'eroe; hero; other = l'altro del tocco; enemies; un nome): "
@@ -1056,7 +1111,9 @@ std::string GuidaFrasiPerIA() {
         "fx <effetto realistico, es. fuoco o pioggia:temporale> [secondi] | turn on <effetto>|all | turn off <effetto>|all | flash [colore] [secondi] | "
         "light [<a chi>] on|off|red|green|blue|yellow|white|purple|cyan [raggio] | darkness 0.6 | slow motion 2 | freeze [<a chi>] for 2 seconds | "
         "slow [<a chi>] for 2 seconds | flee [<a chi>] for 3 seconds | behave [<a chi>] flee|still|patrol|chase|fly|shoot|normal [for N seconds] | "
-        "burn [N] | melt [N] | energy [<a chi>] -1 | trust [<a chi>] +0.3 | fear [<a chi>] +0.3.\n"
+        "burn [N] | melt [N] | energy [<a chi>] -1 | trust [<a chi>] +0.3 | fear [<a chi>] +0.3 | "
+        "(solo oggetti con la fisica avanzata) launch [<a chi>] [up|down|left|right|away] [forza] | blast [<a chi>] [forza] | "
+        "gravity 0.3 (1 normale, 0 fluttuano, -1 al contrario) | break [<a chi>].\n"
         "Esempio:\n# la cassa sull'interruttore\nwhen Cassa touches Interruttore:\n    open Porta Rossa\n    play Clic\n    say \"Si e' aperto un passaggio!\"\n"
         "Per scrivere nel foglio delle Frasi usa l'azione {\"tipo\":\"frasi\",\"modo\":\"aggiungi\",\"testo\":\"...\"} (aggiunge in fondo) oppure "
         "{\"tipo\":\"frasi\",\"modo\":\"sostituisci\",\"testo\":\"...\"} (riscrive tutto il foglio, per correggere gli errori: tieni tutto il resto uguale, "
@@ -1114,7 +1171,8 @@ std::vector<std::string> ParoleDaCompletare(const ProgettoGioco& p) {
                      "say", "score", "hearts", "set", "go to map", "spawn", "remove", "animate", "speed", "jump", "shoot", "color", "open",
                      "open all doors", "shake", "push", "win", "game over", "effect", "fx", "turn on", "turn off", "flash", "light", "darkness",
                      "slow motion", "freeze", "slow", "flee", "behave", "burn", "melt", "energy", "trust", "fear", "it", "other", "enemies",
-                     "for", "left", "right", "away", "explosion", "sparks", "fireworks" })
+                     "for", "left", "right", "away", "explosion", "sparks", "fireworks", "crashes", "crashes into the ground", "breaks",
+                     "launch", "blast", "gravity", "break" })
         v.push_back(w);
     Nomi n(p);
     for (auto* el : { &n.cose, &n.fx, &n.suoni, &n.brani, &n.mappe, &n.variabili })

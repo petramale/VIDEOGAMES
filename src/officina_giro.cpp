@@ -2,6 +2,7 @@
 // cosi' si possono fotografare tutte e controllare che nessuna scritta sia coperta o tagliata
 // (StudioVideogiochi --giro-foto cartella [larghezza altezza]).
 #include "officina.h"
+#include "frasi.h"
 #include "arcade.h"
 #include "ui.h"
 #include "platform_tre.h"
@@ -110,6 +111,12 @@ bool Officina::PassoGiro(int i, std::string& nome) {
             Pulisci(); Vai(Sezione::Oggetti); SceltaOggetto(chi[k]); bancoFisica = true; bancoScena = k; bancoFirma.clear(); } });
     passi.push_back({ "fisica-mondo", [this, Pulisci]() { Pulisci(); bancoFisica = false; Vai(Sezione::Mondi); } });
     passi.push_back({ "fisica-logica", [this, Pulisci]() { Pulisci(); Vai(Sezione::Logica); selRegola = 1; } });
+    passi.push_back({ "fisica-frasi", [this, Pulisci]() {
+        Pulisci(); Vai(Sezione::Logica); schedaLogica = 1; vediRegoleMenu = false;
+        progetto.frasi.clear();
+        for (auto& e : EsempiFrasi()) if (std::string(e.titolo).find("Fisica") == 0) progetto.frasi = e.testo;
+        progetto.frasi += "\nwhen Cassa di legno crashes into Barile rotolante:\n    launch other up 300\nwhen key G is pressed:\n    gravity 0.3\n";
+        CompilaFrasi(progetto); } });
     passi.push_back({ "finestra-nuovo-fisica", [this, Pulisci]() { Pulisci(); genereNuovo = 0; fisicaNuovo = true; finestra = 1; } });
     if (i < 0 || i >= (int)passi.size()) return false;
     nome = passi[i].nome;

@@ -28,7 +28,7 @@ Folders=raylib,studio
 IncludeVersionInfo=0
 SupportXPThemes=0
 CompilerSet=0
-UnitCount=137
+UnitCount=139
 
 [Unit1]
 FileName=src\audio.cpp
@@ -1396,6 +1396,26 @@ CompileCpp=1
 Folder=studio
 Compile=1
 Link=1
+Priority=1000
+OverrideBuildCmd=0
+BuildCmd=
+
+[Unit138]
+FileName=src\frasi.h
+CompileCpp=1
+Folder=studio
+Compile=0
+Link=0
+Priority=1000
+OverrideBuildCmd=0
+BuildCmd=
+
+[Unit139]
+FileName=src\editor_testo.h
+CompileCpp=1
+Folder=studio
+Compile=0
+Link=0
 Priority=1000
 OverrideBuildCmd=0
 BuildCmd=

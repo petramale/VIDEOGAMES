@@ -3,6 +3,11 @@
 Studio Videogiochi di **Mario Petramale - Elvantis**. Questo manuale spiega come creare un gioco 2D
 dall'inizio alla fine: dal primo disegno all'eseguibile da regalare o vendere.
 
+> **Versione completa (16/12/2026)**: in un solo programma ci sono tutte le novità -
+> il quinto gioco arcade *Agente Lince* (cap. 15), la **fisica avanzata** (cap. 5c),
+> **Prova e migliora** con sensazioni, controllo dei livelli e robot collaudatore (cap. 7d)
+> e le **Frasi**, il mini linguaggio delle interazioni (cap. 8b), che ora conosce anche le parole della fisica.
+
 ## 1. Primo avvio
 
 1. Avvia `bin\StudioVideogiochi.exe` (non serve installare niente), oppure compila con Dev-C++ (vedi sotto).
@@ -409,6 +414,11 @@ Anche nell'editor dei Mondi ci sono due pulsanti in alto a destra sulla mappa:
 azzurro atterra con il doppio salto, rosso cade nel vuoto, arancio finisce sulle spine) e colora le caselle dove non si arriva;
 **Controlla il livello (K)** apre l'elenco dei problemi della mappa, che si aggiorna da solo mentre la modifichi.
 
+Con la **fisica avanzata** il controllo vede gli oggetti fisici fermi dove li hai posati e non sa usarli come
+gradini (per esempio il cassone da spingere contro il muro in *Torri in Bilico*): se l'uscita non si raggiunge
+con i soli salti, la segnala in arancione ("Forse non si arriva all'uscita") invece che in rosso. Anche il robot
+collaudatore non spinge le casse: in quelle mappe si ferma e lo dice. Provale giocando (F5).
+
 ### Prova e migliora (il robot collaudatore)
 
 1. Scegli l'**impegno**: Rapido (3 partite), Normale (8), Approfondito (16), e i minuti massimi.
@@ -522,6 +532,8 @@ Maiuscole e minuscole non contano (`WHEN Hero Touches` va bene lo stesso).
 | `when mouse is clicked:` / `when button 1 is pressed:` | clic del mouse / pulsante del joypad |
 | `when monete >= 10:` | quando la variabile arriva a 10 |
 | `every 5 seconds:` | ogni 5 secondi |
+| `when Masso crashes:` / `crashes into the ground:` / `crashes into Cassa:` | **fisica avanzata**: l'oggetto urta forte (qualsiasi cosa / il terreno / quell'oggetto) |
+| `when Lastra di vetro breaks:` | **fisica avanzata**: l'oggetto si rompe |
 
 Condizione facoltativa: `if monete >= 10` (confronti: `>=` `<=` `=` `!=` `>` `<`). Variabili speciali: `score` (punti),
 `hearts` (cuori), `coins`, `gems`, `lives`, `time`; le altre sono quelle della Logica (si creano anche da sole, partono da 0).
@@ -552,6 +564,22 @@ Condizione facoltativa: `if monete >= 10` (confronti: `>=` `<=` `=` `!=` `>` `<`
 | `behave it chase for 5 seconds` | comportamento (flee, still, patrol, chase, fly, shoot, normal) |
 | `energy it -1` / `trust it +0.3` / `fear it +0.3` | energia, fiducia, paura (capitolo 11) |
 | `burn 3` / `melt 3` | brucia / scioglie le caselle dell'effetto |
+| `launch it up 400` | **fisica avanzata**: lancia l'oggetto (up, down, left, right, away; forza facoltativa) |
+| `blast 500` / `blast it 500` | **fisica avanzata**: onda d'urto (attorno all'eroe o a chi ha fatto scattare la regola) |
+| `gravity 0.3` | **fisica avanzata**: gravità degli oggetti fisici (1 normale, 0 fluttuano, -1 cadono in su) |
+| `break it` / `break Anfora` | **fisica avanzata**: rompe l'oggetto in pezzi |
+
+Esempio con la fisica (nel gioco *Torri in Bilico*):
+
+```
+when Lastra di vetro breaks:
+    score +50
+when Masso rotolante crashes into the ground:
+    shake 0.15
+when hero touches Leva della dinamite:
+    blast 520
+    say "BOOM! La torre crolla"
+```
 
 Quasi tutte le azioni sui personaggi accettano **a chi**: `it`, `hero`, `other`, `enemies`, oppure un nome
 (`push hero away`, `color other red`, `remove Cassa`).

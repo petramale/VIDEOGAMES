@@ -5,6 +5,7 @@
 //   4. nel motore: oggetto che tocca un oggetto, nemico che tocca un oggetto, spinta a un oggetto,
 //      "a chi" delle azioni, energia dell'eroe, "every", nessun evento ripetuto mentre il tocco continua.
 #include "comune.h"
+#include "esempio_fisica.h"
 #include "claude_progetto.h"
 #include "frasi.h"
 #include "gioco.h"
@@ -127,6 +128,14 @@ int VerificaFrasi() {
     AndataRitorno("Lumina", lumina);
     AndataRitorno("Nora e Bullone", nora);
     AndataRitorno("Nilo", nilo);
+    {
+        ProgettoGioco torri = CreaTorriInBilico();
+        AndataRitorno("Torri in Bilico (fisica avanzata)", torri);
+        for (auto& e : EsempiFrasi()) if (std::string(e.titolo).find("Fisica") == 0) {
+            RisultatoFrasi rf = TraduciFrasi(e.testo, torri);
+            Prova("esempio della fisica con i nomi di Torri in Bilico", rf.errori.empty() && rf.regole.size() == 3, Elenco(rf));
+        }
+    }
     for (int g = 0; g < (int)Genere::Totale; g++) {
         ProgettoGioco p = NuovoProgetto((Genere)g, StileGrafico::PixelFine, "Prova");
         AndataRitorno(NomeGenere((Genere)g), p);
@@ -147,6 +156,7 @@ int VerificaFrasi() {
             if (ev == "joypad") r.conChi = "3";
             if (ev == "energia") r.conChi = "2";
             if (ev == "variabile") { r.variabile = "monete"; r.confronto = "!="; r.valore = 4; }
+            if (ev == "urta") r.conChi = "terreno";
             r.azioni.push_back({ "suona", p.effetti.empty() ? "" : p.effetti[0].nome, 0 });
             tutte.push_back(r);
         }
@@ -183,9 +193,19 @@ int VerificaFrasi() {
             else if (t == "comportamento") { a.testo = "insegue"; a.numero = 5; }
             else if (t == "brucia" || t == "scioglie") a.numero = 4;
             else if (t == "smorza_musica") a.numero = 0.4f;
+            else if (t == "fisica_spingi") { a.testo = "su"; a.numero = 400; a.bersaglio = oggetto; }
+            else if (t == "fisica_esplosione") a.numero = 520;
+            else if (t == "fisica_gravita") a.numero = -1;
+            else if (t == "fisica_rompi") a.bersaglio = oggetto;
             r.azioni.push_back(a);
         }
         tutte.push_back(r);
+        // fisica avanzata: urta senza "contro", contro un oggetto, e le azioni senza numeri
+        Regola u; u.chi = oggetto; u.evento = "urta";
+        u.azioni.push_back({ "fisica_spingi", "", 0 }); u.azioni.push_back({ "fisica_esplosione", "", 0 });
+        tutte.push_back(u);
+        u.conChi = oggetto; u.azioni.clear(); u.azioni.push_back({ "fisica_rompi", "", 0 });
+        tutte.push_back(u);
         ProgettoGioco q = p;
         q.regole = tutte;
         q.variabili["monete"] = 0;
@@ -214,6 +234,10 @@ int VerificaFrasi() {
     Errore(lumina, "when hero touches " + cosa + ":\n    fx fuocx", "Forse volevi \"fuoco\"", true);
     Errore(lumina, "when hero touches " + cosa + ":\n    wait 2 seconds", "\"wait\" non esiste");
     Errore(lumina, "when monete >= 3 if vite > 1:\n    win", "la condizione c'e' gia'");
+    Errore(lumina, "when " + cosa + " crashes into:\n    score +1", "Contro che cosa");
+    Errore(lumina, "when hero touches " + cosa + ":\n    launch it sideways", "launch it up 400");
+    Errore(lumina, "when hero touches " + cosa + ":\n    gravity", "gravity 0.3");
+    Errore(lumina, "when hero touches " + cosa + ":\n    lancia it", "si scrive \"launch\"", true);
     // una frase sbagliata non ferma le altre
     {
         RisultatoFrasi r = TraduciFrasi("when hero touches " + cosa + ":\n    plai Colpo\nwhen game starts:\n    say \"ciao\"\n", lumina);

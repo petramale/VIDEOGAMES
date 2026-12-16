@@ -506,7 +506,17 @@ EsitoControllo ControllaMappa(const ProgettoGioco* lib, const Mondo& w, int mi) 
     for (auto& c : cose) if (c.ruolo == Ruolo::Uscita || c.ruolo == Ruolo::PortaMappa) uscite.push_back(&c);
     bool unaUscita = false;
     for (auto* c : uscite) if (Toccata(r, *c)) unaUscita = true;
-    if (!uscite.empty() && !unaUscita) {
+    // fisica avanzata: casse da spingere, altalene e crolli cambiano il percorso mentre si gioca, e il controllo
+    // li vede fermi dove sono stati posati. Se ci sono, un'uscita "irraggiungibile" e' solo da guardare.
+    int fisici = 0;
+    if (lib) for (auto& o : m.oggetti) if (const OggettoDef* d = lib->Oggetto(o.tipo)) if (d->fisica.attiva) fisici++;
+    if (!uscite.empty() && !unaUscita && fisici > 0) {
+        const Cosa& u = *uscite[0];
+        P(2, u.cx, u.cy, "Forse non si arriva all'uscita (" + NomeLeggibile(u) + ")",
+          "Con i soli salti dell'eroe non c'e' un percorso, ma in questa mappa ci sono " + std::to_string(fisici) +
+          " oggetti con la fisica avanzata (casse da spingere, altalene, crolli): il controllo li vede fermi dove li hai messi e non sa usarli come gradini.",
+          "Se il percorso passa da li' va bene: provalo giocando (F5). Altrimenti abbassa una piattaforma o aggiungi una molla.");
+    } else if (!uscite.empty() && !unaUscita) {
         const Cosa& u = *uscite[0];
         P(3, u.cx, u.cy, "Non si arriva a nessuna uscita (" + NomeLeggibile(u) + ")",
           laterale ? "Con i salti dell'eroe non c'e' un percorso dalla partenza all'uscita."
