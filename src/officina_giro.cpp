@@ -1,0 +1,59 @@
+// Giro di prova delle schermate: lo studio passa da solo per ogni sezione, scheda e finestra,
+// cosi' si possono fotografare tutte e controllare che nessuna scritta sia coperta o tagliata
+// (StudioVideogiochi --giro-foto cartella [larghezza altezza]).
+#include "officina.h"
+#include "arcade.h"
+#include "ui.h"
+#include "platform_tre.h"
+#include "immagini.h"
+
+bool Officina::PassoGiro(int i, std::string& nome) {
+    struct Passo { std::string nome; std::function<void()> fai; };
+    std::vector<Passo> passi;
+    auto Pulisci = [this]() { finestra = 0; menuAperto = -1; chatAperta = true; Ui::TogliFuoco(); guidaArcade = false; tAvviso = 0; editorMondo.TogliAvviso(); };
+    auto Sez = [&](const std::string& n, Sezione z, std::function<void()> extra = nullptr) {
+        passi.push_back({ n, [this, z, extra, Pulisci]() { Pulisci(); Vai(z); if (extra) extra(); } });
+    };
+    // Prima un gioco ricco (il grande platform di Lumina): nomi lunghi, tante regole e personaggi.
+    passi.push_back({ "lumina-home", [this, Pulisci]() {
+        Pulisci();
+        progetto = piatt::CreaLumina();
+        percorso.clear();
+        selPersonaggio = selOggetto = selScenario = selCasella = selBrano = selEffetto = selRegola = 0;
+        for (auto& im : progetto.immagini) AggiungiFileImmagine(im.first, im.second);
+        annulla.clear(); ripeti.clear();
+        editorDisegno.Chiudi();
+        editorMondo.Apri(progetto.mondo, "", "");
+        LibreriaCambiata();
+        Vai(Sezione::Home);
+    } });
+    Sez("mondi", Sezione::Mondi);
+    Sez("personaggi", Sezione::Personaggi);
+    Sez("oggetti", Sezione::Oggetti);
+    Sez("animazioni", Sezione::Animazioni);
+    Sez("scenari", Sezione::Scenari, [this]() { schedaScenari = 0; });
+    Sez("scenari-caselle", Sezione::Scenari, [this]() { schedaScenari = 1; });
+    Sez("effetti-speciali", Sezione::Effetti);
+    Sez("audio-musica", Sezione::Audio, [this]() { schedaAudio = 0; });
+    Sez("audio-effetti", Sezione::Audio, [this]() { schedaAudio = 1; });
+    Sez("audio-eventi", Sezione::Audio, [this]() { schedaAudio = 2; });
+    Sez("logica", Sezione::Logica);
+    Sez("librerie", Sezione::Librerie);
+    Sez("comandi", Sezione::Comandi);
+    for (int k = 0; k < 5; k++) Sez("comportamenti-" + std::to_string(k), Sezione::Comportamenti, [this, k]() { schedaComp = k; });
+    Sez("chat-chiusa", Sezione::Personaggi, [this]() { chatAperta = false; });
+    const char* nomiFin[] = { "", "nuovo-gioco", "apri", "aiuto", "salva-con-nome", "stile", "intelligenza-artificiale" };
+    for (int f = 1; f <= 6; f++)
+        passi.push_back({ std::string("finestra-") + nomiFin[f], [this, f, Pulisci]() { Pulisci(); Vai(Sezione::Home); if (f == 6) ApriFinestraIA(); else finestra = f; } });
+    for (int m = 0; m < 4; m++)
+        passi.push_back({ "menu-" + std::to_string(m), [this, m, Pulisci]() { Pulisci(); Vai(Sezione::Personaggi); menuAperto = m; } });
+    // Un gioco arcade: le sue sezioni.
+    passi.push_back({ "arcade", [this, Pulisci]() { Pulisci(); auto n = arcade::Nomi(); if (!n.empty()) ApriArcade(n[0]); guidaArcade = false; Vai(Sezione::Arcade); } });
+    passi.push_back({ "arcade-guida", [this, Pulisci]() { Pulisci(); guidaArcade = true; sceltaArcade = false; Vai(Sezione::Arcade); } });
+    for (int c = 1; c < 6; c++)
+        passi.push_back({ "arcade-cat" + std::to_string(c), [this, c, Pulisci]() { Pulisci(); Vai(Sezione::Arcade); SincronizzaArcade(); if (c < (int)schemaArcade.size()) { catArcade = c; selArcade = 0; } } });
+    if (i < 0 || i >= (int)passi.size()) return false;
+    nome = passi[i].nome;
+    passi[i].fai();
+    return true;
+}

@@ -7,3 +7,5 @@ Makefile.win
 claude_chiave.txt
 *.opzioni
 bin-asan/
+ia_impostazioni.json
+claude_ultima_risposta.txt

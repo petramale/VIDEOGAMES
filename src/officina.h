@@ -9,6 +9,7 @@
 #pragma once
 #include "comune.h"
 #include "claude.h"
+#include "finestra_ia.h"
 #include "editor_disegno.h"
 #include "editor_mondo.h"
 #include "gioco.h"
@@ -42,6 +43,8 @@ public:
     // La musica suona nello studio solo se accesa (F7) o quando serve: prova del gioco, ascolto nella sezione Audio.
     bool AscoltaMusica() const { return (sezione == Sezione::Audio || sezione == Sezione::Arcade) && suonaBrano; }
     std::string fileOpzioni;              // dove ricordare le opzioni audio dello studio
+    // Giro di prova delle schermate (--giro-foto): prepara il passo i; false quando sono finiti.
+    bool PassoGiro(int i, std::string& nome);   // officina_giro.cpp
     void SalvaPrimaDiUscire() { if (modificato || editorMondo.Modificato()) Salva(percorso.empty()); }
 
 private:
@@ -74,7 +77,7 @@ private:
     bool chatAperta = true;
     int menuAperto = -1;
     float xMenu[16] = {};
-    int finestra = 0;                     // 0 nessuna, 1 nuovo gioco, 2 apri, 3 aiuto, 4 salva con nome, 5 stile, 6 chiave API
+    int finestra = 0;                     // 0 nessuna, 1 nuovo gioco, 2 apri, 3 aiuto, 4 salva con nome, 5 stile, 6 intelligenza artificiale
     void Layout();
     void BarraMenu();
     void MenuTendina();
@@ -214,6 +217,8 @@ private:
     // --- Claude ---
     ChatClaude chat;
     ConfigClaude cfg;
+    FinestraIA finestraIA;                // menu Gioco > Intelligenza artificiale
+    void ApriFinestraIA() { finestraIA.Apri(cfg); finestra = 6; }
     bool chatInAttesa = false;
     float tChat = 0, scorriChat = 0;
     std::string bozzaChat, bozzaChiave;

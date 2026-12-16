@@ -221,7 +221,7 @@ void Officina::Audio(Rectangle r, float dt) {
         if (az == 3) AzioneAudio("b:elimina");
         if (progetto.brani.empty()) {
             Ui::TestoACapo("Nessun brano. \"+ Nuovo\" per scriverlo nota per nota, il menu Musica > Componi per uno automatico, trascina un OGG/MP3/WAV/MIDI, "
-                           "oppure chiedi a Claude: \"componi un tema epico per il boss\".", centro.x + 40 * s, centro.y + 60 * s, centro.width - 80 * s, Ui::TestoSpento(), Ui::T());
+                           "oppure chiedi all'IA: \"componi un tema epico per il boss\".", centro.x + 40 * s, centro.y + 60 * s, centro.width - 80 * s, Ui::TestoSpento(), Ui::T());
             return;
         }
         selBrano = std::min(selBrano, (int)progetto.brani.size() - 1);
@@ -263,9 +263,8 @@ void Officina::Audio(Rectangle r, float dt) {
                                       "Premi Ascolta per sentirlo. Per comporre a note crea un brano nuovo con \"+ Nuovo\".", cx, y, cw, Ui::TestoChiaro(), Ui::T());
             y += hh + 20 * s;
             if (progetto.EArcade()) {
-                Ui::TestoACapo("In un gioco arcade la musica di ogni livello, del boss e del menu si sceglie nella scheda Gioco arcade, nel campo \"Musica\".",
-                               cx, y, cw, Ui::TestoSpento(), Ui::TP());
-                y += 40 * s;
+                y += Ui::TestoACapo("In un gioco arcade la musica di ogni livello, del boss e del menu si sceglie nella scheda Gioco arcade, nel campo \"Musica\".",
+                                    cx, y, cw, Ui::TestoSpento(), Ui::TP()) + 10 * s;
                 if (Ui::Pulsante({ cx, y, 300 * s, 36 * s }, "Vai alla scheda Gioco arcade", true)) Vai(Sezione::Arcade);
                 return;
             }
@@ -386,7 +385,7 @@ void Officina::Audio(Rectangle r, float dt) {
     if (az == 2) AzioneAudio("e:duplica");
     if (az == 3) AzioneAudio("e:elimina");
     if (progetto.effetti.empty()) {
-        Ui::TestoACapo("Nessun effetto: \"+ Nuovo\", trascina un WAV o chiedi a Claude \"crea un effetto laser\".", centro.x + 40 * s, centro.y + 60 * s,
+        Ui::TestoACapo("Nessun effetto: \"+ Nuovo\", trascina un WAV o chiedi all'IA \"crea un effetto laser\".", centro.x + 40 * s, centro.y + 60 * s,
                        centro.width - 80 * s, Ui::TestoSpento(), Ui::T());
         return;
     }
@@ -569,9 +568,11 @@ void Officina::EditorEffetto(Rectangle r, EffettoSuono& e) {
     Ui::Testo("Parti da un effetto pronto:", x, y, Ui::TestoSpento(), Ui::TP());
     y += 24 * s;
     static const std::vector<EffettoSuono> pronti = [] { auto v = EffettiArcade(); auto w = EffettiSpeciali(); v.insert(v.end(), w.begin(), w.end()); return v; }();
-    float bw = (w - 9 * 6 * s) / 10;
+    // Quante colonne: i nomi devono leggersi interi anche sugli schermi piccoli.
+    int col = std::max(4, std::min(10, (int)((w + 6 * s) / (108 * s))));
+    float bw = (w - (col - 1) * 6 * s) / col;
     for (int i = 0; i < (int)pronti.size(); i++) {
-        Rectangle b = { x + (i % 10) * (bw + 6 * s), y + (i / 10) * (h + 6 * s), bw, h };
+        Rectangle b = { x + (i % col) * (bw + 6 * s), y + (i / col) * (h + 6 * s), bw, h };
         if (b.y + b.height > r.y + r.height) break;
         if (Ui::Pulsante(b, pronti[i].nome)) {
             std::string n = e.nome;
@@ -598,8 +599,7 @@ void Officina::SuoniEventi(Rectangle r) {
     float x = r.x + 30 * s, y = r.y + 20 * s, w = std::min(r.width - 60 * s, 900 * s), h = 32 * s;
     Ui::Testo("Suoni degli eventi del gioco", x, y, WHITE, (int)(22 * s));
     y += 34 * s;
-    Ui::TestoACapo("Ogni evento del motore puo' usare un effetto della libreria del gioco al posto di quello di serie.", x, y, w, Ui::TestoSpento(), Ui::TP());
-    y += 30 * s;
+    y += Ui::TestoACapo("Ogni evento del motore puo' usare un effetto della libreria del gioco al posto di quello di serie.", x, y, w, Ui::TestoSpento(), Ui::TP()) + 10 * s;
     std::vector<std::string> effetti = { "(quello di serie)" };
     for (auto& e : progetto.effetti) effetti.push_back(e.nome);
     const char* eventi[] = { "salto", "moneta", "gemma", "colpo", "molla", "forziere", "esplosione", "vittoria", "passo" };
@@ -608,15 +608,16 @@ void Officina::SuoniEventi(Rectangle r) {
     float cw = (w - 20 * s) / 2;
     for (int i = 0; i < 9; i++) {
         float xx = x + (i % 2) * (cw + 20 * s), yy = y + (i / 2) * (h + 10 * s);
-        Ui::Testo(spiega[i], xx, yy + 8 * s, Ui::TestoChiaro(), Ui::TP());
+        Ui::TestoAdattato(spiega[i], xx, yy + 8 * s, cw * 0.42f - 8 * s, Ui::TestoChiaro(), Ui::TP());
         int k = 0;
         auto it = progetto.suoniEventi.find(eventi[i]);
         if (it != progetto.suoniEventi.end()) for (int j = 1; j < (int)effetti.size(); j++) if (effetti[j] == it->second) k = j;
-        if (Ui::Scelta({ xx + cw * 0.42f, yy, cw * 0.58f - 44 * s, h }, "", k, effetti)) {
+        if (Ui::Scelta({ xx + cw * 0.42f, yy, cw * 0.58f - 78 * s, h }, "", k, effetti)) {
             Ricorda();
             if (k == 0) progetto.suoniEventi.erase(eventi[i]); else progetto.suoniEventi[eventi[i]] = effetti[k];
         }
-        if (Ui::Pulsante({ xx + cw - 40 * s, yy, 40 * s, h }, ">")) {
+        Ui::Aiuto("Fa sentire il suono di questo evento.");
+        if (Ui::Pulsante({ xx + cw - 74 * s, yy, 74 * s, h }, "Ascolta")) {
             if (k > 0) { if (auto* e = progetto.TrovaEffetto(effetti[k])) gAudio.SuonaEffetto(*e); }
             else {
                 const Effetto ev[] = { Effetto::Salto, Effetto::Moneta, Effetto::Gemma, Effetto::Colpo, Effetto::Molla, Effetto::Forziere, Effetto::Esplosione, Effetto::Vittoria, Effetto::Passo };
@@ -636,7 +637,7 @@ void Officina::SuoniEventi(Rectangle r) {
         Mappa& m = progetto.mondo.mappe[i];
         float yy = y + i * (h + 8 * s);
         if (yy + h > r.y + r.height) break;
-        Ui::Testo(m.nome, x, yy + 8 * s, Ui::TestoChiaro(), Ui::TP());
+        Ui::TestoAdattato(m.nome, x, yy + 8 * s, 240 * s - 10 * s, Ui::TestoChiaro(), Ui::TP());
         int k = m.musica;
         if (!m.brano.empty()) for (int j = 0; j < (int)progetto.brani.size(); j++) if (progetto.brani[j].nome == m.brano) k = primiGenerati + j;
         if (Ui::Scelta({ x + 260 * s, yy, w - 260 * s, h }, "", k, brani)) {

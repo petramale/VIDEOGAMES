@@ -25,7 +25,7 @@ const std::vector<std::vector<VoceMenuEd>>& VociMenu() {
           { "Crea il gioco .exe", "Ctrl+E" }, { "Editor classico (musiche e suoni)", "" }, { "Torna al menu dello studio", "Esc" } },
         { { "Annulla", "Ctrl+Z" }, { "Ripeti", "Ctrl+Y" }, { "Copia oggetto", "Ctrl+C" }, { "Incolla oggetto", "Ctrl+V" },
           { "Elimina oggetto", "Canc" } },
-        { { "Proprieta' del mondo", "" }, { "Strati dello sfondo", "" }, { "Chat con Claude", "F3" } },
+        { { "Proprieta' del mondo", "" }, { "Strati dello sfondo", "" }, { "Chat con l'IA", "F3" } },
         { { "Nuova mappa (stessa vista)", "" }, { "Nuova mappa vista dall'alto", "" }, { "Duplica mappa", "" },
           { "Rinomina mappa", "" }, { "Elimina mappa", "" }, { "Proprieta' della mappa", "" } },
         { { "Griglia", "G" }, { "Sfondo nell'anteprima", "" }, { "Inquadratura del gioco", "" }, { "Ingrandisci", "+" },
@@ -404,14 +404,14 @@ void EditorMondo::NuovoMondo(int genere) {
             break;
     }
     w.mappe.push_back(m);
-    Apri(w, "", std::string("Nuovo mondo: ") + NomeGenere(w.genere) + ". Disegna con il mouse o chiedi a Claude!");
+    Apri(w, "", std::string("Nuovo mondo: ") + NomeGenere(w.genere) + ". Disegna con il mouse o chiedi all'IA!");
 }
 
-// --- Chat con Claude -----------------------------------------------------------
+// --- Chat con l'IA -----------------------------------------------------------
 
 void EditorMondo::InviaChat(const std::string& testo) {
     if (testo.empty() || chatInAttesa) return;
-    if (cfg.chiave.empty()) { chat.storia.push_back({ false, "Prima serve la chiave API: incollala qui sotto e premi Salva.", "" }); return; }
+    if (!cfg.Pronta()) { chat.storia.push_back({ false, "Prima scegli l'IA (" + cfg.Sigla() + ": " + cfg.CosaManca() + "): menu Gioco > Intelligenza artificiale.", "" }); vuoleSceltaIA = true; return; }
     chat.Invia(cfg, testo, StatoMondoPerClaude(mondo, mappa), PromptMondo());
     chatInAttesa = true;
     tAttesa = 0;
@@ -425,7 +425,7 @@ void EditorMondo::ControllaChat() {
     if (s != 2 && s != 3) return;
     chatInAttesa = false;
     if (s == 3) {
-        chat.storia.push_back({ false, "Non riesco a parlare con Claude: " + chat.RispostaGrezza(), "{\"risposta\": \"errore di rete\", \"azioni\": []}" });
+        chat.storia.push_back({ false, chat.ErroreLeggibile(), "{\"risposta\": \"errore di rete\", \"azioni\": []}" });
         return;
     }
     std::string grezza = chat.RispostaGrezza();
@@ -640,8 +640,8 @@ void EditorMondo::BarraMenu(Rectangle r) {
     // Titolo del mondo e stato.
     std::string t = mondo.titolo + (modificato ? "  *" : "") + "   -   " + NomeGenere(mondo.genere);
     Ui::Testo(t, x + 24 * s, r.y + (r.height - Ui::TP()) / 2, Ui::TestoSpento(), Ui::TP());
-    std::string chiave = cfg.chiave.empty() ? "Claude: manca la chiave" : chatInAttesa ? "Claude sta pensando..." : "Claude pronto";
-    Color cc = cfg.chiave.empty() ? Hex(0xff8a6a) : chatInAttesa ? Ui::Accento() : Hex(0x7ee0a0);
+    std::string chiave = !cfg.Pronta() ? cfg.Sigla() + ": " + cfg.CosaManca() : chatInAttesa ? cfg.Sigla() + " sta pensando..." : cfg.Nome() + " pronto";
+    Color cc = !cfg.Pronta() ? Hex(0xff8a6a) : chatInAttesa ? Ui::Accento() : Hex(0x7ee0a0);
     float wc = (float)Ui::Larghezza(chiave, Ui::TP());
     DrawCircle((int)(r.x + r.width - wc - 70 * s), (int)(r.y + r.height / 2), 4 * s, cc);
     Ui::Testo(chiave, r.x + r.width - wc - 60 * s, r.y + (r.height - Ui::TP()) / 2, cc, Ui::TP());
@@ -779,25 +779,60 @@ void EditorMondo::Esegui(int menu, int voce) {
 void EditorMondo::Schede(Rectangle r) {
     float s = Ui::S();
     DrawRectangleRec(r, Hex(0x0f1230));
-    float x = r.x + 6 * s;
-    Ui::Ritaglia((int)r.x, (int)r.y, (int)r.width, (int)r.height);
+    // Larghezza di tutte le schede: se non ci stanno, scorrono (rotella o frecce) e la mappa aperta resta sempre in vista.
+    std::vector<std::string> testi;
+    std::vector<float> larg;
+    float tot = 6 * s;
     for (int i = 0; i < (int)mondo.mappe.size(); i++) {
         const Mappa& m = mondo.mappe[i];
         std::string t = m.nome + (m.vista == Vista::Alto ? "  (alto)" : "");
         if (i == mondo.mappaIniziale) t = "> " + t;
-        float w = Ui::Larghezza(t, Ui::TP()) + 24 * s;
+        testi.push_back(t);
+        larg.push_back(Ui::Larghezza(t, Ui::TP()) + 24 * s);
+        tot += larg.back() + 4 * s;
+    }
+    float lPiu = r.height - 8 * s;
+    tot += lPiu + 6 * s;
+    float lFrecce = 2 * (r.height - 6 * s) + 8 * s;
+    bool troppe = tot > r.width;
+    Rectangle area = { r.x, r.y, troppe ? r.width - lFrecce : r.width, r.height };
+    float massimo = std::max(0.0f, tot - area.width);
+    if (troppe) {
+        if (Ui::MouseSu(area)) scorriSchede -= GetMouseWheelMove() * 80 * s;
+        if (schedaVista != mappa && mappa < (int)larg.size()) {   // la mappa appena aperta si porta in vista
+            float x0 = 6 * s;
+            for (int i = 0; i < mappa; i++) x0 += larg[i] + 4 * s;
+            if (x0 - scorriSchede < 0) scorriSchede = x0 - 6 * s;
+            if (x0 + larg[mappa] - scorriSchede > area.width) scorriSchede = x0 + larg[mappa] - area.width + 6 * s;
+        }
+        float hb = r.height - 6 * s;
+        Ui::Aiuto("Mostra le mappe a sinistra (anche con la rotella sopra le schede).");
+        if (Ui::Pulsante({ area.x + area.width + 4 * s, r.y + 3 * s, hb, hb }, "<", false, scorriSchede > 0)) scorriSchede -= area.width * 0.6f;
+        Ui::Aiuto("Mostra le mappe a destra (anche con la rotella sopra le schede).");
+        if (Ui::Pulsante({ area.x + area.width + 8 * s + hb, r.y + 3 * s, hb, hb }, ">", false, scorriSchede < massimo)) scorriSchede += area.width * 0.6f;
+    }
+    schedaVista = mappa;
+    scorriSchede = Limita(scorriSchede, 0, massimo);
+    float x = r.x + 6 * s - scorriSchede;
+    Ui::Ritaglia((int)area.x, (int)area.y, (int)area.width, (int)area.height);
+    for (int i = 0; i < (int)mondo.mappe.size(); i++) {
+        const std::string& t = testi[i];
+        float w = larg[i];
         Rectangle v = { x, r.y + 4 * s, w, r.height - 4 * s };
         bool attiva = i == mappa;
-        bool sopra = Ui::MouseSu(v);
-        DrawRectangleRounded({ v.x, v.y, v.width, v.height + 8 * s }, 0.25f, 6, attiva ? Ui::Pannello() : sopra ? Hex(0x1a1f48) : Hex(0x12153a));
-        if (attiva) DrawRectangle((int)v.x + 4, (int)v.y, (int)v.width - 8, (int)(2 * s), Ui::Accento());
-        Ui::TestoCentrato(t, v, attiva ? WHITE : Ui::TestoSpento(), Ui::TP());
+        bool sopra = Ui::MouseSu(v) && Ui::MouseSu(area);
+        if (v.x + v.width >= area.x && v.x <= area.x + area.width) {
+            DrawRectangleRounded({ v.x, v.y, v.width, v.height + 8 * s }, 0.25f, 6, attiva ? Ui::Pannello() : sopra ? Hex(0x1a1f48) : Hex(0x12153a));
+            if (attiva) DrawRectangle((int)v.x + 4, (int)v.y, (int)v.width - 8, (int)(2 * s), Ui::Accento());
+            Ui::TestoCentrato(t, v, attiva ? WHITE : Ui::TestoSpento(), Ui::TP());
+        }
         if (sopra && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !attiva) { CambiaMappa(i); gAudio.Suona(Effetto::Menu, 0.3f); }
         else if (sopra && IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) { CambiaMappa(i); Esegui(3, 3); }
         x += w + 4 * s;
     }
-    Rectangle piu = { x, r.y + 5 * s, r.height - 8 * s, r.height - 8 * s };
-    if (Ui::Pulsante(piu, "+")) Esegui(3, 0);
+    Rectangle piu = { x, r.y + 5 * s, lPiu, lPiu };
+    Ui::Aiuto("Aggiunge una mappa nuova al mondo.");
+    if (Ui::Pulsante(piu, "+") && Ui::MouseSu(area)) Esegui(3, 0);
     Ui::FineRitaglio();
 }
 
@@ -1401,13 +1436,13 @@ void EditorMondo::PannelloDestro(Rectangle r) {
     float s = Ui::S();
     DrawRectangleRec(r, Ui::Pannello());
     DrawLineEx({ r.x, r.y }, { r.x, r.y + r.height }, 1, Ui::Bordo());
-    const char* nomi[] = { "Proprieta'", "Mondo", "Strati", "Claude" };
+    const char* nomi[] = { "Proprieta'", "Mondo", "Strati", "IA" };
     float pad = 6 * s, h = 30 * s;
-    int schede = incorporato ? 3 : 4;   // nell'officina la chat con Claude e' quella comune, a destra
+    int schede = incorporato ? 3 : 4;   // nell'officina la chat con l'IA e' quella comune, a destra
     if (incorporato && pannello == SchedaDestra::Claude) pannello = SchedaDestra::Proprieta;
     float w = (r.width - pad * (schede + 1)) / schede;
     for (int i = 0; i < schede; i++) {
-        if (Ui::Pulsante({ r.x + pad + i * (w + pad), r.y + pad, w, h }, i == 3 ? (chatInAttesa ? "Claude..." : "Claude") : nomi[i], (int)pannello == i)) {
+        if (Ui::Pulsante({ r.x + pad + i * (w + pad), r.y + pad, w, h }, i == 3 ? (chatInAttesa ? "IA..." : "IA") : nomi[i], (int)pannello == i)) {
             pannello = (SchedaDestra)i;
             scorriPannello = 0;
         }
@@ -1778,43 +1813,26 @@ void EditorMondo::PannelloStrati(Rectangle r) {
     scorriPannello = std::min(scorriPannello, std::max(0.0f, tot - r.height + 20 * s));
 }
 
-// --- Chat con Claude --------------------------------------------------------------------------
+// --- Chat con l'IA --------------------------------------------------------------------------
 
 void EditorMondo::PannelloClaude(Rectangle r) {
     float s = Ui::S();
     float hr = 30 * s, pad = 8 * s;
     float y = r.y;
 
-    // Chiave mancante: si incolla qui, senza uscire dall'editor.
-    if (cfg.chiave.empty()) {
-        float h = Ui::TestoACapo("Per parlare con Claude serve una chiave API (inizia con sk-ant-). Copiala dalla console di Anthropic, "
-                                 "clicca nel campo, Ctrl+V e premi Salva: resta nel file claude_chiave.txt accanto allo studio.",
-                                 0, 0, r.width - 2 * pad, WHITE, Ui::TP(), false);
+    // IA non pronta (manca la chiave o il modello): si sceglie nella finestra dell'officina.
+    if (!cfg.Pronta()) {
+        std::string t = "Per parlare con " + cfg.Sigla() + " " + cfg.CosaManca() + ". Puoi usare Claude oppure IA gratuite, sul tuo computer o su internet.";
+        float h = Ui::TestoACapo(t, 0, 0, r.width - 2 * pad, WHITE, Ui::TP(), false);
         Rectangle box = { r.x, y, r.width, h + hr + 3 * pad };
         DrawRectangleRounded(box, 0.08f, 6, Hex(0x3a2030));
-        Ui::TestoACapo("Per parlare con Claude serve una chiave API (inizia con sk-ant-). Copiala dalla console di Anthropic, "
-                       "clicca nel campo, Ctrl+V e premi Salva: resta nel file claude_chiave.txt accanto allo studio.",
-                       r.x + pad, y + pad, r.width - 2 * pad, WHITE, Ui::TP());
-        Rectangle campo = { r.x + pad, y + h + 2 * pad, r.width - 2 * pad - 90 * s, hr };
-        std::string mostra = bozzaChiave;
-        Ui::Campo("chiave", campo, bozzaChiave, 300);
-        if (Ui::Pulsante({ campo.x + campo.width + 6 * s, campo.y, 84 * s, hr }, "Salva") ||
-            (mostra != bozzaChiave && IsKeyPressed(KEY_ENTER))) {
-            std::string k = bozzaChiave;
-            while (!k.empty() && (k.back() == ' ' || k.back() == '\n' || k.back() == '\r')) k.pop_back();
-            while (!k.empty() && k[0] == ' ') k.erase(0, 1);
-            if (k.rfind("sk-ant-", 0) != 0) Avvisa("La chiave deve iniziare con sk-ant-");
-            else if (SaveFileText((CartellaEseguibile() + "/claude_chiave.txt").c_str(), &k[0])) {
-                cfg.chiave = k; bozzaChiave.clear();
-                Avvisa("Chiave salvata: ora puoi chiedere a Claude!");
-                gAudio.Suona(Effetto::Gemma);
-            } else Avvisa("Non riesco a salvare claude_chiave.txt");
-        }
+        Ui::TestoACapo(t, r.x + pad, y + pad, r.width - 2 * pad, WHITE, Ui::TP());
+        if (Ui::Pulsante({ r.x + pad, y + h + 2 * pad, std::min(r.width - 2 * pad, 200 * s), hr }, "Scegli l'IA", true)) vuoleSceltaIA = true;
         y += box.height + pad;
     }
 
     // Intestazione.
-    Ui::Testo("Chiedi a Claude di cambiare il mondo", r.x, y + 4 * s, Ui::Accento(), Ui::TP());
+    Ui::Testo("Chiedi a " + cfg.Sigla() + " di cambiare il mondo", r.x, y + 4 * s, Ui::Accento(), Ui::TP());
     if (Ui::Pulsante({ r.x + r.width - 90 * s, y, 90 * s, 24 * s }, "Pulisci", false, !chat.storia.empty() && !chatInAttesa)) { chat.storia.clear(); scorriChat = 0; }
     y += 30 * s;
 
@@ -1848,7 +1866,7 @@ void EditorMondo::PannelloClaude(Rectangle r) {
     scorriChat = Limita(scorriChat, 0, std::max(0.0f, tot - storia.height));
     Ui::Ritaglia((int)storia.x, (int)storia.y, (int)storia.width, (int)storia.height);
     if (chat.storia.empty() && !chatInAttesa) {
-        Ui::TestoACapo("Claude vede tutto il mondo: mappe, oggetti, strati, telecamere. Scrivi cosa vuoi in italiano: "
+        Ui::TestoACapo(cfg.Sigla() + " vede tutto il mondo: mappe, oggetti, strati, telecamere. Scrivi cosa vuoi in italiano: "
                        "lui risponde e modifica il mondo. Ogni modifica si annulla con Ctrl+Z.\n\n"
                        "Esempi: \"metti dei pipistrelli sopra il burrone\", \"fai la mappa piu' lunga con una caverna\", "
                        "\"la telecamera scorra da sola\", \"cambia i colori dell'eroe in verde\".",
@@ -1867,7 +1885,7 @@ void EditorMondo::PannelloClaude(Rectangle r) {
             float ty = b.y + pad;
             if (!msg.utente) {
                 DrawCircle((int)(b.x + pad + 5 * s), (int)(ty + Ui::TP() / 2), 5 * s, Hex(0xd97757));
-                Ui::Testo("Claude", b.x + pad + 14 * s, ty, Hex(0xd97757), Ui::TP());
+                Ui::Testo(chat.usata.Sigla(), b.x + pad + 14 * s, ty, Hex(0xd97757), Ui::TP());
                 ty += Ui::TP() + 4 * s;
             }
             // Le righe "[Fatto ...]" in verde, "[Non applicato ...]" in arancio.
@@ -1911,7 +1929,7 @@ void EditorMondo::PannelloClaude(Rectangle r) {
         std::string t = bozza;
         bozza.clear();
         InviaChat(t);
-        if (cfg.chiave.empty()) bozza = t;   // resta da mandare dopo aver messo la chiave
+        if (!cfg.Pronta()) bozza = t;   // resta da mandare dopo aver messo la chiave
         else Ui::DaiFuoco("chat");
     }
 }
@@ -2001,7 +2019,7 @@ void EditorMondo::Finestre() {
             "B pennello   E gomma   F riempi   R rettangolo (Maiusc: solo bordo)   V seleziona   I contagocce",
             "1-6: caselle (vuoto, terra, pietra, piattaforma, spine, bersaglio)    G: griglia    +/-: zoom    Home: partenza",
             "Ctrl+Z annulla   Ctrl+Y ripeti   Ctrl+C / Ctrl+V copia e incolla l'oggetto   Canc elimina",
-            "Ctrl+S salva   Ctrl+N nuovo   Ctrl+O apri   Ctrl+E crea il .exe   F3 chat con Claude",
+            "Ctrl+S salva   Ctrl+N nuovo   Ctrl+O apri   Ctrl+E crea il .exe   F3 chat con l'IA",
             "F5 prova dall'inizio   F6 prova dal punto sotto il mouse   Esc torna allo studio",
             "",
             "PORTE E MAPPE",

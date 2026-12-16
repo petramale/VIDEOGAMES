@@ -1,4 +1,4 @@
-// L'officina: struttura, menu di sistema, home, file, prova, eseguibile e chat con Claude.
+// L'officina: struttura, menu di sistema, home, file, prova, eseguibile e chat con l'IA.
 // Le sezioni sono in officina_sezioni.cpp, officina_audio.cpp e officina_logica.cpp.
 #include "officina.h"
 #include "midi.h"
@@ -376,11 +376,13 @@ void Officina::Layout() {
     rSchede = { 0, hb, W, hs };
     rChat = { W - wc, hb + hs, wc, H - hb - hs };
     rCorpo = { 0, hb + hs, W - wc, H - hb - hs };
+    Ui::ZonaTesti(rBarra); Ui::ZonaTesti(rSchede); Ui::ZonaTesti(rChat); Ui::ZonaTesti(rCorpo);
 }
 
 void Officina::Frame(float dt) {
     Ui::Inizia(std::min(GetScreenHeight() / 900.0f, GetScreenWidth() / 1650.0f));   // anche sugli schermi 16:10 e 4:3 c'e' posto per tutto
     tempo += dt;
+    if (editorMondo.vuoleSceltaIA) { editorMondo.vuoleSceltaIA = false; ApriFinestraIA(); }
     if (tAvviso > 0) tAvviso -= dt;
     ControllaChat();
     if (chatInAttesa) tChat += dt;
@@ -430,11 +432,14 @@ void Officina::Frame(float dt) {
     // Avviso in basso al centro.
     if (tAvviso > 0 && !avviso.empty()) {
         float s = Ui::S(), k = Limita(tAvviso * 2, 0, 1);
-        float w = Ui::Larghezza(avviso, Ui::T()) + 40 * s;
-        Rectangle r = { rCorpo.x + (rCorpo.width - w) / 2, rCorpo.y + rCorpo.height - 70 * s, w, 40 * s };
+        float w = std::min(rCorpo.width - 40 * s, Ui::Larghezza(avviso, Ui::T()) + 40 * s);
+        // Nei Mondi l'editor ha i suoi avvisi in basso: questo sta piu' in alto per non coprirli.
+        float dal = sezione == Sezione::Mondi ? 130 * s : 70 * s;
+        Rectangle r = { rCorpo.x + (rCorpo.width - w) / 2, rCorpo.y + rCorpo.height - dal, w, 40 * s };
         DrawRectangleRounded(r, 0.4f, 8, Hex(0x101430, (unsigned char)(235 * k)));
         DrawRectangleRoundedLinesEx(r, 0.4f, 8, 2, ConAlfa(Ui::Accento(), k));
-        Ui::TestoCentrato(avviso, r, ConAlfa(WHITE, k), Ui::T());
+        float lt = std::min((float)Ui::Larghezza(avviso, Ui::T()), r.width - 30 * s);
+        Ui::TestoAdattato(avviso, r.x + (r.width - lt) / 2, r.y + (r.height - Ui::T()) / 2, r.width - 30 * s, ConAlfa(WHITE, k), Ui::T());
     }
 }
 
@@ -482,7 +487,7 @@ std::vector<Officina::MenuO> Officina::Menu() const {
     g.voci = { { "Nuovo gioco...", "Ctrl+N", "nuovo" }, { "Apri gioco...", "Ctrl+O", "apri" }, { "Salva gioco", "Ctrl+S", "salva" },
                { "Salva con nome", "Ctrl+Maiusc+S", "salvaNome" }, { "Prova il gioco", "F5", "prova" }, { "Crea il gioco .exe", "Ctrl+E", "exe" },
                { std::string("Stile grafico: ") + NomeStile(progetto.stile) + "...", "", "stile" }, { "Annulla", "Ctrl+Z", "annulla" },
-               { "Ripeti", "Ctrl+Y", "ripeti" }, { "Musica dello studio", "F7", "musicaStudio", gMusicaStudio }, { "Chiave di Claude...", "", "chiave" }, { "Torna alla home", "", "home" }, { "Esci dallo studio", "", "esci" } };
+               { "Ripeti", "Ctrl+Y", "ripeti" }, { "Musica dello studio", "F7", "musicaStudio", gMusicaStudio }, { "Intelligenza artificiale (IA)...", "", "chiave" }, { "Torna alla home", "", "home" }, { "Esci dallo studio", "", "esci" } };
     m.push_back(g);
     switch (sezione) {
         case Sezione::Mondi:
@@ -490,7 +495,7 @@ std::vector<Officina::MenuO> Officina::Menu() const {
                 MenuO x{ EditorMondo::NomeMenu(i), {} };
                 auto v = EditorMondo::VociDelMenu(i);
                 for (int k = 0; k < (int)v.size(); k++) {
-                    if (i == 2 && v[k].first.find("Claude") != std::string::npos) continue;
+                    if (i == 2 && v[k].first.find("Chat con") != std::string::npos) continue;
                     VoceO voce{ v[k].first, v[k].second, "ed:" + std::to_string(i) + ":" + std::to_string(k) };
                     voce.spunta = editorMondo.VoceAttiva(i, k);
                     x.voci.push_back(voce);
@@ -546,7 +551,7 @@ std::vector<Officina::MenuO> Officina::Menu() const {
             break;
         default: break;
     }
-    m.push_back({ "Aiuto", { { "Guida rapida", "F1", "aiuto" }, { "Chat con Claude", "F3", "claude" }, { "Mostra / nascondi la chat", "F2", "chat" } } });
+    m.push_back({ "Aiuto", { { "Guida rapida", "F1", "aiuto" }, { "Chat con l'IA", "F3", "claude" }, { "Mostra / nascondi la chat", "F2", "chat" } } });
     return m;
 }
 
@@ -574,8 +579,8 @@ void Officina::BarraMenu() {
     std::string t = progetto.mondo.titolo + (modificato || editorMondo.Modificato() ? "  *" : "") + "   -   " + (progetto.EArcade() ? std::string("gioco arcade") : std::string(NomeGenere(progetto.mondo.genere))) +
                     "   -   " + NomeStile(progetto.stile);
     Ui::Testo(t, x + 20 * s, r.y + (r.height - Ui::TP()) / 2, Ui::TestoSpento(), Ui::TP());
-    std::string stato = cfg.chiave.empty() ? "Claude: manca la chiave" : chatInAttesa ? "Claude sta pensando..." : "Claude pronto";
-    Color cc = cfg.chiave.empty() ? Hex(0xff8a6a) : chatInAttesa ? Ui::Accento() : Hex(0x7ee0a0);
+    std::string stato = !cfg.Pronta() ? cfg.Sigla() + ": " + cfg.CosaManca() : chatInAttesa ? cfg.Sigla() + " sta pensando..." : cfg.Nome() + " pronto";
+    Color cc = !cfg.Pronta() ? Hex(0xff8a6a) : chatInAttesa ? Ui::Accento() : Hex(0x7ee0a0);
     float wc = (float)Ui::Larghezza(stato, Ui::TP());
     DrawCircle((int)(r.x + r.width - wc - 96 * s), (int)(r.y + r.height / 2), 4 * s, cc);
     Ui::Testo(stato, r.x + r.width - wc - 86 * s, r.y + (r.height - Ui::TP()) / 2, cc, Ui::TP());
@@ -666,7 +671,7 @@ void Officina::Azione(const std::string& c) {
     else if (c == "stile") finestra = 5;
     else if (c == "annulla") Annulla();
     else if (c == "ripeti") Ripeti();
-    else if (c == "chiave") { finestra = 6; bozzaChiave.clear(); }
+    else if (c == "chiave") ApriFinestraIA();
     else if (c == "home") Vai(Sezione::Home);
     else if (c == "esci") esci = true;
     else if (c == "musicaStudio") { gMusicaStudio = !gMusicaStudio; SalvaOpzioniAudio(fileOpzioni); Avvisa(gMusicaStudio ? "Musica dello studio accesa (F7)" : "Musica dello studio spenta: effetti e musica dei giochi restano attivi"); }
@@ -709,7 +714,8 @@ void Officina::Finestre() {
     Ui::ApriModale();
     float fw = std::min(W - 40 * s, 860 * s), fh = std::min(H - 40 * s, 620 * s);
     if (finestra == 1) fh = std::min(H - 40 * s, 690 * s);
-    if (finestra == 6 || finestra == 5) fh = 360 * s;
+    if (finestra == 5) fh = std::min(H - 40 * s, 360 * s);
+    if (finestra == 6) { fw = std::min(W - 40 * s, 1040 * s); fh = std::min(H - 40 * s, 660 * s); }
     Rectangle f = { (W - fw) / 2, (H - fh) / 2, fw, fh };
     DrawRectangleRounded(f, 0.03f, 8, Ui::Pannello());
     DrawRectangleRoundedLinesEx(f, 0.03f, 8, 2, Ui::Accento());
@@ -765,15 +771,17 @@ void Officina::Finestre() {
                 const char* stili[] = { "Pixel art fine", "Disegnato in alta definizione" };
                 const char* desc[] = { "Pixel netti, il doppio dei dettagli di prima: personaggi 32x32 in una casella.",
                                        "Disegni morbidi con sfumature e contorni lisci, a quattro volte la risoluzione." };
+                float hStile = 90 * s;   // alto quanto serve alla descrizione piu' lunga
+                for (int i = 0; i < 2; i++) hStile = std::max(hStile, 52 * s + Ui::TestoACapo(desc[i], 0, 0, w / 2 - 4 * s - 28 * s, WHITE, Ui::TP(), false));
                 for (int i = 0; i < 2; i++) {
-                    Rectangle b = { x + i * (w / 2 + 4 * s), y, w / 2 - 4 * s, 90 * s };
+                    Rectangle b = { x + i * (w / 2 + 4 * s), y, w / 2 - 4 * s, hStile };
                     if (Ui::Pulsante(b, "", stileNuovo == i)) stileNuovo = i;
                     Ui::Testo(stili[i], b.x + 14 * s, b.y + 12 * s, stileNuovo == i ? Ui::Accento() : WHITE, Ui::T());
                     Ui::TestoACapo(desc[i], b.x + 14 * s, b.y + 40 * s, b.width - 28 * s, Ui::TestoSpento(), Ui::TP());
                 }
-                y += 110 * s;
+                y += hStile + 20 * s;
                 Ui::TestoACapo("Il gioco nuovo parte con la raccolta Base (eroe, nemici, oggetti, scenario, musica e suoni). "
-                               "Dopo puoi aggiungere altre raccolte dalla sezione Librerie o chiedere a Claude di creare tutto quello che vuoi. "
+                               "Dopo puoi aggiungere altre raccolte dalla sezione Librerie o chiedere all'IA di creare tutto quello che vuoi. "
                                "Per i quattro giochi arcade completi scegli il genere Arcade.",
                                x, y, w, Ui::TestoSpento(), Ui::TP());
             }
@@ -874,7 +882,7 @@ void Officina::Finestre() {
             Ui::Testo("Guida rapida", x, y, Ui::Accento(), (int)(26 * s));
             y += 46 * s;
             std::string t =
-                "MENU GIOCO (in alto a sinistra): nuovo, apri, salva gioco (Ctrl+S), prova (F5), crea il .exe (Ctrl+E), stile grafico, chiave di Claude.\n"
+                "MENU GIOCO (in alto a sinistra): nuovo, apri, salva gioco (Ctrl+S), prova (F5), crea il .exe (Ctrl+E), stile grafico, intelligenza artificiale (Claude o IA gratuite e locali).\n"
                 "SEZIONI (Alt+1...8): Mondi (le mappe a blocchi), Personaggi (disegno, animazioni e comportamento), Oggetti (disegno e funzione), "
                 "Scenari (sfondi a strati e caselle), Audio (musica a note, effetti, suoni degli eventi), Logica (regole quando... allora...), "
                 "Librerie (tutto il gioco e le 23 raccolte pronte), Comandi (tastiera, mouse e joypad).\n"
@@ -891,10 +899,9 @@ void Officina::Finestre() {
         case 5: {   // stile grafico
             Ui::Testo("Stile grafico del gioco", x, y, Ui::Accento(), (int)(26 * s));
             y += 46 * s;
-            Ui::TestoACapo(std::string("Ora: ") + NomeStile(progetto.stile) + ". Cambiando stile i disegni della libreria vengono convertiti "
-                           "(pixel art -> disegno HD: ingranditi e ammorbiditi; HD -> pixel art: rimpiccioliti). Si puo' annullare con Ctrl+Z.",
-                           x, y, w, Ui::TestoChiaro(), Ui::TP());
-            y += 80 * s;
+            y += Ui::TestoACapo(std::string("Ora: ") + NomeStile(progetto.stile) + ". Cambiando stile i disegni della libreria vengono convertiti "
+                                "(pixel art -> disegno HD: ingranditi e ammorbiditi; HD -> pixel art: rimpiccioliti). Si puo' annullare con Ctrl+Z.",
+                                x, y, w, Ui::TestoChiaro(), Ui::TP()) + 16 * s;
             for (int i = 0; i < 2; i++) {
                 StileGrafico st = i ? StileGrafico::Disegnato : StileGrafico::PixelFine;
                 if (Ui::Pulsante({ x + i * (w / 2 + 4 * s), y, w / 2 - 4 * s, 50 * s }, NomeStile(st), progetto.stile == st) && progetto.stile != st) {
@@ -927,25 +934,13 @@ void Officina::Finestre() {
             }
             break;
         }
-        case 6: {   // chiave
-            Ui::Testo("Chiave di Claude", x, y, Ui::Accento(), (int)(26 * s));
-            y += 46 * s;
-            Ui::TestoACapo("Copia la chiave API dalla console di Anthropic (inizia con sk-ant-), clicca nel campo, Ctrl+V e premi Salva. "
-                           "Resta nel file claude_chiave.txt accanto allo studio (non viene mai messa nei giochi creati).",
-                           x, y, w, Ui::TestoChiaro(), Ui::TP());
-            y += 70 * s;
-            Ui::Campo("chiave_api", { x, y, w - 130 * s, h }, bozzaChiave, 300);
-            if (Ui::Pulsante({ x + w - 120 * s, y, 120 * s, h }, "Salva", true)) {
-                std::string k = bozzaChiave;
-                while (!k.empty() && (k.back() == ' ' || k.back() == '\n' || k.back() == '\r')) k.pop_back();
-                while (!k.empty() && k[0] == ' ') k.erase(0, 1);
-                if (k.rfind("sk-ant-", 0) != 0) Avvisa("La chiave deve iniziare con sk-ant-");
-                else if (SaveFileText((CartellaEseguibile() + "/claude_chiave.txt").c_str(), &k[0])) {
-                    cfg.chiave = k; bozzaChiave.clear(); finestra = 0;
-                    Avvisa("Chiave salvata: ora Claude ti aiuta in ogni sezione!");
-                    gAudio.Suona(Effetto::Gemma);
-                } else Avvisa("Non riesco a salvare claude_chiave.txt");
+        case 6: {   // intelligenza artificiale
+            std::string msg;
+            if (finestraIA.Disegna({ x, y, w - 50 * s, f.y + f.height - pad - y }, cfg, chatInAttesa, msg)) {
+                finestra = 0;
+                editorMondo.ImpostaIA(cfg);
             }
+            if (!msg.empty()) Avvisa(msg);
             break;
         }
         default: break;
@@ -1119,7 +1114,7 @@ std::vector<std::string> Officina::SuggerimentiClaude() const {
 
 void Officina::InviaChat(const std::string& testo) {
     if (testo.empty() || chatInAttesa) return;
-    if (cfg.chiave.empty()) { finestra = 6; Avvisa("Prima serve la chiave API di Claude"); return; }
+    if (!cfg.Pronta()) { ApriFinestraIA(); Avvisa("Prima scegli l'IA: " + cfg.Sigla() + ", " + cfg.CosaManca()); return; }
     SincronizzaMondo();
     // Si tengono gli ultimi scambi (lo stato completo va comunque con l'ultima richiesta).
     while (chat.storia.size() > 12) chat.storia.erase(chat.storia.begin(), chat.storia.begin() + 2);
@@ -1136,7 +1131,7 @@ void Officina::ControllaChat() {
     if (st != 2 && st != 3) return;
     chatInAttesa = false;
     if (st == 3) {
-        chat.storia.push_back({ false, "Non riesco a parlare con Claude: " + chat.RispostaGrezza(), "{\"risposta\": \"errore di rete\", \"azioni\": []}" });
+        chat.storia.push_back({ false, chat.ErroreLeggibile(), "{\"risposta\": \"errore di rete\", \"azioni\": []}" });
         return;
     }
     std::string grezza = chat.RispostaGrezza();
@@ -1195,23 +1190,37 @@ void Officina::PannelloChat(Rectangle r) {
         Rectangle b = { r.x + 3 * s, r.y + 8 * s, r.width - 6 * s, 120 * s };
         if (Ui::Pulsante(b, "")) chatAperta = true;
         DrawCircle((int)(b.x + b.width / 2), (int)(b.y + 18 * s), 6 * s, Hex(0xd97757));
-        const char* lettere = "CLAUDE";
-        for (int i = 0; i < 6; i++) Ui::TestoCentrato(std::string(1, lettere[i]), { b.x, b.y + 30 * s + i * 14 * s, b.width, 14 * s }, Ui::TestoChiaro(), (int)(12 * s));
+        std::string lettere;
+        for (char ch : cfg.Sigla()) if (ch != ' ' && lettere.size() < 7) lettere += (char)std::toupper((unsigned char)ch);
+        for (size_t i = 0; i < lettere.size(); i++) Ui::TestoCentrato(std::string(1, lettere[i]), { b.x, b.y + 30 * s + i * 13 * s, b.width, 13 * s }, Ui::TestoChiaro(), (int)(12 * s));
         return;
     }
     float pad = 10 * s, hr = 32 * s;
     float x = r.x + pad, w = r.width - 2 * pad, y = r.y + pad;
     DrawCircle((int)(x + 7 * s), (int)(y + 10 * s), 7 * s, Hex(0xd97757));
-    Ui::Testo("Claude", x + 20 * s, y + 2 * s, Hex(0xd97757), Ui::T());
-    Ui::Testo("in " + NomeSezione(), x + 20 * s + Ui::Larghezza("Claude ", Ui::T()), y + 4 * s, Ui::TestoSpento(), Ui::TP());
+    {
+        // Titolo: nome dell'IA (si accorcia se il pannello e' stretto) e, se c'e' posto, la sezione.
+        float spazio = w - 20 * s - 140 * s;   // a destra: Pulisci, IA, >
+        std::string nome = cfg.Nome();
+        if (Ui::Larghezza(nome, Ui::T()) > spazio) nome = cfg.Sigla();
+        Ui::Testo(nome, x + 20 * s, y + 2 * s, Hex(0xd97757), Ui::T());
+        float wn = (float)Ui::Larghezza(nome + " ", Ui::T());
+        std::string dove = "in " + NomeSezione();
+        if (spazio - wn > 40 * s) Ui::TestoAdattato(dove, x + 20 * s + wn, y + 4 * s, spazio - wn, Ui::TestoSpento(), Ui::TP());
+        Ui::Suggerimento({ x, y, spazio, 24 * s }, "IA in uso: " + cfg.Nome() + ". Si cambia dal menu Gioco > Intelligenza artificiale.");
+    }
     if (Ui::Pulsante({ r.x + r.width - pad - 26 * s, y, 26 * s, 24 * s }, ">")) chatAperta = false;
-    if (Ui::Pulsante({ r.x + r.width - pad - 100 * s, y, 68 * s, 24 * s }, "Pulisci", false, !chat.storia.empty() && !chatInAttesa)) { chat.storia.clear(); scorriChat = 0; }
+    Ui::Aiuto("Sceglie l'intelligenza artificiale: Claude oppure IA gratuite sul tuo computer o su internet.");
+    if (Ui::Pulsante({ r.x + r.width - pad - 58 * s, y, 28 * s, 24 * s }, "IA")) ApriFinestraIA();
+    if (Ui::Pulsante({ r.x + r.width - pad - 130 * s, y, 68 * s, 24 * s }, "Pulisci", false, !chat.storia.empty() && !chatInAttesa)) { chat.storia.clear(); scorriChat = 0; }
     y += 34 * s;
-    if (cfg.chiave.empty()) {
-        Rectangle b = { x, y, w, 64 * s };
+    if (!cfg.Pronta()) {
+        std::string t = "Per parlare con " + cfg.Sigla() + " " + cfg.CosaManca() + ". Puoi usare anche IA gratuite, sul tuo computer o su internet.";
+        float ht = Ui::TestoACapo(t, 0, 0, w - 16 * s, WHITE, Ui::TP(), false);
+        Rectangle b = { x, y, w, ht + 46 * s };
         DrawRectangleRounded(b, 0.1f, 6, Hex(0x3a2030));
-        Ui::TestoACapo("Per parlare con Claude serve la chiave API.", b.x + 8 * s, b.y + 6 * s, b.width - 16 * s, WHITE, Ui::TP());
-        if (Ui::Pulsante({ b.x + 8 * s, b.y + 32 * s, 160 * s, 26 * s }, "Inserisci la chiave", true)) { finestra = 6; bozzaChiave.clear(); }
+        Ui::TestoACapo(t, b.x + 8 * s, b.y + 6 * s, b.width - 16 * s, WHITE, Ui::TP());
+        if (Ui::Pulsante({ b.x + 8 * s, b.y + ht + 12 * s, std::min(b.width - 16 * s, 200 * s), 28 * s }, "Scegli l'IA", true)) ApriFinestraIA();
         y += b.height + 8 * s;
     }
     std::vector<std::string> idee = SuggerimentiClaude();
@@ -1236,7 +1245,7 @@ void Officina::PannelloChat(Rectangle r) {
     scorriChat = Limita(scorriChat, 0, std::max(0.0f, tot - storia.height));
     Ui::Ritaglia((int)storia.x, (int)storia.y, (int)storia.width, (int)std::max(1.0f, storia.height));
     if (chat.storia.empty() && !chatInAttesa)
-        Ui::TestoACapo("Claude vede tutto il gioco: mappe, personaggi, oggetti, scenari, musica, regole. Scrivi in italiano cosa vuoi: "
+        Ui::TestoACapo(cfg.Sigla() + " vede tutto il gioco: mappe, personaggi, oggetti, scenari, musica, regole. Scrivi in italiano cosa vuoi: "
                        "crea, modifica, spiega. Ogni modifica si annulla dal menu Gioco.",
                        storia.x + pad, storia.y + pad, storia.width - 2 * pad, Ui::TestoSpento(), Ui::TP());
     float yy = tot < storia.height ? storia.y : storia.y + storia.height - tot + scorriChat;
@@ -1249,7 +1258,7 @@ void Officina::PannelloChat(Rectangle r) {
             Rectangle b = { msg.utente ? storia.x + storia.width - bw - pad : storia.x + pad, yy, bw, h };
             DrawRectangleRounded(b, std::min(0.3f, 12 * s / h), 6, msg.utente ? Hex(0x2e3680) : Hex(0x262038));
             float ty = b.y + pad;
-            if (!msg.utente) { Ui::Testo("Claude", b.x + pad, ty, Hex(0xd97757), Ui::TP()); ty += Ui::TP() + 4 * s; }
+            if (!msg.utente) { Ui::Testo(chat.usata.Sigla(), b.x + pad, ty, Hex(0xd97757), Ui::TP()); ty += Ui::TP() + 4 * s; }
             size_t a = msg.testo.find("\n[");
             std::string corpo = a == std::string::npos ? msg.testo : msg.testo.substr(0, a);
             float hc = Ui::TestoACapo(corpo, b.x + pad, ty, larg, WHITE, Ui::TP());
@@ -1286,13 +1295,13 @@ void Officina::PannelloChat(Rectangle r) {
         }
     }
     bool invio = Ui::Campo("chat", input, bozzaChat, 800) && (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER));
-    if (Ui::Fuoco() != "chat" && bozzaChat.empty()) Ui::Testo("Scrivi a Claude...  (F3)", input.x + 8 * s, input.y + (hr - Ui::TP()) / 2, Ui::TestoSpento(), Ui::TP());
+    if (Ui::Fuoco() != "chat" && bozzaChat.empty()) Ui::Testo("Scrivi a " + cfg.Sigla() + "...  (F3)", input.x + 8 * s, input.y + (hr - Ui::TP()) / 2, Ui::TestoSpento(), Ui::TP());
     bool premuto = Ui::Pulsante({ input.x + input.width + 6 * s, input.y, 64 * s, hr }, chatInAttesa ? "..." : "Invia", true, !chatInAttesa);
     if ((invio || premuto) && !bozzaChat.empty() && !chatInAttesa) {
         std::string t = bozzaChat;
         bozzaChat.clear();
         InviaChat(t);
-        if (cfg.chiave.empty()) bozzaChat = t;
+        if (!cfg.Pronta()) bozzaChat = t;
     }
 }
 

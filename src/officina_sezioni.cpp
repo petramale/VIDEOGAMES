@@ -170,7 +170,7 @@ void Officina::AzioneSezione(const std::string& c) {
             p.disegno.animazioni[0].nome = "fermo";
             progetto.personaggi.push_back(p);
             selPersonaggio = (int)progetto.personaggi.size() - 1;
-            Avvisa("Nuovo personaggio: disegnalo o chiedi a Claude di farlo!");
+            Avvisa("Nuovo personaggio: disegnalo o chiedi all'IA di farlo!");
         } else if (selPersonaggio < (int)progetto.personaggi.size()) {
             if (c == "p:duplica") {
                 PersonaggioDef p = progetto.personaggi[selPersonaggio];
@@ -374,7 +374,7 @@ void Officina::Personaggi(Rectangle r, float dt) {
     if (az == 2) AzioneSezione("p:duplica");
     if (az == 3) AzioneSezione("p:elimina");
     if (progetto.personaggi.empty()) {
-        Ui::TestoACapo("Nessun personaggio. Premi \"+ Nuovo\" per disegnarne uno, trascina qui un PNG, oppure chiedi a Claude: "
+        Ui::TestoACapo("Nessun personaggio. Premi \"+ Nuovo\" per disegnarne uno, trascina qui un PNG, oppure chiedi all'IA: "
                        "\"disegna un drago verde che sputa fuoco\".", centro.x + 40 * s, centro.y + 60 * s, centro.width - 80 * s, Ui::TestoSpento(), Ui::T());
         return;
     }
@@ -534,7 +534,7 @@ void Officina::Oggetti(Rectangle r, float dt) {
     if (az == 2) AzioneSezione("o:duplica");
     if (az == 3) AzioneSezione("o:elimina");
     if (progetto.oggetti.empty()) {
-        Ui::TestoACapo("Nessun oggetto. Premi \"+ Nuovo\" oppure chiedi a Claude: \"crea una chiave d'oro e una porta che si apre con quella chiave\".",
+        Ui::TestoACapo("Nessun oggetto. Premi \"+ Nuovo\" oppure chiedi all'IA: \"crea una chiave d'oro e una porta che si apre con quella chiave\".",
                        centro.x + 40 * s, centro.y + 60 * s, centro.width - 80 * s, Ui::TestoSpento(), Ui::T());
         return;
     }
@@ -677,7 +677,7 @@ void Officina::Scenari(Rectangle r, float dt) {
         if (!c) {
             q = col.Riga(36);
             if (Ui::Pulsante(q, "Disegna questa casella", true)) AzioneSezione("c:nuova");
-            Ui::TestoACapo("Ora si usa il disegno del motore. Puoi anche chiedere a Claude: \"disegna le caselle di terra come mattoni di un castello\".",
+            Ui::TestoACapo("Ora si usa il disegno del motore. Puoi anche chiedere all'IA: \"disegna le caselle di terra come mattoni di un castello\".",
                            centro.x + 40 * s, centro.y + 60 * s, centro.width - 80 * s, Ui::TestoSpento(), Ui::T());
             return;
         }
@@ -720,7 +720,7 @@ void Officina::Scenari(Rectangle r, float dt) {
     if (az == 2) AzioneSezione("s:duplica");
     if (az == 3) AzioneSezione("s:elimina");
     if (progetto.scenari.empty()) {
-        Ui::TestoACapo("Nessuno scenario: premi \"+ Nuovo\" o chiedi a Claude \"crea uno scenario di montagne innevate al tramonto\".",
+        Ui::TestoACapo("Nessuno scenario: premi \"+ Nuovo\" o chiedi all'IA \"crea uno scenario di montagne innevate al tramonto\".",
                        centro.x + 40 * s, centro.y + 60 * s, centro.width - 80 * s, Ui::TestoSpento(), Ui::T());
         return;
     }

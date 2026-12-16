@@ -21,7 +21,9 @@ std::string PercorsoEseguibile() {
 namespace {
 struct StatoHttp {
     volatile LONG stato = 0;
-    std::wstring host, percorso, intestazioni;
+    std::wstring host, percorso, intestazioni, metodo;
+    int porta = 443;
+    bool sicuro = true;
     std::string corpo, risposta;
 } http;
 
@@ -39,13 +41,16 @@ DWORD WINAPI ThreadHttp(LPVOID) {
     if (!sessione) // Windows piu' vecchi non conoscono AUTOMATIC_PROXY
         sessione = WinHttpOpen(L"StudioVideogiochi/1.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
                                WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
-    HINTERNET conn = sessione ? WinHttpConnect(sessione, http.host.c_str(), INTERNET_DEFAULT_HTTPS_PORT, 0) : nullptr;
-    HINTERNET req = conn ? WinHttpOpenRequest(conn, L"POST", http.percorso.c_str(), nullptr, WINHTTP_NO_REFERER,
-                                              WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE) : nullptr;
+    HINTERNET conn = sessione ? WinHttpConnect(sessione, http.host.c_str(), (INTERNET_PORT)http.porta, 0) : nullptr;
+    HINTERNET req = conn ? WinHttpOpenRequest(conn, http.metodo.c_str(), http.percorso.c_str(), nullptr, WINHTTP_NO_REFERER,
+                                              WINHTTP_DEFAULT_ACCEPT_TYPES, http.sicuro ? WINHTTP_FLAG_SECURE : 0) : nullptr;
     bool ok = req != nullptr;
     if (ok) {
-        WinHttpSetTimeouts(req, 15000, 15000, 60000, 300000); // Claude puo' pensare a lungo
-        ok = WinHttpSendRequest(req, http.intestazioni.c_str(), (DWORD)-1L, (LPVOID)http.corpo.data(),
+        // Claude puo' pensare a lungo, e un'IA locale su un computer senza scheda video ancora di piu'.
+        WinHttpSetTimeouts(req, 15000, 15000, 60000, http.sicuro ? 300000 : 900000);
+        ok = WinHttpSendRequest(req, http.intestazioni.empty() ? WINHTTP_NO_ADDITIONAL_HEADERS : http.intestazioni.c_str(),
+                                http.intestazioni.empty() ? 0 : (DWORD)-1L,
+                                http.corpo.empty() ? WINHTTP_NO_REQUEST_DATA : (LPVOID)http.corpo.data(),
                                 (DWORD)http.corpo.size(), (DWORD)http.corpo.size(), 0)
              && WinHttpReceiveResponse(req, nullptr);
     }
@@ -59,7 +64,12 @@ DWORD WINAPI ThreadHttp(LPVOID) {
         if (!WinHttpReadData(req, &pezzo[0], disponibili, &letti)) { ok = false; break; }
         risposta.append(pezzo.data(), letti);
     }
-    if (!ok) errore = "connessione non riuscita (codice " + std::to_string(GetLastError()) + "): controlla internet";
+    if (!ok) {
+        DWORD e = GetLastError();
+        if (e == 12029 || e == 12007) errore = "connessione non riuscita (codice " + std::to_string(e) + "): il server non risponde";
+        else if (e == 12002) errore = "connessione non riuscita (codice 12002): il server ci mette troppo a rispondere";
+        else errore = "connessione non riuscita (codice " + std::to_string(e) + "): controlla internet";
+    }
     else if (codice != 200) { errore = "il server ha risposto " + std::to_string(codice) + ": " + risposta; ok = false; }
     if (req) WinHttpCloseHandle(req);
     if (conn) WinHttpCloseHandle(conn);
@@ -70,11 +80,20 @@ DWORD WINAPI ThreadHttp(LPVOID) {
 }
 } // namespace
 
-void HttpAvviaPost(const std::string& host, const std::string& percorso,
-                   const std::string& intestazioni, const std::string& corpo) {
+void HttpAvvia(const std::string& metodo, const std::string& url,
+               const std::string& intestazioni, const std::string& corpo) {
     if (http.stato == 1) return;
+    bool sicuro; std::string host, percorso; int porta;
+    if (!DividiUrl(url, sicuro, host, porta, percorso)) {
+        http.risposta = "indirizzo non valido: " + url;
+        InterlockedExchange(&http.stato, 3);
+        return;
+    }
     http.host = Largo(host);
     http.percorso = Largo(percorso);
+    http.porta = porta;
+    http.sicuro = sicuro;
+    http.metodo = Largo(metodo);
     http.intestazioni = Largo(intestazioni);
     http.corpo = corpo;
     http.risposta.clear();
@@ -85,6 +104,7 @@ void HttpAvviaPost(const std::string& host, const std::string& percorso,
 }
 
 int HttpStato() { return (int)http.stato; }
+void Dormi(int ms) { Sleep((DWORD)ms); }
 std::string HttpRisposta() { return http.stato >= 2 ? http.risposta : std::string(); }
 
 #else // Linux e altri sistemi: utile per sviluppare, l'obiettivo resta Windows.
@@ -97,11 +117,88 @@ std::string PercorsoEseguibile() {
     return n > 0 ? std::string(buf, (size_t)n) : std::string();
 }
 
-static int statoHttp = 0;
-void HttpAvviaPost(const std::string&, const std::string&, const std::string&, const std::string&) { statoHttp = 3; }
+// Su Linux (solo per sviluppare e provare lo studio) si parla in http semplice, senza https:
+// basta per le IA locali come Ollama o LM Studio.
+#include <sys/socket.h>
+#include <netdb.h>
+#include <atomic>
+#include <thread>
+#include <cstring>
+
+namespace {
+std::atomic<int> statoHttp{ 0 };
+std::string rispostaHttp;
+}
+
+void HttpAvvia(const std::string& metodo, const std::string& url,
+               const std::string& intestazioni, const std::string& corpo) {
+    if (statoHttp == 1) return;
+    bool sicuro; std::string host, percorso; int porta;
+    if (!DividiUrl(url, sicuro, host, porta, percorso)) { rispostaHttp = "indirizzo non valido: " + url; statoHttp = 3; return; }
+    if (sicuro) { rispostaHttp = "su Linux lo studio parla solo con IA locali (http://): https e' nella versione Windows"; statoHttp = 3; return; }
+    statoHttp = 1;
+    std::thread([=]() {
+        std::string risposta, errore;
+        addrinfo indizi{}, *ris = nullptr;
+        indizi.ai_family = AF_UNSPEC; indizi.ai_socktype = SOCK_STREAM;
+        int sock = -1;
+        if (getaddrinfo(host.c_str(), std::to_string(porta).c_str(), &indizi, &ris) == 0) {
+            for (addrinfo* a = ris; a && sock < 0; a = a->ai_next) {
+                sock = socket(a->ai_family, a->ai_socktype, a->ai_protocol);
+                if (sock >= 0 && connect(sock, a->ai_addr, a->ai_addrlen) != 0) { close(sock); sock = -1; }
+            }
+            freeaddrinfo(ris);
+        }
+        if (sock < 0) errore = "connessione non riuscita (codice 12029): il server non risponde";
+        else {
+            std::string inte = intestazioni;
+            size_t p;
+            while ((p = inte.find("\r\n\r\n")) != std::string::npos) inte.erase(p, 2);
+            std::string req = metodo + " " + percorso + " HTTP/1.0\r\nHost: " + host + (porta != 80 ? ":" + std::to_string(porta) : std::string()) + "\r\n" + inte +
+                              "Content-Length: " + std::to_string(corpo.size()) + "\r\nConnection: close\r\n\r\n" + corpo;
+            size_t inviati = 0;
+            while (inviati < req.size()) { ssize_t n = send(sock, req.data() + inviati, req.size() - inviati, 0); if (n <= 0) break; inviati += (size_t)n; }
+            char buf[16384];
+            ssize_t n;
+            while ((n = recv(sock, buf, sizeof(buf), 0)) > 0) risposta.append(buf, (size_t)n);
+            close(sock);
+            size_t fine = risposta.find("\r\n\r\n");
+            int codice = 0;
+            if (risposta.size() > 12) codice = std::atoi(risposta.c_str() + 9);
+            std::string corpoR = fine == std::string::npos ? std::string() : risposta.substr(fine + 4);
+            if (codice != 200) errore = "il server ha risposto " + std::to_string(codice) + ": " + corpoR;
+            risposta = corpoR;
+        }
+        rispostaHttp = errore.empty() ? risposta : errore;
+        statoHttp = errore.empty() ? 2 : 3;
+    }).detach();
+}
 int HttpStato() { return statoHttp; }
-std::string HttpRisposta() { return "il collegamento a Claude e' disponibile nella versione Windows"; }
+void Dormi(int ms) { usleep((useconds_t)ms * 1000); }
+std::string HttpRisposta() { return statoHttp >= 2 ? rispostaHttp : std::string(); }
 #endif
+
+void HttpAvviaPost(const std::string& host, const std::string& percorso,
+                   const std::string& intestazioni, const std::string& corpo) {
+    HttpAvvia("POST", "https://" + host + percorso, intestazioni, corpo);
+}
+
+bool DividiUrl(const std::string& url, bool& sicuro, std::string& host, int& porta, std::string& percorso) {
+    std::string u = url;
+    while (!u.empty() && (u.back() == ' ' || u.back() == '\r' || u.back() == '\n')) u.pop_back();
+    while (!u.empty() && u[0] == ' ') u.erase(0, 1);
+    sicuro = true;
+    if (u.compare(0, 8, "https://") == 0) u = u.substr(8);
+    else if (u.compare(0, 7, "http://") == 0) { u = u.substr(7); sicuro = false; }
+    size_t barra = u.find('/');
+    std::string hp = barra == std::string::npos ? u : u.substr(0, barra);
+    percorso = barra == std::string::npos ? "/" : u.substr(barra);
+    size_t dp = hp.rfind(':');
+    porta = sicuro ? 443 : 80;
+    if (dp != std::string::npos) { porta = std::atoi(hp.c_str() + dp + 1); hp = hp.substr(0, dp); }
+    host = hp;
+    return !host.empty() && porta > 0 && porta < 65536 && host.find(' ') == std::string::npos;
+}
 
 std::string CartellaEseguibile() {
     std::string p = PercorsoEseguibile();

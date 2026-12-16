@@ -149,12 +149,12 @@ void Officina::Comportamenti(Rectangle r, float dt) {
                             area.x, y, area.width, Ui::TestoChiaro(), Ui::T()) + 20 * s;
         std::vector<std::string> modelli;
         for (auto& m : ModelliProfilo()) modelli.push_back(m.nome);
-        Ui::Scelta({ area.x, y, 420 * s, 32 * s }, "Modello", modelloScelto, modelli);
-        if (Ui::Pulsante({ area.x + 430 * s, y, 200 * s, 32 * s }, "Crea dal modello", true)) AzioneComportamenti("m:modello");
+        float wsc = std::max(160 * s, std::min(420 * s, area.width - 210 * s));
+        Ui::Scelta({ area.x, y, wsc, 32 * s }, "Modello", modelloScelto, modelli);
+        if (Ui::Pulsante({ area.x + wsc + 10 * s, y, std::min(200 * s, area.width - wsc - 10 * s), 32 * s }, "Crea dal modello", true)) AzioneComportamenti("m:modello");
         y += 40 * s;
-        Ui::TestoACapo(ModelliProfilo()[std::min(modelloScelto, (int)modelli.size() - 1)].descrizione, area.x, y, area.width, Ui::TestoSpento(), Ui::TP());
-        y += 40 * s;
-        Ui::TestoACapo("Oppure chiedi a Claude: \"crea un profilo per un lupo che caccia in branco e dallo ai lupi\".", area.x, y, area.width, Ui::TestoSpento(), Ui::TP());
+        y += Ui::TestoACapo(ModelliProfilo()[std::min(modelloScelto, (int)modelli.size() - 1)].descrizione, area.x, y, area.width, Ui::TestoSpento(), Ui::TP()) + 12 * s;
+        Ui::TestoACapo("Oppure chiedi all'IA: \"crea un profilo per un lupo che caccia in branco e dallo ai lupi\".", area.x, y, area.width, Ui::TestoSpento(), Ui::TP());
         return;
     }
 

@@ -29,6 +29,9 @@ void TestoCentrato(const std::string& t, Rectangle r, Color c, int dim = 0);
 int Larghezza(const std::string& t, int dim = 0);
 void TestoForte(const std::string& t, float x, float y, Color c, int dim = 0);   // grassetto, per i titoli
 int LarghezzaForte(const std::string& t, int dim = 0);
+// Testo su una riga che non deve superare 'larghezza': si rimpicciolisce un po' e poi si accorcia con "...";
+// fermando il mouse sopra si legge intero.
+void TestoAdattato(const std::string& t, float x, float y, float larghezza, Color c, int dim = 0, bool forte = false);
 // Testo a capo dentro una larghezza; restituisce l'altezza usata.
 float TestoACapo(const std::string& t, float x, float y, float larghezza, Color c, int dim = 0, bool disegna = true);
 
@@ -55,6 +58,11 @@ const char* Spiegazione(const std::string& etichetta);    // aiuto.cpp (nullptr 
 void Ritaglia(int x, int y, int w, int h);          // come BeginScissorMode, ma si puo' annidare
 void FineRitaglio();
 void DisegnaAiuto();                              // alla fine del fotogramma, sopra a tutto
+// Controllo automatico delle scritte (giro di prova --giro-foto): registra dove si disegna ogni testo
+// e alla fine del fotogramma elenca quelle che si sovrappongono o vengono tagliate.
+void ControllaTesti(bool attivo);
+std::vector<std::string> ProblemiTesti();   // del fotogramma appena finito
+void ZonaTesti(Rectangle r);                // una parte della finestra (barra, corpo, chat): le scritte non devono uscirne
 void DaiFuoco(const std::string& id);   // il campo con questo id riceve la tastiera (testo vuoto)
 std::string Fuoco();
 

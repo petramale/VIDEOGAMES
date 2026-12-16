@@ -143,9 +143,15 @@ void Officina::Animazioni(Rectangle r, float dt) {
     DrawRectangleRec(pell, Hex(0x0f1230));
     DrawRectangleLinesEx(pell, 1, Ui::Bordo());
     float hr = 30 * s, by = pell.y + 6 * s;
-    Ui::Testo("FOTOGRAMMI  (trascinali per cambiare l'ordine)", pell.x + 8 * s, by + 7 * s, Ui::Accento(), Ui::TP());
     struct B { const char* t; int az; };
     B pul[] = { { "Duplica", 1 }, { "Elimina", 2 }, { "Inverti ordine", 3 }, { "Specchia", 4 } };
+    {
+        float wp = 0;
+        for (auto& b : pul) wp += Ui::Larghezza(b.t, Ui::TP()) + 24 * s;
+        float lt = pell.width - wp - 24 * s;
+        const char* tit = Ui::Larghezza("FOTOGRAMMI  (trascinali per cambiare l'ordine)", Ui::TP()) <= lt ? "FOTOGRAMMI  (trascinali per cambiare l'ordine)" : "FOTOGRAMMI";
+        Ui::TestoAdattato(tit, pell.x + 8 * s, by + 7 * s, lt, Ui::Accento(), Ui::TP());
+    }
     float px = pell.x + pell.width - 8 * s;
     for (int i = 3; i >= 0; i--) {
         float wb = Ui::Larghezza(pul[i].t, Ui::TP()) + 24 * s;
@@ -292,7 +298,7 @@ void Officina::Animazioni(Rectangle r, float dt) {
     qy += hq + 6 * s;
     if (Ui::Pulsante({ qx, qy, qw, hq }, "Rimetti al centro", false, B2.ox != 0 || B2.oy != 0)) { Prima(); B2.ox = B2.oy = 0; }
     qy += hq + 10 * s;
-    Ui::TestoACapo(TextFormat("Disegno di %d x %d pixel. Trascina qui le immagini o usa \"Carica immagini\". Claude e' nella chat a destra: "
+    Ui::TestoACapo(TextFormat("Disegno di %d x %d pixel. Trascina qui le immagini o usa \"Carica immagini\". L'IA e' nella chat a destra: "
                               "\"fai l'animazione di corsa con 4 fotogrammi\".", d.w, d.h),
                    qx, qy, qw, Ui::TestoSpento(), (int)(12 * s));
 

@@ -19,20 +19,24 @@ dall'inizio alla fine: dal primo disegno all'eseguibile da regalare o vendere.
 6. L'exe compare in `bin\StudioVideogiochi.exe`. Se compare un errore, copia le prime righe rosse della scheda
    *Compilatore* in basso e incollale a Claude.
 
-Per usare Claude: menu **Gioco → Chiave di Claude…**, incolla la chiave API di Anthropic e conferma.
-La chiave resta solo nel file `claude_chiave.txt` accanto allo studio e non finisce mai dentro i giochi creati.
+Per farti aiutare da un'intelligenza artificiale: menu **Gioco → Intelligenza artificiale (IA)…** (oppure il
+pulsante **IA** in cima alla chat). Puoi scegliere **Claude** (a pagamento, chiave API di Anthropic) oppure
+**IA gratuite**: sul tuo computer senza internet (Ollama, LM Studio, Jan, llama.cpp…) o su internet con una
+chiave gratuita (Google Gemini, Groq, OpenRouter, Mistral). Vedi il capitolo 12.
+Le chiavi restano solo accanto allo studio (`claude_chiave.txt`, `ia_impostazioni.json`) e non finiscono mai dentro i giochi creati.
 
 ## 2. Com'è fatta l'officina
 
 - **Barra dei menu**: il menu **Gioco** è sempre presente; accanto ci sono i menu della sezione aperta e **Aiuto**.
-  In alto a destra lo stato di Claude, la **nota** (musica dello studio, F7) e l'altoparlante (clic o F8 per spegnere tutto l'audio).
+  In alto a destra lo stato dell'IA scelta (per esempio "Ollama (qwen3:4b) pronto"), la **nota** (musica dello studio, F7) e l'altoparlante (clic o F8 per spegnere tutto l'audio).
 
 **Musica dello studio**: è spenta di serie. La nota in alto a destra, il tasto F7 o il menu Gioco → Musica dello studio
 la accendono o la spengono. Gli effetti sonori restano attivi, e la musica suona comunque quando provi il gioco (F5)
 o ascolti un brano nella sezione Audio. I giochi creati hanno la loro musica, regolabile dal menu Opzioni del gioco.
 - **Schede delle sezioni**: Home, Mondi, Personaggi, Oggetti, Scenari, Audio, Logica, Librerie, Comandi, Comportamenti
   (anche con **Alt+1 … Alt+9**). A destra **Prova F5** e **Crea .exe**.
-- **Chat di Claude** a destra (F2 la apre o la chiude, F3 porta il cursore nella chat).
+- **Chat dell'IA** a destra (F2 la apre o la chiude, F3 porta il cursore nella chat). In cima alla chat il nome
+  dell'IA in uso e il pulsante **IA** per cambiarla.
 - **Aiuto sui pulsanti**: fermati con il mouse su un pulsante, una scelta, un campo o una casella della tavolozza
   e dopo un attimo compare un riquadro che spiega a cosa serve. Vale in tutte le sezioni. Se il nome di una scelta
   è troppo lungo e si vede accorciato con "...", il riquadro lo mostra per intero.
@@ -50,6 +54,7 @@ o ascolti un brano nella sezione Audio. I giochi creati hanno la loro musica, re
 | Stile grafico | | Passa da **pixel art fine** a **disegnato in alta definizione** (e viceversa) |
 | Annulla / Ripeti | Ctrl+Z / Ctrl+Y | Vale anche per le modifiche fatte da Claude |
 | Musica dello studio | F7 | Accende o spegne la musica di sottofondo dello studio (spenta di serie) |
+| Intelligenza artificiale (IA)… | | Sceglie chi ti aiuta: Claude o un'IA gratuita, locale o su internet (capitolo 12) |
 | Torna alla home, Esci | | |
 
 Se chiudi la finestra senza salvare, lo studio salva da solo il lavoro (senza sovrascrivere altri giochi).
@@ -396,9 +401,40 @@ e l'evento della partita. Caricando, la partita riprende esattamente da dove era
   gioco non si carica; uno vecchio viene aggiornato. Se hai cambiato il gioco dopo aver salvato, la partita si carica lo stesso
   e un avviso dice cosa è stato sistemato.
 
-## 12. Claude in ogni sezione
+## 12. L'intelligenza artificiale in ogni sezione (Claude o IA gratuite)
 
-Claude vede l'intero gioco, sa in quale sezione sei e cosa hai selezionato. Puoi chiedere di creare o cambiare
+### Scegliere l'IA
+
+Menu **Gioco → Intelligenza artificiale (IA)…**, oppure il pulsante **IA** in cima alla chat. A sinistra l'elenco,
+a destra come si prepara e tre campi: **Indirizzo**, **Chiave**, **Modello**. **Trova modelli** si collega e
+mostra i modelli che puoi usare (serve anche per controllare che tutto funzioni); cliccane uno e premi **Usa questa IA**.
+Il pallino verde nell'elenco indica l'IA in uso. La scelta resta nel file `ia_impostazioni.json` accanto allo studio.
+
+| IA | Costo | Internet | Come si prepara |
+| --- | --- | --- | --- |
+| **Claude** (Anthropic) | a pagamento | sì | chiave API da console.anthropic.com (inizia con `sk-ant-`). È la più brava a creare giochi interi. |
+| **Ollama** | gratis | no | installa Ollama da ollama.com; nel Prompt dei comandi: `ollama pull qwen3` (o `gemma3`, `llama3.2`, `mistral`). Indirizzo `http://localhost:11434` |
+| **LM Studio** | gratis | no | installa da lmstudio.ai, scarica un modello, scheda *Developer* → **Start Server**. Indirizzo `http://localhost:1234/v1` |
+| **Jan** | gratis | no | installa da jan.ai, scarica un modello, accendi il *Local API Server*. Indirizzo `http://localhost:1337/v1` |
+| **Altro server locale** | gratis | no | llama.cpp (`llama-server -m modello.gguf --port 8080`), KoboldCpp, GPT4All... qualsiasi server "compatibile OpenAI". Indirizzo che finisce con `/v1` |
+| **Google Gemini** | gratis con limiti | sì | chiave gratuita da aistudio.google.com/apikey |
+| **Groq** | gratis con limiti | sì | chiave gratuita da console.groq.com/keys (modello di serie `llama-3.3-70b-versatile`) |
+| **OpenRouter** | modelli gratuiti | sì | chiave da openrouter.ai/keys; `openrouter/free` sceglie da solo un modello gratuito, oppure uno che finisce con `:free` |
+| **Mistral** | gratis con limiti | sì | piano "Experiment" su console.mistral.ai |
+| **Personalizzato** | | | qualsiasi altro servizio compatibile OpenAI: indirizzo, chiave e modello |
+
+Consigli per le IA sul tuo computer: con 8 GB di memoria scegli modelli piccoli (3-4 miliardi di parametri, per
+esempio `qwen3:4b` o `gemma3:4b`); con 16 GB o una scheda video anche da 7-14 miliardi. Le IA piccole sbagliano
+più spesso le richieste lunghe: chiedi una cosa alla volta ("aggiungi un drago come boss", poi "fallo sputare fuoco").
+La prima risposta può essere lenta perché il modello si carica in memoria.
+
+Se qualcosa non va, la chat lo dice in parole semplici: "il programma è acceso?" (Ollama o LM Studio spenti),
+"non accetta la chiave", "limite gratuito finito per oggi" (aspetta o scegli un'altra IA), "modello non trovato"
+(premi Trova modelli).
+
+### Cosa sa fare
+
+L'IA vede l'intero gioco, sa in quale sezione sei e cosa hai selezionato. Puoi chiedere di creare o cambiare
 personaggi, oggetti, caselle, scenari, brani, effetti, regole, variabili, mappe, profili di comportamento, indole degli oggetti, varietà della partita; di scegliere l'eroe; di aggiungere una raccolta.
 Ogni risposta viene **controllata** prima di entrare nel gioco: le parti sbagliate vengono scartate e mostrate,
 il resto si applica e si annulla con Ctrl+Z. Dopo la risposta l'officina ti porta a ciò che è stato creato.
@@ -599,4 +635,5 @@ I file `.gioco` si aprono nello studio (Gioco → Apri) per vederli e cambiarli.
 | `giochi_recenti.txt` | gli ultimi giochi aperti |
 | `immagini\` | immagini importate nelle mappe |
 | `claude_chiave.txt` | la chiave di Claude (non condividerla) |
+| `ia_impostazioni.json` | l'IA scelta e le impostazioni (e le chiavi) delle IA gratuite (non condividerlo) |
 | `comandi.cfg`, `studio.opzioni` | comandi e opzioni audio |

@@ -441,10 +441,18 @@ void EditorDisegno::Tela(Rectangle r, float dt) {
     }
     Ui::FineRitaglio();
     if (sopra && px >= 0 && py >= 0 && px < f.w && py < f.h)
-        Ui::Testo(TextFormat("%d, %d   zoom %.0fx", px, py, zoom), r.x + 8 * s, r.y + r.height - Ui::TP() - 6 * s, Ui::TestoSpento(), Ui::TP());
-    else
-        Ui::Testo("Sinistro: colore 1  Destro: colore 2  Rotella: zoom  Centrale/Spazio: sposta la vista  X: scambia i colori",
-                  r.x + 8 * s, r.y + r.height - Ui::TP() - 6 * s, Ui::TestoSpento(), (int)(12 * s));
+        Ui::TestoAdattato(TextFormat("%d, %d   zoom %.0fx", px, py, zoom), r.x + 8 * s, r.y + r.height - Ui::TP() - 6 * s, r.width - 16 * s, Ui::TestoSpento(), Ui::TP());
+    else {
+        // Il promemoria dei tasti: la versione lunga se c'e' posto, altrimenti una piu' corta.
+        const char* lunga = "Sinistro: colore 1  Destro: colore 2  Rotella: zoom  Centrale/Spazio: sposta la vista  X: scambia i colori";
+        const char* corta = "Sinistro: colore 1  Destro: colore 2  Rotella: zoom  Spazio: sposta";
+        const char* mini = "Sx: colore 1  Dx: colore 2  Rotella: zoom";
+        int dim = (int)(12 * s);
+        float lw = r.width - 16 * s;
+        const char* t = Ui::Larghezza(lunga, dim) <= lw ? lunga : Ui::Larghezza(corta, dim) <= lw ? corta : Ui::Larghezza(mini, dim) <= lw ? mini : "";
+        if (*t) Ui::Testo(t, r.x + 8 * s, r.y + r.height - Ui::TP() - 6 * s, Ui::TestoSpento(), dim);
+        Ui::Suggerimento({ r.x, r.y + r.height - Ui::TP() - 8 * s, r.width, Ui::TP() + 8 * s }, lunga);
+    }
 }
 
 void EditorDisegno::Colori(Rectangle r) {
@@ -579,9 +587,12 @@ void EditorDisegno::Fotogrammi(Rectangle r) {
     for (float l : larg) wTot += l;
     float bx = r.x + r.width - pad - wTot, by = r.y + pad * 0.6f;
     std::string titolo = TextFormat("Fotogrammi di \"%s\": %d", a.nome.c_str(), (int)a.fotogrammi.size());
-    Ui::Ritaglia((int)(r.x + pad), (int)r.y, (int)std::max(0.0f, bx - r.x - 2 * pad), (int)(hRiga + pad));
-    Ui::Testo(titolo, r.x + pad, by + (hRiga - Ui::TP()) / 2, Ui::TestoSpento(), Ui::TP());
-    Ui::FineRitaglio();
+    {
+        float lt = bx - r.x - 2 * pad;
+        if (Ui::Larghezza(titolo, Ui::TP()) > lt) titolo = TextFormat("Fotogrammi: %d", (int)a.fotogrammi.size());
+        if (Ui::Larghezza(titolo, Ui::TP()) > lt) titolo = TextFormat("%d", (int)a.fotogrammi.size());
+        if (Ui::Larghezza(titolo, Ui::TP()) <= lt) Ui::Testo(titolo, r.x + pad, by + (hRiga - Ui::TP()) / 2, Ui::TestoSpento(), Ui::TP());
+    }
     int premuto = -1;
     for (int i = 0; i < 5; i++) {
         bool abil = i == 2 ? fot > 0 : i == 3 ? fot + 1 < (int)a.fotogrammi.size() : i == 4 ? a.fotogrammi.size() > 1 : true;

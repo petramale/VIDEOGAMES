@@ -7,11 +7,52 @@
 
 enum class TipoRichiesta { Sprite, Livello };
 
-struct ConfigClaude {
-    std::string chiave;                       // da ANTHROPIC_API_KEY o dal file claude_chiave.txt
-    std::string modello = "claude-opus-5-5";   // modificabile con il file claude_modello.txt
-    static ConfigClaude Carica();
+// --- Le intelligenze artificiali che lo studio sa usare ---------------------------------------
+// Oltre a Claude: IA gratuite che girano sul tuo computer (Ollama, LM Studio, Jan, llama.cpp...)
+// e IA su internet con piano gratuito (Gemini, Groq, OpenRouter, Mistral). Tutte ricevono lo
+// stesso prompt e rispondono con lo stesso JSON di azioni.
+enum class ApiIA { Anthropic, OpenAI, Ollama };   // il "dialetto" del server
+
+struct FornitoreIA {
+    const char* id;          // nome nel file ia_impostazioni.json
+    const char* nome;        // come compare nello studio
+    const char* sigla;       // corta, per la barra in alto e il pannello chiuso
+    const char* gruppo;      // "pagamento", "locale", "gratis"
+    ApiIA api;
+    const char* url;         // indirizzo di serie (si puo' cambiare)
+    const char* modello;     // modello di serie (vuoto = da scegliere con "Trova modelli")
+    bool serveChiave;
+    bool modoJson;           // il server accetta response_format json_object
+    const char* sito;        // dove si scarica il programma o si prende la chiave
+    const char* guida;       // due righe su come si prepara
 };
+const std::vector<FornitoreIA>& FornitoriIA();
+int IndiceFornitore(const std::string& id);   // -1 se non esiste
+
+struct ConfigClaude {
+    int fornitore = 0;                        // indice in FornitoriIA() (0 = Claude)
+    std::string chiave;                       // chiave del fornitore scelto
+    std::string modello = "claude-opus-5-5";  // modello del fornitore scelto
+    std::string url;                          // indirizzo del fornitore scelto
+    static ConfigClaude Carica();             // ia_impostazioni.json + claude_chiave.txt + claude_modello.txt
+    // Legge le impostazioni salvate per un fornitore (senza cambiare quello in uso).
+    static ConfigClaude Per(int fornitore);
+    bool Salva(std::string& errore) const;    // ricorda la scelta (e la chiave di Claude in claude_chiave.txt)
+    const FornitoreIA& F() const;
+    bool Pronta() const;                      // ha tutto per partire (chiave se serve, modello, indirizzo)
+    std::string CosaManca() const;            // frase per l'utente se non e' pronta
+    std::string Nome() const;                 // "Claude", "Ollama (gemma3)"...
+    std::string Sigla() const;
+    bool Locale() const;
+};
+
+// Richiesta "elenco modelli" al fornitore (per il pulsante Trova modelli).
+void AvviaElencoModelli(const ConfigClaude& cfg);
+// Dalla risposta del server all'elenco dei nomi dei modelli; false con errore se non si capisce.
+bool LeggiElencoModelli(const ConfigClaude& cfg, const std::string& corpo, std::vector<std::string>& modelli, std::string& errore);
+// Invia una conversazione al fornitore scelto (system + messaggi user/assistant gia' pronti).
+void InviaConversazione(const ConfigClaude& cfg, const std::string& sistema,
+                        const std::vector<std::pair<bool, std::string>>& messaggi, const char* sforzo);
 
 class Claude {
 public:
@@ -49,5 +90,7 @@ public:
     void Invia(const ConfigClaude& cfg, const std::string& richiesta, const std::string& statoProgettoJson, const std::string& prompt = "");
     int Stato() const;                    // come Claude::Stato
     std::string RispostaGrezza() const;   // testo della risposta (JSON) o errore
+    std::string ErroreLeggibile() const;  // se Stato() == 3: cosa e' andato storto, detto semplice
+    ConfigClaude usata;                   // l'IA a cui e' andata l'ultima richiesta
     static std::string PromptSistema();
 };

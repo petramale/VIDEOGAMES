@@ -22,7 +22,7 @@ Lo studio si apre a tutta finestra, a risoluzione piena, con testi nitidi (carat
 disegnata in alta definizione.
 
 - **In alto** il menu di sistema **Gioco** (Nuovo, Apri, **Salva gioco**, Salva con nome, Prova, Crea .exe,
-  Stile grafico, Annulla, Ripeti, Musica dello studio, Chiave di Claude, Esci) e i menu della sezione aperta. La musica dello studio
+  Stile grafico, Annulla, Ripeti, Musica dello studio, Intelligenza artificiale, Esci) e i menu della sezione aperta. La musica dello studio
   è spenta di serie (F7 o la nota in alto la accendono): gli effetti sonori restano sempre attivi.
 - **Sotto** le schede delle sezioni (Alt+1 … Alt+9) e i pulsanti **Prova F5** e **Crea .exe**.
 - **A destra** la chat con **Claude**, presente in ogni sezione: sa dove sei e cosa hai selezionato.
@@ -66,6 +66,16 @@ Il modello predefinito è `claude-opus-5-5`; per cambiarlo scrivi il nome in `cl
 
 Claude è l'unica parte che usa internet: tutto il resto dello studio funziona offline.
 
+### IA gratuite e locali al posto di Claude
+
+Dal menu **Gioco → Intelligenza artificiale (IA)…** (o dal pulsante **IA** della chat) si può scegliere un'altra IA:
+**sul tuo computer, gratis e senza internet** (Ollama, LM Studio, Jan, llama.cpp/KoboldCpp/GPT4All con server
+compatibile OpenAI) oppure **su internet con chiave gratuita** (Google Gemini, Groq, OpenRouter, Mistral) o un servizio
+personalizzato compatibile OpenAI. Ricevono lo stesso prompt di Claude e rispondono con lo stesso JSON di azioni,
+controllato prima di entrare nel gioco. La scelta sta in `ia_impostazioni.json` accanto allo studio (escluso da git).
+Codice: `src/claude.*` (fornitori, invio, lettura delle risposte), `src/finestra_ia.*` (la finestra), `src/sistema.cpp`
+(HTTP e HTTPS con porta, GET e POST).
+
 ## Riga di comando
 
 ```
@@ -74,6 +84,9 @@ StudioVideogiochi.exe --crea MioGioco.exe livello.txt "Titolo"
 StudioVideogiochi.exe --esporta-audio cartella          effetti e musica in .wav
 StudioVideogiochi.exe --esporta-mondi cartella          i mondi d'esempio in JSON
 StudioVideogiochi.exe --verifica-mondi                  prove automatiche (mondi, progetti, risposte di Claude)
+StudioVideogiochi.exe --prova-ia ollama [modello]       prova un'IA (elenco modelli + una richiesta vera) senza finestra
+StudioVideogiochi.exe --giro-foto cartella 1366 768     fotografa ogni sezione e controlla le scritte (sovrapposte,
+                                                        tagliate, accorciate): rapporto-scritte.txt
 StudioVideogiochi.exe --collaudo cartella               crea, gioca e collauda 50 giochi in 8 categorie (.gioco ed .exe)
 StudioVideogiochi.exe --crea-arcade querciaverde Gioco.exe [base.exe [progetto.gioco]]   un gioco arcade
 StudioVideogiochi.exe --prova-arcade querciaverde 900    il pilota automatico gioca e verifica i salvataggi

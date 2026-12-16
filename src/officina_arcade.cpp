@@ -574,7 +574,7 @@ void Officina::GuidaArcade() {
         "A destra cambi i suoi valori: numeri, colori, scelte. I tuoi disegni: campo \"Grafica\" di eroe, nemici e boss (\"Carica immagini...\" PNG, JPG, BMP, GIF); "
         "il tuo paesaggio: campo \"Sfondo\" dei livelli/settori (\"Carica immagine...\"). L'anteprima mostra subito il risultato.",
         "F5 = gioca e prova. Ctrl+S = salva il gioco. \"Crea .exe\" in alto a destra = il gioco finito.",
-        "La musica di ogni livello si sceglie nel campo \"Musica\" (con Ascolta e Carica MP3/MIDI); le musiche si caricano anche nella scheda Audio. Tasti e joypad: scheda Comandi. Puoi anche chiedere a Claude nella chat." };
+        "La musica di ogni livello si sceglie nel campo \"Musica\" (con Ascolta e Carica MP3/MIDI); le musiche si caricano anche nella scheda Audio. Tasti e joypad: scheda Comandi. Puoi anche chiedere all'IA nella chat." };
     for (int i = 0; i < 5; i++) {
         DrawCircleV({ x + 14 * s, y + 11 * s }, 13 * s, Ui::Accento());
         Ui::TestoCentrato(std::to_string(i + 1), { x + 1 * s, y - 2 * s, 26 * s, 26 * s }, Hex(0x101428), Ui::TP());

@@ -130,8 +130,9 @@ void Officina::AzioneLogica(const std::string& c) {
 void Officina::Logica(Rectangle r, float dt) {
     (void)dt;
     float s = Ui::S();
-    Rectangle sx = { r.x, r.y, 360 * s, r.height };
-    Rectangle dx = { r.x + r.width - 300 * s, r.y, 300 * s, r.height };
+    // Sugli schermi piccoli i due elenchi laterali si stringono: la regola al centro deve leggersi.
+    Rectangle sx = { r.x, r.y, std::min(360 * s, r.width * 0.26f), r.height };
+    Rectangle dx = { r.x + r.width - std::min(300 * s, r.width * 0.22f), r.y, std::min(300 * s, r.width * 0.22f), r.height };
     Rectangle centro = { sx.x + sx.width, r.y, r.width - sx.width - dx.width, r.height };
     std::vector<std::string> frasi;
     for (auto& rg : progetto.regole) frasi.push_back((rg.attiva ? "" : "(spenta) ") + Frase(rg));
@@ -148,8 +149,7 @@ void Officina::Logica(Rectangle r, float dt) {
     float x = dx.x + 12 * s, y = dx.y + 10 * s, w = dx.width - 24 * s, h = 28 * s;
     Ui::Testo("VARIABILI", x, y, Ui::Accento(), Ui::TP());
     y += 24 * s;
-    Ui::TestoACapo("Numeri che le regole possono aumentare, controllare e mostrare. Si vedono in alto nel gioco.", x, y, w, Ui::TestoSpento(), (int)(13 * s));
-    y += 44 * s;
+    y += Ui::TestoACapo("Numeri che le regole possono aumentare, controllare e mostrare. Si vedono in alto nel gioco.", x, y, w, Ui::TestoSpento(), (int)(13 * s)) + 8 * s;
     std::string togli;
     for (auto& v : progetto.variabili) {
         float val = v.second;
@@ -168,7 +168,7 @@ void Officina::Logica(Rectangle r, float dt) {
 
     if (progetto.regole.empty()) {
         Ui::TestoACapo("Nessuna regola. Le regole dicono cosa succede nel gioco: \"quando l'eroe tocca il drago, perde un cuore e lo schermo trema\". "
-                       "Premi \"+ Nuovo\", usa il menu Regole > Aggiungi le regole d'esempio, oppure chiedi a Claude.",
+                       "Premi \"+ Nuovo\", usa il menu Regole > Aggiungi le regole d'esempio, oppure chiedi all'IA.",
                        centro.x + 40 * s, centro.y + 60 * s, centro.width - 80 * s, Ui::TestoSpento(), Ui::T());
         return;
     }
@@ -211,17 +211,21 @@ void Officina::Logica(Rectangle r, float dt) {
         return b;
     };
     float lw = 130 * s;
-    Rectangle q = Riquadro("QUANDO", 130 * s, Hex(0x5ec8ff));
+    // Pannello stretto: "Chi" ed "Evento" uno sotto l'altro, cosi' i nomi si leggono interi.
+    bool stretto = w - 32 * s < 640 * s;
+    Rectangle q = Riquadro("QUANDO", stretto ? 130 * s + h + 10 * s : 130 * s, Hex(0x5ec8ff));
     float cy = q.y + 38 * s, cx = q.x + 16 * s, cw = q.width - 32 * s;
     std::vector<std::string> chi = Con(Con(nomi, "gioco"), "eroe");
     chi.push_back("nemici"); chi.push_back("personaggi");
     if (rg.evento.compare(0, 3, "fx_") == 0) chi.push_back("effetto");
     int ic = Indice(chi, rg.chi, -1);
     if (ic < 0) { chi.push_back(rg.chi); ic = (int)chi.size() - 1; }
-    if (Ui::Scelta({ cx, cy, cw * 0.5f - 6 * s, h }, "Chi", ic, chi)) { rg.chi = chi[ic]; cambiato = true; }
+    Rectangle rChi = stretto ? Rectangle{ cx, cy, cw, h } : Rectangle{ cx, cy, cw * 0.5f - 6 * s, h };
+    Rectangle rEv = stretto ? Rectangle{ cx, cy + h + 10 * s, cw, h } : Rectangle{ cx + cw * 0.5f + 6 * s, cy, cw * 0.5f - 6 * s, h };
+    if (Ui::Scelta(rChi, "Chi", ic, chi)) { rg.chi = chi[ic]; cambiato = true; }
     int ie = IndiceEvento(rg.evento);
-    if (Ui::Scelta({ cx + cw * 0.5f + 6 * s, cy, cw * 0.5f - 6 * s, h }, "Evento", ie, NomiEvento())) { rg.evento = TipiEvento()[ie]; rg.conChi.clear(); cambiato = true; }
-    cy += h + 10 * s;
+    if (Ui::Scelta(rEv, "Evento", ie, NomiEvento())) { rg.evento = TipiEvento()[ie]; rg.conChi.clear(); cambiato = true; }
+    cy += (stretto ? 2 : 1) * (h + 10 * s);
     Rectangle rc = { cx, cy, cw, h };
     const std::string& ev = rg.evento;
     if (ev == "tocca" || ev == "raccoglie" || ev == "colpisce" || ev == "vicino") {
@@ -233,7 +237,7 @@ void Officina::Logica(Rectangle r, float dt) {
     } else if (ev == "fx_dentro" || ev == "fx_esce" || ev == "fx_acceso" || ev == "fx_spento" || ev == "fx_mentre") {
         Ui::Aiuto("L'effetto speciale posato (con un nome) a cui si riferisce l'evento.");
         std::vector<std::string> v = effettiPosati;
-        if (v.empty()) Ui::Testo("Dai un nome a un effetto nella sezione Effetti speciali.", rc.x, rc.y + 8 * s, Ui::TestoSpento(), Ui::TP());
+        if (v.empty()) Ui::TestoAdattato("Dai un nome a un effetto nella sezione Effetti speciali.", rc.x, rc.y + 8 * s, rc.width, Ui::TestoSpento(), Ui::TP());
         else {
             int k = Indice(v, rg.conChi, -1);
             if (k < 0) { if (!rg.conChi.empty()) { v.push_back(rg.conChi); k = (int)v.size() - 1; } else { k = 0; rg.conChi = v[0]; cambiato = true; } }
@@ -258,9 +262,9 @@ void Officina::Logica(Rectangle r, float dt) {
         int k = rg.conChi.empty() ? 0 : Indice(v, rg.conChi, 0);
         if (Ui::Scelta(rc, "Mappa", k, v)) { rg.conChi = k == 0 ? "" : v[k]; cambiato = true; }
     } else if (ev == "variabile") {
-        Ui::Testo("Scatta quando la condizione qui sotto diventa vera.", rc.x, rc.y + 8 * s, Ui::TestoSpento(), Ui::TP());
+        Ui::TestoAdattato("Scatta quando la condizione qui sotto diventa vera.", rc.x, rc.y + 8 * s, rc.width, Ui::TestoSpento(), Ui::TP());
     } else {
-        Ui::Testo("Nessun dettaglio da scegliere per questo evento.", rc.x, rc.y + 8 * s, Ui::TestoSpento(), Ui::TP());
+        Ui::TestoAdattato("Nessun dettaglio da scegliere per questo evento.", rc.x, rc.y + 8 * s, rc.width, Ui::TestoSpento(), Ui::TP());
     }
     y += q.height + 12 * s;
     // Riquadro SE.
@@ -348,8 +352,7 @@ void Officina::Logica(Rectangle r, float dt) {
         cambiato = true;
     }
     y += q.height + 14 * s;
-    Ui::TestoACapo("In parole: " + Frase(rg), x, y, w, Ui::TestoChiaro(), Ui::TP());
-    y += 50 * s;
+    y += Ui::TestoACapo("In parole: " + Frase(rg), x, y, w, Ui::TestoChiaro(), Ui::TP()) + 10 * s;
     float bw = 140 * s;
     if (Ui::Pulsante({ x, y, bw, h }, "Sposta su", false, selRegola > 0)) AzioneLogica("r:su");
     if (Ui::Pulsante({ x + bw + 8 * s, y, bw, h }, "Sposta giu'", false, selRegola + 1 < (int)progetto.regole.size())) AzioneLogica("r:giu");

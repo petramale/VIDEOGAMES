@@ -28,6 +28,7 @@
 #include "licenze_dati.h"
 #include "sistema.h"
 #include "ui.h"
+#include "rlgl.h"
 #include <cmath>
 #include <cstring>
 #include <ctime>
@@ -928,7 +929,39 @@ int VerificaProgetti() {
 
 } // namespace
 
+// Prova dell'intelligenza artificiale scelta, senza finestra:
+//   StudioVideogiochi --prova-ia [fornitore [modello [indirizzo [chiave]]]] ["richiesta"]
+// Elenca i modelli, manda una richiesta vera con lo stato di un gioco nuovo e applica la risposta.
+static int ProvaIA(int argc, char** argv) {
+    ConfigClaude cfg = ConfigClaude::Carica();
+    if (argc > 2) { int i = IndiceFornitore(argv[2]); if (i < 0) { printf("Fornitore sconosciuto: %s\n", argv[2]); return 2; } cfg = ConfigClaude::Per(i); }
+    if (argc > 3 && argv[3][0]) cfg.modello = argv[3];
+    if (argc > 4 && argv[4][0]) cfg.url = argv[4];
+    if (argc > 5 && argv[5][0]) cfg.chiave = argv[5];
+    std::string richiesta = argc > 6 ? argv[6] : "Aggiungi una variabile punti che parte da 5";
+    printf("IA: %s  indirizzo %s  pronta: %s\n", cfg.Nome().c_str(), cfg.url.c_str(), cfg.Pronta() ? "si'" : cfg.CosaManca().c_str());
+    auto Aspetta = [] { while (HttpStato() == 1) Dormi(20); return HttpStato(); };
+    AvviaElencoModelli(cfg);
+    int st = Aspetta();
+    std::vector<std::string> modelli; std::string errore;
+    if (st == 2 && LeggiElencoModelli(cfg, HttpRisposta(), modelli, errore)) {
+        printf("Modelli:"); for (auto& m : modelli) printf(" %s", m.c_str()); printf("\n");
+        if (cfg.modello.empty()) cfg.modello = modelli[0];
+    } else printf("Elenco modelli non riuscito: %s\n", st == 2 ? errore.c_str() : HttpRisposta().c_str());
+    ProgettoGioco p = NuovoProgetto(Genere::Platform, StileGrafico::PixelFine, "Prova IA");
+    ChatClaude chat;
+    chat.Invia(cfg, richiesta, StatoProgettoPerClaude(p, 0, "logica", ""), PromptProgetto());
+    st = Aspetta();
+    if (st != 2) { printf("ERRORE: %s\n", chat.ErroreLeggibile().c_str()); return 1; }
+    EsitoProgetto e = ApplicaRispostaProgetto(p, 0, chat.RispostaGrezza());
+    printf("Risposta: %s\n", e.risposta.c_str());
+    for (auto& f : e.fatte) printf("  fatto: %s\n", f.c_str());
+    for (auto& f : e.scartate) printf("  scartato: %s\n", f.c_str());
+    return e.modificato ? 0 : 3;
+}
+
 int main(int argc, char** argv) {
+    if (argc > 1 && std::string(argv[1]) == "--prova-ia") return ProvaIA(argc, argv);
     if (argc > 2 && std::string(argv[1]) == "--prova-arte") { extern int ProvaArte(const char*); extern int ProvaPaesaggio(const char*); ProvaPaesaggio(argv[2]); return ProvaArte(argv[2]); }
     if (argc > 3 && std::string(argv[1]) == "--crea-platform") { extern int CreaPlatformDaRigaDiComando(int, char**); return CreaPlatformDaRigaDiComando(argc, argv); }
     if (argc > 2 && std::string(argv[1]) == "--prova-livelli") { extern int ProvaLivelliDaRigaDiComando(int, char**); return ProvaLivelliDaRigaDiComando(argc, argv); }
@@ -952,9 +985,17 @@ int main(int argc, char** argv) {
     DatiGioco gioco;
     if (LeggiPacchettoIncluso(dati) && DeserializzaGioco(dati, gioco)) return GiocaPacchetto(gioco);
 
+    // Giro di prova delle schermate: --giro-foto cartella [larghezza altezza]
+    std::string giro;
+    int giroW = 0, giroH = 0;
+    if (argc > 2 && std::string(argv[1]) == "--giro-foto") {
+        giro = argv[2];
+        if (argc > 4) { giroW = std::atoi(argv[3]); giroH = std::atoi(argv[4]); }
+    }
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT);
     InitWindow(1280, 720, "Studio Videogiochi - Elvantis");
     FinestraGrande();
+    if (giroW > 0 && giroH > 0) { SetWindowSize(giroW, giroH); SetWindowPosition(0, 0); }
     SetWindowMinSize(1024, 600);
     SetExitKey(KEY_NULL); // Esc non chiude lo studio
     SetTargetFPS(60);
@@ -972,7 +1013,10 @@ int main(int argc, char** argv) {
     officina.Avvia();
     // Un file .gioco passato all'avvio (es. trascinato sull'icona) si apre subito.
     if (argc > 1 && argv[1][0] != '-') officina.ApriFile(argv[1]);
-    bool aperta = Intro("Studio Videogiochi", std::string("Sviluppato da ") + SVILUPPATORE + " - Elvantis", false, 3.0f);
+    bool aperta = !giro.empty() || Intro("Studio Videogiochi", std::string("Sviluppato da ") + SVILUPPATORE + " - Elvantis", false, 3.0f);
+    int giroPasso = -1, giroFotogramma = 0;
+    std::string giroNome, giroRapporto;
+    if (!giro.empty()) { MakeDirectory(giro.c_str()); Ui::ControllaTesti(true); }
     gAudio.ScegliBrano(0);
     // Per le prove automatiche: STUDIO_SEZIONE=n apre subito quella sezione.
     if (const char* sz = getenv("STUDIO_SEZIONE")) officina.Vai((Sezione)std::max(0, std::min((int)Sezione::Totale - 1, std::atoi(sz))));
@@ -989,6 +1033,31 @@ int main(int argc, char** argv) {
         if (!officina.Provando()) PulsanteMusica({ pa.x - pa.width - 6, pa.y, pa.width, pa.height }, opzioni);
         else PulsantiAudioGioco(pa, opzioni);   // nella prova: musica (F7) ed effetti (F6) del gioco, separati
         gAudio.MusicaAttiva(officina.Provando() ? gMusicaGioco : (gMusicaStudio || officina.AscoltaMusica()));
+        if (!giro.empty()) {
+            // Ogni passo resta 30 fotogrammi (le sezioni si preparano), poi foto e controllo delle scritte.
+            if (giroPasso >= 0 && ++giroFotogramma == 30) {
+                rlDrawRenderBatchActive();
+                std::vector<std::string> pr = Ui::ProblemiTesti();
+                std::string dimensioni = TextFormat("%dx%d", GetScreenWidth(), GetScreenHeight());
+                std::string foto = TextFormat("%02d-%s.png", giroPasso, giroNome.c_str());
+                Image im = LoadImageFromScreen();
+                ExportImage(im, (giro + "/" + foto).c_str());
+                UnloadImage(im);
+                giroRapporto += "== " + foto + " (" + dimensioni + "): " + std::to_string(pr.size()) + " problemi\n";
+                for (auto& p : pr) giroRapporto += "   " + p + "\n";
+            }
+            if (giroPasso < 0 || giroFotogramma >= 30) {
+                giroPasso++;
+                giroFotogramma = 0;
+                SetMousePosition(GetScreenWidth() / 2, 2);
+                if (!officina.PassoGiro(giroPasso, giroNome)) {
+                    std::string f = giro + "/rapporto-scritte.txt";
+                    SaveFileText(f.c_str(), &giroRapporto[0]);
+                    EndDrawing();
+                    break;
+                }
+            }
+        }
         EndDrawing();
     }
     officina.SalvaPrimaDiUscire();

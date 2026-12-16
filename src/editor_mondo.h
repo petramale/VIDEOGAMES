@@ -27,6 +27,10 @@ public:
     bool Scrivendo() const;
     bool Provando() const { return provando; }
     void ImpostaChiave(const std::string& k) { cfg.chiave = k; }
+    void ImpostaIA(const ConfigClaude& c) { cfg = c; }
+    // Il pannello della chat chiede di aprire la finestra "Intelligenza artificiale" (la apre l'officina).
+    bool vuoleSceltaIA = false;
+    void TogliAvviso() { tMessaggio = 0; }
     Rectangle PostoAudio() const { return postoAudio; }
     const Mondo& MondoAperto() const { return mondo; }
 
@@ -88,6 +92,8 @@ private:
     int stratoScelto = 0;
     std::string messaggio;
     float tMessaggio = 0;
+    float scorriSchede = 0;          // schede delle mappe: scorrono quando sono tante
+    int schedaVista = -1;            // ultima mappa resa visibile nelle schede
     Rectangle postoAudio{ 0, 0, 0, 0 };
     Rectangle rVista{ 0, 0, 1, 1 };   // dove si vede la mappa sullo schermo
     float scorriElenco = 0;
