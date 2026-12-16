@@ -747,6 +747,141 @@ OggettoDef CreaCassa(const std::string& nome, Color c, StileGrafico s, bool bari
     return o;
 }
 
+// --- Oggetti con la fisica avanzata (raccolta "Fisica e crolli") ---------------------------------------
+OggettoDef OggettoFisico(OggettoDef o, int materiale, int forma = -1) {
+    o.fisica.attiva = true;
+    ApplicaMateriale(o.fisica, materiale);
+    if (forma >= 0) o.fisica.forma = forma;
+    o.solido = false; o.gravita = false;   // ci pensa la fisica
+    return o;
+}
+
+// Le misure sono in pixel del mondo (una casella = 16); i disegni hanno il doppio dei dettagli (D = 2 punti per pixel).
+const float DPF = 2;
+
+OggettoDef CreaCassaFisica(const std::string& nome, Color c, int lato, StileGrafico s) {
+    int L = (int)(lato * DPF);
+    OggettoDef o = Oggetto(nome, FunzioneOggetto::Decorazione, 0, L, L, s);
+    Anima(o.disegno, L, L, s, "ferma", 1, 1, true, [&](Tela& t, int) {
+        float l = (float)L, b = l * 0.12f;
+        t.Rett(0.5f, 0.5f, l - 1, l - 1, c, 1, 2);
+        t.Rett(b, b, l - 2 * b, l - 2 * b, Mescola(c, Hex(SCURO), 0.18f), 0.5f, 1);
+        for (int k = 1; k < 3; k++) t.Rett(b, b + (l - 2 * b) * k / 3.0f - 0.5f, l - 2 * b, 1, Mescola(c, Hex(SCURO), 0.32f), 0);   // assi
+        t.Linea({ b, b }, { l - b, l - b }, l * 0.1f, c); t.Linea({ l - b, b }, { b, l - b }, l * 0.1f, c);
+        for (int i = 0; i < 4; i++) t.Ellisse(i % 2 ? l - b * 0.5f : b * 0.5f, i / 2 ? l - b * 0.5f : b * 0.5f, 1.2f, 1.2f, Hex(0xc8d0e0), 0);
+    });
+    return OggettoFisico(o, 0, 0);
+}
+
+OggettoDef CreaMasso(const std::string& nome, Color c, int lato, StileGrafico s) {
+    int L = (int)(lato * DPF);
+    OggettoDef o = Oggetto(nome, FunzioneOggetto::Decorazione, 0, L, L, s);
+    Anima(o.disegno, L, L, s, "fermo", 1, 1, true, [&](Tela& t, int) {
+        float R = L / 2.0f - 0.5f, C = L / 2.0f;
+        t.Ellisse(C, C, R, R, c);
+        // macchie, crepe e muschio: si vede che rotola
+        t.Ellisse(L * 0.36f, L * 0.33f, R * 0.34f, R * 0.22f, Mescola(c, Hex(CHIARO), 0.28f), 0);
+        t.Linea({ L * 0.26f, L * 0.62f }, { L * 0.5f, L * 0.55f }, 1.6f, Mescola(c, Hex(SCURO), 0.5f), 0);
+        t.Linea({ L * 0.5f, L * 0.55f }, { L * 0.6f, L * 0.78f }, 1.4f, Mescola(c, Hex(SCURO), 0.5f), 0);
+        t.Linea({ L * 0.5f, L * 0.55f }, { L * 0.7f, L * 0.48f }, 1.2f, Mescola(c, Hex(SCURO), 0.45f), 0);
+        t.Ellisse(L * 0.7f, L * 0.3f, R * 0.13f, R * 0.11f, Mescola(c, Hex(SCURO), 0.35f), 0);
+        t.Ellisse(L * 0.3f, L * 0.8f, R * 0.2f, R * 0.1f, Mescola(Hex(0x5a8a3a), c, 0.3f), 0);
+    });
+    OggettoDef f = OggettoFisico(o, 1, 1);
+    f.fisica.danno = 1;
+    return f;
+}
+
+OggettoDef CreaPallone(const std::string& nome, Color a, Color b, int lato, StileGrafico s) {
+    int L = (int)(lato * DPF);
+    OggettoDef o = Oggetto(nome, FunzioneOggetto::Decorazione, 0, L, L, s);
+    Anima(o.disegno, L, L, s, "fermo", 1, 1, true, [&](Tela& t, int) {
+        float R = L / 2.0f - 0.5f, C = L / 2.0f;
+        t.Ellisse(C, C, R, R, a);
+        t.Rett(C - R * 0.92f, C - R * 0.2f, R * 1.84f, R * 0.4f, b, 0.5f, 1.5f);   // fascia: si vede girare
+        t.Ellisse(C, C - R * 0.62f, R * 0.18f, R * 0.18f, b, 0.5f);
+        t.Ellisse(C - R * 0.4f, C - R * 0.45f, R * 0.24f, R * 0.16f, Mescola(a, WHITE, 0.65f), 0);
+    });
+    return OggettoFisico(o, 7, 1);
+}
+
+OggettoDef CreaMattone(const std::string& nome, Color c, StileGrafico s, int materiale) {
+    OggettoDef o = Oggetto(nome, FunzioneOggetto::Decorazione, 0, 48, 24, s);
+    Anima(o.disegno, 48, 24, s, "fermo", 1, 1, true, [&](Tela& t, int) {
+        t.Rett(0.5f, 0.5f, 47, 23, c, 1, 2);
+        t.Rett(3, 3, 18, 5, Mescola(c, Hex(CHIARO), 0.2f), 0, 1);
+        t.Rett(24, 11.5f, 21, 1.2f, Mescola(c, Hex(SCURO), 0.3f), 0);
+        t.Ellisse(34, 15, 2.2f, 1.4f, Mescola(c, Hex(SCURO), 0.35f), 0);
+        t.Ellisse(13, 17, 1.6f, 1.1f, Mescola(c, Hex(SCURO), 0.35f), 0);
+    });
+    return OggettoFisico(o, materiale, 0);
+}
+
+OggettoDef CreaVetro(const std::string& nome, StileGrafico s) {
+    OggettoDef o = Oggetto(nome, FunzioneOggetto::Decorazione, 0, 24, 64, s);
+    Anima(o.disegno, 24, 64, s, "fermo", 1, 1, true, [&](Tela& t, int) {
+        t.Rett(0.5f, 0.5f, 23, 63, Hex(0x6aa8d0), 0.6f, 2);
+        t.Rett(2.5f, 2.5f, 19, 59, ConAlfa(Hex(0xc8ecff), 0.85f), 0.3f, 1);
+        t.Linea({ 5, 12 }, { 12, 4 }, 2.2f, ConAlfa(WHITE, 0.95f), 0);
+        t.Linea({ 5, 26 }, { 17, 13 }, 1.6f, ConAlfa(WHITE, 0.85f), 0);
+        t.Linea({ 8, 48 }, { 17, 39 }, 1.2f, ConAlfa(WHITE, 0.7f), 0);
+    });
+    return OggettoFisico(o, 4, 0);
+}
+
+OggettoDef CreaTrave(const std::string& nome, Color c, int lungo, StileGrafico s) {
+    int L = (int)(lungo * DPF);
+    OggettoDef o = Oggetto(nome, FunzioneOggetto::Decorazione, 0, L, 16, s);
+    Anima(o.disegno, L, 16, s, "ferma", 1, 1, true, [&](Tela& t, int) {
+        t.Rett(0.5f, 0.5f, L - 1.0f, 15, c, 1, 2);
+        for (int x = 10; x < L - 6; x += 17) t.Linea({ (float)x, 4.5f }, { (float)x + 10, 5.5f }, 1.2f, Mescola(c, Hex(SCURO), 0.35f), 0);
+        for (int x = 18; x < L - 6; x += 23) t.Linea({ (float)x, 10.5f }, { (float)x + 8, 11 }, 1, Mescola(c, Hex(SCURO), 0.3f), 0);
+        t.Ellisse(6, 8, 1.8f, 1.8f, Hex(0x5a6070), 0); t.Ellisse(L - 6.0f, 8, 1.8f, 1.8f, Hex(0x5a6070), 0);
+    });
+    OggettoDef f = OggettoFisico(o, 0, 0);
+    f.fisica.peso = 20;
+    return f;
+}
+
+OggettoDef CreaBarileFisico(const std::string& nome, Color c, StileGrafico s) {
+    OggettoDef o = Oggetto(nome, FunzioneOggetto::Decorazione, 0, 40, 40, s);
+    Anima(o.disegno, 40, 40, s, "fermo", 1, 1, true, [&](Tela& t, int) {
+        t.Ellisse(20, 20, 19.5f, 19.5f, Hex(0x5a6070));
+        t.Ellisse(20, 20, 16.5f, 16.5f, c);
+        t.Ellisse(20, 20, 11, 11, Mescola(c, Hex(SCURO), 0.22f), 0.5f);
+        t.Ellisse(20, 20, 4, 4, Hex(0x5a6070), 0.5f);
+        for (int k = 0; k < 6; k++) t.Linea({ 20, 20 }, { 20 + std::cos(k * PI / 3) * 15, 20 + std::sin(k * PI / 3) * 15 }, 1.2f, Mescola(c, Hex(SCURO), 0.45f), 0);
+    });
+    OggettoDef f = OggettoFisico(o, 0, 1);
+    f.fisica.peso = 25; f.fisica.rotolamento = 0.25f;
+    return f;
+}
+
+OggettoDef CreaGhiaccio(const std::string& nome, StileGrafico s) {
+    OggettoDef o = Oggetto(nome, FunzioneOggetto::Decorazione, 0, 32, 32, s);
+    Anima(o.disegno, 32, 32, s, "fermo", 1, 1, true, [&](Tela& t, int) {
+        t.Rett(0.5f, 0.5f, 31, 31, Hex(0x9fdcf8), 1, 4);
+        t.Rett(3, 3, 26, 26, Hex(0xc8f0ff), 0.3f, 3);
+        t.Rett(5, 5, 13, 7, Hex(0xf4fdff), 0, 2);
+        t.Linea({ 20, 8 }, { 26, 18 }, 1.4f, Hex(0x7ac8f0), 0);
+        t.Linea({ 8, 22 }, { 14, 26 }, 1.1f, Hex(0x7ac8f0), 0);
+    });
+    return OggettoFisico(o, 5, 0);
+}
+
+OggettoDef CreaAnfora(const std::string& nome, Color c, StileGrafico s) {
+    OggettoDef o = Oggetto(nome, FunzioneOggetto::Decorazione, 0, 32, 44, s);
+    Anima(o.disegno, 32, 44, s, "ferma", 1, 1, true, [&](Tela& t, int) {
+        t.Rett(10, 0.5f, 12, 6, Mescola(c, Hex(SCURO), 0.2f), 1, 2);
+        t.Rett(12, 5, 8, 6, c, 1, 1);
+        t.Ellisse(16, 27, 14.5f, 16.5f, c);
+        t.Rett(4, 22, 24, 3, Mescola(c, Hex(CHIARO), 0.35f), 0, 1);
+        t.Rett(5, 31, 22, 2, Mescola(c, Hex(SCURO), 0.35f), 0, 1);
+        for (int k = 0; k < 5; k++) t.Ellisse(7 + k * 4.5f, 27.5f, 1, 1, Hex(0x3a2418), 0);
+    });
+    return OggettoFisico(o, 6, 0);
+}
+
 OggettoDef CreaLeva(const std::string& nome, StileGrafico s) {
     OggettoDef o = Oggetto(nome, FunzioneOggetto::Interruttore, 0, 28, 24, s);
     o.suono = "Leva";
@@ -1155,6 +1290,7 @@ const InfoRaccolta RACCOLTE[] = {
     { "Musiche chiptune", "Dieci brani pronti: allegri, epici, calmi, misteriosi, spaziali e di battaglia" },
     { "Suoni arcade", "Venti effetti sonori: salti, monete, esplosioni, laser, porte, ruggiti, magie" },
     { "Suoni speciali", "Venti effetti speciali: grande esplosione, tuono, vento, fulmine, teletrasporto, gong, lanterna, scudo" },
+    { "Fisica e crolli", "Oggetti con la fisica avanzata: casse, massi che rotolano, palloni, mattoni e vetri che si rompono, travi, barili, ghiaccio" },
 };
 constexpr int N_RACCOLTE = (int)(sizeof(RACCOLTE) / sizeof(RACCOLTE[0]));
 
@@ -1454,6 +1590,31 @@ Raccolta Genera(int i, StileGrafico s) {
         r.effetti = EffettiArcade();
     } else if (nome == "Suoni speciali") {
         r.effetti = EffettiSpeciali();
+    } else if (nome == "Fisica e crolli") {
+        r.oggetti.push_back(CreaCassaFisica("Cassa di legno", Hex(0xb07a40), 16, s));
+        r.oggetti.push_back(CreaCassaFisica("Cassone", Hex(0x9a6a34), 24, s));
+        r.oggetti.back().fisica.peso = 30;
+        r.oggetti.push_back(CreaMasso("Masso rotolante", Hex(0x8a8680), 28, s));
+        r.oggetti.back().fisica.rotolamento = 0.12f;
+        r.oggetti.push_back(CreaMasso("Sasso", Hex(0x9a948a), 12, s));
+        r.oggetti.back().fisica.peso = 15; r.oggetti.back().fisica.danno = 0;
+        r.oggetti.push_back(CreaPallone("Pallone", Hex(0xf4f4f4), Hex(0xd8344a), 14, s));
+        r.oggetti.push_back(CreaPallone("Palla di gomma", Hex(0x3ac85a), Hex(0xffd23f), 10, s));
+        r.oggetti.back().fisica.peso = 2; r.oggetti.back().fisica.elasticita = 0.9f;
+        r.oggetti.push_back(CreaMattone("Mattone", Hex(0xb8583a), s, 8));
+        r.oggetti.push_back(CreaMattone("Blocco di pietra", Hex(0x8a8a9a), s, 1));
+        r.oggetti.back().fisica.danno = 0; r.oggetti.back().fisica.peso = 40;
+        r.oggetti.push_back(CreaVetro("Lastra di vetro", s));
+        r.oggetti.push_back(CreaTrave("Trave", Hex(0xa8743a), 64, s));
+        r.oggetti.push_back(CreaTrave("Asse corta", Hex(0xc08a4a), 40, s));
+        r.oggetti.back().fisica.peso = 10;
+        r.oggetti.push_back(CreaBarileFisico("Barile rotolante", Hex(0x9a6a34), s));
+        r.oggetti.push_back(CreaGhiaccio("Cubo di ghiaccio", s));
+        r.oggetti.push_back(CreaAnfora("Anfora", Hex(0xc8784a), s));
+        r.oggetti.push_back(CreaLeva("Leva della dinamite", s));
+        r.scenari.push_back(CreaScenario("Cantiere", 0, 0.4f, 0, { Strato("colline", Hex(0xc8a870), 0.2f, 0.72f, 30, 7), Strato("nuvole", WHITE, 0.08f, 0.2f, 0, 2, 4) }, false,
+                                         Hex(0x6ab0e8), Hex(0xf0e0c0)));
+        r.brani.push_back(ComponiBrano("Torri in bilico", 412, 4));
     }
     if (r.brani.empty() && nome != "Suoni arcade" && nome != "Suoni speciali") r.brani.push_back(ComponiBrano(nome + " - tema", i * 31, i % 6));
     Autore(r);

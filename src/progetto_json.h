@@ -25,5 +25,7 @@ nlohmann::json ProfiloJson(const ProfiloComportamento& p);
 bool ProfiloDaJson(const nlohmann::json& j, ProfiloComportamento& p, std::string& errore);
 nlohmann::json IndoleJson(const IndoleOggetto& i);
 void IndoleDaJson(const nlohmann::json& j, IndoleOggetto& i);
+nlohmann::json FisicaJson(const FisicaOggetto& f);
+void FisicaDaJson(const nlohmann::json& j, FisicaOggetto& f);   // accetta anche "materiale":"pietra"
 nlohmann::json VarietaJson(const VarietaPartita& v);
 void VarietaDaJson(const nlohmann::json& j, VarietaPartita& v);

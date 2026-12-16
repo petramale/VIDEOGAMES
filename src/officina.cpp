@@ -5,6 +5,7 @@
 #include "arcade.h"
 #include "audio.h"
 #include "claude_progetto.h"
+#include "esempio_fisica.h"
 #include "immagini.h"
 #include "interfaccia.h"
 #include "pacchetto.h"
@@ -143,6 +144,7 @@ void Officina::NuovoGioco(Genere g, StileGrafico stile, const std::string& titol
     selPersonaggio = selOggetto = selScenario = selCasella = selBrano = selEffetto = selRegola = 0;
     fxScelto = -1; fxMappa = 0; fxFuoco = { 0, 0 };
     catArcade = selArcade = 0; datiArcadeTesto.clear(); tipoSchemaArcade.clear();
+    bancoFisica = false; bancoFirma.clear();
     editorDisegno.Chiudi();
     editorMondo.Apri(progetto.mondo, "", "");
     LibreriaCambiata();
@@ -804,7 +806,10 @@ void Officina::Finestre() {
                     Ui::Testo(stili[i], b.x + 14 * s, b.y + 12 * s, stileNuovo == i ? Ui::Accento() : WHITE, Ui::T());
                     Ui::TestoACapo(desc[i], b.x + 14 * s, b.y + 40 * s, b.width - 28 * s, Ui::TestoSpento(), Ui::TP());
                 }
-                y += hStile + 20 * s;
+                y += hStile + 14 * s;
+                if (Ui::Pulsante({ x, y, w, 40 * s }, std::string(fisicaNuovo ? "[X]" : "[  ]") + "  Con la fisica avanzata (casse, massi, palle, vetri e mattoni che rotolano, rimbalzano e crollano)", fisicaNuovo))
+                    fisicaNuovo = !fisicaNuovo;
+                y += 52 * s;
                 Ui::TestoACapo("Il gioco nuovo parte con la raccolta Base (eroe, nemici, oggetti, scenario, musica e suoni). "
                                "Dopo puoi aggiungere altre raccolte dalla sezione Librerie o chiedere all'IA di creare tutto quello che vuoi. "
                                "Per i cinque giochi arcade completi scegli il genere Arcade.",
@@ -820,6 +825,11 @@ void Officina::Finestre() {
                 }
                 else {
                     NuovoGioco((Genere)genereNuovo, stileNuovo ? StileGrafico::Disegnato : StileGrafico::PixelFine, titoloNuovo);
+                    if (fisicaNuovo) {
+                        AggiungiFisicaAlProgetto(progetto);
+                        LibreriaCambiata();
+                        Avvisa("Nuovo gioco con la fisica avanzata: gli oggetti della raccolta Fisica e crolli sono in libreria. Salvalo con Ctrl+S.");
+                    }
                     Vai(Sezione::Mondi);
                 }
                 finestra = 0;
@@ -870,6 +880,26 @@ void Officina::Finestre() {
                 }
             }
             yy += ((esempi.size() + 1) / 2) * (h + 6 * s) + 14 * s;
+            Ui::Testo("FISICA AVANZATA (oggetti che rotolano, rimbalzano, si impilano e crollano)", x, yy, Ui::TestoSpento(), Ui::TP());
+            yy += 26 * s;
+            for (int i = 0; i < 2; i++) {
+                Rectangle b = { x + i * (bw + 8 * s), yy, bw, h };
+                if (Ui::Pulsante(b, i == 0 ? "Torri in Bilico  (disegnato HD)" : "Torri in Bilico  (pixel art)") && CheckCollisionPointRec(GetMousePosition(), lista)) {
+                    progetto = CreaTorriInBilico(i == 0 ? StileGrafico::Disegnato : StileGrafico::PixelFine);
+                    percorso.clear();
+                    annulla.clear(); ripeti.clear();
+                    selPersonaggio = selOggetto = selScenario = selCasella = selBrano = selEffetto = selRegola = 0;
+                    bancoFisica = false; bancoFirma.clear();
+                    editorDisegno.Chiudi();
+                    editorMondo.Apri(progetto.mondo, "", "");
+                    LibreriaCambiata();
+                    modificato = true;
+                    finestra = 0;
+                    Vai(Sezione::Mondi);
+                    Avvisa("Torri in Bilico aperto: F5 per giocare, Ctrl+S per farne il tuo gioco");
+                }
+            }
+            yy += h + 6 * s + 14 * s;
             Ui::Testo("GIOCHI ARCADE (ogni ondata, nemico, boss, musica e suono si cambia)", x, yy, Ui::TestoSpento(), Ui::TP());
             yy += 26 * s;
             for (auto& n : arcade::Nomi()) {

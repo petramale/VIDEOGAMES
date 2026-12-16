@@ -58,6 +58,7 @@ void Gioco::AggiornaProiettili(float dt) {
             particelle.Emetti(p.pos, 4, p.colore, 40, 0.2f, 0, 1.5f, true);
             continue;
         }
+        if (conLibreria && fisicaPresente && ProiettileSuCorpo(p)) continue;   // fisica avanzata: i colpi spingono e rompono
         if (p.amico) {
             if (conLibreria && ProiettileSuEntita(p)) continue;
             for (auto& o : oggetti) {
@@ -171,6 +172,7 @@ void Gioco::FisicaLabirinto(float dt, const Comandi& c) {
     bool terra;
     // Collisione solo con la parte bassa del corpo: sembra di camminare "dentro" il corridoio.
     MuoviConCollisioni(eroe.pos, eroe.vel, 10, 8, dt, terra, false);
+    if (conLibreria && fisicaPresente) RettangoloControCorpi(eroe.pos, eroe.vel, 10, 8, terra, 60, -1, dt);   // fisica avanzata (dall'alto)
     eroe.aTerra = true;
     if (vinto) eroe.CambiaStato(StatoEroe::Vittoria);
     else if (eroe.stato != StatoEroe::Colpito || eroe.tStato > 0.3f)

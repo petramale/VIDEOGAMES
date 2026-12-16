@@ -98,6 +98,12 @@ void Officina::AzioneLogica(const std::string& c) {
         r.azioni = { { "messaggio", "10 monete: la porta si apre!", 0 }, { "apri", porta, 0 }, { "suona", progetto.effetti.empty() ? "" : progetto.effetti[0].nome, 0 } };
         progetto.regole.push_back(r);
         if (!nemico.empty()) Nuova(nemico, "sconfitto", "", { { "punti", "", 200 }, { "scuoti", "", 0.3f } });
+        // fisica avanzata: se il gioco ha oggetti fisici, una regola per quelli che si rompono e una per gli urti
+        std::string fragile, fisico;
+        for (auto& o : progetto.oggetti) if (o.fisica.attiva && o.fisica.resistenza > 0 && fragile.empty()) fragile = o.nome;
+        for (auto& o : progetto.oggetti) if (o.fisica.attiva && o.fisica.peso >= 50 && fisico.empty()) fisico = o.nome;
+        if (!fragile.empty()) Nuova(fragile, "si_rompe", "", { { "punti", "", 50 } });
+        if (!fisico.empty()) Nuova(fisico, "urta", "terreno", { { "scuoti", "", 0.2f } });
         Nuova("eroe", "tasto", "H", { { "messaggio", "Frecce per muoverti, spazio per saltare, X per sparare", 0 } });
         progetto.variabili["monete"] = 0;
         selRegola = (int)progetto.regole.size() - 1;
@@ -261,6 +267,15 @@ void Officina::Logica(Rectangle r, float dt) {
         std::vector<std::string> v = Con(mappe, "(ogni mappa)");
         int k = rg.conChi.empty() ? 0 : Indice(v, rg.conChi, 0);
         if (Ui::Scelta(rc, "Mappa", k, v)) { rg.conChi = k == 0 ? "" : v[k]; cambiato = true; }
+    } else if (ev == "urta") {
+        // fisica avanzata: contro che cosa sbatte (il terreno o un altro oggetto fisico)
+        std::vector<std::string> fisici;
+        for (auto& o : progetto.oggetti) if (o.fisica.attiva) fisici.push_back(o.nome);
+        std::vector<std::string> v = Con(Con(fisici, "terreno"), "(qualsiasi cosa)");
+        int k = rg.conChi.empty() ? 0 : Indice(v, rg.conChi, 0);
+        if (Ui::Scelta(rc, "Contro", k, v)) { rg.conChi = k == 0 ? "" : v[k]; cambiato = true; }
+    } else if (ev == "si_rompe") {
+        Ui::TestoAdattato("Quando l'oggetto (con la fisica avanzata) si rompe per un urto, un colpo o una regola.", rc.x, rc.y + 8 * s, rc.width, Ui::TestoSpento(), Ui::TP());
     } else if (ev == "variabile") {
         Ui::TestoAdattato("Scatta quando la condizione qui sotto diventa vera.", rc.x, rc.y + 8 * s, rc.width, Ui::TestoSpento(), Ui::TP());
     } else {
@@ -341,6 +356,16 @@ void Officina::Logica(Rectangle r, float dt) {
         else if (t == "comportamento") { SceltaTesto(tTesto, NomiComportamentoFx(), ""); Num(tNum, "", 0, 600, 1); }
         else if (t == "brucia" || t == "scioglie") Num(t1, "", 0, 50, 1);
         else if (t == "smorza_musica") Num(t1, "", 0, 1, 0.1f);
+        else if (t == "fisica_spingi") {
+            Ui::Aiuto("Lancia gli oggetti fisici della regola (chi ha fatto scattare l'evento o tutti quelli con quel nome). Il numero e' la forza.");
+            SceltaTesto(tTesto, { "su", "destra", "sinistra", "via", "giu" }, ""); Num(tNum, "", 0, 2000, 20);
+        } else if (t == "fisica_esplosione") {
+            Ui::Aiuto("Un'onda d'urto dove si trova chi ha fatto scattare la regola (o l'eroe): scaglia via gli oggetti fisici vicini.");
+            Num(t1, "forza", 0, 3000, 20);
+        } else if (t == "fisica_gravita") {
+            Ui::Aiuto("Cambia la gravita' degli oggetti fisici: 1 normale, 0.3 come sulla Luna, 0 fluttuano, -1 cadono verso l'alto.");
+            Num(t1, "", -3, 3, 0.1f);
+        }
         else Ui::Testo("-", t1.x, t1.y + 8 * s, Ui::TestoSpento(), Ui::TP());
         if (Ui::Pulsante({ cx + cw - 34 * s, cy, 34 * s, h }, "x")) togliAz = i;
         cy += h + 8 * s;

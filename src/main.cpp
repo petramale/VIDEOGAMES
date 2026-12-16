@@ -6,6 +6,8 @@
 //   StudioVideogiochi.exe --controlla-livelli file.gioco        controllo dei livelli (salti, chiavi, trappole), senza finestra
 //   StudioVideogiochi.exe --prova-e-migliora file.gioco [giri]  il robot collaudatore gioca e propone i ritocchi, senza finestra
 //   StudioVideogiochi.exe --verifica-mondi                      prove automatiche (senza finestra)
+//   StudioVideogiochi.exe --prova-fisica [cartella foto]        prove della fisica avanzata
+//   StudioVideogiochi.exe --crea-torri Gioco.exe [base.exe [file.gioco]]  crea l'exe di Torri in Bilico
 //
 // Un eseguibile creato dallo studio contiene il gioco in coda (vedi pacchetto.h) e parte
 // con il suo flusso: intro con il logo Elvantis e "Mario Petramale", musica, "premi un tasto",
@@ -986,6 +988,8 @@ int main(int argc, char** argv) {
     if (argc > 3 && std::string(argv[1]) == "--vetrina-effetti") { extern int VetrinaEffettiDaRigaDiComando(int, char**); return VetrinaEffettiDaRigaDiComando(argc, argv); }
     if (argc > 3 && std::string(argv[1]) == "--foto-gioco") { extern int FotoGiocoDaRigaDiComando(int, char**); return FotoGiocoDaRigaDiComando(argc, argv); }
     if (argc > 2 && (std::string(argv[1]) == "--collaudo" || std::string(argv[1]) == "--collaudo-schema")) { extern int CollaudoDaRigaDiComando(int, char**); return CollaudoDaRigaDiComando(argc, argv); }
+    if (argc > 1 && std::string(argv[1]) == "--prova-fisica") { extern int ProvaFisicaDaRigaDiComando(int, char**); return ProvaFisicaDaRigaDiComando(argc, argv); }
+    if (argc > 2 && std::string(argv[1]) == "--crea-torri") { extern int CreaTorriDaRigaDiComando(int, char**); return CreaTorriDaRigaDiComando(argc, argv); }
     if (argc > 1 && std::string(argv[1]) == "--crea") return CreaDaRigaDiComando(argc, argv);
     if (argc > 1 && std::string(argv[1]) == "--verifica-salvataggi") { extern int VerificaSalvataggi(); return VerificaSalvataggi() ? 1 : 0; }
     if (argc > 2 && std::string(argv[1]) == "--controlla-livelli") { extern int ControllaLivelliDaRigaDiComando(int, char**); return ControllaLivelliDaRigaDiComando(argc, argv); }

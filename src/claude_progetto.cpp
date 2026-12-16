@@ -168,7 +168,8 @@ std::string PromptProgetto() {
     for (size_t i = 0; i < StiliBrano().size(); i++) stili += (i ? ", " : "") + StiliBrano()[i];
     std::string raccolte;
     for (int i = 0; i < NumeroRaccolte(); i++) raccolte += (i ? ", " : "") + std::string(NomeRaccolta(i));
-    std::string eventi, azioni;
+    std::string eventi, azioni, materiali;
+    for (size_t i = 0; i < NomiMaterialiFisici().size(); i++) materiali += (i ? "|" : "") + NomiMaterialiFisici()[i];
     for (size_t i = 0; i < TipiEvento().size(); i++) eventi += (i ? ", " : "") + TipiEvento()[i] + " (" + NomiEvento()[i] + ")";
     for (size_t i = 0; i < TipiAzione().size(); i++) azioni += (i ? ", " : "") + TipiAzione()[i] + " (" + NomiAzione()[i] + ")";
     std::string modelli, pesi, eventiPartita;
@@ -189,7 +190,16 @@ std::string PromptProgetto() {
         "\"disegno\":{...}}}\n"
         "- {\"tipo\":\"oggetto\",\"oggetto\":{\"nome\":\"Chiave d'oro\",\"funzione\":\"decorazione|raccogli|cura|chiave|porta|molla|cassa|interruttore|piattaforma|pericolo|arrivo|proiettile\","
         "\"valore\":10,\"richiede\":\"per le porte: nome della chiave o dell'interruttore\",\"solido\":false,\"gravita\":false,\"velocita\":40,\"distanza\":64,"
-        "\"suono\":\"effetto\",\"variabile\":\"variabile da aumentare\",\"luce\":{...come per i personaggi},\"disegno\":{...}}}\n"
+        "\"suono\":\"effetto\",\"variabile\":\"variabile da aumentare\",\"luce\":{...come per i personaggi},\"fisica\":{...facoltativa, vedi sotto},\"disegno\":{...}}}\n"
+        "  FISICA AVANZATA (facoltativa): \"fisica\":{\"attiva\":true,\"materiale\":\"" + materiali + "\",\"forma\":0,\"peso\":12,\"attrito\":0.6,"
+        "\"elasticita\":0.15,\"rotolamento\":0.3,\"ruota\":true,\"resistenza\":0,\"frammenti\":14,\"danno\":0,\"suonoUrto\":\"effetto\"}: l'oggetto diventa un corpo "
+        "che cade, rotola, rimbalza, si impila e crolla. forma 0 scatola, 1 palla; peso in kg (l'eroe pesa 60: sotto i 60 lo spinge, sopra fa fatica); attrito 0-1.5 "
+        "(ghiaccio 0.03, gomma 0.9); elasticita' 0-1 (quanto rimbalza); rotolamento 0-1 (solo palle: quanto frena rotolando); ruota false = non si inclina mai; "
+        "resistenza = velocita' d'urto oltre cui si rompe in frammenti (0 = indistruttibile, vetro 160, terracotta 230, mattone 420); danno = energia tolta a chi viene travolto. "
+        "\"materiale\" imposta tutti i valori di quel materiale (poi gli altri campi li ritoccano).\n"
+        "- {\"tipo\":\"fisica\",\"oggetto\":\"nome\",\"fisica\":{...solo i campi da cambiare}}: cambia la fisica di un oggetto gia' in libreria "
+        "(\"attiva\":false la toglie). Eventi della logica legati alla fisica: urta (conChi \"terreno\" o nome dell'oggetto), si_rompe; azioni fisica_spingi "
+        "(testo su|giu|destra|sinistra|via, numero = forza), fisica_esplosione (numero = forza, attorno a chi esegue), fisica_gravita (numero: 1 normale, 0 niente, -1 al contrario), fisica_rompi.\n"
         "  luce: modo 0 automatica (al buio l'eroe ha una lanterna), 1 luce propria, 2 nessuna; tremolio = fiamma (0-2), pulsazione (0-2), alone colorato visibile anche di giorno (0-1), "
         "scia 0 nessuna, 1 luce, 2 scintille, 3 fumo, 4 stelline, 5 bolle, 6 fiammelle, 7 foglie, 8 neve, 9 cuori. La luce si vede negli scenari bui (scenario \"buio\" 0-1).\n"
         "- {\"tipo\":\"casella\",\"casella\":{\"carattere\":\"#\",\"nome\":\"Erba\",\"disegno\":{...}}}: aspetto di un tipo di casella ('#','=','-','^','.'); "
@@ -562,6 +572,23 @@ EsitoProgetto ApplicaRispostaProgetto(ProgettoGioco& p, int mappaAperta, const s
                 std::string d = DifferenzeSensazioni(prima, copia.sensazioni);
                 e.fatte.push_back("sensazioni di gioco" + (d.empty() ? std::string(" (nessun cambiamento)") : ": " + d));
                 if (e.sezione.empty()) e.sezione = "migliora";
+            } else if (tipo == "fisica" && a.contains("fisica") && a["fisica"].is_object()) {
+                std::string on = Testo(a, "oggetto");
+                OggettoDef* c = Trova(copia.oggetti, on);
+                if (!c) { e.scartate.push_back("fisica: non c'e' l'oggetto " + on); continue; }
+                json base = FisicaJson(c->fisica);
+                base["attiva"] = true;
+                json patch = a["fisica"];
+                if (patch.contains("materiale")) base.erase("materiale");
+                base.merge_patch(patch);
+                if (patch.contains("materiale")) {      // il materiale fa da base, i campi espliciti lo ritoccano
+                    FisicaDaJson(json{{"attiva", true}, {"materiale", patch["materiale"]}}, c->fisica);
+                    json r = FisicaJson(c->fisica);
+                    for (auto it = patch.begin(); it != patch.end(); ++it) if (it.key() != "materiale") r[it.key()] = it.value();
+                    FisicaDaJson(r, c->fisica);
+                } else FisicaDaJson(base, c->fisica);
+                e.fatte.push_back(c->fisica.attiva ? "fisica di " + c->nome : "tolta la fisica a " + c->nome);
+                e.sezione = "oggetti"; e.nome = c->nome;
             } else if (tipo == "varieta" && a.contains("varieta")) {
                 json base = VarietaJson(copia.varieta);
                 base.merge_patch(a["varieta"]);

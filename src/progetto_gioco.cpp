@@ -80,7 +80,8 @@ const std::vector<std::string>& TipiEvento() {
     static const std::vector<std::string> v = { "inizio", "tocca", "raccoglie", "colpisce", "sconfitto", "energia", "vicino",
                                                 "ferito", "salta", "tasto", "clic", "joypad", "ogni", "variabile",
                                                 "diventa_amico", "chiama_aiuto", "fugge",
-                                                "fx_dentro", "fx_esce", "fx_acceso", "fx_spento", "fx_mentre" };
+                                                "fx_dentro", "fx_esce", "fx_acceso", "fx_spento", "fx_mentre",
+                                                "urta", "si_rompe" };
     return v;
 }
 const std::vector<std::string>& NomiEvento() {
@@ -89,7 +90,8 @@ const std::vector<std::string>& NomiEvento() {
                                                 "clic del mouse", "pulsante del joypad", "ogni tot secondi", "variabile cambia",
                                                 "diventa amico dell'eroe", "chiama aiuto", "scappa",
                                                 "resta dentro l'effetto (ogni mezzo secondo)", "esce dall'effetto",
-                                                "l'effetto si accende", "l'effetto si spegne", "mentre l'effetto e' acceso (ogni secondo)" };
+                                                "l'effetto si accende", "l'effetto si spegne", "mentre l'effetto e' acceso (ogni secondo)",
+                                                "urta forte (fisica)", "si rompe (fisica)" };
     return v;
 }
 const std::vector<std::string>& TipiAzione() {
@@ -98,7 +100,8 @@ const std::vector<std::string>& TipiAzione() {
                                                 "colore", "apri", "scuoti", "spingi", "vittoria", "game_over", "fiducia", "minaccia",
                                                 "effetto", "lampo", "luce", "buio", "rallenta", "fx", "fx_accendi", "fx_spegni",
                                                 "spingi_fx", "frena", "congela", "scappa", "comportamento", "brucia", "scioglie",
-                                                "musica_prima", "smorza_musica" };
+                                                "musica_prima", "smorza_musica",
+                                                "fisica_spingi", "fisica_esplosione", "fisica_gravita", "fisica_rompi" };
     return v;
 }
 const std::vector<std::string>& NomiAzione() {
@@ -113,7 +116,9 @@ const std::vector<std::string>& NomiAzione() {
                                                 "spegni l'effetto della mappa",
                                                 "spingi (testo: via, destra, sinistra, su)", "rallenta chi (secondi)", "congela chi (secondi)",
                                                 "fai scappare (secondi)", "cambia comportamento (testo, secondi)", "brucia le caselle dell'effetto",
-                                                "scioglie le caselle dell'effetto", "rimetti la musica della mappa", "volume della musica (0-1)" };
+                                                "scioglie le caselle dell'effetto", "rimetti la musica della mappa", "volume della musica (0-1)",
+                                                "lancia (fisica; testo: su, destra, sinistra, via)", "onda d'urto (fisica, forza)",
+                                                "gravita' della fisica (1 normale, 0 niente, -1 al contrario)", "rompi (fisica)" };
     return v;
 }
 const std::vector<std::string>& NomiComportamentoFx() {
@@ -217,6 +222,20 @@ void Disegno::DisegnaBase(int anim, float t, Vector2 base, bool specchia, Color 
     Rectangle src = { 0, 0, (float)fo.w * (specchia ? -1 : 1), (float)fo.h };
     float dx = a.ox / densita * scala * (specchia ? -1 : 1), dy = a.oy / densita * scala;
     DrawTexturePro(tex, src, { base.x - ww / 2 + dx, base.y - hh + dy, ww, hh }, { 0, 0 }, 0, tinta);
+}
+
+void Disegno::DisegnaRuotato(int anim, float t, Vector2 base, Vector2 perno, float gradi, Color tinta) const {
+    if (animazioni.empty()) return;
+    if (anim < 0 || anim >= (int)animazioni.size()) anim = 0;
+    const Animazione& a = animazioni[anim];
+    if (a.fotogrammi.empty()) return;
+    int f = FotogrammaAl(anim, t);
+    Texture2D tex = Texture(anim, f);
+    if (tex.id == 0) return;
+    const Fotogramma& fo = a.fotogrammi[f];
+    float ww = fo.w / densita, hh = fo.h / densita;
+    float sx = base.x - ww / 2 + a.ox / densita, sy = base.y - hh + a.oy / densita;   // angolo in alto a sinistra, da dritto
+    DrawTexturePro(tex, { 0, 0, (float)fo.w, (float)fo.h }, { perno.x, perno.y, ww, hh }, { perno.x - sx, perno.y - sy }, gradi, tinta);
 }
 
 void Disegno::DisegnaIn(Rectangle r, int anim, float t, Color tinta) const {
@@ -512,6 +531,105 @@ bool PersonaggioDaJson(const json& j, PersonaggioDef& p, std::string& errore) {
     return false;
 }
 
+// --- Fisica avanzata degli oggetti ---------------------------------------------------------------------
+
+const std::vector<std::string>& NomiMaterialiFisici() {
+    static const std::vector<std::string> v = { "Legno", "Pietra", "Metallo", "Gomma", "Vetro", "Ghiaccio", "Terracotta", "Pallone", "Mattone" };
+    return v;
+}
+
+namespace {
+struct Materiale { float peso, attrito, elasticita, resistenza; int danno; int forma; float rotolamento; };
+const Materiale MATERIALI[] = {
+    { 12, 0.6f, 0.15f, 0, 0, -1, 0.3f },      // legno
+    { 120, 0.8f, 0.05f, 0, 1, -1, 0.6f },     // pietra
+    { 60, 0.35f, 0.2f, 0, 1, -1, 0.3f },      // metallo
+    { 4, 0.9f, 0.75f, 0, 0, -1, 0.15f },      // gomma
+    { 8, 0.3f, 0.1f, 160, 0, -1, 0.3f },      // vetro
+    { 15, 0.03f, 0.1f, 0, 0, -1, 0.05f },     // ghiaccio
+    { 10, 0.6f, 0.05f, 230, 0, -1, 0.4f },    // terracotta
+    { 1.5f, 0.7f, 0.85f, 0, 0, 1, 0.2f },     // pallone
+    { 18, 0.8f, 0.05f, 420, 0, 0, 0.5f },     // mattone
+};
+}
+
+void ApplicaMateriale(FisicaOggetto& f, int materiale) {
+    if (materiale < 0 || materiale >= (int)NomiMaterialiFisici().size()) return;
+    const Materiale& m = MATERIALI[materiale];
+    f.peso = m.peso; f.attrito = m.attrito; f.elasticita = m.elasticita; f.resistenza = m.resistenza;
+    f.danno = m.danno; f.rotolamento = m.rotolamento;
+    if (m.forma >= 0) f.forma = m.forma;
+}
+
+int MaterialeSimile(const FisicaOggetto& f) {
+    for (int i = 0; i < (int)NomiMaterialiFisici().size(); i++) {
+        const Materiale& m = MATERIALI[i];
+        if (std::fabs(m.peso - f.peso) < 0.01f && std::fabs(m.attrito - f.attrito) < 0.01f && std::fabs(m.elasticita - f.elasticita) < 0.01f &&
+            std::fabs(m.resistenza - f.resistenza) < 0.5f) return i;
+    }
+    return -1;
+}
+
+FormaFisicaDisegno FormaFisicaDi(const OggettoDef& o) {
+    FormaFisicaDisegno ff;
+    const Disegno& d = o.disegno;
+    int an = std::max(0, d.TrovaAnimazione("fermo"));
+    if (an >= (int)d.animazioni.size() || d.animazioni[an].fotogrammi.empty()) return ff;
+    const Animazione& a = d.animazioni[an];
+    const Fotogramma& f = a.fotogrammi[0];
+    int x0 = f.w, y0 = f.h, x1 = -1, y1 = -1;
+    for (int y = 0; y < f.h; y++)
+        for (int x = 0; x < f.w; x++) {
+            Color c = f.Prendi(x, y);
+            if (c.a <= 60) continue;
+            x0 = std::min(x0, x); x1 = std::max(x1, x); y0 = std::min(y0, y); y1 = std::max(y1, y);
+            if (((x * 7 + y * 13) % 23) == 0 && ff.colori.size() < 24) ff.colori.push_back(c);
+        }
+    if (x1 < 0) return ff;
+    float k = 1.0f / std::max(0.1f, d.densita);
+    float ww = f.w * k, hh = f.h * k, dx = a.ox * k, dy = a.oy * k;
+    float larg = std::max(3.0f, (x1 - x0 + 1) * k), alt = std::max(3.0f, (y1 - y0 + 1) * k);
+    ff.hw = larg / 2; ff.hh = alt / 2;
+    ff.r = std::max(1.5f, (larg + alt) / 4);
+    ff.cx = -ww / 2 + dx + (x0 + x1 + 1) / 2.0f * k;
+    ff.cy = -hh + dy + (y0 + y1 + 1) / 2.0f * k;
+    if (o.fisica.forma == 1) ff.cy = -hh + dy + (y1 + 1) * k - ff.r;   // la palla appoggia dove appoggia il disegno
+    return ff;
+}
+
+json FisicaJson(const FisicaOggetto& f) {
+    json j = { { "attiva", f.attiva }, { "forma", f.forma == 1 ? "palla" : "scatola" }, { "peso", R(f.peso) }, { "attrito", R(f.attrito) },
+               { "elasticita", R(f.elasticita) }, { "rotolamento", R(f.rotolamento) }, { "ruota", f.ruota }, { "resistenza", R(f.resistenza) },
+               { "frammenti", f.frammenti }, { "danno", f.danno } };
+    if (!f.suonoUrto.empty()) j["suonoUrto"] = f.suonoUrto;
+    return j;
+}
+
+void FisicaDaJson(const json& j, FisicaOggetto& f) {
+    if (!j.is_object()) return;
+    if (j.contains("materiale") && j["materiale"].is_string()) {   // comodo per l'IA: "materiale":"pietra"
+        std::string m = j["materiale"].get<std::string>();
+        for (size_t i = 0; i < NomiMaterialiFisici().size(); i++) {
+            std::string n = NomiMaterialiFisici()[i], a = m;
+            for (auto& c : n) c = (char)std::tolower((unsigned char)c);
+            for (auto& c : a) c = (char)std::tolower((unsigned char)c);
+            if (n == a) ApplicaMateriale(f, (int)i);
+        }
+        f.attiva = true;
+    }
+    Leggi(j, "attiva", f.attiva);
+    if (j.contains("forma")) {
+        if (j["forma"].is_string()) f.forma = j["forma"].get<std::string>() == "palla" ? 1 : 0;
+        else if (j["forma"].is_number()) f.forma = j["forma"].get<int>() == 1 ? 1 : 0;
+    }
+    Leggi(j, "peso", f.peso); Leggi(j, "attrito", f.attrito); Leggi(j, "elasticita", f.elasticita); Leggi(j, "rotolamento", f.rotolamento);
+    Leggi(j, "ruota", f.ruota); Leggi(j, "resistenza", f.resistenza); Leggi(j, "frammenti", f.frammenti); Leggi(j, "danno", f.danno);
+    Leggi(j, "suonoUrto", f.suonoUrto);
+    f.peso = Limita(f.peso, 0.1f, 5000); f.attrito = Limita(f.attrito, 0, 1.5f); f.elasticita = Limita(f.elasticita, 0, 0.98f);
+    f.rotolamento = Limita(f.rotolamento, 0, 5); f.resistenza = Limita(f.resistenza, 0, 5000);
+    f.frammenti = std::max(0, std::min(40, f.frammenti)); f.danno = std::max(0, std::min(10, f.danno));
+}
+
 json OggettoJson(const OggettoDef& o) {
     json j = { { "nome", o.nome }, { "funzione", ChiaveFunzione(o.funzione) }, { "valore", o.valore }, { "solido", o.solido },
                { "gravita", o.gravita }, { "velocita", R(o.velocita) }, { "distanza", R(o.distanza) }, { "disegno", DisegnoJson(o.disegno) } };
@@ -522,6 +640,7 @@ json OggettoJson(const OggettoDef& o) {
     if (o.indole.attiva) j["indole"] = IndoleJson(o.indole);
     json jl = LuceJson(o.luce);
     if (!jl.empty()) j["luce"] = jl;
+    if (o.fisica.attiva) j["fisica"] = FisicaJson(o.fisica);
     return j;
 }
 
@@ -536,6 +655,7 @@ bool OggettoDaJson(const json& j, OggettoDef& o, std::string& errore) {
     Leggi(j, "velocita", o.velocita); Leggi(j, "distanza", o.distanza); Leggi(j, "suono", o.suono); Leggi(j, "variabile", o.variabile);
     if (j.contains("indole")) IndoleDaJson(j["indole"], o.indole);
     if (j.contains("luce")) LuceDaJson(j["luce"], o.luce);
+    if (j.contains("fisica")) FisicaDaJson(j["fisica"], o.fisica);
     if (j.contains("disegno")) return DisegnoDaJson(j["disegno"], o.disegno, errore);
     errore = "l'oggetto \"" + o.nome + "\" non ha il disegno";
     return false;

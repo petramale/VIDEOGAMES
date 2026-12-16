@@ -59,6 +59,7 @@ public:
     int Larghezza() const { return w; }
     int Altezza() const { return h; }
     Vector2 Partenza() const { return partenza; }
+    bool BordiChiusi() const { return bordiChiusi; }
     const std::vector<Oggetto>& Oggetti() const { return oggetti; }
     void Disegna(float camX, float camY, float tempo, float notte, bool dallAlto = false, float larghezza = VW, float altezza = VH) const;
     // Pavimento per i modelli visti dall'alto (labirinto e puzzle).

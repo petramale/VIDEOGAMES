@@ -6,6 +6,7 @@
 #include "ui.h"
 #include "platform_tre.h"
 #include "immagini.h"
+#include "esempio_fisica.h"
 
 bool Officina::PassoGiro(int i, std::string& nome) {
     struct Passo { std::string nome; std::function<void()> fai; };
@@ -75,6 +76,20 @@ bool Officina::PassoGiro(int i, std::string& nome) {
         AvviaProvaMigliora();   // il robot gioca anche il gioco arcade aperto (Agente Lince)
         if (migliora) { double t0 = GetTime(); while (migliora->InCorso() && GetTime() - t0 < 90) migliora->Avanza(500); }
     } });
+    // Fisica avanzata: Torri in Bilico, il riquadro FISICA AVANZATA e il banco di prova.
+    auto SceltaOggetto = [this](const char* n) { for (int k = 0; k < (int)progetto.oggetti.size(); k++) if (progetto.oggetti[k].nome == n) selOggetto = k; };
+    passi.push_back({ "fisica-oggetti", [this, Pulisci, SceltaOggetto]() {
+        Pulisci(); progetto = CreaTorriInBilico(); editorDisegno.Chiudi(); editorMondo.Apri(progetto.mondo, "", ""); LibreriaCambiata();
+        bancoFisica = false; Vai(Sezione::Oggetti); SceltaOggetto("Lastra di vetro"); scorriProprieta = 0; } });
+    passi.push_back({ "fisica-pannello", [this, Pulisci]() { Pulisci(); Vai(Sezione::Oggetti); scorriProprieta = std::max(0.0f, yPannelloFisica - 10); } });
+    const char* scene[] = { "pila", "piramide", "scivolo", "crollo" };
+    const char* chi[] = { "Cassa di legno", "Mattone", "Masso rotolante", "Lastra di vetro" };
+    for (int k = 0; k < 4; k++)
+        passi.push_back({ std::string("fisica-banco-") + scene[k], [this, k, Pulisci, SceltaOggetto, chi]() {
+            Pulisci(); Vai(Sezione::Oggetti); SceltaOggetto(chi[k]); bancoFisica = true; bancoScena = k; bancoFirma.clear(); } });
+    passi.push_back({ "fisica-mondo", [this, Pulisci]() { Pulisci(); bancoFisica = false; Vai(Sezione::Mondi); } });
+    passi.push_back({ "fisica-logica", [this, Pulisci]() { Pulisci(); Vai(Sezione::Logica); selRegola = 1; } });
+    passi.push_back({ "finestra-nuovo-fisica", [this, Pulisci]() { Pulisci(); genereNuovo = 0; fisicaNuovo = true; finestra = 1; } });
     if (i < 0 || i >= (int)passi.size()) return false;
     nome = passi[i].nome;
     passi[i].fai();

@@ -407,6 +407,7 @@ std::string Gioco::StatoJson() const {
         if (!e.personaggio) {
             x["carica"] = R3(e.carica); x["forza"] = R3(e.forza); x["usi"] = e.usi; x["rotto"] = e.rotto;
             x["tRic"] = R3(e.tRicarica); x["tSv"] = R3(e.tSveglio);
+            if (e.corpo >= 0 && (e.ang != 0 || e.angVel != 0)) { x["ang"] = R3(e.ang); x["angV"] = R3(e.angVel); }   // fisica avanzata
         }
         if (e.uid >= 1000000) { x["mappaPorta"] = e.mappaPorta; x["dest"] = { R3(e.destPorta.x), R3(e.destPorta.y) }; }
         if (e.mente.attiva) x["mente"] = MenteJ(e.mente);
@@ -562,6 +563,10 @@ bool Gioco::Ripristina(const ProgettoGioco& progetto, const std::string& testo, 
             Bool(x, "amico", e.amicoAnnunciato);
             Num(x, "carica", e.carica); Num(x, "forza", e.forza); Num(x, "usi", e.usi); Bool(x, "rotto", e.rotto);
             Num(x, "tRic", e.tRicarica); Num(x, "tSv", e.tSveglio);
+            e.ang = 0; e.angVel = 0;
+            Num(x, "ang", e.ang); Num(x, "angV", e.angVel);
+            if (!std::isfinite(e.ang)) e.ang = 0;
+            if (!std::isfinite(e.angVel)) e.angVel = 0;
             e.carica = L01(e.carica); e.forza = std::max(0.2f, std::min(3.0f, e.forza));
             if (e.mente.attiva && x.contains("mente")) MenteDaJ(x["mente"], e.mente);
             // Senza questi dati (salvataggio vecchio): niente eventi "tocca" finti al primo fotogramma.
@@ -622,6 +627,7 @@ bool Gioco::Ripristina(const ProgettoGioco& progetto, const std::string& testo, 
     if (vite <= 0 && !finito) vite = 1;
     if (tempo < 0) tempo = 0;
     // Telecamera, fisica fine e proiettili in volo: la partita riprende esattamente da dove era.
+    RicostruisciFisica();   // fisica avanzata: i corpi ripartono dalle posizioni, velocita' e angoli salvati
     AggiornaTelecamera(1, true);
     proiettili.clear();
     particelle.Svuota();
