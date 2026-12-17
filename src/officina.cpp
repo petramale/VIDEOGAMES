@@ -763,7 +763,7 @@ void Officina::Finestre() {
             y += h + 18 * s;
             std::vector<std::string> generi;
             for (int i = 0; i < (int)Genere::Totale; i++) generi.push_back(NomeGenere((Genere)i));
-            generi.push_back("Arcade");   // i cinque giochi arcade completi
+            generi.push_back("Arcade");   // i sei giochi arcade completi
             const int ARC = (int)Genere::Totale;
             Ui::Testo("Genere", x, y, Ui::TestoSpento(), Ui::TP());
             y += 24 * s;
@@ -775,13 +775,14 @@ void Officina::Finestre() {
             if (genereNuovo == ARC) {
                 Ui::Testo("Che tipo di gioco arcade vuoi creare?", x, y, Ui::TestoSpento(), Ui::TP());
                 y += 24 * s;
-                const char* tipi[] = { "Sparatutto a ondate", "Sparatutto a formazioni", "Corri e spara (run-and-gun)", "Avventura isometrica", "Infiltrazione a stanze" };
+                const char* tipi[] = { "Sparatutto a ondate", "Sparatutto a formazioni", "Corri e spara (run-and-gun)", "Avventura isometrica", "Infiltrazione a stanze", "Salti sulla piramide" };
                 const char* desc[] = { "Il cannone in basso, gli alieni a ondate, barriere e bonus. Stile di Stellaria, disegnato HD.",
                                        "Insetti che scendono in picchiata, boss, armi bonus. Stile di Sciame di Orione, disegnato HD.",
                                        "Un eroe che corre e salta, banditi, boss e ostaggi. Stile di Polvere da Sparo, pixel art.",
                                        "Scene dipinte, missioni, raccolta, mercato, combattimenti. Stile di Querciaverde.",
-                                       "Un'agente acrobatica, stanze e ascensori, robot di guardia, mobili da perquisire, codice e tempo limite. Stile di Agente Lince." };
-                const int quanti = std::min((int)nomi.size(), 5), righe = (quanti + 1) / 2;
+                                       "Un'agente acrobatica, stanze e ascensori, robot di guardia, mobili da perquisire, codice e tempo limite. Stile di Agente Lince.",
+                                       "Salti in diagonale su una piramide di cubi che cambiano colore, nemici che rimbalzano, nuvolette di fuga. Stile di Gocciolo." };
+                const int quanti = std::min((int)nomi.size(), 6), righe = (quanti + 1) / 2;
                 float cw = w / 2 - 4 * s, ch = (quanti > 4 ? 74 : 84) * s;
                 for (int i = 0; i < quanti; i++) {
                     Rectangle b = { x + (i % 2) * (cw + 8 * s), y + (i / 2) * (ch + 8 * s), cw, ch };
@@ -819,7 +820,7 @@ void Officina::Finestre() {
                 y += 52 * s;
                 Ui::TestoACapo("Il gioco nuovo parte con la raccolta Base (eroe, nemici, oggetti, scenario, musica e suoni). "
                                "Dopo puoi aggiungere altre raccolte dalla sezione Librerie o chiedere all'IA di creare tutto quello che vuoi. "
-                               "Per i cinque giochi arcade completi scegli il genere Arcade.",
+                               "Per i sei giochi arcade completi scegli il genere Arcade.",
                                x, y, w, Ui::TestoSpento(), Ui::TP());
             }
             if (Ui::Pulsante({ f.x + f.width - pad - 200 * s, f.y + f.height - pad - 44 * s, 200 * s, 44 * s }, genereNuovo == ARC && arcadeEsempio == 1 ? "Apri l'esempio" : "Crea il gioco", true)) {
@@ -1045,7 +1046,7 @@ void Officina::Home(Rectangle r) {
     if (Ui::Pulsante({ x + bw + 12 * s, y, bw, bh }, "Apri un gioco")) ApriElenco();
     if (Ui::Pulsante({ x + 2 * (bw + 12 * s), y, bw, bh }, "Salva gioco")) Salva(false);
     if (Ui::Pulsante({ x + 3 * (bw + 12 * s), y, bw, bh }, "Prova il gioco  F5")) AvviaProva();
-    Ui::Aiuto("Stellaria, Sciame di Orione, Polvere da Sparo, Querciaverde e Agente Lince: aprili, cambiali e crea il loro .exe.");
+    Ui::Aiuto("Stellaria, Sciame di Orione, Polvere da Sparo, Querciaverde, Agente Lince e Gocciolo: aprili, cambiali e crea il loro .exe.");
     if (Ui::Pulsante({ x + 4 * (bw + 12 * s), y, bw, bh }, "Giochi arcade", true)) Vai(Sezione::Arcade);
     y += bh + 24 * s;
     // Le sezioni come carte.

@@ -1,4 +1,4 @@
-// Giochi arcade dello Studio: cinque giochi completi scritti in C++ che usano lo stesso flusso
+// Giochi arcade dello Studio: sei giochi completi scritti in C++ che usano lo stesso flusso
 // dei giochi creati (intro Elvantis, menu 1/2 giocatori, opzioni, crediti, salvataggi):
 //
 //   stellaria     Stellaria: l'Invasione dei Prismi      sparatutto a ondate (30 ondate, 6 cieli)
@@ -6,6 +6,7 @@
 //   polvere       Polvere da Sparo: Commando del West    run-and-gun in pixel art (10 missioni con boss)
 //   querciaverde  Il Regno di Querciaverde               avventura isometrica dipinta (12 capitoli)
 //   lince         Agente Lince: la Torre di Cobalto      infiltrazione a stanze (6 settori, codice a tempo)
+//   piramide      Gocciolo e la Piramide Arcobaleno     salti su una piramide di cubi colorati (16 livelli)
 //
 // Ogni gioco disegna la sua grafica con il Pennello (vettoriale, alta risoluzione) o in pixel art,
 // compone la sua musica e i suoi effetti, ha un "regista" che si adatta a come gioca il giocatore
