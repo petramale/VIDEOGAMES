@@ -71,3 +71,7 @@ SALA_INFO("marmotta", "Mamma Marmotta sulla Rupe", "Piattaforme: pugni e scale",
 SALA_GIOCO(CreaScavatesori)
 SALA_INFO("scavatesori", "Scavatesori", "Piattaforme: monete e buche",
           "Ugo lo scavatesori raccoglie le monete del Barone Taccagno nelle gallerie: corre, sale le scale, si appende alle corde e scava buche nei mattoni dove cadono gli sgherri. Prese tutte le monete appare la scala d'oro.", 2, CreaScavatesori)
+
+SALA_GIOCO(CreaSchiuma)
+SALA_INFO("schiuma", "Gemelli Schiuma", "Piattaforme: bolle di sapone",
+          "Le lontre gemelle Bolla e Spuma soffiano bolle di sapone: chiudono dentro i giocattoli dispettosi e, scoppiando, li fanno diventare frutta. Piu' bolle insieme valgono di piu'. Si rimbalza sulle bolle; se ci si mette troppo arriva lo Spugnone.", 2, CreaSchiuma)
