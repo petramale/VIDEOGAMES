@@ -123,3 +123,7 @@ SALA_INFO("spirale", "Spirale verso il Sole", "Sparatutto: la spirale orbitale",
 SALA_GIOCO(CreaPrismatica)
 SALA_INFO("prismatica", "Rotta Prismatica", "Sparatutto: la barra dei potenziamenti",
           "La nave Prisma attraversa i mondi di cristallo: le capsule accendono la barra dei potenziamenti (Velocita', Missile, Doppio, Laser, Ombra, Scudo) e si sceglie quando prenderli. Montagne e giardini di cristallo, basi coi portelli e in fondo la Corazza col nucleo.", 3, CreaPrismatica)
+
+SALA_GIOCO(CreaRadar)
+SALA_INFO("radar", "Radar Verde: Duello di Carri", "Guerra: carri in prima persona",
+          "Dalla feritoia del carro Smeraldo, in una pianura notturna di vulcani disegnata a linee luminose: radar, cubi e piramidi per ripararsi, carri Rospi e Calabroni, Saette a zig-zag e il Disco del mercante.", 4, CreaRadar)
