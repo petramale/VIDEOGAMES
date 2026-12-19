@@ -91,3 +91,7 @@ SALA_INFO("guardiano", "Guardiano delle Colonie", "Sparatutto: difendi il pianet
 SALA_GIOCO(CreaBrace)
 SALA_INFO("brace", "Ali di Brace", "Sparatutto: uccelli di fuoco",
           "Lo Scudo Celeste difende la Luna Bianca dalle ondate di Scintille e di Fenici, che perdono le ali a pezzi e le fanno ricrescere. Alla fine scende la Nave Madre: buca il nastro e lo scafo e colpisci il Re Brace. Lo scudo protegge, ma ferma la nave.", 3, CreaBrace)
+
+SALA_GIOCO(CreaCupole)
+SALA_INFO("cupole", "Cupole di Vetro", "Sparatutto: difendi le citta'",
+          "Sei citta' sotto cupole di vetro e tre batterie di razzi: col mirino si fa esplodere il cielo e le esplosioni vanno a catena. Meteore che si dividono, Bombardieri e Sciami furbi che schivano.", 3, CreaCupole)
