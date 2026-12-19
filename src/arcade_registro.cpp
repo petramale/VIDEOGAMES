@@ -20,27 +20,51 @@ std::unique_ptr<GiocoArcade> CreaPolvere();
 std::unique_ptr<GiocoArcade> CreaQuerciaverde();
 std::unique_ptr<GiocoArcade> CreaLince();
 std::unique_ptr<GiocoArcade> CreaPiramide();
+#define SALA_GIOCO(f) std::unique_ptr<GiocoArcade> f();
+#define SALA_INFO(nome, titolo, tipo, desc, cat, f)
+#include "sala_elenco.h"
+#undef SALA_INFO
+#undef SALA_GIOCO
+
+// L'elenco di tutti i giochi arcade: i sei giochi di Elvantis e i giochi della Sala (sala_elenco.h).
+const std::vector<InfoArcade>& Elenco() {
+    static std::vector<InfoArcade> e;
+    if (!e.empty()) return e;
+    e.push_back({ "stellaria", "Stellaria: l'Invasione dei Prismi", "Sparatutto a ondate", "Il cannone in basso, gli alieni a ondate, barriere e bonus: 30 ondate in 6 cieli.", 0, CreaStellaria });
+    e.push_back({ "sciame", "Sciame di Orione", "Sparatutto a formazioni", "Insetti che scendono in picchiata, boss, armi bonus: 15 livelli in 5 settori.", 0, CreaSciame });
+    e.push_back({ "polvere", "Polvere da Sparo: Commando del West", "Corri e spara (run-and-gun)", "Un eroe che corre e salta, banditi, boss e ostaggi: 10 missioni in pixel art.", 0, CreaPolvere });
+    e.push_back({ "querciaverde", "Il Regno di Querciaverde", "Avventura isometrica", "Scene dipinte, missioni, raccolta, mercato, combattimenti: 12 capitoli.", 0, CreaQuerciaverde });
+    e.push_back({ "lince", "Agente Lince: la Torre di Cobalto", "Infiltrazione a stanze", "Un'agente acrobatica, stanze e ascensori, robot di guardia, mobili da perquisire, codice e tempo limite.", 0, CreaLince });
+    e.push_back({ "piramide", "Gocciolo e la Piramide Arcobaleno", "Salti sulla piramide", "Salti in diagonale su una piramide di cubi che cambiano colore, nemici che rimbalzano, nuvolette di fuga.", 0, CreaPiramide });
+#define SALA_GIOCO(f)
+#define SALA_INFO(nome, titolo, tipo, desc, cat, f) e.push_back({ nome, titolo, tipo, desc, cat, f });
+#include "sala_elenco.h"
+#undef SALA_INFO
+#undef SALA_GIOCO
+    return e;
+}
+const char* NomeCategoria(int k) {
+    static const char* n[] = { "Giochi di Elvantis", "Labirinti e inseguimenti", "Piattaforme e scalate", "Sparatutto spaziali", "Guerra e azione", "Corse, sport e varie" };
+    return k >= 0 && k < 6 ? n[k] : "";
+}
+int Categorie() { return 6; }
+int IndiceDi(const std::string& nome) {
+    const auto& e = Elenco();
+    for (size_t i = 0; i < e.size(); i++) if (e[i].nome == nome) return (int)i;
+    return -1;
+}
 
 std::unique_ptr<GiocoArcade> Crea(const std::string& nome) {
-    if (nome == "stellaria") return CreaStellaria();
-    if (nome == "sciame") return CreaSciame();
-    if (nome == "polvere") return CreaPolvere();
-    if (nome == "querciaverde") return CreaQuerciaverde();
-    if (nome == "lince") return CreaLince();
-    if (nome == "piramide") return CreaPiramide();
+    for (auto& i : Elenco()) if (i.nome == nome) return i.crea();
     return nullptr;
 }
 const std::vector<std::string>& Nomi() {
-    static const std::vector<std::string> n = { "stellaria", "sciame", "polvere", "querciaverde", "lince", "piramide" };
+    static std::vector<std::string> n;
+    if (n.empty()) for (auto& i : Elenco()) n.push_back(i.nome);
     return n;
 }
 std::string TitoloDi(const std::string& nome) {
-    if (nome == "stellaria") return "Stellaria: l'Invasione dei Prismi";
-    if (nome == "sciame") return "Sciame di Orione";
-    if (nome == "polvere") return "Polvere da Sparo: Commando del West";
-    if (nome == "querciaverde") return "Il Regno di Querciaverde";
-    if (nome == "lince") return "Agente Lince: la Torre di Cobalto";
-    if (nome == "piramide") return "Gocciolo e la Piramide Arcobaleno";
+    for (auto& i : Elenco()) if (i.nome == nome) return i.titolo;
     return nome;
 }
 

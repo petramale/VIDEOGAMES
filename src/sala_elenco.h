@@ -1,0 +1,12 @@
+// I giochi della Sala giochi (50 giochi arcade originali nei generi delle sale giochi 1980-1986).
+// Ogni gioco: SALA_GIOCO(funzione che lo crea) e SALA_INFO(nome, titolo, tipo, descrizione, categoria, funzione).
+// Categorie: 1 Labirinti e inseguimenti, 2 Piattaforme e scalate, 3 Sparatutto spaziali, 4 Guerra e azione, 5 Corse, sport e varie.
+// (Questo file si include piu' volte: niente #pragma once.)
+
+SALA_GIOCO(CreaBocconcino)
+SALA_INFO("bocconcino", "Bocconcino nel Giardino dei Semi", "Labirinto: mangia i semi",
+          "Una castagna golosa mangia i semi fra le siepi; quattro spiritelli del vento la inseguono, le bacche d'oro li fanno scappare.", 1, CreaBocconcino)
+
+SALA_GIOCO(CreaLumilla)
+SALA_INFO("lumilla", "Lumilla e i Quartieri della Notte", "Labirinto: accendi i lumini",
+          "Una lucciola accende i lumini di quattro quartieri al buio: ogni lumino acceso fa luce. Falene che inseguono, lanterne magiche, frutti che girano.", 1, CreaLumilla)

@@ -158,6 +158,12 @@ public:
 nlohmann::json VociEffettiArcade();
 
 std::unique_ptr<GiocoArcade> Crea(const std::string& nome);
+// L'elenco dei giochi arcade con tipo, descrizione e categoria (0 = giochi di Elvantis, 1..5 = la Sala giochi).
+struct InfoArcade { std::string nome, titolo, tipo, desc; int categoria; std::unique_ptr<GiocoArcade> (*crea)(); };
+const std::vector<InfoArcade>& Elenco();
+const char* NomeCategoria(int k);
+int Categorie();
+int IndiceDi(const std::string& nome);   // posizione in Elenco() / Nomi(), -1 se non c'e'
 // Il progetto .gioco d'esempio di un gioco arcade: dati predefiniti, musica e titolo, pronto per lo Studio.
 ProgettoGioco ProgettoArcade(const std::string& nome);
 ProgettoGioco ProgettoArcadeNuovo(const std::string& nome, const std::string& titolo);   // un livello solo, da riempire
