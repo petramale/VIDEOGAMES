@@ -143,3 +143,7 @@ SALA_INFO("freccia", "Freccia d'Argento", "Guerra: due armi, aria e suolo",
 SALA_GIOCO(CreaRover)
 SALA_INFO("rover", "Rover delle Dune Lunari", "Guerra: il rover lunare",
           "Il rover Ciottolino corre sulle dune di Selenella: salta i crateri, spacca i sassi col cannone davanti e abbatte con quello in alto i dischi che sganciano bombe (che aprono nuovi crateri). Il percorso e' segnato da lettere.", 4, CreaRover)
+
+SALA_GIOCO(CreaArena)
+SALA_INFO("arena", "Arena dei Mille Robot", "Guerra: muovi e spara in tutte le direzioni",
+          "Nova affronta ondate di robot in un'arena chiusa: ci si muove con le frecce e si spara dove punta il mouse. Bulloni a scatti, Colossi indistruttibili, Piloni elettrici, Uova che sfornano Ronzini, e la famiglia Sereni da portare in salvo.", 4, CreaArena)
