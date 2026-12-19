@@ -95,3 +95,7 @@ SALA_INFO("brace", "Ali di Brace", "Sparatutto: uccelli di fuoco",
 SALA_GIOCO(CreaCupole)
 SALA_INFO("cupole", "Cupole di Vetro", "Sparatutto: difendi le citta'",
           "Sei citta' sotto cupole di vetro e tre batterie di razzi: col mirino si fa esplodere il cielo e le esplosioni vanno a catena. Meteore che si dividono, Bombardieri e Sciami furbi che schivano.", 3, CreaCupole)
+
+SALA_GIOCO(CreaRovo)
+SALA_INFO("rovo", "Il Bruco di Rovo", "Sparatutto: il bruco nell'orto",
+          "Lo gnomo Spruzzino difende l'orto dal Bruco di Rovo, che scende fra i funghi e si spezza in due a ogni colpo. Ragnetti che mangiano i funghi, la Pulce che li semina e lo Scorpione che li avvelena. Si gioca col mouse.", 3, CreaRovo)
