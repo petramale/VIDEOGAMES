@@ -994,6 +994,23 @@ Da riga di comando: `--crea-arcade cantiere|liana|spazzacamini|pepita|fiammiferi
 
 Da riga di comando: `--crea-arcade guardiano|brace|cupole|rovo|pozzo|incursione|nebbia|obliqua|spirale|prismatica Gioco.exe [base.exe]`.
 
+**Categoria 4 – Guerra e azione (10 giochi)**
+
+| Gioco | Cosa fai | Azione / speciale |
+|---|---|---|
+| **Radar Verde: Duello di Carri** | Guidi un carro in un campo di battaglia in 3D a linee verdi: piramidi e blocchi per ripararsi, il radar mostra Rospi, Calabroni, Saette e il Disco. | Azione = cannone |
+| **Fante e Cingolo** | Il fante Tenace sale la valle verso il Fortino: spara dove punta, lancia bombe a mano oltre i sacchetti e sale sui carri Cingolo vuoti (se prendono fuoco, scendi!). | Azione = sparo; speciale = bomba a mano; C / Y = sali o scendi dal carro |
+| **Cieli di Ieri** | La Lancetta resta al centro e il cielo gira intorno: otto epoche (biplani, caccia a elica, jet, elicotteri, dischi volanti); abbattuti abbastanza aerei arriva la Nave Madre dell'epoca. | Azione = sparo |
+| **Freccia d'Argento** | Sparatutto verticale con due armi: il laser per chi vola e le bombe sul mirino per torrette, carri e cupole. Obelischi nascosti e in fondo la Fortezza Ottagonale. | Azione = laser; speciale = bomba sul mirino |
+| **Rover delle Dune Lunari** | Il rover Ciottolino corre sulle dune: salta i crateri, spacca i sassi col cannone davanti e abbatte col cannone in alto i dischi che sganciano bombe. Il percorso è segnato da lettere. | Azione = due cannoni; Su / speciale = salto; Destra / Sinistra = più veloce / più piano |
+| **Arena dei Mille Robot** | Nova affronta ondate di robot in un'arena chiusa: Bulloni, Colossi indistruttibili, Piloni elettrici, Uova che sfornano Ronzini. Salva la famiglia Sereni: ogni persona vale di più. | Frecce = muovi; mouse = dove sparare; Z = tieni ferma la mira |
+| **Rotta dei Gabbiani** | L'idrovolante Gabbiano vola sull'oceano: squadriglie di Passeri, Rondini e Falchi, Bombardieri e navi. Le squadriglie rosse lasciano premi; in fondo a ogni rotta l'Albatro a sei motori. | Azione = sparo; speciale = giro della morte |
+| **Sergente Roccia** | Il Sergente risale da solo il Canyon del Sole: soldati, lanciatori, trincee, baracche, moto, fiumi da passare sui ponti, prigionieri da liberare e la squadra che esce dal Cancello. | Azione = mitra; speciale = bomba a mano (contate) |
+| **L'Incursore Silenzioso** | Sparviero attraversa la Base del Faro col coltello: soldati, saltatori, tiratori, cani e mortai. Gli Ufficiali lasciano Lanciafiamme, Razzo o Granate; in fondo la squadra del camion. | Azione = coltello; speciale = arma raccolta; Su = salto o scala |
+| **Due Cuori di Giungla** | Ruggine e la compagna Corallo (che spara da sola) risalgono la giungla: fiumi da guadare, casematte, carri Cobra. I carri Tigre vuoti si guidano finché c'è benzina. In fondo il Tempio di Cobra. | Azione = mitra; speciale = granata; C / Y = sali o scendi dal carro |
+
+Da riga di comando: `--crea-arcade radar|fante|cieli|freccia|rover|arena|gabbiani|roccia|incursore|giungla Gioco.exe [base.exe]`.
+
 ### Il collaudo con 50 giochi
 
 Lo studio contiene una prova automatica che crea **50 giochi completi** in 8 categorie (piattaforme, mondo aperto,

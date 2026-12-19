@@ -100,6 +100,8 @@ bool Officina::PassoGiro(int i, std::string& nome) {
     passi.push_back({ "finestra-nuovo-piattaforme", [this, Pulisci]() { Pulisci(); sceltaArcade = false; genereNuovo = (int)Genere::Totale; catArcadeNuovo = 2; scorriArcadeNuovo = 0; arcadeNuovo = std::max(0, arcade::IndiceDi("cavaliere")); arcadeEsempio = 1; finestra = 1; } });
     passi.push_back({ "arcade-scelta-spaziali", [this, Pulisci]() { Pulisci(); Vai(Sezione::Arcade); sceltaArcade = true; catArcadeNuovo = 3; scorriSceltaArcade = 0; } });
     passi.push_back({ "finestra-nuovo-spaziali", [this, Pulisci]() { Pulisci(); sceltaArcade = false; genereNuovo = (int)Genere::Totale; catArcadeNuovo = 3; scorriArcadeNuovo = 0; arcadeNuovo = std::max(0, arcade::IndiceDi("prismatica")); arcadeEsempio = 1; finestra = 1; } });
+    passi.push_back({ "arcade-scelta-guerra", [this, Pulisci]() { Pulisci(); Vai(Sezione::Arcade); sceltaArcade = true; catArcadeNuovo = 4; scorriSceltaArcade = 0; } });
+    passi.push_back({ "finestra-nuovo-guerra", [this, Pulisci]() { Pulisci(); sceltaArcade = false; genereNuovo = (int)Genere::Totale; catArcadeNuovo = 4; scorriArcadeNuovo = 0; arcadeNuovo = std::max(0, arcade::IndiceDi("giungla")); arcadeEsempio = 1; finestra = 1; } });
     passi.push_back({ "finestra-nuovo-piramide", [this, Pulisci]() { Pulisci(); sceltaArcade = false; genereNuovo = (int)Genere::Totale; arcadeNuovo = 5; arcadeEsempio = 0; finestra = 1; } });
     passi.push_back({ "piramide", [this, Pulisci]() { Pulisci(); ApriArcade("piramide"); guidaArcade = false; sceltaArcade = false; Vai(Sezione::Arcade); } });
     for (int c = 1; c < 4; c++)
