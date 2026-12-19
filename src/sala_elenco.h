@@ -119,3 +119,7 @@ SALA_INFO("obliqua", "Fortezza Obliqua", "Sparatutto: la fortezza vista di sbiec
 SALA_GIOCO(CreaSpirale)
 SALA_INFO("spirale", "Spirale verso il Sole", "Sparatutto: la spirale orbitale",
           "La nave Girasole gira attorno allo schermo e spara verso il centro, da dove entrano a spirale le squadriglie dello Sciame Freddo. Satelliti per il colpo doppio, balzi di pianeta in pianeta fino al Sole.", 3, CreaSpirale)
+
+SALA_GIOCO(CreaPrismatica)
+SALA_INFO("prismatica", "Rotta Prismatica", "Sparatutto: la barra dei potenziamenti",
+          "La nave Prisma attraversa i mondi di cristallo: le capsule accendono la barra dei potenziamenti (Velocita', Missile, Doppio, Laser, Ombra, Scudo) e si sceglie quando prenderli. Montagne e giardini di cristallo, basi coi portelli e in fondo la Corazza col nucleo.", 3, CreaPrismatica)
