@@ -83,3 +83,7 @@ SALA_INFO("cavaliere", "Il Cavaliere di Latta e la Notte delle Streghe", "Piatta
 SALA_GIOCO(CreaCiottolo)
 SALA_INFO("ciottolo", "Ciottolo dell'Isola", "Piattaforme: corsa sull'isola",
           "Ciottolo, ragazzo dell'eta' della pietra, corre sull'isola per riportare a casa Perla: l'energia cala sempre e si mangia la frutta. Dalle uova escono l'ascia di pietra, lo skateboard, la fatina o il fungo amaro. Sassi, falo', animali e il Re Testone.", 2, CreaCiottolo)
+
+SALA_GIOCO(CreaGuardiano)
+SALA_INFO("guardiano", "Guardiano delle Colonie", "Sparatutto: difendi il pianeta",
+          "La navetta Sentinella vola sopra un pianeta che gira su se stesso: i Rapitori portano via i coloni e in alto diventano Mutanti. Raggio laser, radar, bombe a tutto schermo e salto nell'iperspazio.", 3, CreaGuardiano)
