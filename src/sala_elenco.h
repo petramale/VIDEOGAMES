@@ -75,3 +75,7 @@ SALA_INFO("scavatesori", "Scavatesori", "Piattaforme: monete e buche",
 SALA_GIOCO(CreaSchiuma)
 SALA_INFO("schiuma", "Gemelli Schiuma", "Piattaforme: bolle di sapone",
           "Le lontre gemelle Bolla e Spuma soffiano bolle di sapone: chiudono dentro i giocattoli dispettosi e, scoppiando, li fanno diventare frutta. Piu' bolle insieme valgono di piu'. Si rimbalza sulle bolle; se ci si mette troppo arriva lo Spugnone.", 2, CreaSchiuma)
+
+SALA_GIOCO(CreaCavaliere)
+SALA_INFO("cavaliere", "Il Cavaliere di Latta e la Notte delle Streghe", "Piattaforme: cavaliere a scorrimento",
+          "Ser Stagno corre nella notte lanciando lance, pugnali, torce e asce contro zombi, corvi, piante sputafuoco, fantasmi e il Ghignetto. Al primo colpo perde l'armatura e resta in mutande. In fondo a ogni livello un guardiano custodisce la chiave.", 2, CreaCavaliere)
