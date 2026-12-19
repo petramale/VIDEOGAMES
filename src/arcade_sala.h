@@ -97,6 +97,24 @@ struct Mobile {
     int Cy() const { return t < 0.5f || d < 0 ? y : y + DY[d]; }
 };
 
+// Avanza un Mobile lungo i corridoi: a ogni casella chiede a 'scegli' la direzione (-1 = continua);
+// 'libero(x, y)' dice se la casella si attraversa. Se davanti c'e' un muro si ferma.
+template <class Libero, class Scegli>
+void AvanzaMobile(const Griglia& g, Mobile& m, float dt, Libero libero, Scegli scegli) {
+    if (m.d < 0) { int d = scegli(m); if (d < 0 || !libero(m.x + DX[d], m.y + DY[d])) return; m.d = d; m.t = 0; }
+    m.t += m.vel * dt;
+    int guard = 0;
+    while (m.t >= 1 && guard++ < 4) {
+        m.x += DX[m.d]; m.y += DY[m.d]; m.t -= 1;
+        if (g.avvolgi) m.x = ((m.x % g.L) + g.L) % g.L;
+        int d = scegli(m);
+        if (d >= 0 && libero(m.x + DX[d], m.y + DY[d])) m.d = d;
+        else if (!libero(m.x + DX[m.d], m.y + DY[m.d])) { m.t = 0; m.d = -1; return; }
+    }
+}
+// La direzione verso la casella (tx, ty) seguendo i corridoi (prima mossa del percorso piu' corto), -1 se non c'e'.
+int VersoCasella(const Griglia& g, int x, int y, int tx, int ty, const std::function<bool(int, int)>& passa, int vietata = -1);
+
 // ===================== Il gioco della Sala =====================
 struct TestoVolante { Vector2 p; std::string t; float vita; Color c; float dim; };
 

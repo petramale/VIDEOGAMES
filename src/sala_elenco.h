@@ -10,3 +10,7 @@ SALA_INFO("bocconcino", "Bocconcino nel Giardino dei Semi", "Labirinto: mangia i
 SALA_GIOCO(CreaLumilla)
 SALA_INFO("lumilla", "Lumilla e i Quartieri della Notte", "Labirinto: accendi i lumini",
           "Una lucciola accende i lumini di quattro quartieri al buio: ogni lumino acceso fa luce. Falene che inseguono, lanterne magiche, frutti che girano.", 1, CreaLumilla)
+
+SALA_GIOCO(CreaTappo)
+SALA_INFO("tappo", "Tappo Rally", "Labirinto: rally con il radar",
+          "Una macchinina guidata da un tappo di sughero raccoglie le bandierine in una grande citta' con il radar. Inseguitori, massi, nuvole di fumo e benzina.", 1, CreaTappo)

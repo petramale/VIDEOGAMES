@@ -172,6 +172,19 @@ std::vector<int> Griglia::Distanze(int tx, int ty, const std::function<bool(int,
     }
     return d;
 }
+int VersoCasella(const Griglia& g, int x, int y, int tx, int ty, const std::function<bool(int, int)>& passa, int vietata) {
+    auto d = g.Distanze(tx, ty, passa);
+    int best = -1, bv = 1 << 30;
+    for (int k = 0; k < 4; k++) {
+        if (k == vietata) continue;
+        int nx = x + DX[k], ny = y + DY[k];
+        if (g.avvolgi) nx = ((nx % g.L) + g.L) % g.L;
+        if (!g.Dentro(nx, ny)) continue;
+        int v = d[(size_t)ny * g.L + nx];
+        if (v >= 0 && v < bv) { bv = v; best = k; }
+    }
+    return best;
+}
 int DirDaPad(const Pad& p, int attuale) {
     float ax = std::fabs(p.x), ay = std::fabs(p.y);
     if (ax < 0.35f && ay < 0.35f) return -1;
