@@ -179,3 +179,6 @@ SALA_INFO("grifoni", "La Giostra dei Grifoni", "Corse e varie: giostra di cavali
 SALA_GIOCO(CreaGranite)
 SALA_INFO("granite", "Il Banco delle Granite", "Corse e varie: servi i clienti al bancone",
           "Tina ha un chiosco sulla spiaggia con quattro banconi: fa scivolare le granite verso i bagnanti assetati, che indietreggiano, bevono e rimandano il bicchiere vuoto da prendere al volo. Le mance fanno suonare la banda.", 5, CreaGranite)
+SALA_GIOCO(CreaOlimpiadi)
+SALA_INFO("olimpiadi", "Olimpiadi del Bosco", "Corse e varie: atletica a colpi di tasti",
+          "Lampo la lepre sfida la volpe, il tasso, il cervo e il cinghiale nello stadio del bosco: 100 metri, salto in lungo, giavellotto, 110 ostacoli, martello e salto in alto. Si corre premendo i tasti a ritmo e si salta o lancia scegliendo l'angolo.", 5, CreaOlimpiadi)
