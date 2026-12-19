@@ -59,3 +59,7 @@ SALA_INFO("spazzacamini", "Due Spazzacamini", "Piattaforme: rovescia e calcia",
 SALA_GIOCO(CreaPepita)
 SALA_INFO("pepita", "Chef Pepita e la Torre del Tramezzino", "Piattaforme: componi i tramezzini",
           "La cuoca Pepita cammina sugli strati (pane, lattuga, formaggio, pomodoro, prosciutto) e li fa cadere fino ai piatti. Olive, cetrioli e peperoncini la inseguono: una spolverata di farina li stordisce, uno strato che cade li schiaccia.", 2, CreaPepita)
+
+SALA_GIOCO(CreaFiammiferino)
+SALA_INFO("fiammiferino", "Fiammiferino e le Micce", "Piattaforme: salti e planate",
+          "Nella notte della festa Fiammiferino salta altissimo, plana col mantello e spegne i petardi: quello con la miccia accesa va preso per primo, in ordine valgono un premio grande. Gufetti di latta, pipistrelli, trottole e la Stella blu.", 2, CreaFiammiferino)
