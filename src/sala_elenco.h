@@ -111,3 +111,7 @@ SALA_INFO("incursione", "Incursione Carburante", "Sparatutto: incursione a sezio
 SALA_GIOCO(CreaNebbia)
 SALA_INFO("nebbia", "Stazioni di Nebbia", "Sparatutto: le stazioni a sei cannoni",
           "La Stella Bianca vola in otto direzioni in uno spazio che si avvolge e spara davanti e dietro: le stazioni hanno sei cannoni e un nucleo che si apre. Radar, asteroidi, mine, Caccia, Siluri e la Spia che fa scattare l'allarme rosso.", 3, CreaNebbia)
+
+SALA_GIOCO(CreaObliqua)
+SALA_INFO("obliqua", "Fortezza Obliqua", "Sparatutto: la fortezza vista di sbieco",
+          "Il caccia Cuneo vola dentro una fortezza vista di sbieco, con l'altimetro e l'ombra per capire la quota: varchi nei muri, muretti, barriere elettriche, cannoni, razzi, serbatoi e antenne. Fra le fortezze la battaglia nello spazio, in fondo il Colosso.", 3, CreaObliqua)
