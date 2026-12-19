@@ -51,3 +51,7 @@ SALA_INFO("cantiere", "Scalata al Cantiere Ventoso", "Piattaforme: travi e scale
 SALA_GIOCO(CreaLiana)
 SALA_INFO("liana", "Cucciolo Liana", "Piattaforme: liane e frutti",
           "Un piccolo koala si arrampica sulle liane per liberare la mamma chiusa in gabbia dal corvo Gracchio. Due liane insieme per salire svelti, granchi di pietra, uccelli in picchiata e frutti da far cadere sui nemici.", 2, CreaLiana)
+
+SALA_GIOCO(CreaSpazzacamini)
+SALA_INFO("spazzacamini", "Due Spazzacamini", "Piattaforme: rovescia e calcia",
+          "Tizzo e Cenere puliscono i comignoli di una vecchia fabbrica: colpi da sotto i piani per rovesciare topi di fuliggine, granchi di carbone e mosconi, poi un calcio per buttarli giu'. Soffietto, monete e fiammelle.", 2, CreaSpazzacamini)
