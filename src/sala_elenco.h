@@ -173,3 +173,6 @@ SALA_INFO("faro", "Curva del Faro", "Corse e varie: corsa in prospettiva",
 SALA_GIOCO(CreaOmbra)
 SALA_INFO("ombra", "Auto Ombra", "Corse e varie: auto spia armata",
           "L'agente Vera guida l'Ombra su una lunga strada vista dall'alto: la banda del Ragno sperona, taglia e bombarda, i cittadini vanno rispettati. Il Furgone Arsenale da' olio, fumo e missili; sul fiume l'Ombra diventa un motoscafo.", 5, CreaOmbra)
+SALA_GIOCO(CreaGrifoni)
+SALA_INFO("grifoni", "La Giostra dei Grifoni", "Corse e varie: giostra di cavalieri volanti",
+          "Dama Ginevra cavalca il grifone Ventoso sopra il lago di fuoco: nello scontro vince chi sta piu' in alto con la lancia. I cavalieri dei corvi battuti lasciano uova da prendere prima che si schiudano; attenti alla Mano del Lago e al Falco di Fuoco.", 5, CreaGrifoni)
