@@ -933,7 +933,7 @@ i giochi sono divisi in schede: **Giochi di Elvantis** (i sei di prima), **Labir
 scalate**, **Sparatutto spaziali**, **Guerra e azione**, **Corse, sport e varie**. Sono giochi **originali** (nomi,
 personaggi, livelli e musiche nuovi) nei generi più famosi delle sale giochi, disegnati in alta risoluzione.
 Ognuno si apre, si cambia (livelli, nemici, colori, velocità, musiche, effetti, grafica e sfondi tuoi) e diventa un .exe,
-e con **Gioco nuovo (1 livello da riempire)** ne fai uno tuo dello stesso tipo. Ogni gioco ha 10 livelli, il regista
+e con **Gioco nuovo (1 livello da riempire)** ne fai uno tuo dello stesso tipo. Ogni gioco ha da 8 a 10 livelli, il regista
 (IA adattiva), il salvataggio a ogni livello e partite sempre diverse.
 
 **Comandi comuni:** frecce, WASD o levetta per muoversi; **Spazio / J / clic sinistro / A del joypad** = azione;
@@ -955,6 +955,23 @@ e con **Gioco nuovo (1 livello da riempire)** ne fai uno tuo dello stesso tipo. 
 | **Quattro Lame per Rocca Buia** | Sotterraneo visto dall'alto: distruggi i covi dei mostri, prendi chiavi per le porte, cibo per la salute (scende da sola), tesori, e scendi dalla botola. Quattro eroi: Cavaliera, Cacciatore, Alchimista, Giullare (in 2 giocatori uno diverso per giocatore). | Azione = colpo; speciale = pozione che colpisce tutti i mostri vicini |
 
 Da riga di comando: `--crea-arcade bocconcino|lumilla|tappo|pennello|grillo|zappetta|foca|sepolcro|ricciolo|rocca Gioco.exe [base.exe]`.
+
+**Categoria 2 – Piattaforme e scalate (10 giochi)**
+
+| Gioco | Cosa fai | Azione / speciale |
+|---|---|---|
+| **Scalata al Cantiere Ventoso** | Rita la carpentiera sale le travi inclinate del cantiere e le scale fino a Micio; l'orso Brontolo fa rotolare i tubi, quelli che finiscono nel bidone diventano scintille. Il bonus scende col tempo. | Azione = salto; la chiave inglese spacca tubi e scintille per qualche secondo |
+| **Cucciolo Liana** | Il koala sale e scende le liane (con due liane va più veloce) e cammina sui rami per arrivare alla chiave in alto; granchi e uccelli scendono lungo le liane, i frutti toccati cadono e li spazzano via. | Azione = salto di lato |
+| **Due Spazzacamini** | Tizzo (e Cenere, giocatore 2) colpiscono il piano da sotto per rovesciare i nemici e poi li spingono giù; il soffietto al centro rovescia tutti; monete e fiammelle. | Azione = salto |
+| **Chef Pepita e la Torre del Tramezzino** | La cuoca cammina sugli strati del tramezzino e li fa cadere fino ai piatti; olive, cetrioli e peperoncini la inseguono. Uno strato che cade li schiaccia. | Azione = spolverata di farina che stordisce |
+| **Fiammiferino e le Micce** | Salti altissimi e planate col mantello per spegnere i petardi: quello con la miccia accesa, preso in ordine, vale il doppio. Gufetti di latta, pipistrelli, trottole; la Stella blu trasforma i nemici in monete. | Azione = salto (tenuto = planata) |
+| **Mamma Marmotta sulla Rupe** | La mamma coi guantoni sale i piani della rupe per riprendere il piccolo Pallino: le gazze tirano pigne alte e basse, il Gazzone le lascia cadere dall'alto. Bacche e campanella. | Azione = pugno; speciale (o Su) = salto; Giù = abbassati |
+| **Scavatesori** | Ugo raccoglie le monete nelle gallerie del Barone Taccagno: corre sui mattoni, sale le scale, si appende alle corde. Prese tutte le monete appare la scala d'oro. | Azione = scava una buca davanti; speciale = scava dietro. Gli sgherri cadono nelle buche; se la buca si chiude tornano in cima |
+| **Gemelli Schiuma** | Le lontre Bolla (e Spuma, giocatore 2) chiudono i giocattoli dispettosi nelle bolle di sapone e scoppiandole li trasformano in frutta; più bolle insieme valgono il doppio, il quadruplo... Se ci metti troppo arriva lo Spugnone. | Azione = bolla; speciale (o Su) = salto, tenuto per rimbalzare sulle bolle |
+| **Il Cavaliere di Latta e la Notte delle Streghe** | Ser Stagno corre verso destra fra zombi, corvi, piante sputafuoco, fantasmi e il Ghignetto; al primo colpo perde l'armatura e resta in mutande. Vasi con armi, armature e monete; bandiera a metà; un guardiano in fondo a ogni livello. 8 livelli. | Azione = lancia (o pugnale, torcia, ascia); speciale (o Su) = salto |
+| **Ciottolo dell'Isola** | Il ragazzo dell'età della pietra corre sull'isola: l'energia cala sempre e si mangia la frutta. Nelle uova: ascia di pietra, skateboard, fatina... o il fungo amaro. Sassi, falò, lumache, rane, api, serpenti e il Re Testone. 8 livelli. | Azione = ascia; speciale (o Su) = salto |
+
+Da riga di comando: `--crea-arcade cantiere|liana|spazzacamini|pepita|fiammiferino|marmotta|scavatesori|schiuma|cavaliere|ciottolo Gioco.exe [base.exe]`.
 
 ### Il collaudo con 50 giochi
 
