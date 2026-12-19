@@ -147,3 +147,7 @@ SALA_INFO("rover", "Rover delle Dune Lunari", "Guerra: il rover lunare",
 SALA_GIOCO(CreaArena)
 SALA_INFO("arena", "Arena dei Mille Robot", "Guerra: muovi e spara in tutte le direzioni",
           "Nova affronta ondate di robot in un'arena chiusa: ci si muove con le frecce e si spara dove punta il mouse. Bulloni a scatti, Colossi indistruttibili, Piloni elettrici, Uova che sfornano Ronzini, e la famiglia Sereni da portare in salvo.", 4, CreaArena)
+
+SALA_GIOCO(CreaGabbiani)
+SALA_INFO("gabbiani", "Rotta dei Gabbiani", "Guerra: aerei a elica sull'oceano",
+          "L'idrovolante Gabbiano vola verso nord sopra isole e flotte: squadriglie di Passeri, Rondini e Falchi, Bombardieri e navi cannoniere. Le squadriglie rosse lasciano premi, il giro della morte salva dai colpi e in fondo a ogni rotta c'e' l'Albatro a sei motori.", 4, CreaGabbiani)
