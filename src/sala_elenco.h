@@ -151,3 +151,7 @@ SALA_INFO("arena", "Arena dei Mille Robot", "Guerra: muovi e spara in tutte le d
 SALA_GIOCO(CreaGabbiani)
 SALA_INFO("gabbiani", "Rotta dei Gabbiani", "Guerra: aerei a elica sull'oceano",
           "L'idrovolante Gabbiano vola verso nord sopra isole e flotte: squadriglie di Passeri, Rondini e Falchi, Bombardieri e navi cannoniere. Le squadriglie rosse lasciano premi, il giro della morte salva dai colpi e in fondo a ogni rotta c'e' l'Albatro a sei motori.", 4, CreaGabbiani)
+
+SALA_GIOCO(CreaRoccia)
+SALA_INFO("roccia", "Sergente Roccia", "Guerra: il commando solitario",
+          "Il Sergente Roccia risale da solo il Canyon del Sole col mitra e le bombe a mano contate: soldati, lanciatori, trincee, baracche, moto, fiumi da passare sui ponti, prigionieri da liberare e in fondo la squadra che esce dal Cancello del Forte Scorpione.", 4, CreaRoccia)
