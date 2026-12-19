@@ -49,6 +49,25 @@ void Alone(K& c, float x, float y, float r, const std::string& col, float a = 0.
 // mattoncino del labirinto, siepe, ecc. (riempimento con bordo e luce in alto)
 void Blocco(K& c, float x, float y, float w, float h, const std::string& col, float r = 8);
 
+// Un personaggio umano "a fumetto" (testa grande, stile delle tavole approvate), visto di tre quarti verso destra.
+// Si disegna in una tela 256x256 con i piedi in basso al centro (128, 248).
+struct Persona {
+    std::string pelle = "#f5c49c", capelli = "#5a3010", occhi = "#3a7ad8";
+    int stileCapelli = 0;          // 0 corti, 1 coda, 2 lunghi, 3 spettinati, 4 niente
+    std::string maglia = "#3a7ad8", pantaloni = "#3b3f58", scarpe = "#6a3a1a", guanti;   // guanti vuoto = mani nude
+    std::string salopette, cintura, sciarpa, gilet;   // facoltativi
+    std::string cappello;          // "", carta, minatore, coloniale, cavaliere, cappuccio, mago, giullare, lavoro, cilindro, cuoco,
+                                   // fascia, elmetto, visiera, basco, bandana, berretto, postino, gnomo, corona, pilota
+    std::string coloreCappello = "#f2c12e", pennacchio = "#d8342a";
+    std::string oggetto;           // rullo, zappa, lanterna, spada, arco, ampolla, chiave, scopino, spargifarina, pala, lancia,
+                                   // ascia, fucile, blaster, coltello, granita, spruzzino, martello, lettera, bastone
+    std::string scudo;             // colore dello scudo (vuoto = niente)
+    bool baffi = false, ciglia = false, fuliggine = false, macchie = false, gambeNude = false, braccia_nude = false;
+    float grosso = 1;              // corporatura
+};
+// anim: 0 fermo, 1 corsa (f = fase 0..1), 2 salto, 3 colpito, 4 festa, 5 sale (scala), 6 attacco, 7 seduto
+void DipingiPersona(K& c, const Persona& p, int anim, float f);
+
 // Un'immagine disegnata col Pennello in una texture (sprite) di l x a pixel.
 Texture2D Dipinto(int l, int a, const std::function<void(K&)>& f);
 void Libera(Texture2D& t);

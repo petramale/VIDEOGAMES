@@ -587,3 +587,190 @@ Texture2D DipingiMuri(const Griglia& g, int cella, int stile, const std::string&
 
 }  // namespace sala
 }  // namespace arcade
+
+namespace arcade {
+namespace sala {
+using namespace arte;
+
+static void Oggetto(K& c, const Persona& p, float hx, float hy, int anim) {
+    const std::string& o = p.oggetto;
+    float a = anim == 6 ? -0.9f : 0;
+    c.save(); c.translate(hx, hy); c.rotate(a);
+    if (o == "rullo") { Linea(c, 0, 0, 22, -52, 6, OL); Linea(c, 0, 0, 22, -52, 3, "#9aa0aa"); Rett(c, 2, -70, 46, 18, 8, "#3aa0ff"); }
+    else if (o == "zappa") { Arto(c, -10, 30, 16, -70, 5, "#a8743a"); Poli(c, { 10, -78, 40, -72, 36, -60, 14, -66 }, "#aab4c0"); }
+    else if (o == "lanterna") { Alone(c, 14, 6, 70, "#ffd890", 0.55f); Linea(c, 0, 0, 14, -8, 3, OL); Rett(c, 4, -8, 22, 28, 6, "#f0c040"); Rett(c, 8, -3, 14, 18, 4, "#fff8c0", false); }
+    else if (o == "spada") { Poli(c, { 2, -6, 9, -2, 44, -82, 38, -86 }, "#e6eef8"); Arto(c, -9, 4, 13, -12, 5, "#a87d2a"); }
+    else if (o == "arco") { c.beginPath(); c.arc(-10, 0, 44, -1.1f, 1.1f); c.strokeStyle(V(OL)); c.lineWidth(9); c.stroke(); c.strokeStyle(V("#a8743a")); c.lineWidth(5); c.stroke(); Linea(c, -10 + 44 * std::cos(-1.1f), 44 * std::sin(-1.1f), -10 + 44 * std::cos(1.1f), 44 * std::sin(1.1f), 2, "#f0f0f0"); }
+    else if (o == "ampolla") { Alone(c, 6, -10, 36, "#7aff8a", 0.6f); Rett(c, 1, -34, 10, 14, 2, "#cde"); Tondo(c, 6, -12, 13, "#5ee07a"); }
+    else if (o == "chiave") { Arto(c, 0, 0, 22, -46, 7, "#9aa4b0"); Tondo(c, 26, -54, 11, "#9aa4b0"); Tondo(c, 29, -60, 5, "#e8eef5", false); }
+    else if (o == "scopino") { Linea(c, -4, 26, 8, -96, 5, "#6b4423"); for (float an = 0; an < TAU; an += 0.45f) Linea(c, 8, -104, 8 + std::cos(an) * 18, -104 + std::sin(an) * 18, 3, "#222"); Tondo(c, 8, -104, 6, "#444"); }
+    else if (o == "spargifarina") { Rett(c, -2, -34, 22, 32, 6, "#eaeaea"); Tondo(c, 9, -38, 8, "#c0c0c0"); for (int i = 0; i < 3; i++) Tondo(c, 26.0f + i * 10, -50.0f - i * 8, 7, "#ffffff", false); }
+    else if (o == "pala") { Arto(c, -8, 34, 10, -78, 6, "#a8743a"); Poli(c, { 16, -74, 36, -52, 26, -32, 2, -54 }, "#aab4c0"); }
+    else if (o == "lancia") { Poli(c, { -26, 24, -18, 28, 80, -96, 74, -100 }, "#c8a060"); Poli(c, { 74, -100, 80, -96, 92, -122 }, "#e6eef8"); }
+    else if (o == "ascia") { Arto(c, -6, 20, 16, -62, 6, "#a8743a"); Ovale(c, 22, -64, 18, 13, "#8a8f99", -0.5f); }
+    else if (o == "fucile") { Rett(c, -8, -12, 62, 13, 4, "#3a3a40"); Rett(c, 2, -2, 10, 18, 3, "#6a4a2a"); Rett(c, 46, -14, 14, 6, 2, "#1a1a1a", false); }
+    else if (o == "blaster") { Rett(c, -8, -12, 50, 16, 6, "#e8eef5"); Rett(c, 36, -10, 12, 12, 4, "#2ad8ff"); Alone(c, 54, -4, 18, "#5ad8ff", 0.8f); }
+    else if (o == "coltello") { Poli(c, { 4, -6, 40, -20, 8, 4 }, "#e6eef8"); Arto(c, -6, 0, 6, -4, 5, "#333"); }
+    else if (o == "granita") { Poli(c, { -6, -38, 28, -38, 22, 2, 0, 2 }, "rgba(220,240,255,0.85)"); Ovale(c, 11, -42, 17, 11, "#ff4a7a"); Ovale(c, 11, -50, 11, 7, "#ffd23a"); Linea(c, 15, -48, 26, -82, 4, "#3aa0ff"); }
+    else if (o == "spruzzino") { Rett(c, -4, -28, 20, 30, 5, "#3fb34f"); Rett(c, 2, -40, 10, 12, 2, "#aaa"); }
+    else if (o == "martello") { Arto(c, 0, 10, 0, -64, 7, "#c08a4a"); Rett(c, -26, -86, 52, 24, 6, "#b0bccc"); }
+    else if (o == "lettera") { c.rotate(0.3f); Rett(c, -2, -14, 34, 24, 3, "#ffffff"); Linea(c, -2, -14, 15, 0, 2, OL); Linea(c, 32, -14, 15, 0, 2, OL); }
+    else if (o == "bastone") { Arto(c, -6, 30, 10, -80, 6, "#8a5a2a"); Tondo(c, 10, -84, 10, "#6ad0ff"); }
+    c.restore();
+}
+
+static void Cappello(K& c, const Persona& p, float hx, float hy, float R) {
+    const std::string& h = p.cappello;
+    const std::string& cc = p.coloreCappello;
+    if (h.empty()) return;
+    if (h == "carta") { Poli(c, { hx - R * 1.05f, hy - R * 0.45f, hx, hy - R * 1.75f, hx + R * 1.05f, hy - R * 0.45f }, "#f4f1e6"); Linea(c, hx - R * 0.4f, hy - R * 0.8f, hx + R * 0.2f, hy - R * 1.3f, 2, "#999"); }
+    else if (h == "minatore" || h == "lavoro") {
+        c.beginPath(); c.arc(hx, hy - R * 0.25f, R * 1.02f, PI_F, 0); c.closePath(); c.fillStyle(rg(hx - R * 0.3f, hy - R * 0.8f, 2, R * 1.2f, { sh(cc, 0.45f), cc, sh(cc, -0.3f) })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(LW); c.stroke();
+        Rett(c, hx - R * 1.2f, hy - R * 0.32f, R * 2.4f, R * 0.22f, R * 0.1f, sh(cc, -0.08f));
+        if (h == "minatore") { Tondo(c, hx + R * 0.1f, hy - R * 0.75f, R * 0.25f, "#fffbe0"); Alone(c, hx + R * 0.1f, hy - R * 0.75f, R * 0.7f, "#fff6a0", 0.6f); }
+        else Rett(c, hx - R * 0.1f, hy - R * 1.2f, R * 0.2f, R * 0.9f, 4, sh(cc, -0.1f), false);
+    } else if (h == "coloniale") { Ovale(c, hx, hy - R * 0.3f, R * 1.4f, R * 0.25f, "#d8c08a"); c.beginPath(); c.arc(hx, hy - R * 0.35f, R * 0.95f, PI_F, 0); c.closePath(); c.fillStyle(rg(hx, hy - R, 2, R, { "#f2e4b8", "#e3cf98", "#b8a070" })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(LW); c.stroke(); Rett(c, hx - R * 0.95f, hy - R * 0.5f, R * 1.9f, R * 0.16f, 2, "#8a5a2b"); }
+    else if (h == "cavaliere") {
+        Rett(c, hx - R * 1.05f, hy - R * 1.25f, R * 2.1f, R * 2.2f, R * 0.85f, "#b8c4d4");
+        Rett(c, hx - R * 0.8f, hy - R * 0.25f, R * 1.6f, R * 0.22f, 4, "#1a1e28");
+        Linea(c, hx, hy - R * 1.2f, hx, hy + R * 0.9f, 3, "#7d8594");
+        Poli(c, { hx, hy - R * 1.22f, hx + R * 0.3f, hy - R * 1.9f, hx + R * 0.8f, hy - R * 2.1f, hx + R * 0.55f, hy - R * 1.5f, hx + R * 0.15f, hy - R * 1.15f }, p.pennacchio);
+    } else if (h == "cappuccio") {
+        c.beginPath(); c.moveTo(hx - R * 1.25f, hy + R * 0.6f); c.quadraticCurveTo(hx - R * 1.3f, hy - R * 1.5f, hx, hy - R * 1.45f); c.quadraticCurveTo(hx + R * 1.3f, hy - R * 1.5f, hx + R * 1.25f, hy + R * 0.6f);
+        c.quadraticCurveTo(hx + R * 0.9f, hy - R * 0.9f, hx, hy - R * 0.95f); c.quadraticCurveTo(hx - R * 0.9f, hy - R * 0.9f, hx - R * 1.25f, hy + R * 0.6f); c.closePath();
+        c.fillStyle(rg(hx, hy - R, 2, R * 1.4f, { sh(cc, 0.3f), cc, sh(cc, -0.35f) })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(LW); c.stroke();
+    } else if (h == "mago") { Poli(c, { hx - R * 0.85f, hy - R * 0.6f, hx + R * 0.15f, hy - R * 2.6f, hx + R * 0.85f, hy - R * 0.6f }, cc); Ovale(c, hx, hy - R * 0.58f, R * 1.35f, R * 0.25f, sh(cc, -0.15f)); Tondo(c, hx, hy - R * 1.5f, 5, "#ffe14a", false); Tondo(c, hx + R * 0.3f, hy - R * 1.0f, 4, "#ffe14a", false); }
+    else if (h == "giullare") {
+        Poli(c, { hx - R, hy - R * 0.5f, hx - R * 1.7f, hy - R * 1.6f, hx - R * 0.3f, hy - R * 0.9f, hx, hy - R * 1.6f, hx + R * 0.3f, hy - R * 0.9f, hx + R * 1.7f, hy - R * 1.6f, hx + R, hy - R * 0.5f }, cc);
+        for (float x : { -1.7f, 0.0f, 1.7f }) Tondo(c, hx + R * x, hy - R * 1.6f, R * 0.17f, "#f0c040");
+    } else if (h == "cilindro") { Ovale(c, hx, hy - R * 0.6f, R * 1.25f, R * 0.22f, "#222228"); Rett(c, hx - R * 0.72f, hy - R * 2.0f, R * 1.44f, R * 1.4f, 5, "#2b2b33"); Rett(c, hx - R * 0.72f, hy - R * 0.95f, R * 1.44f, R * 0.22f, 0, cc, false); }
+    else if (h == "cuoco") { Rett(c, hx - R * 0.75f, hy - R * 1.2f, R * 1.5f, R * 0.7f, 6, "#ffffff"); for (float x : { -0.55f, 0.0f, 0.55f }) Tondo(c, hx + R * x, hy - R * (x == 0 ? 1.55f : 1.4f), R * 0.48f, "#ffffff"); }
+    else if (h == "fascia" || h == "bandana") {
+        Rett(c, hx - R * 1.03f, hy - R * 0.62f, R * 2.06f, R * 0.32f, R * 0.15f, cc);
+        Poli(c, { hx - R * 0.95f, hy - R * 0.5f, hx - R * 1.6f, hy - R * 0.1f, hx - R * 1.5f, hy + R * 0.12f, hx - R * 0.9f, hy - R * 0.3f }, cc);
+    } else if (h == "elmetto") { c.beginPath(); c.arc(hx, hy - R * 0.3f, R * 1.08f, PI_F, 0); c.closePath(); c.fillStyle(rg(hx - R * 0.3f, hy - R, 2, R * 1.2f, { sh(cc, 0.3f), cc, sh(cc, -0.35f) })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(LW); c.stroke(); Rett(c, hx - R * 1.2f, hy - R * 0.38f, R * 2.4f, R * 0.2f, 5, sh(cc, -0.2f)); }
+    else if (h == "visiera") { c.beginPath(); c.arc(hx, hy - R * 0.15f, R * 1.1f, PI_F, 0); c.closePath(); c.fillStyle(rg(hx - R * 0.3f, hy - R, 2, R * 1.2f, { "#ffffff", "#e8eef5", "#9aa4b4" })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(LW); c.stroke(); Rett(c, hx - R * 0.85f, hy - R * 0.28f, R * 1.7f, R * 0.45f, R * 0.2f, "#2ad8ff"); Lucido(c, hx - R * 0.4f, hy - R * 0.15f, R * 0.3f, R * 0.08f, 0, 0.8f); }
+    else if (h == "basco") { Ovale(c, hx - R * 0.15f, hy - R * 0.95f, R * 1.05f, R * 0.38f, cc, -0.15f); Tondo(c, hx - R * 0.8f, hy - R * 0.8f, R * 0.12f, "#f0c040"); }
+    else if (h == "berretto" || h == "pilota") { Poli(c, { hx - R * 0.8f, hy - R * 0.95f, hx + R * 0.8f, hy - R * 0.95f, hx + R * 0.65f, hy - R * 1.45f, hx - R * 0.65f, hy - R * 1.45f }, cc); Rett(c, hx - R * 0.82f, hy - R * 1.0f, R * 1.64f, R * 0.16f, 2, "#d8342a"); }
+    else if (h == "postino") { c.beginPath(); c.arc(hx, hy - R * 0.5f, R * 0.98f, PI_F, 0); c.closePath(); c.fillStyle(rg(hx, hy - R, 2, R, { sh(cc, 0.3f), cc, sh(cc, -0.3f) })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(LW); c.stroke(); Poli(c, { hx + R * 0.2f, hy - R * 0.55f, hx + R * 1.55f, hy - R * 0.45f, hx + R * 1.45f, hy - R * 0.28f, hx + R * 0.2f, hy - R * 0.36f }, sh(cc, -0.25f)); Tondo(c, hx, hy - R * 1.1f, R * 0.14f, "#f0c040"); }
+    else if (h == "gnomo") Poli(c, { hx - R, hy - R * 0.5f, hx + R * 0.2f, hy - R * 2.7f, hx + R, hy - R * 0.5f }, cc);
+    else if (h == "corona") Poli(c, { hx - R * 0.8f, hy - R * 0.7f, hx - R * 0.8f, hy - R * 1.4f, hx - R * 0.4f, hy - R * 1.05f, hx, hy - R * 1.55f, hx + R * 0.4f, hy - R * 1.05f, hx + R * 0.8f, hy - R * 1.4f, hx + R * 0.8f, hy - R * 0.7f }, "#ffd23a");
+    if (h == "pilota") { Rett(c, hx - R * 0.95f, hy - R * 0.55f, R * 1.9f, R * 0.3f, 6, "#6b4423"); Tondo(c, hx - R * 0.35f, hy - R * 0.4f, R * 0.26f, "#9fe0ff"); Tondo(c, hx + R * 0.35f, hy - R * 0.4f, R * 0.26f, "#9fe0ff"); }
+}
+
+void DipingiPersona(K& c, const Persona& p, int anim, float f) {
+    float cx = 128, piedi = 246;
+    float sw = std::sin(f * TAU);
+    float H = 52;                         // raggio della testa
+    float hx = cx + 4, hy = 84;           // centro della testa
+    float spY = 140, anY = 196;           // spalle e anche
+    float bob = anim == 1 ? std::fabs(sw) * -6 : anim == 4 ? -std::fabs(std::sin(f * TAU * 2)) * 10 : 0;
+    if (anim == 7) { spY += 26; anY += 26; hy += 26; }
+    c.save(); c.translate(0, bob);
+    // gambe
+    float lx1 = cx - 14, lx2 = cx + 14;
+    float f1x = lx1, f1y = piedi - 8, f2x = lx2, f2y = piedi - 8, k1x = lx1, k1y = 222, k2x = lx2, k2y = 222;
+    if (anim == 1) { f1x = cx - 10 + sw * 30; f2x = cx + 10 - sw * 30; f1y = piedi - 8 - std::max(0.0f, -sw) * 16; f2y = piedi - 8 - std::max(0.0f, sw) * 16; k1x = (lx1 + f1x) / 2 + 6; k2x = (lx2 + f2x) / 2 + 6; }
+    else if (anim == 2) { f1x = cx - 34; f1y = 226; k1x = cx - 40; k1y = 206; f2x = cx + 30; f2y = 236; k2x = cx + 34; k2y = 214; }
+    else if (anim == 3) { f1x = cx - 30; f2x = cx + 34; f1y = f2y = piedi - 14; }
+    else if (anim == 5) { f1y = piedi - 8 - (sw > 0 ? 22 : 0); f2y = piedi - 8 - (sw > 0 ? 0 : 22); }
+    else if (anim == 6) { f2x = cx + 52; f2y = 200; k2x = cx + 36; k2y = 196; }
+    else if (anim == 7) { f1x = cx + 30; f2x = cx + 44; f1y = f2y = 240; k1x = cx + 28; k2x = cx + 40; k1y = k2y = 224; }
+    std::string gamba = p.gambeNude ? p.pelle : (p.salopette.empty() ? p.pantaloni : p.salopette);
+    Arto3(c, lx1, anY, k1x, k1y, f1x, f1y, 20 * p.grosso, sh(gamba, -0.1f));
+    Ovale(c, f1x + 6, f1y + 4, 19, 10, sh(p.scarpe, -0.1f));
+    // braccio dietro
+    float ax = cx - 26, ay = spY + 8;
+    float m1x = cx - 34 - sw * 18, m1y = 196, e1x = cx - 34, e1y = 172;
+    if (anim == 2 || anim == 4) { m1x = cx - 48; m1y = 96; e1x = cx - 44; e1y = 128; }
+    if (anim == 3) { m1x = cx - 56; m1y = 110; e1x = cx - 44; e1y = 130; }
+    if (anim == 5) { m1x = cx - 22; m1y = sw > 0 ? 96 : 120; e1x = cx - 34; e1y = 130; }
+    std::string br = p.braccia_nude ? p.pelle : p.maglia;
+    Arto3(c, ax, ay, e1x, e1y, m1x, m1y, 15, sh(br, -0.15f));
+    Tondo(c, m1x, m1y, 9, p.guanti.empty() ? sh(p.pelle, -0.1f) : sh(p.guanti, -0.1f));
+    if (!p.scudo.empty()) { Ovale(c, m1x - 4, m1y, 26, 32, p.scudo); Tondo(c, m1x - 4, m1y, 8, "#f0c040"); }
+    // gamba davanti
+    Arto3(c, lx2, anY, k2x, k2y, f2x, f2y, 20 * p.grosso, gamba);
+    Ovale(c, f2x + 6, f2y + 4, 19, 10, p.scarpe);
+    // busto
+    float bw = 30 * p.grosso;
+    c.beginPath(); c.moveTo(cx - bw, spY); c.quadraticCurveTo(cx, spY - 10, cx + bw, spY); c.lineTo(cx + bw * 0.9f, anY + 6); c.quadraticCurveTo(cx, anY + 14, cx - bw * 0.9f, anY + 6); c.closePath();
+    c.fillStyle(lg(cx - bw, spY, cx + bw, anY, { sh(p.maglia, 0.3f), p.maglia, sh(p.maglia, -0.3f) })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(LW); c.stroke();
+    if (!p.gilet.empty()) { Poli(c, { cx - bw, spY + 2, cx - 6, spY + 6, cx - 8, anY + 4, cx - bw * 0.9f, anY + 4 }, p.gilet); Poli(c, { cx + bw, spY + 2, cx + 6, spY + 6, cx + 8, anY + 4, cx + bw * 0.9f, anY + 4 }, p.gilet);
+        for (float yy : { spY + 26, spY + 44 }) Linea(c, cx - bw + 3, yy, cx + bw - 3, yy, 5, "rgba(230,240,240,0.9)"); }
+    if (!p.salopette.empty()) {
+        Rett(c, cx - bw * 0.7f, spY + 28, bw * 1.4f, anY - spY - 20, 6, p.salopette);
+        Linea(c, cx - bw * 0.6f, spY + 30, cx - bw * 0.7f, spY + 2, 7, sh(p.salopette, -0.2f)); Linea(c, cx + bw * 0.6f, spY + 30, cx + bw * 0.7f, spY + 2, 7, sh(p.salopette, -0.2f));
+        Tondo(c, cx - bw * 0.55f, spY + 34, 4, "#ffd21a"); Tondo(c, cx + bw * 0.55f, spY + 34, 4, "#ffd21a");
+    }
+    if (!p.cintura.empty()) Rett(c, cx - bw * 0.95f, anY - 6, bw * 1.9f, 10, 3, p.cintura);
+    if (p.macchie) { Tondo(c, cx - 10, spY + 30, 6, "#3aa0ff", false); Tondo(c, cx + 12, spY + 46, 5, "#ff5a8a", false); Tondo(c, cx + 14, spY + 16, 4, "#ffd23a", false); }
+    // testa
+    float tx = hx, ty = hy;
+    if (anim == 3) tx -= 6;
+    if (p.stileCapelli == 1) Ovale(c, tx - H * 0.95f, ty + 6, 14, 34, p.capelli, 0.5f);
+    if (p.stileCapelli == 2) Ovale(c, tx - H * 0.2f, ty + 16, H * 0.95f, H * 0.95f, p.capelli);
+    Rett(c, cx - 8, spY - 14, 16, 16, 4, sh(p.pelle, -0.15f), false);
+    Tondo(c, tx, ty, H, p.pelle);
+    if (p.stileCapelli != 4) {
+        c.beginPath(); c.arc(tx, ty - 4, H + 2, PI_F * 1.02f, PI_F * 1.98f);
+        c.quadraticCurveTo(tx + H * 0.5f, ty - H * 0.25f, tx + H * 0.2f, ty - H * 0.5f); c.quadraticCurveTo(tx - H * 0.2f, ty - H * 0.2f, tx - H * 0.6f, ty - H * 0.35f); c.closePath();
+        c.fillStyle(lg(tx, ty - H, tx, ty, { sh(p.capelli, 0.3f), p.capelli, sh(p.capelli, -0.3f) })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(LW); c.stroke();
+        if (p.stileCapelli == 3) for (int i = -2; i <= 2; i++) Poli(c, { tx + i * 18.0f - 9, ty - H * 0.85f, tx + i * 18.0f, ty - H * 1.35f + std::abs(i) * 6, tx + i * 18.0f + 9, ty - H * 0.85f }, p.capelli);
+    }
+    if (p.cappello != "cavaliere") {
+        float chiusi = anim == 3 ? 1.0f : 0.0f;
+        Occhi(c, tx + 8, ty + 4, 40, 16, 0.5f, anim == 5 ? -0.8f : 0.0f, p.occhi, chiusi);
+        if (p.ciglia) for (int s = -1; s <= 1; s += 2) Linea(c, tx + 8 + s * 20.0f + s * 9, ty - 9, tx + 8 + s * 20.0f + s * 16, ty - 15, 3, OL);
+        Guance(c, tx + 8, ty + 26, 58, 9);
+        Bocca(c, tx + 12, ty + 30, 20, anim == 3 ? 3 : anim == 4 || anim == 2 ? 1 : anim == 6 ? 4 : 0);
+        if (p.baffi) Poli(c, { tx - 4, ty + 26, tx + 12, ty + 20, tx + 28, ty + 26, tx + 20, ty + 31, tx + 12, ty + 27, tx + 4, ty + 31 }, p.capelli);
+        if (p.fuliggine) { Tondo(c, tx - 18, ty + 18, 6, "rgba(30,30,30,0.5)", false); Tondo(c, tx + 22, ty - 18, 5, "rgba(30,30,30,0.5)", false); }
+    }
+    Cappello(c, p, tx, ty, H);
+    if (!p.sciarpa.empty()) { Rett(c, cx - 24, spY - 10, 48, 13, 6, p.sciarpa); Poli(c, { cx - 20, spY - 4, cx - 38, spY + 22, cx - 26, spY + 26, cx - 12, spY + 2 }, p.sciarpa); }
+    // braccio davanti con l'oggetto
+    float m2x = cx + 38 + sw * 18, m2y = 192, e2x = cx + 38, e2y = 170;
+    if (anim == 2 || anim == 4) { m2x = cx + 50; m2y = 98; e2x = cx + 46; e2y = 128; }
+    if (anim == 3) { m2x = cx + 58; m2y = 112; e2x = cx + 46; e2y = 132; }
+    if (anim == 5) { m2x = cx + 22; m2y = sw > 0 ? 120 : 96; e2x = cx + 36; e2y = 130; }
+    if (anim == 6) { m2x = cx + 66; m2y = 150; e2x = cx + 44; e2y = 160; }
+    if (!p.oggetto.empty() && anim != 5 && anim != 3) { if (anim != 6 && anim != 2 && anim != 4) { m2x = cx + 44; m2y = 178; e2x = cx + 36; e2y = 166; } }
+    if (!p.oggetto.empty() && anim != 5) Oggetto(c, p, m2x, m2y, anim);
+    Arto3(c, cx + 24, spY + 8, e2x, e2y, m2x, m2y, 15, br);
+    Tondo(c, m2x, m2y, 9, p.guanti.empty() ? p.pelle : p.guanti);
+    c.restore();
+}
+
+}  // namespace sala
+}  // namespace arcade
+
+// Foto di controllo dei personaggi umani della Sala: --foto-persone file.png
+int FotoPersoneDaRigaDiComando(int argc, char** argv) {
+    using namespace arcade::sala;
+    if (argc < 3) return 1;
+    std::vector<Persona> v(8);
+    v[0].cappello = "carta"; v[0].maglia = "#f4f4f4"; v[0].pantaloni = "#5a8ad5"; v[0].macchie = true; v[0].oggetto = "rullo"; v[0].baffi = true; v[0].capelli = "#8a4a20";
+    v[1].cappello = "lavoro"; v[1].maglia = "#3ad0a0"; v[1].salopette = "#ffab45"; v[1].oggetto = "martello"; v[1].stileCapelli = 1; v[1].capelli = "#c0602a"; v[1].ciglia = true; v[1].occhi = "#2a8a3a";
+    v[2].cappello = "cuoco"; v[2].maglia = "#f8f8f8"; v[2].sciarpa = "#d8342a"; v[2].oggetto = "spargifarina"; v[2].stileCapelli = 1; v[2].ciglia = true;
+    v[3].cappello = "cavaliere"; v[3].maglia = "#b8c0cc"; v[3].pantaloni = "#8a92a0"; v[3].oggetto = "spada"; v[3].scudo = "#3a5ad5";
+    v[4].cappello = "elmetto"; v[4].coloreCappello = "#5b6b3a"; v[4].maglia = "#6a7a3a"; v[4].pantaloni = "#4a5a2a"; v[4].oggetto = "fucile"; v[4].pelle = "#c88a5a"; v[4].cintura = "#3a3020";
+    v[5].cappello = "cilindro"; v[5].maglia = "#40404a"; v[5].pantaloni = "#2b2b33"; v[5].oggetto = "scopino"; v[5].fuliggine = true; v[5].sciarpa = "#d8342a"; v[5].capelli = "#d87a2a";
+    v[6].cappello = "postino"; v[6].coloreCappello = "#2a56b0"; v[6].maglia = "#3a6ad5"; v[6].pantaloni = "#2a3a6a"; v[6].oggetto = "lettera";
+    v[7].stileCapelli = 3; v[7].capelli = "#2a1a10"; v[7].pelle = "#e0a070"; v[7].maglia = "#5cb04a"; v[7].gambeNude = true; v[7].braccia_nude = true; v[7].oggetto = "ascia";
+    SetTraceLogLevel(LOG_WARNING);
+    SetConfigFlags(FLAG_WINDOW_HIDDEN);
+    InitWindow(64, 64, "foto");
+    Image img = arcade::DipingiImmagine(256 * 8, 256 * 4, [&](arte::K& c) {
+        c.fillStyle(arte::V("#3a4a6a")); c.fillRect(0, 0, 256 * 8, 256 * 4);
+        for (int i = 0; i < 8; i++)
+            for (int a = 0; a < 4; a++) {
+                int anim[4] = { 0, 1, 2, 6 };
+                c.save(); c.translate(i * 256.0f, a * 256.0f); DipingiPersona(c, v[i], anim[a], 0.25f); c.restore();
+            }
+    });
+    ExportImage(img, argv[2]);
+    UnloadImage(img);
+    CloseWindow();
+    return 0;
+}

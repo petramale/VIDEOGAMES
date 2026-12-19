@@ -14,3 +14,7 @@ SALA_INFO("lumilla", "Lumilla e i Quartieri della Notte", "Labirinto: accendi i 
 SALA_GIOCO(CreaTappo)
 SALA_INFO("tappo", "Tappo Rally", "Labirinto: rally con il radar",
           "Una macchinina guidata da un tappo di sughero raccoglie le bandierine in una grande citta' con il radar. Inseguitori, massi, nuvole di fumo e benzina.", 1, CreaTappo)
+
+SALA_GIOCO(CreaPennello)
+SALA_INFO("pennello", "Il Pennello di Tinta", "Labirinto: dipingi i riquadri",
+          "Tinto l'imbianchino ridipinge il graticcio di un vecchio palazzo: ogni riquadro chiuso si riempie di colore. Barattoli dispettosi, pochi salti, i quattro angoli per lavarli via.", 1, CreaPennello)
