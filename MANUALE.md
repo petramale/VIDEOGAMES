@@ -926,6 +926,36 @@ gli effetti sonori si sostituiscono con quelli creati in Audio. Anche **Claude**
 Da riga di comando: `StudioVideogiochi --crea-arcade stellaria|sciame|polvere|querciaverde|lince|piramide Gioco.exe [base.exe [progetto.gioco]]`;
 `--prova-arcade nome secondi` fa giocare il pilota automatico e controlla i salvataggi.
 
+### La Sala giochi: 50 giochi nei generi delle sale giochi 1980-1986
+
+Nella scelta dei giochi arcade (scheda **Gioco arcade → Altri giochi arcade**, oppure **Gioco → Nuovo gioco → Arcade**)
+i giochi sono divisi in schede: **Giochi di Elvantis** (i sei di prima), **Labirinti e inseguimenti**, **Piattaforme e
+scalate**, **Sparatutto spaziali**, **Guerra e azione**, **Corse, sport e varie**. Sono giochi **originali** (nomi,
+personaggi, livelli e musiche nuovi) nei generi più famosi delle sale giochi, disegnati in alta risoluzione.
+Ognuno si apre, si cambia (livelli, nemici, colori, velocità, musiche, effetti, grafica e sfondi tuoi) e diventa un .exe,
+e con **Gioco nuovo (1 livello da riempire)** ne fai uno tuo dello stesso tipo. Ogni gioco ha 10 livelli, il regista
+(IA adattiva), il salvataggio a ogni livello e partite sempre diverse.
+
+**Comandi comuni:** frecce, WASD o levetta per muoversi; **Spazio / J / clic sinistro / A del joypad** = azione;
+**Z / X / K / Ctrl / B del joypad** = azione speciale (dove c'è); **Esc / P / Start** = pausa.
+
+**Categoria 1 – Labirinti e inseguimenti (10 giochi)**
+
+| Gioco | Cosa fai | Azione / speciale |
+|---|---|---|
+| **Bocconcino nel Giardino dei Semi** | La castagna mangia tutti i semi fra le siepi; quattro spiritelli del vento la inseguono, le bacche d'oro li fanno scappare. | – |
+| **Lumilla e i Quartieri della Notte** | La lucciola accende i lumini di quattro quartieri al buio; le falene la inseguono, le lanterne magiche le fanno scappare. | – |
+| **Tappo Rally** | La macchinina raccoglie le bandierine in una città grande con il radar, prima che finisca la benzina; massi da evitare. | Azione = nuvola di fumo che ferma gli inseguitori |
+| **Il Pennello di Tinta** | Tinto ridipinge il graticcio: ogni riquadro chiuso si riempie di colore. Dipingi i quattro angoli e i barattoli si lavano via. | Azione = salto sopra i barattoli (pochi per livello) |
+| **Grillo Ventaglio e i Cancelletti Rotanti** | Raccogli il polline; spingendo i cancelletti li giri e chiudi la strada agli insetti. Cuori blu = punti doppi, tripli, ×5; lettere F-I-O-R-E = una vita; funghetti velenosi; l'ortaggio al centro congela gli insetti. | – |
+| **Zappetta e il Sottosuolo Gommoso** | Scava gallerie e gonfia di schiuma Muffoli e Lucertoli (quattro spruzzi). I massi cadono e schiacciano; i mostri diventano fantasmi e passano nella terra; ortaggio bonus dopo due massi. | Azione = schiuma (tenendola premuta giri senza muoverti) |
+| **Foca Brezza e i Blocchi di Ghiaccio** | Spingi i blocchi: scivolano e schiacciano i Fiocchetti. Un blocco bloccato si rompe (con l'uovo dentro); spingendo il muro del bordo stordisci chi lo tocca; tre cristalli in fila = bonus. | Azione = spingi / rompi |
+| **Il Sepolcro di Sabbiadoro** | Sabina attraversa una tomba lunga che scorre: chiave d'oro, porta in fondo, tesori, nidi di cobra, pipistrelli, scorpioni e mummiette. L'olio della lanterna finisce. | Azione = raggio a destra/sinistra; speciale = lampo che pulisce lo schermo |
+| **Ricciolo il Riccio Guardiano** | Nel museo a piani recuperi gli oggetti rubati dalle Volpi Ladre, saltando sui tappeti elastici (si consumano). Le porte aperte stordiscono le volpi, le porte magiche le spazzano via; dopo 40 secondi arriva il Volpone. | Azione = apri/chiudi la porta |
+| **Quattro Lame per Rocca Buia** | Sotterraneo visto dall'alto: distruggi i covi dei mostri, prendi chiavi per le porte, cibo per la salute (scende da sola), tesori, e scendi dalla botola. Quattro eroi: Cavaliera, Cacciatore, Alchimista, Giullare (in 2 giocatori uno diverso per giocatore). | Azione = colpo; speciale = pozione che colpisce tutti i mostri vicini |
+
+Da riga di comando: `--crea-arcade bocconcino|lumilla|tappo|pennello|grillo|zappetta|foca|sepolcro|ricciolo|rocca Gioco.exe [base.exe]`.
+
 ### Il collaudo con 50 giochi
 
 Lo studio contiene una prova automatica che crea **50 giochi completi** in 8 categorie (piattaforme, mondo aperto,

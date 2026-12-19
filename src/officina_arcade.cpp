@@ -520,33 +520,54 @@ void Officina::SceltaArcade(Rectangle r) {
         genereNuovo = (int)Genere::Totale; arcadeEsempio = 0; titoloNuovo = "Il mio gioco arcade"; finestra = 1;
     }
     y += 70 * s;
-    y += Ui::TestoACapo("Oppure parti da uno dei sei esempi completi e cambialo come vuoi: livelli, ondate, nemici, boss, colori, "
-                        "velocita', musica ed effetti sonori.",
-                        x, y, w, Ui::TestoChiaro(), Ui::T()) + 18 * s;
-    const auto& nomi = arcade::Nomi();
-    const char* desc[] = { "Sparatutto a ondate: 30 ondate in 6 cieli, alieni di cristallo, barriere, disco bonus e potenziamenti.",
-                           "Sparatutto a formazioni: 15 livelli in 5 settori, insetti in picchiata, un boss ogni 3 livelli.",
-                           "Corri e spara nel West: 10 missioni con boss, ostaggi da liberare, dinamite e il carro Bisonte.",
-                           "Avventura isometrica dipinta: 12 capitoli, missioni, mercato, ricette, combattimenti e mappa.",
-                           "Infiltrazione a stanze: 6 settori di una torre, ascensori, 5 robot, mobili da perquisire, codice da ricomporre a tempo.",
-                           "Salti sulla piramide: 16 livelli in 4 mondi, cubi che cambiano colore, 5 nemici, nuvolette di fuga e 4 regole dei colori." };
-    const int quanti = std::min((int)nomi.size(), 6), righe = (quanti + 1) / 2;
-    float cw = (w - 12 * s) / 2, ch = (quanti > 4 ? 104 : 128) * s;
-    for (int i = 0; i < quanti; i++) {
-        Rectangle c = { x + (i % 2) * (cw + 12 * s), y + (i / 2) * (ch + 12 * s), cw, ch };
-        bool sopra = Ui::MouseSu(c);
+    y += Ui::TestoACapo("Oppure parti da un esempio completo e cambialo come vuoi: livelli, nemici, boss, colori, "
+                        "velocita', musica ed effetti sonori. I giochi sono divisi per categorie.",
+                        x, y, w, Ui::TestoChiaro(), Ui::T()) + 14 * s;
+    const auto& el = arcade::Elenco();
+    const int nc = std::min(arcade::Categorie(), 6);
+    float tw = (w - (nc - 1) * 8 * s) / nc;
+    for (int k = 0; k < nc; k++) {
+        int n = 0;
+        for (auto& g : el) if (g.categoria == k) n++;
+        std::string et = std::string(arcade::NomeCategoria(k)) + " (" + std::to_string(n) + ")";
+        if (Ui::Pulsante({ x + k * (tw + 8 * s), y, tw, 40 * s }, et, catArcadeNuovo == k)) { catArcadeNuovo = k; scorriSceltaArcade = 0; }
+    }
+    y += 54 * s;
+    std::vector<int> qui;
+    for (int i = 0; i < (int)el.size(); i++) if (el[i].categoria == catArcadeNuovo) qui.push_back(i);
+    float cw = (w - 12 * s) / 2, ch = 104 * s;
+    for (int i : qui) ch = std::max(ch, 54 * s + Ui::TestoACapo(el[i].desc, 0, 0, cw - 236 * s, WHITE, Ui::TP(), false));
+    int righe = ((int)qui.size() + 1) / 2;
+    float tot = righe * (ch + 12 * s);
+    Rectangle lista = { x, y, w + 14 * s, std::max(120 * s, r.y + r.height - 190 * s - y) };
+    if (Ui::MouseSu(lista)) scorriSceltaArcade -= GetMouseWheelMove() * 70 * s;
+    scorriSceltaArcade = std::max(0.0f, std::min(scorriSceltaArcade, std::max(0.0f, tot - lista.height)));
+    if (qui.empty()) Ui::TestoACapo("I giochi di questa categoria arrivano con le prossime consegne.", x, y + 10 * s, w, Ui::TestoSpento(), Ui::T());
+    bool dentro = CheckCollisionPointRec(GetMousePosition(), lista);
+    Ui::Ritaglia((int)lista.x, (int)lista.y, (int)lista.width, (int)lista.height);
+    for (int j = 0; j < (int)qui.size(); j++) {
+        int i = qui[j];
+        Rectangle c = { x + (j % 2) * (cw + 12 * s), y + (j / 2) * (ch + 12 * s) - scorriSceltaArcade, cw, ch };
+        if (c.y + c.height < lista.y || c.y > lista.y + lista.height) continue;
+        bool sopra = dentro && Ui::MouseSu(c);
         DrawRectangleRounded(c, 0.1f, 8, sopra ? Hex(0x1f2556) : Ui::Pannello());
         DrawRectangleRoundedLinesEx(c, 0.1f, 8, sopra ? 2.0f : 1.0f, sopra ? Ui::Accento() : Ui::Bordo());
-        Ui::TestoForte(arcade::TitoloDi(nomi[i]), c.x + 16 * s, c.y + 14 * s, WHITE, Ui::T());
-        Ui::TestoACapo(desc[i], c.x + 16 * s, c.y + 44 * s, c.width - 220 * s, Ui::TestoSpento(), Ui::TP());
-        if (Ui::Pulsante({ c.x + c.width - 190 * s, c.y + c.height - 56 * s, 174 * s, 40 * s }, "Apri e modifica", true)) {
+        Ui::TestoForte(el[i].titolo, c.x + 16 * s, c.y + 14 * s, WHITE, Ui::T());
+        Ui::TestoACapo(el[i].tipo + ". " + el[i].desc, c.x + 16 * s, c.y + 44 * s, c.width - 220 * s, Ui::TestoSpento(), Ui::TP());
+        if (Ui::Pulsante({ c.x + c.width - 190 * s, c.y + c.height - 56 * s, 174 * s, 40 * s }, "Apri e modifica", true) && dentro) {
+            Ui::FineRitaglio();
             sceltaArcade = false;
-            ApriArcade(nomi[i]);
+            ApriArcade(el[i].nome);
             guidaArcade = true;
             return;
         }
     }
-    y += righe * (ch + 12 * s) + 16 * s;
+    Ui::FineRitaglio();
+    if (tot > lista.height) {
+        float hb = lista.height * lista.height / tot, yb = lista.y + (lista.height - hb) * scorriSceltaArcade / (tot - lista.height);
+        DrawRectangleRounded({ lista.x + lista.width - 6 * s, yb, 5 * s, hb }, 1, 4, Ui::Accento());
+    }
+    y = lista.y + lista.height + 16 * s;
     Ui::Testo("Come si fa, in 4 passi", x, y, Ui::Accento(), Ui::T());
     y += 30 * s;
     const char* passi[] = {
@@ -554,7 +575,7 @@ void Officina::SceltaArcade(Rectangle r) {
         "2.  A sinistra scegli cosa cambiare (Livelli/Ondate, Nemici, Boss...); al centro + Nuovo aggiunge un livello; a destra cambi numeri, colori, la Grafica (immagini tue) e lo Sfondo.",
         "3.  Premi F5 per giocare e provare subito. Ctrl+S salva il gioco (un file .gioco) per riaprirlo dopo.",
         "4.  Premi \"Crea .exe\" in alto a destra: nasce il gioco da dare agli amici. Musica ed effetti si cambiano nella scheda Audio." };
-    for (auto p : passi) y += Ui::TestoACapo(p, x + 10 * s, y, w - 10 * s, Ui::TestoChiaro(), Ui::TP()) + 8 * s;
+    for (auto p : passi) y += Ui::TestoACapo(p, x + 10 * s, y, w - 10 * s, Ui::TestoChiaro(), Ui::TP()) + 4 * s;
 }
 
 // La guida che compare la prima volta che si apre un gioco arcade (e con "Come si usa?").

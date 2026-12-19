@@ -94,6 +94,8 @@ bool Officina::PassoGiro(int i, std::string& nome) {
     for (int c = 1; c < 5; c++)
         passi.push_back({ "lince-cat" + std::to_string(c), [this, c, Pulisci]() { Pulisci(); Vai(Sezione::Arcade); SincronizzaArcade(); if (c < (int)schemaArcade.size()) { catArcade = c; selArcade = 0; } } });
     // Gocciolo e la Piramide Arcobaleno: la finestra "Nuovo gioco" con il tipo scelto e le sue schede.
+    passi.push_back({ "arcade-scelta-labirinti", [this, Pulisci]() { Pulisci(); Vai(Sezione::Arcade); sceltaArcade = true; catArcadeNuovo = 1; scorriSceltaArcade = 0; } });
+    passi.push_back({ "finestra-nuovo-labirinti", [this, Pulisci]() { Pulisci(); sceltaArcade = false; genereNuovo = (int)Genere::Totale; catArcadeNuovo = 1; scorriArcadeNuovo = 0; arcadeNuovo = std::max(0, arcade::IndiceDi("rocca")); arcadeEsempio = 1; finestra = 1; } });
     passi.push_back({ "finestra-nuovo-piramide", [this, Pulisci]() { Pulisci(); sceltaArcade = false; genereNuovo = (int)Genere::Totale; arcadeNuovo = 5; arcadeEsempio = 0; finestra = 1; } });
     passi.push_back({ "piramide", [this, Pulisci]() { Pulisci(); ApriArcade("piramide"); guidaArcade = false; sceltaArcade = false; Vai(Sezione::Arcade); } });
     for (int c = 1; c < 4; c++)

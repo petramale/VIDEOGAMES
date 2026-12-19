@@ -100,7 +100,8 @@ private:
 
     // --- Home ---
     Sfondo sfondoHome;
-    int genereNuovo = 0, stileNuovo = 0, arcadeNuovo = 0, arcadeEsempio = 0;
+    int genereNuovo = 0, stileNuovo = 0, arcadeNuovo = 0, arcadeEsempio = 0, catArcadeNuovo = 0;
+    float scorriArcadeNuovo = 0, scorriSceltaArcade = 0;
     bool fisicaNuovo = false;
     float yPannelloFisica = 0;   // dove inizia il riquadro FISICA AVANZATA (per il giro delle foto)   // "Con la fisica avanzata" nel Nuovo gioco   // genereNuovo == Genere::Totale: gioco arcade
     std::string titoloNuovo = "Il mio gioco";

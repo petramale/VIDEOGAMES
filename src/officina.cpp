@@ -763,7 +763,7 @@ void Officina::Finestre() {
             y += h + 18 * s;
             std::vector<std::string> generi;
             for (int i = 0; i < (int)Genere::Totale; i++) generi.push_back(NomeGenere((Genere)i));
-            generi.push_back("Arcade");   // i sei giochi arcade completi
+            generi.push_back("Arcade");   // tutti i giochi arcade completi, per categorie
             const int ARC = (int)Genere::Totale;
             Ui::Testo("Genere", x, y, Ui::TestoSpento(), Ui::TP());
             y += 24 * s;
@@ -775,31 +775,56 @@ void Officina::Finestre() {
             if (genereNuovo == ARC) {
                 Ui::Testo("Che tipo di gioco arcade vuoi creare?", x, y, Ui::TestoSpento(), Ui::TP());
                 y += 24 * s;
-                const char* tipi[] = { "Sparatutto a ondate", "Sparatutto a formazioni", "Corri e spara (run-and-gun)", "Avventura isometrica", "Infiltrazione a stanze", "Salti sulla piramide" };
-                const char* desc[] = { "Il cannone in basso, gli alieni a ondate, barriere e bonus. Stile di Stellaria, disegnato HD.",
-                                       "Insetti che scendono in picchiata, boss, armi bonus. Stile di Sciame di Orione, disegnato HD.",
-                                       "Un eroe che corre e salta, banditi, boss e ostaggi. Stile di Polvere da Sparo, pixel art.",
-                                       "Scene dipinte, missioni, raccolta, mercato, combattimenti. Stile di Querciaverde.",
-                                       "Un'agente acrobatica, stanze e ascensori, robot di guardia, mobili da perquisire, codice e tempo limite. Stile di Agente Lince.",
-                                       "Salti in diagonale su una piramide di cubi che cambiano colore, nemici che rimbalzano, nuvolette di fuga. Stile di Gocciolo." };
-                const int quanti = std::min((int)nomi.size(), 6), righe = (quanti + 1) / 2;
-                float cw = w / 2 - 4 * s, ch = (quanti > 4 ? 74 : 84) * s;
-                for (int i = 0; i < quanti; i++) {
-                    Rectangle b = { x + (i % 2) * (cw + 8 * s), y + (i / 2) * (ch + 8 * s), cw, ch };
-                    if (Ui::Pulsante(b, "", arcadeNuovo == i)) arcadeNuovo = i;
-                    Ui::Testo(tipi[i], b.x + 14 * s, b.y + 10 * s, arcadeNuovo == i ? Ui::Accento() : WHITE, Ui::T());
-                    Ui::TestoACapo(desc[i], b.x + 14 * s, b.y + (quanti > 4 ? 34 : 38) * s, b.width - 28 * s, Ui::TestoSpento(), Ui::TP());
+                // Schede delle categorie (i giochi di Elvantis e le cinque categorie della Sala giochi).
+                const auto& el = arcade::Elenco();
+                const char* corti[] = { "Elvantis", "Labirinti", "Piattaforme", "Spaziali", "Guerra", "Corse e sport" };
+                const int nc = std::min(arcade::Categorie(), 6);
+                float tw = (w - (nc - 1) * 6 * s) / nc;
+                for (int k = 0; k < nc; k++) {
+                    int n = 0;
+                    for (auto& g : el) if (g.categoria == k) n++;
+                    std::string et = std::string(corti[k]) + " (" + std::to_string(n) + ")";
+                    if (Ui::Pulsante({ x + k * (tw + 6 * s), y, tw, 34 * s }, et, catArcadeNuovo == k)) {
+                        catArcadeNuovo = k; scorriArcadeNuovo = 0;
+                        for (int i = 0; i < (int)el.size(); i++) if (el[i].categoria == k) { arcadeNuovo = i; break; }
+                    }
                 }
-                y += righe * (ch + 8 * s) + 8 * s;
+                y += 42 * s;
+                Ui::Testo(arcade::NomeCategoria(catArcadeNuovo), x, y, Ui::Accento(), Ui::TP());
+                y += 24 * s;
+                std::vector<int> qui;
+                for (int i = 0; i < (int)el.size(); i++) if (el[i].categoria == catArcadeNuovo) qui.push_back(i);
+                float fondo = f.y + f.height - pad - 44 * s - 14 * s - 76 * s;
+                Rectangle lista = { x, y, w, std::max(80 * s, fondo - y) };
+                float cw = w / 2 - 4 * s, ch = 84 * s;
+                for (int i : qui) ch = std::max(ch, 44 * s + Ui::TestoACapo(el[i].desc, 0, 0, cw - 28 * s, WHITE, Ui::TP(), false));
+                int righe = ((int)qui.size() + 1) / 2;
+                float tot = righe * (ch + 8 * s);
+                if (Ui::MouseSu(lista)) scorriArcadeNuovo -= GetMouseWheelMove() * 60 * s;
+                scorriArcadeNuovo = std::max(0.0f, std::min(scorriArcadeNuovo, std::max(0.0f, tot - lista.height)));
+                if (qui.empty())
+                    Ui::TestoACapo("I giochi di questa categoria arrivano con le prossime consegne.", x, y + 10 * s, w, Ui::TestoSpento(), Ui::TP());
+                Ui::Ritaglia((int)lista.x, (int)lista.y, (int)lista.width, (int)lista.height);
+                for (int j = 0; j < (int)qui.size(); j++) {
+                    int i = qui[j];
+                    Rectangle b = { x + (j % 2) * (cw + 8 * s), y + (j / 2) * (ch + 8 * s) - scorriArcadeNuovo, cw, ch };
+                    if (b.y + b.height < lista.y || b.y > lista.y + lista.height) continue;
+                    if (Ui::Pulsante(b, "", arcadeNuovo == i) && CheckCollisionPointRec(GetMousePosition(), lista)) arcadeNuovo = i;
+                    Ui::Testo(el[i].titolo, b.x + 14 * s, b.y + 10 * s, arcadeNuovo == i ? Ui::Accento() : WHITE, Ui::T());
+                    Ui::TestoACapo(el[i].desc, b.x + 14 * s, b.y + 34 * s, b.width - 28 * s, Ui::TestoSpento(), Ui::TP());
+                }
+                Ui::FineRitaglio();
+                if (tot > lista.height) {   // barretta di scorrimento
+                    float hb = lista.height * lista.height / tot, yb = lista.y + (lista.height - hb) * scorriArcadeNuovo / (tot - lista.height);
+                    DrawRectangleRounded({ lista.x + lista.width + 6 * s, yb, 5 * s, hb }, 1, 4, Ui::Accento());
+                }
+                y = lista.y + lista.height + 10 * s;
                 Ui::Testo("Si parte da", x, y, Ui::TestoSpento(), Ui::TP());
                 y += 24 * s;
                 const char* parti[] = { "Gioco nuovo (1 livello da riempire)", "Esempio completo da cambiare" };
                 for (int i = 0; i < 2; i++)
                     if (Ui::Pulsante({ x + i * (w / 2 + 4 * s), y, w / 2 - 4 * s, 40 * s }, parti[i], arcadeEsempio == i)) arcadeEsempio = i;
                 y += 52 * s;
-                Ui::TestoACapo("Dopo \"Crea il gioco\" si apre la scheda Gioco arcade: a sinistra scegli Livelli/Ondate, con + Nuovo ne aggiungi, "
-                               "a destra cambi nemici, velocita' e colori. F5 per giocare, Ctrl+S per salvare, Crea .exe per il gioco finito.",
-                               x, y, w, Ui::TestoSpento(), Ui::TP());
             } else {
                 Ui::Testo("Stile grafico", x, y, Ui::TestoSpento(), Ui::TP());
                 y += 24 * s;
@@ -820,7 +845,7 @@ void Officina::Finestre() {
                 y += 52 * s;
                 Ui::TestoACapo("Il gioco nuovo parte con la raccolta Base (eroe, nemici, oggetti, scenario, musica e suoni). "
                                "Dopo puoi aggiungere altre raccolte dalla sezione Librerie o chiedere all'IA di creare tutto quello che vuoi. "
-                               "Per i sei giochi arcade completi scegli il genere Arcade.",
+                               "Per i giochi arcade completi (Elvantis e Sala giochi) scegli il genere Arcade.",
                                x, y, w, Ui::TestoSpento(), Ui::TP());
             }
             if (Ui::Pulsante({ f.x + f.width - pad - 200 * s, f.y + f.height - pad - 44 * s, 200 * s, 44 * s }, genereNuovo == ARC && arcadeEsempio == 1 ? "Apri l'esempio" : "Crea il gioco", true)) {
