@@ -139,3 +139,7 @@ SALA_INFO("cieli", "Cieli di Ieri", "Guerra: l'aereo del tempo",
 SALA_GIOCO(CreaFreccia)
 SALA_INFO("freccia", "Freccia d'Argento", "Guerra: due armi, aria e suolo",
           "Sparatutto verticale sopra boschi, fiumi, strade e disegni nella sabbia: il laser per chi vola e le bombe sul mirino per torrette, carri e cupole. Obelischi nascosti da scoprire e in fondo la Fortezza Ottagonale.", 4, CreaFreccia)
+
+SALA_GIOCO(CreaRover)
+SALA_INFO("rover", "Rover delle Dune Lunari", "Guerra: il rover lunare",
+          "Il rover Ciottolino corre sulle dune di Selenella: salta i crateri, spacca i sassi col cannone davanti e abbatte con quello in alto i dischi che sganciano bombe (che aprono nuovi crateri). Il percorso e' segnato da lettere.", 4, CreaRover)
