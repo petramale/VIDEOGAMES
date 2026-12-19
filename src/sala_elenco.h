@@ -79,3 +79,7 @@ SALA_INFO("schiuma", "Gemelli Schiuma", "Piattaforme: bolle di sapone",
 SALA_GIOCO(CreaCavaliere)
 SALA_INFO("cavaliere", "Il Cavaliere di Latta e la Notte delle Streghe", "Piattaforme: cavaliere a scorrimento",
           "Ser Stagno corre nella notte lanciando lance, pugnali, torce e asce contro zombi, corvi, piante sputafuoco, fantasmi e il Ghignetto. Al primo colpo perde l'armatura e resta in mutande. In fondo a ogni livello un guardiano custodisce la chiave.", 2, CreaCavaliere)
+
+SALA_GIOCO(CreaCiottolo)
+SALA_INFO("ciottolo", "Ciottolo dell'Isola", "Piattaforme: corsa sull'isola",
+          "Ciottolo, ragazzo dell'eta' della pietra, corre sull'isola per riportare a casa Perla: l'energia cala sempre e si mangia la frutta. Dalle uova escono l'ascia di pietra, lo skateboard, la fatina o il fungo amaro. Sassi, falo', animali e il Re Testone.", 2, CreaCiottolo)
