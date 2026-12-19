@@ -108,7 +108,7 @@ public:
         json j;
         j["generale"] = { { "nome", "Gocciolo" }, { "coloreCorpo", "#4ab8ff" }, { "coloreFoglia", "#5ad06a" }, { "coloreStivali", "#ff8a3a" },
                           { "coloreNuvole", "#ffffff" }, { "durataSalto", 0.30 }, { "vite", 4 }, { "vitaExtra", 8000 }, { "vitaOgni", 14000 },
-                          { "puntiCubo", 25 }, { "puntiNuvola", 100 }, { "durataLucciola", 5 },
+                          { "puntiCubo", 25 }, { "puntiNuvola", 100 }, { "durataLucciola", 5 }, { "dimostrazione", 5 },
                           { "musicaMenu", "Gocciolo - Tema" }, { "musicaFesta", "Gocciolo - Festa" },
                           { "missione", "Ridai i colori alle piramidi del Regno Arcobaleno!" }, { "fine", "IL REGNO ARCOBALENO HA DI NUOVO I SUOI COLORI!" } };
         // colori per mondo: inizio, mezzo, fine x 4 giri, lati sinistro/destro, cielo alto/basso
@@ -188,6 +188,7 @@ public:
               N("vitaExtra", "Prima vita extra a", 0, 200000, 500), N("vitaOgni", "Poi una vita ogni", 1000, 500000, 500),
               N("puntiCubo", "Punti per cubo colorato", 0, 1000, 5), N("puntiNuvola", "Bonus per nuvoletta non usata", 0, 5000, 10),
               N("durataLucciola", "Secondi di nemici fermi", 1, 20, 0.5, "%.1f"),
+              N("dimostrazione", "Dimostrazione prima del livello (s, 0 = no)", 0, 12, 0.5, "%.1f"),
               B("musicaMenu", "Musica del menu"), B("musicaFesta", "Musica della piramide completata"), T("missione", "Scritta della missione"), T("fine", "Scritta della vittoria") });
         json su = json::array();
         for (auto& n : NomiSuoni()) su.push_back({ { "chiave", n.first }, { "nome", n.second }, { "tipo", "effetto" } });
@@ -213,7 +214,7 @@ public:
     // Gocciolo
     Salto eroe;
     int dirEroe = 1; bool retro = false;
-    enum Fase { GIOCA, CADE, NUVOLA, COLPITO, FESTA, ENTRA };
+    enum Fase { GIOCA, CADE, NUVOLA, COLPITO, FESTA, ENTRA, DEMO };
     Fase fase = ENTRA;
     float tFase = 0, tSpawn = 2, tGelo = 0, tLivello = 0, tTieni = 0, tBuf = 0, tInvuln = 0;
     int bufDir = -1, nuvolaAttiva = -1;
@@ -731,6 +732,7 @@ public:
         scritta = "LIVELLO " + std::to_string(livello + 1);
         sottoScritta = NomeLivello(livello) + "  -  " + NOMI_REGOLE[Regola()];
         tScritta = 2.6f;
+        if (DurataDemo() > 0) { fase = DEMO; tScritta = 0; demoUltimi = 0; }
         SuonaMusica(BranoDi(TestoDi(Liv(), "musica", std::string("Gocciolo - ") + NOMI_MONDI[(livello / 4) % 4])));
         puntiDiControllo++;
     }
@@ -990,6 +992,14 @@ public:
             regista.Osserva(dt, e.x / 1920.0f, e.y / 1080.0f, false);
         }
 
+        if (fase == DEMO) {   // la dimostrazione della regola dei colori
+            int k = 0; int st[6]; Salto sd; std::string a, b;
+            DemoStato(tFase, st, k, sd, a, b);
+            if (k > demoUltimi) { demoUltimi = k; Suona(st[0] == 2 || st[2] == 2 ? "pi_colore" : "pi_mezzo", 0.5f); }
+            bool salta = tFase > 0.4f && (pad.fuocoP || pad.clicP || pad.conferma || pad.bombaP || pad.suP || pad.giuP || pad.sxP || pad.dxP);
+            if (tFase >= DurataDemo() || salta) { fase = ENTRA; tFase = 0; tScritta = 2.6f; }
+            return;
+        }
         if (fase == ENTRA) {   // Gocciolo cade dal cielo sul primo cubo
             if (tFase > 0.9f) { fase = GIOCA; Colora(0, 0); }
             return;
@@ -1194,6 +1204,86 @@ public:
         float w = W * 1.25f * scala;
         Sprite(gNuvola, p.x, p.y + std::sin(t * 2.2f) * 6, w / 320.0f, 0, WHITE);
     }
+    // ======================= DIMOSTRAZIONE DELLA REGOLA =======================
+    // Prima di ogni livello: una piccola piramide di 3 file in un riquadro; Gocciolo cade sul cubo in cima e salta
+    // avanti e indietro fra il cubo in cima e quello sotto a destra, cosi' si vede come cambiano i colori con la regola.
+    int demoUltimi = 0;
+    float DurataDemo() const { return std::max(0.0f, std::min(12.0f, NumDi(Gen(), "dimostrazione", 5))); }
+    static int ApplicaRegola(int reg, int s) {
+        if (reg == 0) return 2;
+        if (reg == 1) return std::min(2, s + 1);
+        if (reg == 2) return s == 2 ? 0 : 2;
+        return s == 2 ? 1 : s + 1;
+    }
+    // Stato della dimostrazione all'istante t: colori dei 6 cubi, atterraggi fatti, salto in corso, scritte.
+    void DemoStato(float t, int st[6], int& fatti, Salto& s, std::string& riga, std::string& esito) const {
+        static const int PR[5] = { 0, 1, 0, 1, 0 }, PC[5] = { 0, 1, 0, 1, 0 };
+        float D = std::max(2.5f, DurataDemo());
+        float h = (D - 1.4f) / 4, durS = std::min(0.4f, h * 0.6f);
+        for (int i = 0; i < 6; i++) st[i] = 0;
+        int reg = Regola();
+        fatti = 0;
+        s = Salto{}; s.t = 1;
+        int prima = 0, dopo = 0;
+        for (int k = 0; k < 5; k++) {
+            float atterra = k == 0 ? 0.5f : 0.5f + k * h;
+            if (t < atterra) {
+                if (k > 0) { s.r0 = PR[k - 1]; s.c0 = PC[k - 1]; s.r1 = PR[k]; s.c1 = PC[k]; s.dur = durS; s.t = std::max(0.0f, 1 - (atterra - t) / durS); }
+                break;
+            }
+            int i = PR[k] * (PR[k] + 1) / 2 + PC[k];
+            prima = st[i]; st[i] = ApplicaRegola(reg, st[i]); dopo = st[i];
+            fatti = k + 1;
+            s.r0 = s.r1 = PR[k]; s.c0 = s.c1 = PC[k]; s.t = 1;
+        }
+        riga = fatti == 0 ? "Guarda come si colorano i cubi..." : (fatti == 1 ? std::string("Gocciolo arriva sul cubo") : "Salto numero " + std::to_string(fatti - 1));
+        if (fatti == 0) esito = "";
+        else if (dopo == prima) esito = dopo == 2 ? "resta del colore giusto" : "resta com'e'";
+        else if (dopo == 2) esito = "colore giusto!";
+        else if (dopo == 1 && prima == 0) esito = "colore di mezzo: serve un altro salto";
+        else if (dopo < prima) esito = dopo == 0 ? "attento: torna al colore di partenza!" : "attento: torna al colore di mezzo!";
+        else esito = "";
+    }
+    void DisegnaDemo() {
+        int st[6], fatti; Salto s; std::string riga, esito;
+        DemoStato(tFase, st, fatti, s, riga, esito);
+        float a = std::min(1.0f, tFase * 4);
+        DrawRectangle(0, 0, 1920, 1080, Hex(0x06061a, (unsigned char)(150 * a)));
+        Rectangle f = { 460, 150, 1000, 820 };
+        DrawRectangleRounded(f, 0.06f, 8, Hex(0x14143a, (unsigned char)(248 * a)));
+        DrawRectangleRoundedLinesEx(f, 0.06f, 8, 4, ConAlfa(Hex(0xffe066), a));
+        Scritta("LIVELLO " + std::to_string(livello + 1) + "  -  " + NomeLivello(livello), 960, 192, 40, ConAlfa(Hex(0xffe066), a), 0);
+        Scritta(std::string("Regola: ") + NOMI_REGOLE[Regola()], 960, 240, 34, ConAlfa(WHITE, a), 0);
+        // la piccola piramide (3 file) con la stessa geometria, ma piu' piccola e al centro del riquadro
+        float Wv = W, Yv = Y0;
+        W = 115; Y0 = 420;
+        float sc = W / 256.0f;
+        for (int r = 0; r < 3; r++)
+            for (int c = 0; c <= r; c++) {
+                Vector2 p = Pos((float)r, (float)c);
+                Sprite(gCubi[st[r * (r + 1) / 2 + c]], p.x, p.y + W * 0.25f, sc, 0, ConAlfa(WHITE, a));
+            }
+        Vector2 piedi;
+        int fot;
+        if (fatti == 0) { piedi = Pos(0, 0); piedi.y -= (1 - std::min(1.0f, tFase / 0.5f)) * 500; fot = EROE_SALTO; }
+        else { piedi = Dove(s); fot = s.Fermo() ? (s.r1 == 1 ? EROE_FERMO : EROE_RETRO) : (s.r1 < s.r0 ? EROE_RETRO_SALTO : EROE_SALTO); }
+        int dirV = dirEroe; dirEroe = 1;
+        if (fatti > 0 || tFase > 0.05f) DisegnaEroeIn(piedi, fot, 1, ConAlfa(WHITE, a));
+        dirEroe = dirV;
+        W = Wv; Y0 = Yv;
+        // la sequenza dei colori, come in alto nell'HUD
+        int reg = Regola();
+        std::vector<int> seq = reg == 1 || reg == 3 ? std::vector<int>{ 0, 1, 2 } : std::vector<int>{ 0, 2 };
+        float x0 = 960 - (seq.size() - 1) * 70.0f;
+        for (size_t k = 0; k < seq.size(); k++) {
+            Sprite(gCubi[seq[k]], x0 + k * 140.0f, 840, 0.4f, 0, ConAlfa(WHITE, a));
+            if (k + 1 < seq.size()) Scritta(">", x0 + k * 140.0f + 70, 830, 40, ConAlfa(WHITE, a), 0);
+        }
+        Scritta(riga, 960, 705, 32, ConAlfa(Hex(0x9ad8ff), a), 0);
+        if (!esito.empty()) Scritta(esito, 960, 752, 34, ConAlfa(esito.find("attento") == 0 ? Hex(0xffb03a) : Hex(0x7aff9a), a), 0);
+        Scritta("Premi un tasto o fai clic per giocare subito", 960, 925, 26, ConAlfa(WHITE, 0.6f * a), 0);
+    }
+
     void Disegna() override {
         PreparaLivello();
         Vector2 scossa = { 0, 0 };
@@ -1231,7 +1321,7 @@ public:
         struct Pezzo { float y; int chi; };
         std::vector<Pezzo> ordine;
         for (size_t k = 0; k < nemici.size(); k++) if (!nemici[k].cade) ordine.push_back({ Terra(nemici[k].s).y + 1, (int)k });
-        if (fase != CADE) ordine.push_back({ Terra(eroe).y, -1 });
+        if (fase != CADE && fase != DEMO) ordine.push_back({ Terra(eroe).y, -1 });
         std::sort(ordine.begin(), ordine.end(), [](const Pezzo& a, const Pezzo& b) { return a.y < b.y; });
         for (auto& o : ordine) {
             if (o.chi >= 0) {
@@ -1274,6 +1364,7 @@ public:
         rlPopMatrix();
         for (auto& t : testi) Scritta(t.t, t.p.x, t.p.y, 40, ConAlfa(t.c, std::min(1.0f, t.vita * 2)), 0);
         DisegnaHud();
+        if (fase == DEMO) DisegnaDemo();
         if (tScritta > 0) {
             float a = std::min(1.0f, tScritta * 2);
             Scritta(scritta, 960, 470, 78, ConAlfa(Hex(0xffe066), a), 0);
