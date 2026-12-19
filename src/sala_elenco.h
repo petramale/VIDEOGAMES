@@ -182,3 +182,6 @@ SALA_INFO("granite", "Il Banco delle Granite", "Corse e varie: servi i clienti a
 SALA_GIOCO(CreaOlimpiadi)
 SALA_INFO("olimpiadi", "Olimpiadi del Bosco", "Corse e varie: atletica a colpi di tasti",
           "Lampo la lepre sfida la volpe, il tasso, il cervo e il cinghiale nello stadio del bosco: 100 metri, salto in lungo, giavellotto, 110 ostacoli, martello e salto in alto. Si corre premendo i tasti a ritmo e si salta o lancia scegliendo l'angolo.", 5, CreaOlimpiadi)
+SALA_GIOCO(CreaPagoda)
+SALA_INFO("pagoda", "La Pagoda dei Cinque Piani", "Corse e varie: arti marziali a scorrimento",
+          "Mei sale i cinque piani della Pagoda delle Nebbie a pugni e calci: scagnozzi che afferrano, lanciatori di coltelli, folletti, vasi con serpenti e draghetti, e in fondo a ogni piano un capo diverso fino al Maestro Ombra.", 5, CreaPagoda)
