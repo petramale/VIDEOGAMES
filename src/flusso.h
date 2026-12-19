@@ -25,7 +25,7 @@ struct MenuGioco {
     int Frame(const std::vector<std::string>& voci, float cx, float y, float passo, int dim);
 };
 
-// I giochi arcade (Stellaria, Sciame di Orione, Polvere da Sparo, Borgo di Querciaverde, Agente Lince, Gocciolo):
+// I giochi arcade (Stellaria, Sciame di Orione, Polvere da Sparo, Borgo di Querciaverde, Agente Lince, Gocciolo, Nocciola):
 // il loro pacchetto e' un piccolo JSON con "formato": "studio-videogiochi/arcade-1".
 bool EArcade(const std::string& testo);
 int GiocaArcade(const DatiGioco& dati);

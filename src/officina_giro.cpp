@@ -98,9 +98,14 @@ bool Officina::PassoGiro(int i, std::string& nome) {
     passi.push_back({ "piramide", [this, Pulisci]() { Pulisci(); ApriArcade("piramide"); guidaArcade = false; sceltaArcade = false; Vai(Sezione::Arcade); } });
     for (int c = 1; c < 4; c++)
         passi.push_back({ "piramide-cat" + std::to_string(c), [this, c, Pulisci]() { Pulisci(); Vai(Sezione::Arcade); SincronizzaArcade(); if (c < (int)schemaArcade.size()) { catArcade = c; selArcade = 0; } } });
+    // Nocciola e il Frutteto Sotterraneo: la finestra "Nuovo gioco" con il tipo scelto e le sue schede.
+    passi.push_back({ "finestra-nuovo-frutteto", [this, Pulisci]() { Pulisci(); sceltaArcade = false; genereNuovo = (int)Genere::Totale; arcadeNuovo = 6; arcadeEsempio = 0; finestra = 1; } });
+    passi.push_back({ "frutteto", [this, Pulisci]() { Pulisci(); ApriArcade("frutteto"); guidaArcade = false; sceltaArcade = false; Vai(Sezione::Arcade); } });
+    for (int c = 1; c < 4; c++)
+        passi.push_back({ "frutteto-cat" + std::to_string(c), [this, c, Pulisci]() { Pulisci(); Vai(Sezione::Arcade); SincronizzaArcade(); if (c < (int)schemaArcade.size()) { catArcade = c; selArcade = 0; } } });
     passi.push_back({ "arcade-migliora", [this, Pulisci]() {
         Pulisci(); Vai(Sezione::Migliora); schedaMigliora = 2; impegnoProva = 0; minutiProva = 1;
-        AvviaProvaMigliora();   // il robot gioca anche il gioco arcade aperto (Gocciolo)
+        AvviaProvaMigliora();   // il robot gioca anche il gioco arcade aperto (Nocciola)
         if (migliora) { double t0 = GetTime(); while (migliora->InCorso() && GetTime() - t0 < 90) migliora->Avanza(500); }
     } });
     // Fisica avanzata: Torri in Bilico, il riquadro FISICA AVANZATA e il banco di prova.

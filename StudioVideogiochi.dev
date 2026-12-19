@@ -28,7 +28,7 @@ Folders=raylib,studio
 IncludeVersionInfo=0
 SupportXPThemes=0
 CompilerSet=0
-UnitCount=140
+UnitCount=141
 
 [Unit1]
 FileName=src\audio.cpp
@@ -1422,6 +1422,16 @@ BuildCmd=
 
 [Unit140]
 FileName=src\arcade_piramide.cpp
+CompileCpp=1
+Folder=studio
+Compile=1
+Link=1
+Priority=1000
+OverrideBuildCmd=0
+BuildCmd=
+
+[Unit141]
+FileName=src\arcade_frutteto.cpp
 CompileCpp=1
 Folder=studio
 Compile=1

@@ -20,6 +20,7 @@ std::unique_ptr<GiocoArcade> CreaPolvere();
 std::unique_ptr<GiocoArcade> CreaQuerciaverde();
 std::unique_ptr<GiocoArcade> CreaLince();
 std::unique_ptr<GiocoArcade> CreaPiramide();
+std::unique_ptr<GiocoArcade> CreaFrutteto();
 
 std::unique_ptr<GiocoArcade> Crea(const std::string& nome) {
     if (nome == "stellaria") return CreaStellaria();
@@ -28,10 +29,11 @@ std::unique_ptr<GiocoArcade> Crea(const std::string& nome) {
     if (nome == "querciaverde") return CreaQuerciaverde();
     if (nome == "lince") return CreaLince();
     if (nome == "piramide") return CreaPiramide();
+    if (nome == "frutteto") return CreaFrutteto();
     return nullptr;
 }
 const std::vector<std::string>& Nomi() {
-    static const std::vector<std::string> n = { "stellaria", "sciame", "polvere", "querciaverde", "lince", "piramide" };
+    static const std::vector<std::string> n = { "stellaria", "sciame", "polvere", "querciaverde", "lince", "piramide", "frutteto" };
     return n;
 }
 std::string TitoloDi(const std::string& nome) {
@@ -41,6 +43,7 @@ std::string TitoloDi(const std::string& nome) {
     if (nome == "querciaverde") return "Il Regno di Querciaverde";
     if (nome == "lince") return "Agente Lince: la Torre di Cobalto";
     if (nome == "piramide") return "Gocciolo e la Piramide Arcobaleno";
+    if (nome == "frutteto") return "Nocciola e il Frutteto Sotterraneo";
     return nome;
 }
 

@@ -803,7 +803,7 @@ Gli stessi giochi si possono creare anche da riga di comando:
 1. Premi **Giochi arcade** nella Home (o la scheda **Gioco arcade** in alto), poi **+ Crea un gioco arcade nuovo**.
    (È la stessa finestra di **Gioco → Nuovo gioco** con il genere **Arcade**.)
 2. Scrivi il **titolo**, scegli il **tipo**: *Sparatutto a ondate*, *Sparatutto a formazioni*,
-   *Corri e spara (run-and-gun)*, *Avventura isometrica*, *Infiltrazione a stanze* o *Salti sulla piramide*; lascia "Gioco nuovo (1 livello da riempire)"
+   *Corri e spara (run-and-gun)*, *Avventura isometrica*, *Infiltrazione a stanze*, *Salti sulla piramide* o *Scava e raccogli*; lascia "Gioco nuovo (1 livello da riempire)"
    e premi **Crea il gioco**. Nasce un gioco tuo con un livello già giocabile e tutto il materiale del tipo
    (nemici, boss, armi, sfondi, musiche, suoni).
 3. Nella scheda **Gioco arcade**: a sinistra scegli la parte (Ondate/Livelli/Missioni, Nemici, Boss, Armi, Colori,
@@ -815,7 +815,7 @@ Gli stessi giochi si possono creare anche da riga di comando:
    MP3/WAV/OGG/MIDI tuo; tutte le musiche e gli effetti anche nella scheda **Audio**. Puoi anche chiedere a Claude nella chat:
    *"aggiungi tre ondate sempre più difficili"*.
 
-Con "Esempio completo da cambiare" (o "Apri e modifica" su un esempio) parti invece da uno dei sei giochi pronti.
+Con "Esempio completo da cambiare" (o "Apri e modifica" su un esempio) parti invece da uno dei sette giochi pronti.
 
 ### Mettere i tuoi personaggi, paesaggi, suoni e musiche
 
@@ -823,8 +823,8 @@ Tutto si fa nella scheda **Gioco arcade**, scegliendo a sinistra la parte e al c
 
 | Cosa | Dove | Campo |
 |---|---|---|
-| L'eroe / la navicella | **Eroi e regole** (o Caccia/Cannone e regole, Eroe e regole, Agente e regole, Gocciolo e regole) | **Grafica** |
-| I nemici | **Nemici** (Insetti, Alieni, Robot; in Gocciolo anche la forma: brace, riccio, fiocco, lucciola, talpa) | **Grafica** |
+| L'eroe / la navicella | **Eroi e regole** (o Caccia/Cannone e regole, Eroe e regole, Agente e regole, Gocciolo e regole, Nocciola e regole) | **Grafica** |
+| I nemici | **Nemici** (Insetti, Alieni, Robot; in Gocciolo anche la forma: brace, riccio, fiocco, lucciola, talpa; in Nocciola bruchi, ruspini, Ape Regina e fuchi) | **Grafica** |
 | I mobili da perquisire (Agente Lince) | **Mobili** | **Grafica** |
 | I boss | **Boss** | **Grafica** |
 | Le persone e le cose delle scene (avventura) | **Elementi delle scene** | **Grafica** |
@@ -843,9 +843,9 @@ Tutto si fa nella scheda **Gioco arcade**, scegliendo a sinistra la parte e al c
   scheda **Scenari** (strati, cielo, movimento). Puoi anche scegliere uno scenario disegnato da te.
 - I colori, i numeri e i comportamenti restano validi: la grafica cambia solo l'aspetto.
 
-### I sei esempi
+### I sette esempi
 
-Sono sei giochi completi, scritti per lo Studio e modificabili in ogni parte. Si aprono dalla scheda
+Sono sette giochi completi, scritti per lo Studio e modificabili in ogni parte. Si aprono dalla scheda
 **Gioco arcade** ("Apri e modifica") o da **Gioco → Apri** (elenco **Giochi arcade**). Hanno lo stesso flusso dei giochi creati: intro Elvantis, menu con 1 o 2 giocatori (a turni),
 opzioni, crediti, salvataggi; si giocano con tastiera, mouse o joypad.
 
@@ -857,6 +857,7 @@ opzioni, crediti, salvataggi; si giocano con tastiera, mouse o joypad.
 | **Il Regno di Querciaverde** | avventura isometrica dipinta | 12 capitoli e 60 località, missioni "!", mercato, ricette, combattimenti, zaino, mappa |
 | **Agente Lince: la Torre di Cobalto** | infiltrazione a stanze, disegnato HD | 6 settori di una torre, stanze con ascensori, 5 robot di guardia, 10 mobili da perquisire, frammenti del codice da ricomporre a tempo |
 | **Gocciolo e la Piramide Arcobaleno** | salti su una piramide di cubi, disegnato HD | 16 livelli in 4 mondi (giardino, dune, ghiacciaio, vulcano), cubi che cambiano colore con 4 regole, 5 nemici, nuvolette di fuga |
+| **Nocciola e il Frutteto Sotterraneo** | scava e raccogli, disegnato HD | 24 livelli in 4 mondi (frutteto di primavera, vigna d'autunno, bosco dei funghi di notte, serra di cristallo), gallerie da scavare, pesi che cadono, bruchi e ruspini, seme rimbalzino, Ape Regina |
 
 **Come si gioca a Querciaverde.** Tutto si fa con un clic: sugli alberi, le rocce, i campi e i pesci per
 raccogliere (serve l'attrezzo giusto e costa energia), sulle persone con il **!** per avere una missione e con
@@ -911,6 +912,28 @@ bonus, musica, effetti speciali, sfondo tuo), **Nemici** (forma, colori, comport
 **Gocciolo e regole** (colori, durata del salto, vite, vite extra, punti, secondi della Lucciola, scritte, musiche) ed
 **Effetti sonori**. Con **Gioco nuovo (1 livello da riempire)** parti da una sola piramide e aggiungi i livelli con **+ Nuovo**.
 
+**Come si gioca a Nocciola e il Frutteto Sotterraneo.** Nocciola, il ghiro minatore con l'elmetto e la lampada,
+scende sotto il frutteto: dove cammina **scava una galleria**. Il livello finisce quando ha raccolto **tutti i frutti**
+sepolti oppure quando ha fermato **tutti i nemici** del livello (in alto vedi quanti frutti e quanti nemici mancano). Otto frutti presi uno dopo
+l'altro senza fermarsi danno un bonus.
+**Comandi:** frecce o W/A/S/D (o la levetta del joypad) per muoversi; tieni premuto il **clic sinistro** dalla parte
+dove vuoi andare. **Spazio** (o A del joypad, Z, X o clic destro) lancia il **seme rimbalzino**: corre nelle gallerie,
+cerca il nemico più vicino e lo ferma, poi ricresce in mano a Nocciola dopo qualche secondo (se non trova nessuno torna
+indietro). **I pesi** (angurie, zucche, pigne giganti, palle di neve) traballano e **cadono** quando sotto si apre una
+galleria: schiacciano i nemici (più ne prendono insieme, più punti) ma anche Nocciola; spinti di lato si spostano di una
+casella. Un peso caduto si rompe e per qualche secondo si può raccogliere per altri punti.
+**I nemici** escono dal **ceppo** in mezzo al campo: i **Bruchi Brontoloni** camminano solo nelle gallerie e ti
+inseguono, ma se non ti raggiungono si arrabbiano e si mettono a scavare; i **Ruspini** (scarabei con la pala) scavano
+dritti verso di te. Alcuni bruchi hanno un **fiore** in testa: fermarli dà un **petalo**; con 7 petali hai una vita in più.
+A metà dei frutti sul ceppo compare il **barattolo di miele**: prendilo e arrivano l'**Ape Regina** e due **fuchi**, che
+volano attraverso la terra: fermarli vale tanti punti. Si salva in automatico all'inizio di ogni livello.
+Nello Studio si cambiano **Livelli** (paesaggio, frutto, peso, colori della terra e del cielo, buio, gruppi di frutti,
+pesi, quanti bruchi e ruspini da fermare e quanti in campo insieme, ogni quanti secondi escono, velocità, bruchi col fiore,
+miele, bonus, gallerie nuove ogni partita, musica, effetti speciali, sfondo tuo), **Nemici** (bruco, ruspino, Ape Regina,
+fuco: colori, velocità, punti, pazienza prima di arrabbiarsi, grafica tua), **Nocciola e regole** (colori del pelo,
+dell'elmetto e della sciarpa, velocità, vite, vite extra, punti, il seme rimbalzino, petali per una vita, scritte,
+musiche) ed **Effetti sonori**. Con **Gioco nuovo (1 livello da riempire)** parti da un solo campo e aggiungi i livelli con **+ Nuovo**.
+
 **Ogni partita è diversa.** Il seme della partita cambia le formazioni, i nemici, le capsule, i prezzi del
 mercato e le borse di monete perse. Il **regista** (IA adattiva) osserva come giochi (precisione, vite perse,
 tempo) e regola la sfida fra facile e difficile; in Querciaverde cambia quanta vita costano i combattimenti e i prezzi.
@@ -923,7 +946,7 @@ La musica dei giochi è nella sezione **Audio** (si riscrive nota per nota) e si
 gli effetti sonori si sostituiscono con quelli creati in Audio. Anche **Claude** può cambiare i dati
 ("aggiungi un capitolo nel deserto", "rendi i boss più forti").
 
-Da riga di comando: `StudioVideogiochi --crea-arcade stellaria|sciame|polvere|querciaverde|lince|piramide Gioco.exe [base.exe [progetto.gioco]]`;
+Da riga di comando: `StudioVideogiochi --crea-arcade stellaria|sciame|polvere|querciaverde|lince|piramide|frutteto Gioco.exe [base.exe [progetto.gioco]]`;
 `--prova-arcade nome secondi` fa giocare il pilota automatico e controlla i salvataggi.
 
 ### Il collaudo con 50 giochi

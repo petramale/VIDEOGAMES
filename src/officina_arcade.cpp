@@ -1,5 +1,5 @@
 // Sezione "Gioco arcade" dell'officina: l'editor dei nuovi tipi di gioco (Stellaria, Sciame di Orione,
-// Polvere da Sparo, Querciaverde, Agente Lince, Gocciolo). Ogni gioco descrive le sue parti modificabili con uno schema
+// Polvere da Sparo, Querciaverde, Agente Lince, Gocciolo, Nocciola). Ogni gioco descrive le sue parti modificabili con uno schema
 // (categorie, elenchi ed i loro campi); qui diventano elenchi, numeri, colori, scelte, brani ed effetti.
 // A destra un'anteprima dal vivo del livello scelto; F5 prova il gioco da quel livello.
 #include "officina.h"
@@ -47,7 +47,7 @@ bool Officina::SezioneVisibile(int i) const {
     Sezione s = (Sezione)i;
     if (progetto.EArcade()) return s == Sezione::Home || s == Sezione::Arcade || s == Sezione::Audio || s == Sezione::Comandi ||
                                    s == Sezione::Personaggi || s == Sezione::Oggetti || s == Sezione::Animazioni || s == Sezione::Scenari || s == Sezione::Migliora;
-    return true;   // la scheda Gioco arcade c'e' sempre: da li' si aprono i sei giochi arcade
+    return true;   // la scheda Gioco arcade c'e' sempre: da li' si aprono i sette giochi arcade
 }
 
 void Officina::SincronizzaArcade() {
@@ -520,7 +520,7 @@ void Officina::SceltaArcade(Rectangle r) {
         genereNuovo = (int)Genere::Totale; arcadeEsempio = 0; titoloNuovo = "Il mio gioco arcade"; finestra = 1;
     }
     y += 70 * s;
-    y += Ui::TestoACapo("Oppure parti da uno dei sei esempi completi e cambialo come vuoi: livelli, ondate, nemici, boss, colori, "
+    y += Ui::TestoACapo("Oppure parti da uno dei sette esempi completi e cambialo come vuoi: livelli, ondate, nemici, boss, colori, "
                         "velocita', musica ed effetti sonori.",
                         x, y, w, Ui::TestoChiaro(), Ui::T()) + 18 * s;
     const auto& nomi = arcade::Nomi();
@@ -529,9 +529,10 @@ void Officina::SceltaArcade(Rectangle r) {
                            "Corri e spara nel West: 10 missioni con boss, ostaggi da liberare, dinamite e il carro Bisonte.",
                            "Avventura isometrica dipinta: 12 capitoli, missioni, mercato, ricette, combattimenti e mappa.",
                            "Infiltrazione a stanze: 6 settori di una torre, ascensori, 5 robot, mobili da perquisire, codice da ricomporre a tempo.",
-                           "Salti sulla piramide: 16 livelli in 4 mondi, cubi che cambiano colore, 5 nemici, nuvolette di fuga e 4 regole dei colori." };
-    const int quanti = std::min((int)nomi.size(), 6), righe = (quanti + 1) / 2;
-    float cw = (w - 12 * s) / 2, ch = (quanti > 4 ? 104 : 128) * s;
+                           "Salti sulla piramide: 16 livelli in 4 mondi, cubi che cambiano colore, 5 nemici, nuvolette di fuga e 4 regole dei colori.",
+                           "Scava e raccogli: 24 livelli in 4 mondi, gallerie, frutti, pesi che cadono, bruchi e ruspini, il seme rimbalzino e l'Ape Regina." };
+    const int quanti = std::min((int)nomi.size(), 7), righe = (quanti + 1) / 2;
+    float cw = (w - 12 * s) / 2, ch = (quanti > 6 ? 96 : quanti > 4 ? 104 : 128) * s;
     for (int i = 0; i < quanti; i++) {
         Rectangle c = { x + (i % 2) * (cw + 12 * s), y + (i / 2) * (ch + 12 * s), cw, ch };
         bool sopra = Ui::MouseSu(c);
