@@ -103,3 +103,7 @@ SALA_INFO("rovo", "Il Bruco di Rovo", "Sparatutto: il bruco nell'orto",
 SALA_GIOCO(CreaPozzo)
 SALA_INFO("pozzo", "Il Pozzo dei Cristalli", "Sparatutto: il pozzo al neon",
           "L'Artiglio di Luce gira sul bordo di pozzi di cristallo dalle forme diverse e spara giu' per le corsie: Pinze che saltano di corsia, Cisterne che si aprono, Punte che lasciano spine, Pulsar e Frizzi. Alla fine ci si tuffa nel pozzo.", 3, CreaPozzo)
+
+SALA_GIOCO(CreaIncursione)
+SALA_INFO("incursione", "Incursione Carburante", "Sparatutto: incursione a sezioni",
+          "Il jet Rondone vola sopra montagne, grotte, citta' e labirinti: spara davanti, sgancia bombe e fa benzina colpendo i serbatoi. Razzi che partono da terra, dischi volanti, meteore e in fondo la base del Barone Bullone.", 3, CreaIncursione)
