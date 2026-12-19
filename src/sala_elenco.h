@@ -38,3 +38,7 @@ SALA_INFO("sepolcro", "Il Sepolcro di Sabbiadoro", "Labirinto: la tomba a scorri
 SALA_GIOCO(CreaRicciolo)
 SALA_INFO("ricciolo", "Ricciolo il Riccio Guardiano", "Labirinto: museo coi trampolini",
           "Un riccio guardiano recupera gli oggetti rubati dalle Volpi Ladre in un museo a piani: trampolini che si consumano, porte da spalancare sulle volpi, porte magiche con l'onda di luce.", 1, CreaRicciolo)
+
+SALA_GIOCO(CreaRocca)
+SALA_INFO("rocca", "Quattro Lame per Rocca Buia", "Labirinto: sotterranei dei quattro eroi",
+          "Cavaliera, Cacciatore, Alchimista o Giullare nei sotterranei di Rocca Buia: covi che sfornano mostri, salute che cala, cibo, chiavi, porte, pozioni e la botola per scendere.", 1, CreaRocca)
