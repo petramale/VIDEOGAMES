@@ -265,7 +265,7 @@ public:
         o.A = 23; o.anelli = NumDi(Liv(), "anelli", 0.12f);
         int pianta = IntDi(Liv(), "pianta", 0);
         Caso r;
-        if (pianta > 0) r.Semina((uint64_t)pianta * 7919 + 13); else r.Semina(caso.Nuovo());
+        if (pianta > 0) r.Semina((uint64_t)pianta * 7919 + 13); else r.Semina(seme * 7919 + (uint64_t)livello * 131 + 5);
         GeneraLabirinto(g, r, o);
         cella = std::min(966.0f / g.A, 1800.0f / g.L);
         orig = { (1920 - g.L * cella) / 2, HUD + (1080 - HUD - g.A * cella) / 2 };

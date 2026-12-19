@@ -194,7 +194,7 @@ public:
         o.casa = false; o.tunnel = false; o.anelli = 0.38f;
         Caso r;
         int pianta = IntDi(Liv(), "pianta", 0);
-        if (pianta > 0) r.Semina((uint64_t)pianta * 104729 + 7); else r.Semina(caso.Nuovo());
+        if (pianta > 0) r.Semina((uint64_t)pianta * 104729 + 7); else r.Semina(seme * 7919 + (uint64_t)livello * 131 + 5);
         GeneraLabirinto(g, r, o);
         // piazze: qualche giardino in meno per avere incroci larghi
         for (int k = 0; k < g.L * g.A / 60; k++) { int x = r.I(2, g.L - 3), y = r.I(2, g.A - 3); if (g.At(x, y) == 1 && (x % 2 == 0) != (y % 2 == 0)) g.At(x, y) = 0; }
@@ -208,13 +208,13 @@ public:
             return Masso(x, y);
         };
         for (int tent = 0; (int)bandiere.size() < nb && tent < 5000; tent++) {
-            int x = caso.I(1, g.L - 2), y = caso.I(1, g.A - 2);
+            int x = r.I(1, g.L - 2), y = r.I(1, g.A - 2);
             if (!Strada(x, y) || Occupata(x, y)) continue;
             bandiere.push_back({ x, y });
         }
-        stella = bandiere.empty() ? -1 : caso.I(0, (int)bandiere.size() - 1);
+        stella = bandiere.empty() ? -1 : r.I(0, (int)bandiere.size() - 1);
         for (int tent = 0; (int)massi.size() < nm && tent < 5000; tent++) {
-            int x = caso.I(1, g.L - 2), y = caso.I(1, g.A - 2);
+            int x = r.I(1, g.L - 2), y = r.I(1, g.A - 2);
             if (!Strada(x, y) || Occupata(x, y)) continue;
             // un masso non deve chiudere l'unico passaggio: solo nei corridoi con almeno 2 uscite dopo
             int uscite = 0; for (int k = 0; k < 4; k++) uscite += Strada(x + DX[k], y + DY[k]);

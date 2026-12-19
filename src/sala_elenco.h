@@ -18,3 +18,7 @@ SALA_INFO("tappo", "Tappo Rally", "Labirinto: rally con il radar",
 SALA_GIOCO(CreaPennello)
 SALA_INFO("pennello", "Il Pennello di Tinta", "Labirinto: dipingi i riquadri",
           "Tinto l'imbianchino ridipinge il graticcio di un vecchio palazzo: ogni riquadro chiuso si riempie di colore. Barattoli dispettosi, pochi salti, i quattro angoli per lavarli via.", 1, CreaPennello)
+
+SALA_GIOCO(CreaGrillo)
+SALA_INFO("grillo", "Grillo Ventaglio e i Cancelletti Rotanti", "Labirinto: cancelletti girevoli",
+          "Un grillo con le ali a ventaglio raccoglie il polline e gira i cancelletti per chiudere la strada agli insetti. Cuori blu, lettere F-I-O-R-E, funghetti velenosi, ortaggio che congela.", 1, CreaGrillo)
