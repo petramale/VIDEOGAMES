@@ -170,3 +170,6 @@ SALA_INFO("guado", "Il Grande Guado di Ranocchio Lino", "Corse e varie: attraver
 SALA_GIOCO(CreaFaro)
 SALA_INFO("faro", "Curva del Faro", "Corse e varie: corsa in prospettiva",
           "Nina guida la Saetta sui circuiti in riva al mare, fra colline, canyon, citta' di notte e passi innevati: un giro di qualifica contro il tempo decide la partenza, poi la gara contro le monoposto rivali, con il tempo che si allunga a ogni giro.", 5, CreaFaro)
+SALA_GIOCO(CreaOmbra)
+SALA_INFO("ombra", "Auto Ombra", "Corse e varie: auto spia armata",
+          "L'agente Vera guida l'Ombra su una lunga strada vista dall'alto: la banda del Ragno sperona, taglia e bombarda, i cittadini vanno rispettati. Il Furgone Arsenale da' olio, fumo e missili; sul fiume l'Ombra diventa un motoscafo.", 5, CreaOmbra)
