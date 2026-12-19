@@ -973,6 +973,23 @@ Da riga di comando: `--crea-arcade bocconcino|lumilla|tappo|pennello|grillo|zapp
 
 Da riga di comando: `--crea-arcade cantiere|liana|spazzacamini|pepita|fiammiferino|marmotta|scavatesori|schiuma|cavaliere|ciottolo Gioco.exe [base.exe]`.
 
+**Categoria 3 – Sparatutto spaziali (10 giochi)**
+
+| Gioco | Cosa fai | Azione / speciale |
+|---|---|---|
+| **Guardiano delle Colonie** | La navetta vola sopra un pianeta che gira tutto intorno (radar nella barra in alto): difendi i coloni dai Rapitori, riprendi quelli che cadono e posali a terra. Se i coloni finiscono, i nemici diventano Mutanti. Bombardieri, Baccelli, Sciamini, Cacciatori. | Azione = laser; speciale = bomba a tutto schermo; C / Y = iperspazio |
+| **Ali di Brace** | Lo Scudo Celeste spara alle Scintille e alle Fenici (le ali si spaccano e ricrescono, va colpito il corpo); in fondo la Nave Madre: buca il nastro e lo scafo e colpisci il Re Brace. | Azione = due colpi alla volta; speciale = scudo (la nave sta ferma) |
+| **Cupole di Vetro** | Difendi sei città sotto le cupole dai missili che cadono: il mirino si muove col mouse, tre batterie con i colpi contati, le esplosioni fanno catena. | Clic = batteria più vicina; Z/X = sinistra; C = destra |
+| **Il Bruco di Rovo** | Lo gnomo Spruzzino difende l'orto dal bruco che scende fra i funghi; ogni pezzo colpito diventa un fungo. Ragnetto, Pulce e Scorpione. | Azione = spruzzo continuo |
+| **Il Pozzo dei Cristalli** | Giri sul bordo di un pozzo a 16 corsie (8 forme) e spari giù: Pinze, Cisterne, Punte, Pulsar, Frizzi. Alla fine ti tuffi evitando le spine. | Azione = sparo; speciale = Lampo (2 per pozzo) |
+| **Incursione Carburante** | Il jet Rondone attraversa sei sezioni (montagne, grotta dei dischi, meteore, città, labirinto, base): la benzina cala, si fa il pieno colpendo i serbatoi; in fondo bombarda la base. | Azione = sparo; speciale = bomba |
+| **Stazioni di Nebbia** | La Stella Bianca vola in otto direzioni in uno spazio che si avvolge: distruggi le stazioni (sei cannoni o il nucleo aperto) guardando il radar. Asteroidi, mine, Caccia, Siluri; la Spia fa scattare l'allarme rosso. | Azione = spara davanti e dietro |
+| **Fortezza Obliqua** | Il caccia Cuneo vola in una fortezza vista di sbieco: altimetro e ombra per la quota, varchi, muretti, barriere elettriche, cannoni, razzi, serbatoi; fra le fortezze la battaglia nello spazio, in fondo il Colosso. | Azione = sparo |
+| **Spirale verso il Sole** | La nave Girasole gira attorno allo schermo e spara verso il centro; le squadriglie entrano a spirale. Il satellite di mezzo dà il colpo doppio; ogni ondata è un balzo verso il prossimo pianeta, fino al Sole. | Azione = sparo |
+| **Rotta Prismatica** | La nave Prisma attraversa i mondi di cristallo: le capsule accendono la barra in basso (Velocità, Missile, Doppio, Laser, Ombra, Scudo). Montagne e giardini di cristalli, basi coi portelli, in fondo la Corazza: abbatti gli scudi e colpisci il nucleo. | Azione = sparo; speciale = prendi il potenziamento acceso |
+
+Da riga di comando: `--crea-arcade guardiano|brace|cupole|rovo|pozzo|incursione|nebbia|obliqua|spirale|prismatica Gioco.exe [base.exe]`.
+
 ### Il collaudo con 50 giochi
 
 Lo studio contiene una prova automatica che crea **50 giochi completi** in 8 categorie (piattaforme, mondo aperto,
