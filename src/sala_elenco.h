@@ -34,3 +34,7 @@ SALA_INFO("foca", "Foca Brezza e i Blocchi di Ghiaccio", "Labirinto: spingi il g
 SALA_GIOCO(CreaSepolcro)
 SALA_INFO("sepolcro", "Il Sepolcro di Sabbiadoro", "Labirinto: la tomba a scorrimento",
           "Sabina l'esploratrice attraversa una lunga tomba che scorre: chiave d'oro, porta d'uscita, tesori. La lanterna spara solo di lato, il lampo fa sparire le creature, l'olio finisce.", 1, CreaSepolcro)
+
+SALA_GIOCO(CreaRicciolo)
+SALA_INFO("ricciolo", "Ricciolo il Riccio Guardiano", "Labirinto: museo coi trampolini",
+          "Un riccio guardiano recupera gli oggetti rubati dalle Volpi Ladre in un museo a piani: trampolini che si consumano, porte da spalancare sulle volpi, porte magiche con l'onda di luce.", 1, CreaRicciolo)
