@@ -899,6 +899,10 @@ o un **clic** dalla parte del cubo dove vuoi saltare. Se salti fuori dalla piram
 **Le regole dei colori** (una per livello): *Un salto basta*; *Due salti* (prima il colore di mezzo, poi quello
 giusto); *Avanti e indietro* (se ripassi su un cubo già fatto torna al colore di partenza); *Il colore torna indietro*
 (due salti, ma ripassando torna al colore di mezzo).
+**La dimostrazione.** Prima di ogni livello un riquadro mostra una piccola piramide: Gocciolo salta avanti e indietro
+su due cubi e si vede, salto per salto, come cambiano i colori con la regola di quel livello ("colore di mezzo",
+"colore giusto!", "attento: torna indietro!"). Dura 5 secondi; un tasto o un clic la salta. In **Gocciolo e regole**
+il campo **Dimostrazione prima del livello** ne cambia la durata (0 = niente dimostrazione).
 **I nemici:** la **Brace** rotola giù a caso fino in fondo; la **Ghianda** scende come la brace, in fondo si schiude ed
 esce **Spinello** il riccio, che ti insegue; la **Brinella** ricopre di brina i cubi (tornano al colore di partenza): se
 la prendi fai punti; la **Lucciola d'oro** se la prendi ferma tutti i nemici per qualche secondo (e non fanno male); il
