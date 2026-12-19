@@ -135,3 +135,7 @@ SALA_INFO("fante", "Fante e Cingolo", "Guerra: il soldato e i carri",
 SALA_GIOCO(CreaCieli)
 SALA_INFO("cieli", "Cieli di Ieri", "Guerra: l'aereo del tempo",
           "La Lancetta resta al centro e il cielo con le nuvole gira tutto intorno: biplani di tela, caccia a elica, jet, missili, elicotteri, dischi volanti. Abbattuti abbastanza aerei arriva la Nave Madre dell'epoca: abbattila e si salta all'epoca dopo.", 4, CreaCieli)
+
+SALA_GIOCO(CreaFreccia)
+SALA_INFO("freccia", "Freccia d'Argento", "Guerra: due armi, aria e suolo",
+          "Sparatutto verticale sopra boschi, fiumi, strade e disegni nella sabbia: il laser per chi vola e le bombe sul mirino per torrette, carri e cupole. Obelischi nascosti da scoprire e in fondo la Fortezza Ottagonale.", 4, CreaFreccia)
