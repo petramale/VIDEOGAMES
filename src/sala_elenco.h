@@ -26,3 +26,7 @@ SALA_INFO("grillo", "Grillo Ventaglio e i Cancelletti Rotanti", "Labirinto: canc
 SALA_GIOCO(CreaZappetta)
 SALA_INFO("zappetta", "Zappetta e il Sottosuolo Gommoso", "Labirinto: scava le gallerie",
           "Una piccola minatrice scava gallerie nel giardino e gonfia di schiuma i Muffoli e i Lucertoli. Massi che cadono, mostri fantasma che passano nella terra, ortaggi bonus.", 1, CreaZappetta)
+
+SALA_GIOCO(CreaFoca)
+SALA_INFO("foca", "Foca Brezza e i Blocchi di Ghiaccio", "Labirinto: spingi il ghiaccio",
+          "Una foca con la sciarpa spinge i blocchi di ghiaccio per schiacciare i Fiocchetti. Uova nascoste nei blocchi, muretto da scuotere, tre cristalli da mettere in fila.", 1, CreaFoca)
