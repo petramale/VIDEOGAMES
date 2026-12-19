@@ -47,3 +47,7 @@ SALA_INFO("rocca", "Quattro Lame per Rocca Buia", "Labirinto: sotterranei dei qu
 SALA_GIOCO(CreaCantiere)
 SALA_INFO("cantiere", "Scalata al Cantiere Ventoso", "Piattaforme: travi e scale",
           "Rita la carpentiera sale l'impalcatura per salvare Micio: l'orso Brontolo fa rotolare i tubi giu' per le travi. Salti, scale, chiave inglese a tempo, scintille dal bidone.", 2, CreaCantiere)
+
+SALA_GIOCO(CreaLiana)
+SALA_INFO("liana", "Cucciolo Liana", "Piattaforme: liane e frutti",
+          "Un piccolo koala si arrampica sulle liane per liberare la mamma chiusa in gabbia dal corvo Gracchio. Due liane insieme per salire svelti, granchi di pietra, uccelli in picchiata e frutti da far cadere sui nemici.", 2, CreaLiana)
