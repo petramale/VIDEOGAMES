@@ -55,3 +55,7 @@ SALA_INFO("liana", "Cucciolo Liana", "Piattaforme: liane e frutti",
 SALA_GIOCO(CreaSpazzacamini)
 SALA_INFO("spazzacamini", "Due Spazzacamini", "Piattaforme: rovescia e calcia",
           "Tizzo e Cenere puliscono i comignoli di una vecchia fabbrica: colpi da sotto i piani per rovesciare topi di fuliggine, granchi di carbone e mosconi, poi un calcio per buttarli giu'. Soffietto, monete e fiammelle.", 2, CreaSpazzacamini)
+
+SALA_GIOCO(CreaPepita)
+SALA_INFO("pepita", "Chef Pepita e la Torre del Tramezzino", "Piattaforme: componi i tramezzini",
+          "La cuoca Pepita cammina sugli strati (pane, lattuga, formaggio, pomodoro, prosciutto) e li fa cadere fino ai piatti. Olive, cetrioli e peperoncini la inseguono: una spolverata di farina li stordisce, uno strato che cade li schiaccia.", 2, CreaPepita)
