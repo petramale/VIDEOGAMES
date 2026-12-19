@@ -42,3 +42,8 @@ SALA_INFO("ricciolo", "Ricciolo il Riccio Guardiano", "Labirinto: museo coi tram
 SALA_GIOCO(CreaRocca)
 SALA_INFO("rocca", "Quattro Lame per Rocca Buia", "Labirinto: sotterranei dei quattro eroi",
           "Cavaliera, Cacciatore, Alchimista o Giullare nei sotterranei di Rocca Buia: covi che sfornano mostri, salute che cala, cibo, chiavi, porte, pozioni e la botola per scendere.", 1, CreaRocca)
+
+// ---------------- Categoria 2: Piattaforme e scalate ----------------
+SALA_GIOCO(CreaCantiere)
+SALA_INFO("cantiere", "Scalata al Cantiere Ventoso", "Piattaforme: travi e scale",
+          "Rita la carpentiera sale l'impalcatura per salvare Micio: l'orso Brontolo fa rotolare i tubi giu' per le travi. Salti, scale, chiave inglese a tempo, scintille dal bidone.", 2, CreaCantiere)
