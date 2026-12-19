@@ -115,3 +115,7 @@ SALA_INFO("nebbia", "Stazioni di Nebbia", "Sparatutto: le stazioni a sei cannoni
 SALA_GIOCO(CreaObliqua)
 SALA_INFO("obliqua", "Fortezza Obliqua", "Sparatutto: la fortezza vista di sbieco",
           "Il caccia Cuneo vola dentro una fortezza vista di sbieco, con l'altimetro e l'ombra per capire la quota: varchi nei muri, muretti, barriere elettriche, cannoni, razzi, serbatoi e antenne. Fra le fortezze la battaglia nello spazio, in fondo il Colosso.", 3, CreaObliqua)
+
+SALA_GIOCO(CreaSpirale)
+SALA_INFO("spirale", "Spirale verso il Sole", "Sparatutto: la spirale orbitale",
+          "La nave Girasole gira attorno allo schermo e spara verso il centro, da dove entrano a spirale le squadriglie dello Sciame Freddo. Satelliti per il colpo doppio, balzi di pianeta in pianeta fino al Sole.", 3, CreaSpirale)
