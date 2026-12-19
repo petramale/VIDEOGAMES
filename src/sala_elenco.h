@@ -99,3 +99,7 @@ SALA_INFO("cupole", "Cupole di Vetro", "Sparatutto: difendi le citta'",
 SALA_GIOCO(CreaRovo)
 SALA_INFO("rovo", "Il Bruco di Rovo", "Sparatutto: il bruco nell'orto",
           "Lo gnomo Spruzzino difende l'orto dal Bruco di Rovo, che scende fra i funghi e si spezza in due a ogni colpo. Ragnetti che mangiano i funghi, la Pulce che li semina e lo Scorpione che li avvelena. Si gioca col mouse.", 3, CreaRovo)
+
+SALA_GIOCO(CreaPozzo)
+SALA_INFO("pozzo", "Il Pozzo dei Cristalli", "Sparatutto: il pozzo al neon",
+          "L'Artiglio di Luce gira sul bordo di pozzi di cristallo dalle forme diverse e spara giu' per le corsie: Pinze che saltano di corsia, Cisterne che si aprono, Punte che lasciano spine, Pulsar e Frizzi. Alla fine ci si tuffa nel pozzo.", 3, CreaPozzo)
