@@ -163,3 +163,7 @@ SALA_INFO("incursore", "L'Incursore Silenzioso", "Guerra: il coltello e le armi 
 SALA_GIOCO(CreaGiungla)
 SALA_INFO("giungla", "Due Cuori di Giungla", "Guerra: due soldati e i carri da guidare",
           "Ruggine e la compagna Corallo risalgono la Giungla dei Pappagalli: mitra, granate contate, fiumi da guadare, casematte e carri Cobra. I carri Tigre vuoti si guidano finche' c'e' benzina, e in fondo le guardie del Tempio del Generale Cobra.", 4, CreaGiungla)
+
+SALA_GIOCO(CreaGuado)
+SALA_INFO("guado", "Il Grande Guado di Ranocchio Lino", "Corse e varie: attraversa strada e fiume",
+          "Ranocchio Lino porta i cinque girini a casa: attraversa la Strada dei Carretti fra furgoncini, trattori, biciclette e camion, poi il fiume saltando su tronchi, tartarughe che si tuffano e ninfee. Mosca d'oro, serpe sull'argine e luccio nelle tane.", 5, CreaGuado)
