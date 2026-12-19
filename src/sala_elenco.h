@@ -155,3 +155,7 @@ SALA_INFO("gabbiani", "Rotta dei Gabbiani", "Guerra: aerei a elica sull'oceano",
 SALA_GIOCO(CreaRoccia)
 SALA_INFO("roccia", "Sergente Roccia", "Guerra: il commando solitario",
           "Il Sergente Roccia risale da solo il Canyon del Sole col mitra e le bombe a mano contate: soldati, lanciatori, trincee, baracche, moto, fiumi da passare sui ponti, prigionieri da liberare e in fondo la squadra che esce dal Cancello del Forte Scorpione.", 4, CreaRoccia)
+
+SALA_GIOCO(CreaIncursore)
+SALA_INFO("incursore", "L'Incursore Silenzioso", "Guerra: il coltello e le armi raccolte",
+          "Sparviero attraversa di notte la Base del Faro con il solo coltello: soldati, saltatori, tiratori, cani e mortai. Gli Ufficiali lasciano il Lanciafiamme, il Razzo o le Granate; si sale sulle passerelle con le scale e in fondo si batte la squadra del camion.", 4, CreaIncursore)
