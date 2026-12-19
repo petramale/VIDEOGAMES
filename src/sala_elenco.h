@@ -185,3 +185,5 @@ SALA_INFO("olimpiadi", "Olimpiadi del Bosco", "Corse e varie: atletica a colpi d
 SALA_GIOCO(CreaPagoda)
 SALA_INFO("pagoda", "La Pagoda dei Cinque Piani", "Corse e varie: arti marziali a scorrimento",
           "Mei sale i cinque piani della Pagoda delle Nebbie a pugni e calci: scagnozzi che afferrano, lanciatori di coltelli, folletti, vasi con serpenti e draghetti, e in fondo a ogni piano un capo diverso fino al Maestro Ombra.", 5, CreaPagoda)
+SALA_GIOCO(CreaPostino)
+SALA_INFO("postino", "Postino in Bicicletta", "Corse e varie: consegne in bicicletta", "Pietro il postino porta la posta lungo una via vista di sbieco, fra cani, skate e automobili.", 5, CreaPostino)
