@@ -22,3 +22,7 @@ SALA_INFO("pennello", "Il Pennello di Tinta", "Labirinto: dipingi i riquadri",
 SALA_GIOCO(CreaGrillo)
 SALA_INFO("grillo", "Grillo Ventaglio e i Cancelletti Rotanti", "Labirinto: cancelletti girevoli",
           "Un grillo con le ali a ventaglio raccoglie il polline e gira i cancelletti per chiudere la strada agli insetti. Cuori blu, lettere F-I-O-R-E, funghetti velenosi, ortaggio che congela.", 1, CreaGrillo)
+
+SALA_GIOCO(CreaZappetta)
+SALA_INFO("zappetta", "Zappetta e il Sottosuolo Gommoso", "Labirinto: scava le gallerie",
+          "Una piccola minatrice scava gallerie nel giardino e gonfia di schiuma i Muffoli e i Lucertoli. Massi che cadono, mostri fantasma che passano nella terra, ortaggi bonus.", 1, CreaZappetta)
