@@ -159,3 +159,7 @@ SALA_INFO("roccia", "Sergente Roccia", "Guerra: il commando solitario",
 SALA_GIOCO(CreaIncursore)
 SALA_INFO("incursore", "L'Incursore Silenzioso", "Guerra: il coltello e le armi raccolte",
           "Sparviero attraversa di notte la Base del Faro con il solo coltello: soldati, saltatori, tiratori, cani e mortai. Gli Ufficiali lasciano il Lanciafiamme, il Razzo o le Granate; si sale sulle passerelle con le scale e in fondo si batte la squadra del camion.", 4, CreaIncursore)
+
+SALA_GIOCO(CreaGiungla)
+SALA_INFO("giungla", "Due Cuori di Giungla", "Guerra: due soldati e i carri da guidare",
+          "Ruggine e la compagna Corallo risalgono la Giungla dei Pappagalli: mitra, granate contate, fiumi da guadare, casematte e carri Cobra. I carri Tigre vuoti si guidano finche' c'e' benzina, e in fondo le guardie del Tempio del Generale Cobra.", 4, CreaGiungla)
