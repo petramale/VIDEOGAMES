@@ -131,3 +131,7 @@ SALA_INFO("radar", "Radar Verde: Duello di Carri", "Guerra: carri in prima perso
 SALA_GIOCO(CreaFante)
 SALA_INFO("fante", "Fante e Cingolo", "Guerra: il soldato e i carri",
           "Il fante Tenace sale la valle verso il Fortino del Colonnello Gufo: spara, lancia bombe a mano oltre i sacchetti e sale sui carri Cingolo vuoti per schiacciare i soldati e spaccare casematte e Bisonti. Una bomba nella porta del fortino vince il livello.", 4, CreaFante)
+
+SALA_GIOCO(CreaCieli)
+SALA_INFO("cieli", "Cieli di Ieri", "Guerra: l'aereo del tempo",
+          "La Lancetta resta al centro e il cielo con le nuvole gira tutto intorno: biplani di tela, caccia a elica, jet, missili, elicotteri, dischi volanti. Abbattuti abbastanza aerei arriva la Nave Madre dell'epoca: abbattila e si salta all'epoca dopo.", 4, CreaCieli)
