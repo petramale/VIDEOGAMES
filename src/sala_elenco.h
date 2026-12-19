@@ -167,3 +167,6 @@ SALA_INFO("giungla", "Due Cuori di Giungla", "Guerra: due soldati e i carri da g
 SALA_GIOCO(CreaGuado)
 SALA_INFO("guado", "Il Grande Guado di Ranocchio Lino", "Corse e varie: attraversa strada e fiume",
           "Ranocchio Lino porta i cinque girini a casa: attraversa la Strada dei Carretti fra furgoncini, trattori, biciclette e camion, poi il fiume saltando su tronchi, tartarughe che si tuffano e ninfee. Mosca d'oro, serpe sull'argine e luccio nelle tane.", 5, CreaGuado)
+SALA_GIOCO(CreaFaro)
+SALA_INFO("faro", "Curva del Faro", "Corse e varie: corsa in prospettiva",
+          "Nina guida la Saetta sui circuiti in riva al mare, fra colline, canyon, citta' di notte e passi innevati: un giro di qualifica contro il tempo decide la partenza, poi la gara contro le monoposto rivali, con il tempo che si allunga a ogni giro.", 5, CreaFaro)
