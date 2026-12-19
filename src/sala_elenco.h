@@ -63,3 +63,7 @@ SALA_INFO("pepita", "Chef Pepita e la Torre del Tramezzino", "Piattaforme: compo
 SALA_GIOCO(CreaFiammiferino)
 SALA_INFO("fiammiferino", "Fiammiferino e le Micce", "Piattaforme: salti e planate",
           "Nella notte della festa Fiammiferino salta altissimo, plana col mantello e spegne i petardi: quello con la miccia accesa va preso per primo, in ordine valgono un premio grande. Gufetti di latta, pipistrelli, trottole e la Stella blu.", 2, CreaFiammiferino)
+
+SALA_GIOCO(CreaMarmotta)
+SALA_INFO("marmotta", "Mamma Marmotta sulla Rupe", "Piattaforme: pugni e scale",
+          "Mamma Marmotta coi guantoni sale la rupe per riprendere il piccolo Pallino: le gazze tirano pigne alte e basse, il Gazzone le lascia cadere dall'alto. Salti, ti abbassi, dai pugni; bacche e campanella.", 2, CreaMarmotta)
