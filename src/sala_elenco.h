@@ -87,3 +87,7 @@ SALA_INFO("ciottolo", "Ciottolo dell'Isola", "Piattaforme: corsa sull'isola",
 SALA_GIOCO(CreaGuardiano)
 SALA_INFO("guardiano", "Guardiano delle Colonie", "Sparatutto: difendi il pianeta",
           "La navetta Sentinella vola sopra un pianeta che gira su se stesso: i Rapitori portano via i coloni e in alto diventano Mutanti. Raggio laser, radar, bombe a tutto schermo e salto nell'iperspazio.", 3, CreaGuardiano)
+
+SALA_GIOCO(CreaBrace)
+SALA_INFO("brace", "Ali di Brace", "Sparatutto: uccelli di fuoco",
+          "Lo Scudo Celeste difende la Luna Bianca dalle ondate di Scintille e di Fenici, che perdono le ali a pezzi e le fanno ricrescere. Alla fine scende la Nave Madre: buca il nastro e lo scafo e colpisci il Re Brace. Lo scudo protegge, ma ferma la nave.", 3, CreaBrace)
