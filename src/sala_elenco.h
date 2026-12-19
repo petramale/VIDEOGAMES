@@ -176,3 +176,6 @@ SALA_INFO("ombra", "Auto Ombra", "Corse e varie: auto spia armata",
 SALA_GIOCO(CreaGrifoni)
 SALA_INFO("grifoni", "La Giostra dei Grifoni", "Corse e varie: giostra di cavalieri volanti",
           "Dama Ginevra cavalca il grifone Ventoso sopra il lago di fuoco: nello scontro vince chi sta piu' in alto con la lancia. I cavalieri dei corvi battuti lasciano uova da prendere prima che si schiudano; attenti alla Mano del Lago e al Falco di Fuoco.", 5, CreaGrifoni)
+SALA_GIOCO(CreaGranite)
+SALA_INFO("granite", "Il Banco delle Granite", "Corse e varie: servi i clienti al bancone",
+          "Tina ha un chiosco sulla spiaggia con quattro banconi: fa scivolare le granite verso i bagnanti assetati, che indietreggiano, bevono e rimandano il bicchiere vuoto da prendere al volo. Le mance fanno suonare la banda.", 5, CreaGranite)
