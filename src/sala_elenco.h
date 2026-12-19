@@ -67,3 +67,7 @@ SALA_INFO("fiammiferino", "Fiammiferino e le Micce", "Piattaforme: salti e plana
 SALA_GIOCO(CreaMarmotta)
 SALA_INFO("marmotta", "Mamma Marmotta sulla Rupe", "Piattaforme: pugni e scale",
           "Mamma Marmotta coi guantoni sale la rupe per riprendere il piccolo Pallino: le gazze tirano pigne alte e basse, il Gazzone le lascia cadere dall'alto. Salti, ti abbassi, dai pugni; bacche e campanella.", 2, CreaMarmotta)
+
+SALA_GIOCO(CreaScavatesori)
+SALA_INFO("scavatesori", "Scavatesori", "Piattaforme: monete e buche",
+          "Ugo lo scavatesori raccoglie le monete del Barone Taccagno nelle gallerie: corre, sale le scale, si appende alle corde e scava buche nei mattoni dove cadono gli sgherri. Prese tutte le monete appare la scala d'oro.", 2, CreaScavatesori)
