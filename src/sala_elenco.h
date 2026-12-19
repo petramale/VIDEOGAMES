@@ -127,3 +127,7 @@ SALA_INFO("prismatica", "Rotta Prismatica", "Sparatutto: la barra dei potenziame
 SALA_GIOCO(CreaRadar)
 SALA_INFO("radar", "Radar Verde: Duello di Carri", "Guerra: carri in prima persona",
           "Dalla feritoia del carro Smeraldo, in una pianura notturna di vulcani disegnata a linee luminose: radar, cubi e piramidi per ripararsi, carri Rospi e Calabroni, Saette a zig-zag e il Disco del mercante.", 4, CreaRadar)
+
+SALA_GIOCO(CreaFante)
+SALA_INFO("fante", "Fante e Cingolo", "Guerra: il soldato e i carri",
+          "Il fante Tenace sale la valle verso il Fortino del Colonnello Gufo: spara, lancia bombe a mano oltre i sacchetti e sale sui carri Cingolo vuoti per schiacciare i soldati e spaccare casematte e Bisonti. Una bomba nella porta del fortino vince il livello.", 4, CreaFante)
