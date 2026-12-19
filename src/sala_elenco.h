@@ -107,3 +107,7 @@ SALA_INFO("pozzo", "Il Pozzo dei Cristalli", "Sparatutto: il pozzo al neon",
 SALA_GIOCO(CreaIncursione)
 SALA_INFO("incursione", "Incursione Carburante", "Sparatutto: incursione a sezioni",
           "Il jet Rondone vola sopra montagne, grotte, citta' e labirinti: spara davanti, sgancia bombe e fa benzina colpendo i serbatoi. Razzi che partono da terra, dischi volanti, meteore e in fondo la base del Barone Bullone.", 3, CreaIncursione)
+
+SALA_GIOCO(CreaNebbia)
+SALA_INFO("nebbia", "Stazioni di Nebbia", "Sparatutto: le stazioni a sei cannoni",
+          "La Stella Bianca vola in otto direzioni in uno spazio che si avvolge e spara davanti e dietro: le stazioni hanno sei cannoni e un nucleo che si apre. Radar, asteroidi, mine, Caccia, Siluri e la Spia che fa scattare l'allarme rosso.", 3, CreaNebbia)
