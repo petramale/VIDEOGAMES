@@ -1,0 +1,67 @@
+// BESTIARIO: le creature realistiche dei giochi (draghi, rospi, pipistrelli, scarabei, ricci, goblin, spettri...).
+// Ogni creatura e' un Modello di scultura.h piu' un "corpo vivo" (Vivo) che la anima da solo: gli si dice dove si trova,
+// quanto corre, se e' in aria, che cosa sta facendo; lui muove zampe, schiena, coda, ali, testa, occhi e respiro.
+#pragma once
+#include "scultura.h"
+#include <memory>
+
+namespace bestie {
+
+// Una molla smorzata: tutto cio' che segue con un po' di ritardo (coda, testa, ali, schiacciamenti).
+struct Molla {
+    float x = 0, v = 0;
+    void Segui(float meta, float dt, float k, float c) { int n = 1 + (int)(dt * 240); float h = dt / n; for (int i = 0; i < n; i++) { v += ((meta - x) * k - v * c) * h; x += v * h; } }
+};
+
+enum Azione { FERMO, ATTACCO, CARICA, COLPITO, FESTA, STORDITO, PRESO, SPAVENTO, RUGGITO };
+
+struct Moto {
+    Vector2 pos{ 0, 0 };        // piedi, in pixel dello schermo
+    Vector2 vel{ 0, 0 };        // pixel al secondo
+    bool aTerra = true;
+    int verso = 1;              // 1 destra, -1 sinistra
+    Azione azione = FERMO;
+    float tAzione = 0;          // secondi da quando e' cominciata
+    Vector2 bersaglio{ 0, 0 };  // che cosa guarda (pixel)
+    bool haBersaglio = false;
+    float ira = 0;              // 0..1
+};
+
+class Vivo {
+public:
+    virtual ~Vivo() {}
+    float scala = 100;          // pixel per unita' del modello
+    void Aggiorna(float dt, const Moto& m);          // avanza l'animazione
+    scu::Attore Attore() const;                      // pronto per il Palco
+    void Riparti() { nuovo = true; }
+    float Fase() const { return passo; }
+    bool PassoOra() const { return toccato; }        // un piede ha toccato terra in questo istante (polvere, suono)
+    void Colpo(float forza) { schiaccio.v -= forza; }
+protected:
+    virtual void Anima(float dt) = 0;                // scrive 'posa'
+    virtual const scu::Modello& Mod() const = 0;
+    virtual void Riquadro(scu::Attore& a) const = 0; // centro e mezzo riquadro
+    scu::Posa posa;
+    Moto m;
+    bool nuovo = true, toccato = false, eraATerra = true;
+    float t = 0, passo = 0, corsa = 0, giro = 25, aria = 0, tBatti = 2, chiusi = 0, tAria = 0;
+    float lunghezzaPasso = 0.9f;                     // unita' percorse in un ciclo di passi
+    Molla schiaccio, piega, testaX, testaY, salita, giraM;
+    float rolla = 0;
+    unsigned seme = 777;
+    float Caso(float a, float b) { seme = seme * 1664525u + 1013904223u; return a + (b - a) * ((seme >> 8) / 16777216.0f); }
+    Vector2 sguardo{ 0, 0 };
+    float pupilla = 0.35f;
+};
+
+struct ColoriDrago { Color dorso{ 158, 40, 18, 255 }, fianco{ 208, 84, 32, 255 }, pancia{ 240, 206, 150, 255 }, macchie{ 96, 24, 14, 255 }, corna{ 214, 190, 148, 255 }, vela{ 214, 104, 44, 255 }, iride{ 250, 190, 40, 255 }; };
+std::unique_ptr<Vivo> CreaDrago(const ColoriDrago& c, float scala, int corporatura = 0);     // 0 cucciolo, 1 adulto
+std::unique_ptr<Vivo> CreaRospo(Color dorso, Color pancia, float scala);
+std::unique_ptr<Vivo> CreaPipistrello(Color pelo, Color ali, float scala);
+std::unique_ptr<Vivo> CreaScarabeo(Color guscio, float scala);
+std::unique_ptr<Vivo> CreaRiccio(Color aculei, float scala);
+std::unique_ptr<Vivo> CreaGoblin(Color pelle, Color cuoio, float scala);
+std::unique_ptr<Vivo> CreaSpettro(Color manto, float scala);
+void Congeda();      // libera i modelli condivisi (alla chiusura)
+
+}  // namespace bestie
