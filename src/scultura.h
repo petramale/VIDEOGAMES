@@ -48,6 +48,7 @@ public:
     // colora ogni punto della pelle (macchie, pancia chiara, strisce)
     std::function<Color(Vector3 p, Vector3 n, Color base)> dipingi;
     // spine, aculei e ciuffi: 'quanti' coni sparsi dove 'dove' dice di si' (0..1), lunghezza e raggio, piegati verso 'verso'
+    // radice con alfa 0 = il colore della pelle in quel punto
     struct Aculei { int quanti; float lungo, raggio; Vector3 verso; float piega; Color radice, punta; std::function<float(Vector3 p, Vector3 n)> dove; bool soloAculei = false; };
     std::vector<Aculei> aculei;
     // membrane (ali): file di punti da un dito all'altro; ogni punto ha il suo osso

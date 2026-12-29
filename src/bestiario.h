@@ -57,6 +57,16 @@ protected:
 struct ColoriDrago { Color dorso{ 158, 40, 18, 255 }, fianco{ 208, 84, 32, 255 }, pancia{ 240, 206, 150, 255 }, macchie{ 96, 24, 14, 255 }, corna{ 214, 190, 148, 255 }, vela{ 214, 104, 44, 255 }, iride{ 250, 190, 40, 255 }; };
 std::unique_ptr<Vivo> CreaDrago(const ColoriDrago& c, float scala, int corporatura = 0);     // 0 cucciolo, 1 adulto
 std::unique_ptr<Vivo> CreaRospo(Color dorso, Color pancia, float scala);
+std::unique_ptr<Vivo> CreaRaganella(Color dorso, Color fianco, Color dita, float scala);
+std::unique_ptr<Vivo> CreaVolpe(Color manto, float scala);
+std::unique_ptr<Vivo> CreaMollosso(Color ferro, Color ottone, float scala);     // il mastino di ferro sulla molla
+// Le persone: corporatura vera (circa sette teste e mezza), abiti a strati. L'altezza e' 1 unita'.
+struct Aspetto {
+    Color pelle{ 222, 170, 134, 255 }, capelli{ 104, 48, 24, 255 }, iride{ 70, 130, 90, 255 };
+    Color camicia{ 206, 192, 160, 255 }, giacca{ 112, 64, 34, 255 }, pantaloni{ 92, 84, 62, 255 }, stivali{ 66, 42, 28, 255 }, sciarpa{ 176, 36, 30, 255 };
+    bool donna = true, conGiacca = true, conSciarpa = true, conBorsa = true;
+};
+std::unique_ptr<Vivo> CreaUmano(const Aspetto& a, float scala);
 std::unique_ptr<Vivo> CreaPipistrello(Color pelo, Color ali, float scala);
 std::unique_ptr<Vivo> CreaScarabeo(Color guscio, float scala);
 std::unique_ptr<Vivo> CreaRiccio(Color aculei, float scala);

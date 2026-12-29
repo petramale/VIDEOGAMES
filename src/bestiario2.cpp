@@ -49,6 +49,46 @@ void ModellaRospo(Modello& M, Color dorso, Color pancia) {
     for (float z : { 1.0f, -1.0f }) e.Palla(PAL, { 0.210f, 0.383f, 0.089f * z }, 0.045f, B, 0.001f);
     e.Togli({ 0.262f, 0.362f, 0 }, { 0.068f, 0.052f, 0.4f }, 0.004f);
 }
+// LA RAGANELLA: snella, zampe lunghe coi polpastrelli a ventosa, occhi rossi enormi, fianchi a strisce.
+void ModellaRaganella(Modello& M, Color dorso, Color fianco, Color dita) {
+    using namespace ro;
+    M.ossa.assign(TOT, { -1, { 0, 0, 0 } });
+    auto O = [&](int i, int p, float x, float y, float z = 0) { M.ossa[i] = { p, { x, y, z } }; };
+    O(BAC, -1, -0.04f, 0.235f); O(TES, BAC, 0.13f, 0.345f); O(MAN, TES, 0.13f, 0.315f); O(GOL, BAC, 0.18f, 0.26f); O(PAL, TES, 0.195f, 0.435f);
+    for (int l = 0; l < 2; l++) { float z = l ? -1.0f : 1.0f; int c = l ? CSX : CDX, b = l ? BSX : BDX;
+        O(c, BAC, -0.20f, 0.185f, 0.075f * z); O(c + 1, c, 0.06f, 0.205f, 0.200f * z); O(c + 2, c + 1, -0.19f, 0.045f, 0.190f * z);
+        O(b, BAC, 0.13f, 0.265f, 0.095f * z); O(b + 1, b, 0.07f, 0.150f, 0.155f * z); }
+    Color crema{ 244, 238, 214, 255 }, sc = Mescola(dorso, { 10, 40, 20, 255 }, 0.45f);
+    auto dip = [=](Vector3 p, Vector3 n, Color base) {
+        if (base.r == dita.r && base.g == dita.g && base.b == dita.b) return base;
+        float m = std::sin(p.x * 23 + 2 * std::sin(p.z * 19)) * std::sin(p.z * 27 + p.x * 9);
+        Color b = Mescola(dorso, sc, Lim(m * 1.6f - 0.35f, 0, 0.35f)); b = Mescola(b, WHITE, Lim(n.y * 0.16f, 0, 0.14f));
+        float corpo = Lim((0.135f - std::fabs(p.z)) * 40, 0, 1) * Lim((p.y - 0.19f) * 30, 0, 1), arti = Lim((0.02f - n.y) * 5, 0, 1) * (1 - corpo);
+        float lato = Lim((0.22f - n.y) * 6, 0, 1) * Lim((0.13f - p.x) * 20, 0, 1) * corpo;
+        float st = std::sin(p.x * 105 + p.y * 40 + 2); b = Mescola(b, Mescola(fianco, { 246, 214, 90, 255 }, Lim(st * 5 - 2.4f, 0, 1)), lato); b = Mescola(b, Mescola(fianco, dorso, 0.25f), arti * 0.75f);
+        return Mescola(b, crema, Lim((-n.y - 0.38f) * 4.5f, 0, 1));
+    };
+    Pelle& p = M.Nuova(scu::UMIDO, 0.0125f, 0.22f, 0.55f);
+    p.Uovo(BAC, { -0.075f, 0.225f, 0 }, { 0.165f, 0.082f, 0.098f }, dorso, 0.08f, { 0, 0, 26 }); p.Uovo(BAC, { 0.06f, 0.292f, 0 }, { 0.125f, 0.085f, 0.112f }, dorso, 0.08f, { 0, 0, 22 });
+    p.Uovo(TES, { 0.165f, 0.352f, 0 }, { 0.122f, 0.062f, 0.112f }, dorso, 0.07f, { 0, 0, -4 }); p.Togli({ 0.23f, 0.335f, 0 }, { 0.10f, 0.0055f, 0.16f }, 0.006f, { 0, 0, -3 });
+    p.Uovo(GOL, { 0.165f, 0.290f, 0 }, { 0.085f, 0.050f, 0.084f }, crema, 0.05f);
+    for (float z : { 1.0f, -1.0f }) { p.Palla(TES, { 0.185f, 0.420f, 0.078f * z }, 0.050f, dorso, 0.035f); p.Togli({ 0.200f, 0.428f, 0.112f * z }, { 0.044f, 0.042f, 0.028f }, 0.006f); p.Togli({ 0.283f, 0.362f, 0.020f * z }, { 0.006f, 0.005f, 0.005f }, 0.003f); }
+    Pelle &g2 = M.Nuova(scu::UMIDO, 0.0115f, 0.22f, 0.55f), &g3 = M.Nuova(scu::UMIDO, 0.0115f, 0.22f, 0.55f), &g4 = M.Nuova(scu::UMIDO, 0.0115f, 0.22f, 0.55f); g2.dipingi = g3.dipingi = g4.dipingi = dip;   // zampe separate: piegandosi non tirano la pelle del corpo
+    for (int l = 0; l < 2; l++) {
+        float z = l ? -1.0f : 1.0f; int c = l ? CSX : CDX, b = l ? BSX : BDX; Color ar{ 236, 120, 40, 255 };
+        g3.Arto(c, { -0.20f, 0.185f, 0.075f * z }, { 0.06f, 0.205f, 0.200f * z }, 0.046f, 0.029f, dorso, 0.04f); g3.Uovo(c, { -0.09f, 0.195f, 0.135f * z }, { 0.085f, 0.038f, 0.036f }, dorso, 0.03f, { 0, -26 * z, 4 });
+        g2.Arto(c + 1, { 0.06f, 0.205f, 0.200f * z }, { -0.19f, 0.045f, 0.190f * z }, 0.028f, 0.016f, dorso, 0.02f); g2.Uovo(c + 1, { -0.03f, 0.150f, 0.200f * z }, { 0.060f, 0.024f, 0.024f }, dorso, 0.02f, { 0, 0, 33 });
+        g2.Arto(c + 2, { -0.19f, 0.040f, 0.190f * z }, { -0.05f, 0.020f, 0.205f * z }, 0.0165f, 0.013f, dita, 0.012f);
+        for (int d = -2; d <= 2; d++) { Vector3 e{ 0.055f - std::abs(d) * 0.024f, 0.012f, (0.215f + d * 0.036f) * z }; g2.Arto(c + 2, { -0.05f, 0.018f, (0.205f + d * 0.008f) * z }, e, 0.0095f, 0.0062f, dita, 0.008f); g2.Uovo(c + 2, { e.x + 0.006f, 0.0115f, e.z }, { 0.0165f, 0.0095f, 0.0150f }, dita, 0.005f); }
+        g4.Arto(b, { 0.13f, 0.265f, 0.095f * z }, { 0.07f, 0.150f, 0.155f * z }, 0.028f, 0.020f, dorso, 0.03f); g4.Arto(b + 1, { 0.07f, 0.150f, 0.155f * z }, { 0.155f, 0.030f, 0.150f * z }, 0.021f, 0.013f, dorso, 0.015f);
+        for (int d = -1; d <= 2; d++) { Vector3 e{ 0.225f - std::abs(d) * 0.018f, 0.012f, (0.150f + d * 0.034f) * z }; g4.Arto(b + 1, { 0.155f, 0.025f, 0.150f * z }, e, 0.0105f, 0.0062f, dita, 0.008f); g4.Uovo(b + 1, { e.x + 0.006f, 0.0115f, e.z }, { 0.0160f, 0.0095f, 0.0148f }, dita, 0.005f); }
+        (void)ar;
+    }
+    p.dipingi = dip;
+    Pelle& g = M.Nuova(scu::UMIDO, 0.0135f, 0.22f, 0.6f); g.Uovo(MAN, { 0.165f, 0.318f, 0 }, { 0.112f, 0.018f, 0.100f }, crema, 0.02f); g.dipingi = dip;
+    M.Occhi(TES, { 0.196f, 0.426f, 0.083f }, 0.0425f, { 226, 24, 16, 255 }, true);
+    Pelle& e = M.Nuova(scu::UMIDO, 0.0095f, 0.22f, 0.5f); for (float z : { 1.0f, -1.0f }) e.Palla(PAL, { 0.194f, 0.427f, 0.082f * z }, 0.0470f, dorso, 0.001f); e.Togli({ 0.232f, 0.418f, 0 }, { 0.058f, 0.060f, 0.4f }, 0.004f); for (float z : { 1.0f, -1.0f }) e.Togli({ 0.205f, 0.418f, 0.128f * z }, { 0.060f, 0.046f, 0.045f }, 0.004f);
+}
 class Rospo : public Vivo {
 public:
     Rospo(std::shared_ptr<Modello> mo, float s) : M(mo) { scala = s; lunghezzaPasso = 1.05f; giro = 32; pupilla = 0.35f; }
@@ -373,6 +413,7 @@ template <class C> std::unique_ptr<Vivo> Fa(const std::string& n, float s, const
 }  // namespace
 
 std::unique_ptr<Vivo> CreaRospo(Color d, Color p, float s) { return Fa<Rospo>("rospo" + Chiave(d) + Chiave(p), s, [&](Modello& M) { ModellaRospo(M, d, p); }); }
+std::unique_ptr<Vivo> CreaRaganella(Color d, Color f, Color z, float s) { return Fa<Rospo>("raganella" + Chiave(d) + Chiave(f) + Chiave(z), s, [&](Modello& M) { ModellaRaganella(M, d, f, z); }); }
 std::unique_ptr<Vivo> CreaPipistrello(Color p, Color a, float s) { return Fa<Pipistrello>("pipi" + Chiave(p) + Chiave(a), s, [&](Modello& M) { ModellaPipistrello(M, p, a); }); }
 std::unique_ptr<Vivo> CreaScarabeo(Color g, float s) { return Fa<Scarabeo>("scarabeo" + Chiave(g), s, [&](Modello& M) { ModellaScarabeo(M, g); }); }
 std::unique_ptr<Vivo> CreaRiccio(Color a, float s) { return Fa<Riccio>("riccio" + Chiave(a), s, [&](Modello& M) { ModellaRiccio(M, a); }); }

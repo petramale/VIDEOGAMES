@@ -155,6 +155,30 @@ in vec2 fragTexCoord; in vec4 fragColor; out vec4 uscita; uniform sampler2D text
 void main(){float a=0.,w=0.;for(int i=0;i<20;i++){float k=sqrt((float(i)+.5)/20.);float t=float(i)*2.39996;vec2 o=vec2(cos(t),sin(t))*k*vec2(17./1920.,17./1080.);float g=exp(-k*k*1.6);a+=texture(texture0,fragTexCoord+o).a*g;w+=g;}uscita=vec4(0.,0.,0.,a/w*fragColor.a);}
 )GLSL";
 
+const char* FS_CUBO = R"GLSL(
+#version 330
+in vec2 fragTexCoord; in vec4 fragColor; out vec4 uscita; uniform sampler2D texture0; uniform vec2 uRis; uniform vec3 uSopra; uniform vec3 uLati; uniform float uSeme; uniform float uLuce; uniform int uRoba;
+float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fb(vec3 p){return .5*n3(p)+.25*n3(p*2.03+7.)+.125*n3(p*4.1+3.)+.0625*n3(p*8.3+1.);}
+float cas(vec3 p,vec3 b){vec3 d=abs(p)-b;return min(max(d.x,max(d.y,d.z)),0.)+length(max(d,0.));}
+// 1 pietra, 2 smalto, 3 bordo di bronzo
+vec2 mappa(vec3 p){float n=fb(p*3.2+uSeme*7.);float d=cas(p,vec3(.455))-.045;d+=.020*(fb(p*9.+uSeme)-.45);d+=.05*smoothstep(.60,.80,n)*smoothstep(.62,.80,length(max(abs(p)-.18,0.))*1.5);
+ vec3 a=abs(p);float f=max(a.x,a.z);                                             // incavi sui lati: una cornice e un motivo inciso
+ if(p.y<.40){vec2 u=a.x>a.z?vec2(p.z,p.y):vec2(p.x,p.y);float q=max(abs(u.x),abs(u.y));float so=smoothstep(.025,.0,abs(q-.335));d+=so*.026;float r=length(u);float g=smoothstep(.022,.0,abs(r-.20));float an=atan(u.y,u.x);g=max(g,smoothstep(.10,.0,abs(sin(an*3.)*r))*step(r,.19)*step(.05,r));d+=g*.022;}
+ vec2 r=vec2(d,1.);vec3 s=p-vec3(0,.5,0);float t=cas(s,vec3(.385,.020,.385))-.016;t+=.004*(fb(p*14.)-.5);if(t<r.x)r=vec2(t,2.);float b=max(cas(s,vec3(.425,.012,.425))-.012,-cas(s,vec3(.395,.2,.395)));if(b<r.x)r=vec2(b,3.);return r;}
+void main(){vec2 q=(gl_FragCoord.xy-.5*uRis)/uRis.x*2.;q*=.90;vec3 w=normalize(vec3(-1.,-.8165,-1.));vec3 u=normalize(vec3(1.,0.,-1.)),v=cross(u,w);v=normalize(v);if(v.y<0.)v=-v;vec3 c=vec3(0.);float al=0.;
+ for(int k=0;k<4;k++){vec2 o=(vec2(float(k%2),float(k/2))-.5)*.5*2./uRis.x;vec3 ro=(q.x+o.x)*u+(q.y+o.y)*v-w*3.;float t=1.6;vec2 h=vec2(1.,0.);bool ok=false;for(int i=0;i<90;i++){h=mappa(ro+w*t);if(h.x<.0009){ok=true;break;}t+=h.x*.7;if(t>4.6)break;}if(!ok)continue;
+  vec3 p=ro+w*t;vec2 e=vec2(.0022,-.0022);vec3 n=normalize(e.xyy*mappa(p+e.xyy).x+e.yyx*mappa(p+e.yyx).x+e.yxy*mappa(p+e.yxy).x+e.xxx*mappa(p+e.xxx).x);float ao=0.;for(int i=1;i<5;i++){float g=.035*float(i);ao+=max(0.,g-mappa(p+n*g).x);}ao=clamp(1.-ao*3.6,0.,1.);
+  vec3 L=normalize(vec3(-.18,.86,.56));float nl=max(dot(n,L),0.);vec3 H=normalize(L-w);float f=fb(p*5.+uSeme*3.);vec3 a;float sp=.12,po=18.,em=0.;
+  if(h.y<1.5){a=uLati*(.45+1.0*f);float cr=smoothstep(.022,.0,abs(fb(p*3.1+uSeme*5.)-.46));a*=1.-.6*cr;if(uRoba==0){a=mix(a,vec3(.09,.15,.035)*(.6+f),smoothstep(.50,.66,fb(p*2.6+uSeme*9.)+.18*p.y+.1*n.y));}else if(uRoba==1){a=mix(a,vec3(.80,.86,.95),smoothstep(.35,.7,n.y+.7*fb(p*5.)-.15));sp=.5;po=50.;}else if(uRoba==2){em=smoothstep(.030,.0,abs(fb(p*3.1+uSeme*5.)-.46))*1.6;}}
+  else if(h.y<2.5){vec2 g=(p.xz+.4)*5.;vec2 ff=min(fract(g),1.-fract(g));float fu=smoothstep(.02,.07,min(ff.x,ff.y));float id=h31(vec3(floor(g),uSeme));a=uSopra*(.62+.40*id+.35*(f-.4));a*=mix(.35,1.,fu);sp=.9;po=70.;n=normalize(n+.05*(vec3(id,0.,h31(vec3(floor(g),3.)))-.5)*vec3(2,0,2));em=0.;}
+  else{a=vec3(.52,.36,.15)*(.55+.8*f);sp=1.1;po=36.;}
+  vec3 lu=vec3(1.30,1.20,1.04)*nl*1.5+vec3(.34,.42,.56)*(.55+.45*n.y)+vec3(.34,.24,.16)*max(dot(n,normalize(vec3(.8,.1,.2))),0.)*.8;vec3 r=a*lu*(.25+.75*ao);float s=pow(max(dot(n,H),0.),po);r+=sp*s*vec3(1.2,1.12,1.)*ao;if(h.y>1.5&&h.y<2.5){float fr=pow(1.-max(dot(n,-w),0.),3.);r+=vec3(.5,.65,.9)*fr*.5+uSopra*uLuce*1.4;}r+=vec3(1.,.32,.05)*em;
+  r*=.55+.45*smoothstep(-.6,.35,p.y);c+=pow(clamp((r*(2.51*r+.03))/(r*(2.43*r+.59)+.14),0.,1.),vec3(1./2.2));al+=1.;}
+ uscita=al>0.?vec4(c/al,al/4.):vec4(0.);}
+)GLSL";
+
 struct Progr { Shader s{}; std::map<std::string, int> l; bool ok = false;
     int L(const char* n) { auto i = l.find(n); if (i != l.end()) return i->second; int v = GetShaderLocation(s, n); l[n] = v; return v; }
     void F(const char* n, float v) { int k = L(n); if (k >= 0) SetShaderValue(s, k, &v, SHADER_UNIFORM_FLOAT); }
@@ -163,7 +187,7 @@ struct Progr { Shader s{}; std::map<std::string, int> l; bool ok = false;
     void V3(const char* n, float x, float y, float z) { int k = L(n); float v[3] = { x, y, z }; if (k >= 0) SetShaderValue(s, k, v, SHADER_UNIFORM_VEC3); }
     void V4(const char* n, float x, float y, float z, float w) { int k = L(n); float v[4] = { x, y, z, w }; if (k >= 0) SetShaderValue(s, k, v, SHADER_UNIFORM_VEC4); }
 };
-Progr gOmbra, gFondale, gTerreno, gBolle, gLuogo; int gLuogoQuale = -1;
+Progr gCubo, gOmbra, gFondale, gTerreno, gBolle, gLuogo; int gLuogoQuale = -1;
 Texture2D gMac[5]{}; Texture2D gBianca{};
 
 void Carica(Progr& p, const char* fs) { if (p.ok) return; p.s = LoadShaderFromMemory(VS2D, fs); p.l.clear(); p.ok = true; }
@@ -304,6 +328,21 @@ void Terreno::Ombra(Vector2 s, float f) const {
     EndShaderMode();
 }
 
+void Cubo::Libera() { if (tela.id) UnloadRenderTexture(tela); tela = RenderTexture2D{}; }
+void Cubo::Prepara(int roba, Color so, Color la, float usura, float luce, int lato) {
+    if (tela.id && tela.texture.width != lato) Libera();
+    if (!tela.id) tela = NuovaTela(lato, lato);
+    if (!gBianca.id) { Image i = GenImageColor(4, 4, WHITE); gBianca = LoadTextureFromImage(i); UnloadImage(i); }
+    Carica(gCubo, FS_CUBO); auto Li = [](unsigned char v) { return std::pow(v / 255.0f, 2.2f); };
+    gCubo.V2("uRis", (float)lato, (float)lato); gCubo.V3("uSopra", Li(so.r), Li(so.g), Li(so.b)); gCubo.V3("uLati", Li(la.r), Li(la.g), Li(la.b)); gCubo.F("uSeme", usura); gCubo.F("uLuce", luce); gCubo.I("uRoba", roba);
+    Cuoci(tela, gCubo, gBianca, 1);
+}
+void Cubo::Disegna(Vector2 c, float larg, Color t, float rot) const {
+    if (!tela.id) return;
+    // il rombo di sopra (lato 1, visto di tre quarti) e' largo 1.414 su 1.8 del riquadro
+    float w = larg * 1.8f / 1.41421f, ay = 0.5f - 0.5f * 0.8165f / 1.8f * 1.0f;
+    DrawTexturePro(tela.texture, { 0, 0, (float)tela.texture.width, -(float)tela.texture.height }, { c.x, c.y, w, w }, { w * 0.5f, w * ay }, rot, t);
+}
 void IniziaBolle(float t) { Carica(gBolle, FS_BOLLE); if (!gBianca.id) { Image i = GenImageColor(4, 4, WHITE); gBianca = LoadTextureFromImage(i); UnloadImage(i); } gBolle.F("uT", t); BeginShaderMode(gBolle.s); rlSetTexture(gBianca.id); }
 void Bolla(Vector2 c, float r, Vector2 f, float gradi, Color t, float pieno, float fase) {
     float a = gradi * DEG2RAD, ca = std::cos(a), sa = std::sin(a);
@@ -340,6 +379,6 @@ void Macchia(int tipo, Vector2 c, float r, Color col, float gradi, float allunga
     float w = 2 * r * allunga, h = 2 * r;
     DrawTexturePro(gMac[tipo], { 0, 0, 128, 128 }, { c.x, c.y, w, h }, { w / 2, h / 2 }, gradi, col);
 }
-void ChiudiAmbiente() { Scarica(gFondale); Scarica(gOmbra); Scarica(gTerreno); Scarica(gBolle); Scarica(gLuogo); gLuogoQuale = -1; for (auto& t : gMac) { if (t.id) UnloadTexture(t); t = Texture2D{}; } if (gBianca.id) UnloadTexture(gBianca); gBianca = Texture2D{}; }
+void ChiudiAmbiente() { Scarica(gFondale); Scarica(gOmbra); Scarica(gCubo); Scarica(gTerreno); Scarica(gBolle); Scarica(gLuogo); gLuogoQuale = -1; for (auto& t : gMac) { if (t.id) UnloadTexture(t); t = Texture2D{}; } if (gBianca.id) UnloadTexture(gBianca); gBianca = Texture2D{}; }
 
 }  // namespace amb

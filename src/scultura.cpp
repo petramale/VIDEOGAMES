@@ -219,8 +219,10 @@ void Pelle::Costruisci() {
                 int os[3]; float w[3]; Pesi(p, os, w);
                 if (d.v.size() / 3 > 65000) Carica(d);
                 Vector3 b0 = Vector3Subtract(p, Vector3Scale(n, R)), m = Vector3Add(p, Vector3Scale(d1, L * 0.55f)), e = Vector3Add(m, Vector3Scale(d2, L * 0.45f));
+                Color rad = ac.radice, pun = ac.punta;
+                if (!rad.a) { Color q0 = dipingi ? dipingi(p, n, Colore(p)) : Colore(p); auto T = [&](float z) { return Color{ (unsigned char)LimF(q0.r * z, 0, 255), (unsigned char)LimF(q0.g * z, 0, 255), (unsigned char)LimF(q0.b * z, 0, 255), 255 }; }; rad = T(0.62f); pun = T(1.16f); }   // il pelo ha il colore della pelle sotto
                 auto Cm = [&](float k, unsigned char ao) { float j = 0.85f + 0.3f * (q * 37 % 100) / 100.0f; auto M = [&](int a, int b) { return (unsigned char)LimF((a + (b - a) * k) * j, 0, 255); };
-                    return Color{ M(ac.radice.r, ac.punta.r), M(ac.radice.g, ac.punta.g), M(ac.radice.b, ac.punta.b), ao }; };
+                    return Color{ M(rad.r, pun.r), M(rad.g, pun.g), M(rad.b, pun.b), ao }; };
                 int id[7];
                 for (int k = 0; k < 6; k++) {
                     float an = (k % 3) * 2.0944f; Vector3 r = Vector3Add(Vector3Scale(s1, std::cos(an)), Vector3Scale(s2, std::sin(an)));
@@ -361,7 +363,7 @@ void main(){
     g+=(vec3(n3(vRip*75.0),n3(vRip*75.0+5.0),n3(vRip*75.0+9.0))-0.5)*0.30; float m=fb(vRip*7.0/uDett); alb*=(0.45+0.85*m)*mix(0.92,1.28,c0); ruv=uRuvido+0.22*n3(vRip*30.0); sss=0.4;
   } else if(uMateria==9){
     float d=n3(vRip*95.0/uDett); g=(vec3(d,n3(vRip*95.0/uDett+5.0),n3(vRip*95.0/uDett+9.0))-0.5)*0.10; float m=fb(vRip*8.0/uDett); alb*=0.62+0.6*m; metal=0.42; ruv=uRuvido+0.10*m; sss=0.0;
-  } else if(uMateria==1){ float p=n3(vRip*70.0/uDett); g=(vec3(n3(vRip*60.0/uDett+1.0),n3(vRip*60.0/uDett+5.0),n3(vRip*60.0/uDett+9.0))-0.5)*0.35; alb*=0.86+0.28*fb(vRip*8.0)*1.0; alb*=0.94+0.1*p; sss=0.5; }
+  } else if(uMateria==1){ float p=n3(vRip*70.0/uDett); g=(vec3(n3(vRip*60.0/uDett+1.0),n3(vRip*60.0/uDett+5.0),n3(vRip*60.0/uDett+9.0))-0.5)*0.35; float gr=uDett<0.75?0.10:1.0; g*=gr; alb*=mix(1.0,0.86+0.28*fb(vRip*8.0),gr); alb*=mix(1.0,0.94+0.1*p,gr); sss=0.55; }
   else if(uMateria==2){ vec3 q=vRip*vec3(26.0,60.0,60.0)/uDett; g=(vec3(n3(q+1.0),n3(q+5.0),n3(q+9.0))-0.5)*1.1; alb*=0.6+0.7*n3(q*1.4); ruv=0.9; sss=0.35; }
   else if(uMateria==3){ float r=sin(vRip.x*60.0/uDett+vRip.y*70.0/uDett+n3(vRip*14.0)*5.0); alb*=0.42+0.10*r+0.55*fb(vRip*24.0); g=nr.yzx*r*0.12; sss=0.45; }
   else if(uMateria==4){ float r=fb(vRip*18.0/uDett); alb*=0.75+0.4*r; metal=0.9; ruv=clamp(uRuvido+0.35*(r-0.5),0.08,1.0); g=(vec3(n3(vRip*40.0),n3(vRip*40.0+5.0),n3(vRip*40.0+9.0))-0.5)*0.16;

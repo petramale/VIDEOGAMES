@@ -52,6 +52,18 @@ private:
     RenderTexture2D tela{}; Texture2D mappa{};
 };
 
+// Un cubo di pietra scolpito visto dall'alto di tre quarti (la piramide): la faccia di sopra e' smaltata col colore dato.
+// 'usura' cambia crepe e scheggiature, 'luce' accende lo smalto. Il centro della faccia di sopra sta a (0.5, 0.2835) del lato.
+class Cubo {
+public:
+    ~Cubo() { Libera(); }
+    void Prepara(int roba, Color sopra, Color lati, float usura, float luce = 0, int lato = 384);
+    void Disegna(Vector2 centroSopra, float larghezza, Color tinta = WHITE, float rot = 0) const;   // larghezza = del rombo di sopra
+    void Libera();
+    bool Pronto() const { return tela.id != 0; }
+private:
+    RenderTexture2D tela{};
+};
 // Le bolle si disegnano insieme: Inizia, tante Bolla, Fine.
 void IniziaBolle(float tempo);
 // c centro, r raggio, forma = schiacciamento (1,1 = tonda), gradi = direzione dello schiacciamento, tinta, riempi = quanto e' colorata dentro
