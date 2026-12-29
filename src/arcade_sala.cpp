@@ -446,6 +446,13 @@ bool Sala::Ripristina(const std::string& t, std::string& errore) {
     return true;
 }
 
+bool Sala::SfondoProprio() {
+    if (DisegnaSfondo(Liv(), 0)) return true;
+    int l = LuogoSala(); if (l < 0 || l >= amb::LUOGHI) return false;
+    fondaleSala.Prepara(l, 2.0f + (livello % 9) * 1.3f); fondaleSala.Affina(); fondaleSala.Disegna(tempo, { OcchioSala(), 0 }, VeloSala());
+    return true;
+}
+
 }  // namespace sala
 }  // namespace arcade
 

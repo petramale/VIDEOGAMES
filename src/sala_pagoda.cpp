@@ -433,6 +433,9 @@ public:
     }
 
     // ---------------- disegno ----------------
+    int LuogoSala() const override { return amb::PAGODA; }
+    float OcchioSala() const override { return std::sin(camX / 1500.0f) * 0.8f; }
+    float VeloSala() const override { return 0.30f; }
     void Scena() override {
         PreparaGrafica();
         Color muro = ColoreDi(Liv(), "muro", Hex(0x8a2a1a));
@@ -451,10 +454,16 @@ public:
             }
             DrawRectangle(0, (int)HUD, 1920, 50, Hex(0x3a1a0a));
             for (int i = 0; i < 40; i++) DrawRectangle((int)(Avvolgi(i * 60 - camX, 2400) - 240), (int)HUD + 50, 30, 18, Hex(0x5a2a1a));
-            DrawRectangle(0, (int)SUOLO, 1920, (int)(1080 - SUOLO), Hex(0x8a5a2a));
-            for (int i = 0; i < 30; i++) DrawRectangle((int)(Avvolgi(i * 120 - camX, 3600) - 480), (int)SUOLO, 4, (int)(1080 - SUOLO), Hex(0x6a4a1a));
-            DrawRectangle(0, (int)SUOLO, 1920, 8, Hex(0xb8884a));
         }
+        // le colonne vicine, che scorrono, e il pavimento
+        for (int i = (int)(camX / 960) - 1; i < camX / 960 + 3; i++) {
+            float sx = i * 960 + 480 - camX;
+            materia::Asta({ sx, SUOLO }, { sx, HUD }, 58, ColorLerp(muro, Hex(0xc03a20), 0.5f));
+            materia::Lastra(materia::PIETRA, { sx - 42, SUOLO - 26, 84, 26 }, Hex(0xb0a898), { sx, 0 }, 0.5f, 6);
+            materia::Asta({ sx - 34, HUD + 40 }, { sx + 34, HUD + 40 }, 20, Hex(0xd8a848));
+            arcade::Sprite(tLanterna, sx + 240, 190 + std::sin(tempo * 1.5f + i) * 4, 0.8f, std::sin(tempo * 1.2f + i) * 4);
+        }
+        materia::Lastra(materia::ASSI, { 0, SUOLO, 1920, 1080 - SUOLO }, Hex(0xa06a38), { camX, 0 }, 1, 6, 0.5f);
         // scale in fondo
         { float sx = Fine() - camX;
           for (int k = 0; k < 8; k++) { Rectangle g{ sx - 80 + dir * k * 22, SUOLO - k * 50 - 4, 160, 18 }; DrawRectangleRounded(g, 0.3f, 4, Hex(0x7a4a22)); DrawRectangle((int)g.x, (int)g.y, (int)g.width, 5, Hex(0xb07a40)); DrawRectangleRoundedLinesEx(g, 0.3f, 4, 2, Hex(0x2a160a)); }

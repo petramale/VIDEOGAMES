@@ -499,6 +499,8 @@ public:
     }
 
     // ---------------- disegno ----------------
+    int LuogoSala() const override { return amb::FONDERIA; }
+    float VeloSala() const override { return 0.42f; }
     void Scena() override {
         PreparaGrafica();
         Color mat = ColoreDi(Liv(), "mattoni", Hex(0xa8584a));
@@ -528,9 +530,9 @@ public:
                 float alza = 0;
                 for (auto& b : botte) if (b.seg == i && std::fabs(x + 20 - b.x) < 80) alza = std::max(alza, std::sin(b.t / 0.25f * PI_F) * 22 * (1 - std::fabs(x + 20 - b.x) / 80));
                 Rectangle r = { x + 1, s.y - alza, std::min(40.0f, s.x2 - x) - 2, i == 0 ? 50 : 26 };
-                DrawRectangleRec(r, mat);
-                DrawRectangleRec({ r.x, r.y, r.width, 6 }, Color{ (unsigned char)std::min(255, mat.r + 50), (unsigned char)std::min(255, mat.g + 40), (unsigned char)std::min(255, mat.b + 40), 255 });
-                DrawRectangleLinesEx(r, 2, Color{ (unsigned char)(mat.r * 0.5f), (unsigned char)(mat.g * 0.5f), (unsigned char)(mat.b * 0.5f), 255 });
+                r.x -= 1; r.width += 2; materia::Lastra(materia::MATTONI, r, mat, { 0, 0 }, 0.5f, 0, 0.25f);
+                materia::Lastra(materia::PIETRA, { r.x, r.y, r.width, 8 }, Mescola(mat, Hex(0xe0d0c0), 0.6f), { 0, 0 }, 0.5f, 0);
+                DrawRectangleRec({ r.x, r.y, r.width, 2 }, Hex(0xffffff, 90)); DrawRectangleRec({ r.x, r.y + r.height - 3, r.width, 3 }, Hex(0x000000, 120));
             }
         }
         // soffietto

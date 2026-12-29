@@ -317,13 +317,15 @@ void Officina::Arcade(Rectangle r, float dt) {
         } else if (tipo == "sfondo") {
             // Lo sfondo: quello disegnato dal gioco oppure uno scenario tuo (anche da un'immagine).
             std::vector<std::string> voci = { "(sfondo del gioco)" };
+            for (int q = 0; q < amb::LUOGHI; q++) voci.push_back(std::string("Paesaggio 3D: ") + amb::NomeLuogo(q));
             for (auto& sc : progetto.scenari) voci.push_back(sc.nome);
+            auto Valore = [&](int q) { return q == 0 ? std::string("") : q <= amb::LUOGHI ? std::string("luogo:") + amb::NomeLuogo(q - 1) : voci[q]; };
             std::string attuale = v.is_string() ? v.get<std::string>() : "";
             int i = 0;
-            for (int q = 1; q < (int)voci.size(); q++) if (voci[q] == attuale) i = q;
+            for (int q = 1; q < (int)voci.size(); q++) if (Valore(q) == attuale) i = q;
             float le2 = f.width * 0.45f, bw2 = (f.width - le2 - 8 * s) / 2;
-            Ui::Aiuto("Scegli lo sfondo: quello del gioco oppure un tuo scenario (sezione Scenari) o un'immagine caricata.");
-            if (Ui::Scelta(f, nome, i, voci)) { v = i == 0 ? std::string("") : voci[i]; cambiato = true; }
+            Ui::Aiuto("Scegli lo sfondo: quello del gioco, un paesaggio in 3D, un tuo scenario (sezione Scenari) o un'immagine caricata.");
+            if (Ui::Scelta(f, nome, i, voci)) { v = Valore(i); cambiato = true; }
             Rectangle b1 = { f.x + le2, f.y + hc + gap, bw2, hc }, b2 = { f.x + le2 + bw2 + 8 * s, f.y + hc + gap, bw2, hc };
             Ui::Aiuto("Carica un'immagine tua (PNG, JPG, BMP): diventa lo sfondo di questo livello.");
             if (Ui::Pulsante(b1, bw2 > 170 * s ? "Carica immagine..." : "Immagine...", true)) {

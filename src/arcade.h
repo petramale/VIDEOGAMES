@@ -17,6 +17,7 @@
 #include "arte.h"
 #include "platform_tre.h"
 #include "progetto_gioco.h"
+#include "ambiente.h"
 #include "json.hpp"
 #include <cstdint>
 #include <functional>
@@ -130,7 +131,8 @@ public:
     bool DisegnaGrafica(const nlohmann::json& elem, Vector2 centro, float altezza, const std::string& anim, float t,
                         bool specchia = false, Color tinta = WHITE, float rot = 0) const;
     // Disegna lo scenario scelto su tutto lo schermo del gioco (camX = scorrimento). true = disegnato.
-    bool DisegnaSfondo(const nlohmann::json& elem, float camX = 0);
+    bool DisegnaSfondo(const nlohmann::json& elem, float camX = 0);      // anche "luogo:Nome": un paesaggio in 3D (ambiente.h)
+    std::shared_ptr<amb::Fondale> paesaggio;
     bool HaSfondo(const nlohmann::json& elem) const;
     std::shared_ptr<Sfondo> sfondoProprio;
     std::string sfondoProprioNome;

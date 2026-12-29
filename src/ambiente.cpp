@@ -228,15 +228,15 @@ RenderTexture2D NuovaTela(int w, int h) {
     if (fb) rlEnableFramebuffer(fb); else rlDisableFramebuffer();
     return t;
 }
-const Vector3 NEBBIE[LUOGHI] = { { .80f,.88f,.90f }, { .52f,.68f,.50f }, { .16f,.28f,.48f }, { .10f,.48f,.64f }, { .95f,.72f,.55f }, { .38f,.28f,.22f }, { .66f,.82f,1.0f }, { .16f,.28f,.48f }, { .46f,.70f,.80f }, { .46f,.34f,.32f } };
+const Vector3 NEBBIE[LUOGHI] = { { .80f,.88f,.90f }, { .52f,.68f,.50f }, { .16f,.28f,.48f }, { .10f,.48f,.64f }, { .95f,.72f,.55f }, { .38f,.28f,.22f }, { .66f,.82f,1.0f }, { .16f,.28f,.48f }, { .46f,.70f,.80f }, { .46f,.34f,.32f }, { .86f,.66f,.56f }, { .22f,.28f,.42f }, { .72f,.86f,.94f }, { .24f,.29f,.42f }, { .42f,.24f,.14f } };
 // sole sullo schermo (x, y dal basso) e forza dei raggi
-const Vector3 RAGGI[LUOGHI] = { { .10f,1.05f,.25f }, { .62f,1.12f,.55f }, { .5f,1.2f,.12f }, { .55f,1.15f,.60f }, { .68f,.62f,.22f }, { .15f,1.1f,.28f }, { .12f,1.1f,.20f }, { .68f,.86f,.18f }, { .3f,1.2f,.0f }, { .10f,1.0f,.45f } };
+const Vector3 RAGGI[LUOGHI] = { { .10f,1.05f,.25f }, { .62f,1.12f,.55f }, { .5f,1.2f,.12f }, { .55f,1.15f,.60f }, { .68f,.62f,.22f }, { .15f,1.1f,.28f }, { .12f,1.1f,.20f }, { .68f,.86f,.18f }, { .3f,1.2f,.0f }, { .10f,1.0f,.45f }, { .12f,.72f,.26f }, { .20f,.90f,.16f }, { .10f,1.1f,.16f }, { .82f,.90f,.14f }, { .5f,1.2f,.14f } };
 // quota dell'acqua sullo schermo, forza delle onde, sott'acqua, foschia
-const Vector4 TIPI[LUOGHI] = { { .47f,1,0,1 }, { .33f,1,0,1 }, { .36f,1,0,.8f }, { 0,0,1,.5f }, { 0,0,0,.9f }, { .33f,.5f,0,1 }, { 0,0,0,.7f }, { .36f,1,0,1 }, { .40f,0,0,.8f }, { .30f,.0f,0,.8f } };
+const Vector4 TIPI[LUOGHI] = { { .47f,1,0,1 }, { .33f,1,0,1 }, { .36f,1,0,.8f }, { 0,0,1,.5f }, { 0,0,0,.9f }, { .33f,.5f,0,1 }, { 0,0,0,.7f }, { .36f,1,0,1 }, { .40f,0,0,.8f }, { .30f,.0f,0,.8f }, { 0,0,0,.6f }, { 0,0,0,1.3f }, { .42f,1,0,.4f }, { .40f,1,0,.9f }, { 0,0,0,.5f } };
 }  // namespace
 
 const char* NomeLuogo(int l) {
-    static const char* n[LUOGHI] = { "Stagno delle ninfee", "Bosco della cascata", "Grotta dei cristalli", "In fondo al mare", "Valle dei mulini", "Vecchia fonderia", "Isole nel cielo", "Giardino di notte", "Valle di ghiaccio", "Castello" };
+    static const char* n[LUOGHI] = { "Stagno delle ninfee", "Bosco della cascata", "Grotta dei cristalli", "In fondo al mare", "Valle dei mulini", "Vecchia fonderia", "Isole nel cielo", "Giardino di notte", "Valle di ghiaccio", "Castello", "Citta' al tramonto", "Cimitero sotto la luna", "Spiaggia delle palme", "Porto di notte", "Sala della pagoda" };
     return l >= 0 && l < LUOGHI ? n[l] : "";
 }
 
@@ -249,7 +249,9 @@ scu::Luci LuciDi(int l) {
         { -.3f,.7f,.6f, 0xcfe0ff, .95f, 0x5a78b0, 0x3a3a60, 0x58d8ff, 1.2f }, { .2f,.9f,.45f, 0xc8f4f0, 1.10f, 0x3a90b0, 0x3a6a68, 0x9af0ff, 1.0f },
         { .5f,.6f,.55f, 0xffcf96, 1.20f, 0x8a80b0, 0x70502e, 0xff9a50, 1.3f }, { -.5f,.65f,.6f, 0xffd8b0, 1.05f, 0x6a6e80, 0x6a3a1e, 0xff8a3a, 1.3f },
         { -.45f,.75f,.55f, 0xfff6e4, 1.25f, 0x9ac0f0, 0x8a94a8, 0xffffff, .8f }, { -.35f,.75f,.55f, 0xb8ccff, .95f, 0x4a64a8, 0x2a4a48, 0x60e0ff, 1.2f },
-        { -.55f,.65f,.55f, 0xe0ecff, 1.10f, 0x6aa0c8, 0x7a98b0, 0x70ffc0, 1.0f }, { -.5f,.7f,.55f, 0xffe0b8, 1.05f, 0x6a6a90, 0x5a3a28, 0xffa850, 1.1f } };
+        { -.55f,.65f,.55f, 0xe0ecff, 1.10f, 0x6aa0c8, 0x7a98b0, 0x70ffc0, 1.0f }, { -.5f,.7f,.55f, 0xffe0b8, 1.05f, 0x6a6a90, 0x5a3a28, 0xffa850, 1.1f },
+        { -.55f,.6f,.55f, 0xffe0b4, 1.20f, 0x8a98c0, 0x6a5a50, 0xffa860, 1.2f }, { .35f,.7f,.6f, 0xc0d0ff, .95f, 0x4a5c90, 0x2c3440, 0x90b8ff, 1.3f }, { -.5f,.75f,.5f, 0xfff4da, 1.25f, 0x90c0e8, 0x9a7e58, 0xffffff, .8f },
+        { -.35f,.7f,.6f, 0xc4d0f8, 1.0f, 0x50628e, 0x34343c, 0xffc070, 1.1f }, { -.4f,.75f,.55f, 0xffd8a8, 1.1f, 0x7a4e38, 0x5a2a14, 0xff8a40, 1.2f } };
     const D& q = d[std::max(0, std::min(LUOGHI - 1, l))];
     u.dir = { q.x, q.y, q.z }; u.chiave = C(q.chiave); u.forza = q.f; u.cielo = C(q.cielo); u.terra = C(q.terra); u.contro = C(q.contro); u.forzaContro = q.fc;
     return u;

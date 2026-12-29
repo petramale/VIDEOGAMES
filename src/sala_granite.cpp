@@ -327,6 +327,8 @@ public:
     }
 
     // ---------------- disegno ----------------
+    int LuogoSala() const override { return amb::SPIAGGIA; }
+    float VeloSala() const override { return 0.10f; }
     void Scena() override {
         PreparaGrafica();
         Color cielo = ColoreDi(Liv(), "cielo", Hex(0x8ad0f8));
@@ -339,8 +341,8 @@ public:
             DrawRectangleGradientV(0, 315, 1920, 765, notte ? Hex(0x8a7a5a) : Hex(0xf0dca0), notte ? Hex(0x6a5a40) : Hex(0xe0c080));
         }
         // tetto del chiosco
-        DrawRectangle(1600, (int)HUD, 320, 988, notte ? Hex(0x5a3a2a) : Hex(0xa86a3a));
-        for (int i = 0; i < 12; i++) DrawRectangle(1600, (int)HUD + i * 84, 320, 6, notte ? Hex(0x3a2a1a) : Hex(0x8a5a2a));
+        materia::Ombra({ 1600, HUD, 320, 988 }, 0.35f, 40);
+        materia::Lastra(materia::ASSI, { 1600, HUD, 320, 988 }, notte ? Hex(0x6a4632) : Hex(0xb07444), { 0, 0 }, 0.8f, 6);
         for (int b = 0; b < NB; b++) {
             float y = YBanco(b);
             bool attivo = b < nBanchi;
@@ -355,10 +357,10 @@ public:
             }
             // il bancone
             Color legno = attivo ? Hex(0x3ab8c8) : Hex(0x8a8a8a);
-            DrawRectangleRounded({ XPORTA - 30, y - 6, XFINE - XPORTA + 90, 26 }, 0.4f, 8, ColorLerp(legno, WHITE, 0.25f));
-            DrawRectangle((int)XPORTA - 20, (int)y + 18, (int)(XFINE - XPORTA + 70), 70, legno);
-            for (int i = 0; i < 14; i++) DrawRectangle((int)(XPORTA - 20 + i * 96), (int)y + 18, 48, 70, ColorLerp(legno, WHITE, 0.12f));
-            DrawRectangleLinesEx({ XPORTA - 20, y + 18, XFINE - XPORTA + 70, 70 }, 3, ColorLerp(legno, BLACK, 0.4f));
+            materia::Ombra({ XPORTA - 20, y + 30, XFINE - XPORTA + 70, 66 }, 0.4f, 26);
+            materia::Lastra(materia::ASSI, { XPORTA - 20, y + 18, XFINE - XPORTA + 70, 70 }, ColorLerp(legno, Hex(0x8a6a48), 0.35f), { b * 170.0f, b * 60.0f }, 0.45f, 5, 0.35f);
+            materia::Ombra({ XPORTA - 24, y + 16, XFINE - XPORTA + 78, 4 }, 0.4f, 10);
+            materia::Lastra(materia::ASSI, { XPORTA - 30, y - 8, XFINE - XPORTA + 90, 28 }, attivo ? Hex(0xd8a468) : Hex(0x9a9288), { b * 90.0f, 14 }, 0.55f, 6);
             arcade::Sprite(tMacchina, XFINE + 90, y - 20, 0.55f);
             for (auto& m : mance) if (m.banco == b) arcade::Sprite(tMoneta, m.x, y - 12 + std::sin(tempo * 4) * 2, 0.6f);
             for (auto& g : bicchieri) if (g.banco == b) arcade::Sprite(g.pieno ? tPieno : tVuoto, g.x, y - 34, 0.55f);

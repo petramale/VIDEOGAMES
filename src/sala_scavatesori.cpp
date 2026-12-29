@@ -646,6 +646,8 @@ public:
         float px = OX + (fx + 0.5f) * C, piedi = OY + (fy + 1) * C - 2;
         arcade::Sprite(tx, px, piedi - 118 * sc, sc, rot, WHITE, flip);
     }
+    int LuogoSala() const override { return amb::GROTTA; }
+    float VeloSala() const override { return 0.45f; }
     void Scena() override {
         PreparaGrafica();
         Color fondo = ColoreDi(Liv(), "fondo", Hex(0x2a2440));

@@ -11,6 +11,8 @@
 #pragma once
 #include "arcade.h"
 #include "flusso.h"
+#include "ambiente.h"
+#include "materia.h"
 #include "json.hpp"
 #include <string>
 #include <utility>
@@ -205,8 +207,14 @@ public:
     bool InPronti() const { return fase == ENTRA; }
     // disegna la grafica propria scelta nello Studio (campo "grafica" dell'eroe) se c'e'
     bool EroeProprio(Vector2 centro, float altezza, const std::string& anim, bool specchia = false);
-    bool SfondoProprio() { return DisegnaSfondo(Liv(), 0); }
+    // Lo sfondo del livello: quello caricato da chi crea il gioco, oppure il luogo in 3D (campo "luogo" del livello, o quello scelto
+    // dal gioco con LuogoSala). Falso = lo disegna il gioco.
+    bool SfondoProprio();
+    virtual int LuogoSala() const { return -1; }       // un amb::Luogo
+    virtual float OcchioSala() const { return 0; }     // -1..1, per la parallasse nei giochi che scorrono
+    virtual float VeloSala() const { return 0.30f; }
 
+    amb::Fondale fondaleSala;
     Caso caso;
     uint64_t seme = 1;
     Regista regista;

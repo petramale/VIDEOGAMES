@@ -572,6 +572,9 @@ public:
     }
 
     // ---------------- disegno ----------------
+    int LuogoSala() const override { return amb::SPIAGGIA; }
+    float OcchioSala() const override { return std::min(1.0f, camX / 7000.0f) * 1.6f - 0.8f; }
+    float VeloSala() const override { return 0.12f; }
     void Scena() override {
         PreparaGrafica();
         Color cielo = ColoreDi(Liv(), "cielo", Hex(0x7ac8f0)), ter = ColoreDi(Liv(), "terra", Hex(0xe8d090)), erba = ColoreDi(Liv(), "erba", Hex(0xf0e0a8));
@@ -590,23 +593,22 @@ public:
         }
         for (auto& t : terra) {
             float x0 = t.x0 - camX, x1 = t.x1 - camX; if (x1 < -10 || x0 > 1930) continue;
-            DrawRectangleGradientV((int)x0, (int)t.y, (int)(x1 - x0), (int)(1080 - t.y), ter, Color{ (unsigned char)(ter.r * 0.55f), (unsigned char)(ter.g * 0.55f), (unsigned char)(ter.b * 0.55f), 255 });
-            DrawRectangleRec({ x0, t.y - 6, x1 - x0, 18 }, erba);
-            DrawRectangleRec({ x0, t.y - 6, x1 - x0, 5 }, Color{ (unsigned char)std::min(255, erba.r + 50), (unsigned char)std::min(255, erba.g + 50), (unsigned char)std::min(255, erba.b + 50), 255 });
-            for (float x = std::max(x0, -20.0f); x < std::min(x1, 1940.0f); x += 52) { float w = std::fmod(x + camX, 151.0f) / 151.0f; DrawCircleV({ x + 14, t.y + 46 + w * 90 }, 7 + w * 6, Color{ (unsigned char)(ter.r * 0.8f), (unsigned char)(ter.g * 0.8f), (unsigned char)(ter.b * 0.8f), 255 }); }
+            materia::Lastra(materia::SABBIA, { x0, t.y, x1 - x0, 1080 - t.y }, ter, { camX, 0 }, 1, 6, 0.55f);
+            materia::Ciglio(erba.g > erba.r + 10 ? materia::ERBA : materia::FRANGIA_SABBIA, x0, x1, t.y + 2, camX, erba, 34);
         }
         // il mare nei fossi
         DrawRectangleGradientV(0, 1040, 1920, 40, Fade(Hex(0x3a8ae8), 0.9f), Hex(0x1a4a9a));
         for (auto& pl : piani) {
             float x0 = pl.x0 - camX; if (x0 > 1930 || pl.x1 - camX < -10) continue;
-            DrawRectangleRounded({ x0, pl.y, pl.x1 - pl.x0, 30 }, 0.5f, 6, Hex(0x9a8a6a));
-            DrawRectangleRounded({ x0, pl.y, pl.x1 - pl.x0, 10 }, 0.6f, 6, erba);
+            materia::Ombra({ x0, pl.y + 10, pl.x1 - pl.x0, 24 }, 0.3f, 22);
+            materia::Lastra(materia::ROCCIA, { x0, pl.y, pl.x1 - pl.x0, 38 }, Hex(0xa89474), { camX, 20 }, 0.6f, 8, 0.35f);
+            materia::Ciglio(erba.g > erba.r + 10 ? materia::ERBA : materia::FRANGIA_SABBIA, x0, x0 + pl.x1 - pl.x0, pl.y + 1, camX, erba, 22);
         }
         for (int k = 0; k < 3; k++) {
             float x = xCartello[k] - camX, gy = SuoloA(xCartello[k]); if (gy > 2000) gy = 900;
             if (x < -100 || x > 2020) continue;
-            DrawRectangleRec({ x - 5, gy - 130, 10, 130 }, Hex(0x8a5a2a));
-            DrawRectangleRounded({ x - 40, gy - 160, 80, 56 }, 0.3f, 4, k < cartelli ? Hex(0x9ae86a) : Hex(0xd8a860));
+            materia::Asta({ x, gy + 6 }, { x, gy - 130 }, 13, Hex(0x8a5a2a));
+            materia::Lastra(materia::ASSI, { x - 44, gy - 160, 88, 58 }, k < cartelli ? Hex(0x9ae86a) : Hex(0xd8a860), { k * 130.0f, 0 }, 0.55f, 5);
             Scritta(std::to_string(k + 1), x, gy - 132, 36, Hex(0x3a2a1a), 0);
         }
         { float x = xTotem - camX, gy = SuoloA(xTotem); if (gy > 2000) gy = 900; if (x > -100 && x < 2020) { arcade::Sprite(tTotem, x, gy - 190, 1.0f); if (InFesta()) arcade::Sprite(tPerla, x + 110, gy - 60, 0.5f); } }

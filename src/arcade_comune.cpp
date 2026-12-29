@@ -132,15 +132,30 @@ bool GiocoArcade::DisegnaGrafica(const nlohmann::json& elem, Vector2 centro, flo
     return true;
 }
 
+// "luogo:Nome" = uno dei paesaggi in 3D
+static int LuogoScelto(const std::string& n) {
+    if (n.compare(0, 6, "luogo:") != 0) return -1;
+    for (int i = 0; i < amb::LUOGHI; i++) if (n.compare(6, std::string::npos, amb::NomeLuogo(i)) == 0) return i;
+    return -1;
+}
+
 bool GiocoArcade::HaSfondo(const nlohmann::json& elem) const {
     if (!progetto || !elem.is_object()) return false;
     std::string n = TestoDi(elem, "sfondo", "");
+    if (LuogoScelto(n) >= 0) return true;
     return !n.empty() && progetto->TrovaScenario(n) != nullptr;
 }
 
 bool GiocoArcade::DisegnaSfondo(const nlohmann::json& elem, float camX) {
     if (!HaSfondo(elem)) return false;
     std::string n = TestoDi(elem, "sfondo", "");
+    int luogo = LuogoScelto(n);
+    if (luogo >= 0) {
+        if (!paesaggio) paesaggio = std::make_shared<amb::Fondale>();
+        paesaggio->Prepara(luogo, 3.7f); paesaggio->Affina();
+        paesaggio->Disegna((float)GetTime(), { std::max(-1.0f, std::min(1.0f, camX / 4000.0f)), 0 }, 0.25f);
+        return true;
+    }
     const Scenario* s = progetto->TrovaScenario(n);
     if (!sfondoProprio) sfondoProprio = std::make_shared<Sfondo>();
     Sfondo& sf = *sfondoProprio;

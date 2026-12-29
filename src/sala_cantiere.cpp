@@ -528,6 +528,8 @@ public:
     }
 
     // ---------------- disegno ----------------
+    int LuogoSala() const override { return amb::CITTA; }
+    float VeloSala() const override { return 0.36f; }
     void Scena() override {
         PreparaGrafica();
         Color cielo = ColoreDi(Liv(), "cielo", Hex(0x8ac8f0));
@@ -552,33 +554,20 @@ public:
         // scale
         for (auto& s : scale) {
             float a = YT(s.giu, s.x), b = YT(s.giu + 1, s.x);
-            Color cs = Hex(0xf0e0c0);
-            DrawRectangleRec({ s.x - 26, b, 7, a - b }, cs); DrawRectangleRec({ s.x + 19, b, 7, a - b }, cs);
-            for (float y = b + 14; y < a - 4; y += 22) DrawRectangleRec({ s.x - 20, y, 40, 6 }, cs);
+            materia::Scala(s.x, b, a, 45, Hex(0xd8c090));
         }
         // travi a traliccio
         for (int j = 0; j < T; j++) {
             float x1 = xa[j], x2 = xb[j];
             Vector2 A = { x1, YT(j, x1) }, B = { x2, YT(j, x2) };
             float sp = 26;
-            DrawTriangle(A, { B.x, B.y + sp }, B, trv); DrawTriangle(A, { A.x, A.y + sp }, { B.x, B.y + sp }, trv);
-            Color sc = { (unsigned char)(trv.r * 0.6f), (unsigned char)(trv.g * 0.6f), (unsigned char)(trv.b * 0.6f), 255 };
-            DrawLineEx(A, B, 5, sc); DrawLineEx({ A.x, A.y + sp }, { B.x, B.y + sp }, 5, sc);
-            for (float x = x1; x < x2 - 30; x += 52) {
-                float ya = YT(j, x), yb = YT(j, x + 26), yc = YT(j, x + 52);
-                DrawLineEx({ x, ya + sp }, { x + 26, yb }, 4, sc); DrawLineEx({ x + 26, yb }, { x + 52, yc + sp }, 4, sc);
-            }
-            DrawLineEx({ A.x, A.y + 2 }, { B.x, B.y + 2 }, 3, Hex(0xffffff, 110));
+            materia::Traliccio(A, B, sp + 4, trv);
         }
         // piattaforma di Micio in cima
         float yp = YT(T - 1, xPiatt) - hT * 0.95f;
-        DrawRectangleRec({ xPiatt - 110, yp, 220, 22 }, trv);
-        DrawRectangleLinesEx({ xPiatt - 110, yp, 220, 22 }, 4, Hex(0x5a1a1a));
-        {
-            float a = YT(T - 1, xPiatt), b = yp + 22;
-            DrawRectangleRec({ xPiatt - 26, b, 7, a - b }, Hex(0xf0e0c0)); DrawRectangleRec({ xPiatt + 19, b, 7, a - b }, Hex(0xf0e0c0));
-            for (float y = b + 14; y < a - 4; y += 22) DrawRectangleRec({ xPiatt - 20, y, 40, 6 }, Hex(0xf0e0c0));
-        }
+        materia::Scala(xPiatt, yp + 22, YT(T - 1, xPiatt), 45, Hex(0xd8c090));
+        materia::Ombra({ xPiatt - 110, yp + 6, 220, 20 }, 0.35f, 16);
+        materia::Lastra(materia::METALLO, { xPiatt - 110, yp, 220, 24 }, trv, { 40, 30 }, 0.6f, 5);
         arcade::Sprite(tMicio, xPiatt + 50, yp - 46 + std::sin(tempo * 5) * 3, 0.8f);
         if (((int)(tempo * 2)) % 2 == 0 && InGioco()) Scritta("AIUTO!", xPiatt + 50, yp - 120, 30, Hex(0xffffff), 0);
         // il bidone in fondo

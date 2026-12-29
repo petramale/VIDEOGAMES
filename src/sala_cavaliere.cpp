@@ -623,6 +623,9 @@ public:
     }
 
     // ---------------- disegno ----------------
+    int LuogoSala() const override { return amb::CIMITERO; }
+    float OcchioSala() const override { return std::min(1.0f, camX / 6000.0f) * 1.6f - 0.8f; }
+    float VeloSala() const override { return 0.18f; }
     void Scena() override {
         PreparaGrafica();
         Color cielo = ColoreDi(Liv(), "cielo", Hex(0x2a2a5a)), ter = ColoreDi(Liv(), "terra", Hex(0x5a4a3a)), erba = ColoreDi(Liv(), "erba", Hex(0x4a7a3a));
@@ -648,15 +651,14 @@ public:
         for (auto& t : terra) {
             float x0 = t.x0 - camX, x1 = t.x1 - camX;
             if (x1 < -10 || x0 > 1930) continue;
-            DrawRectangleGradientV((int)x0, (int)t.y, (int)(x1 - x0), (int)(1080 - t.y), ter, Color{ (unsigned char)(ter.r * 0.5f), (unsigned char)(ter.g * 0.5f), (unsigned char)(ter.b * 0.5f), 255 });
-            DrawRectangleRec({ x0, t.y - 6, x1 - x0, 20 }, erba);
-            DrawRectangleRec({ x0, t.y - 6, x1 - x0, 5 }, Color{ (unsigned char)std::min(255, erba.r + 60), (unsigned char)std::min(255, erba.g + 60), (unsigned char)std::min(255, erba.b + 60), 255 });
-            for (float x = std::max(x0, -20.0f); x < std::min(x1, 1940.0f); x += 46) { float w = std::fmod(x + camX, 137.0f) / 137.0f; DrawCircleV({ x + 10, t.y + 50 + w * 80 }, 6 + w * 6, Color{ (unsigned char)(ter.r * 0.75f), (unsigned char)(ter.g * 0.75f), (unsigned char)(ter.b * 0.75f), 255 }); }
+            materia::Lastra(materia::TERRA, { x0, t.y, x1 - x0, 1080 - t.y }, ter, { camX, 0 }, 1, 6, 0.6f);
+            materia::Ciglio(materia::ERBA, x0, x1, t.y + 2, camX, erba, 40);
         }
         for (auto& pl : piani) {
             float x0 = pl.x0 - camX; if (x0 > 1930 || pl.x1 - camX < -10) continue;
-            DrawRectangleRounded({ x0, pl.y, pl.x1 - pl.x0, 28 }, 0.4f, 6, Hex(0x7a7e8a));
-            DrawRectangleRounded({ x0, pl.y, pl.x1 - pl.x0, 8 }, 0.5f, 6, Hex(0xa8acb8));
+            materia::Ombra({ x0, pl.y + 10, pl.x1 - pl.x0, 24 }, 0.4f, 22);
+            materia::Lastra(materia::LASTRICO, { x0, pl.y, pl.x1 - pl.x0, 36 }, Hex(0x8a90a0), { camX, 20 }, 0.5f, 6, 0.3f);
+            materia::Ciglio(materia::MUSCHIO, x0, x0 + pl.x1 - pl.x0, pl.y + 1, camX, erba, 20);
         }
         for (auto& l : lapidi) if (l.x - camX > -100 && l.x - camX < 2020) arcade::Sprite(tLap[l.forma], l.x - camX, l.y - 60, 0.95f);
         // bandiera

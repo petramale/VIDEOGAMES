@@ -428,6 +428,9 @@ public:
     }
 
     // ---------------- disegno ----------------
+    int LuogoSala() const override { return amb::PORTO; }
+    float OcchioSala() const override { return std::min(1.0f, camX / 7000.0f) * 1.6f - 0.8f; }
+    float VeloSala() const override { return 0.16f; }
     void Scena() override {
         PreparaGrafica();
         Color cielo = ColoreDi(Liv(), "cielo", Hex(0x1a2a4a));
@@ -450,21 +453,19 @@ public:
                 for (int k = 0; k < 4; k++) if (Hash01(h + k) > 0.5f) DrawRectangle((int)x + 30 + k * 80, (int)(SUOLO - 30 - alt), 30, 20, Hex(0xffe08a, 120));
                 if (Hash01(h * 3) > 0.7f) { DrawRectangle((int)x + 300, (int)(SUOLO - 460), 16, 400, Mescola(cielo, BLACK, 0.6f)); DrawLineEx({ x + 308, SUOLO - 460 }, { x + 120, SUOLO - 430 }, 8, Mescola(cielo, BLACK, 0.6f)); }
             }
-            // il molo
-            DrawRectangle(0, (int)SUOLO, 1920, 1080 - (int)SUOLO, Hex(0x4a4a52));
-            for (int i = 0; i < 22; i++) { float x = i * 96 - std::fmod(camX, 96.0f); DrawRectangle((int)x, (int)SUOLO, 4, 90, Hex(0x3a3a42)); }
-            DrawRectangle(0, (int)SUOLO, 1920, 8, Hex(0x8a8a92));
         }
+        // il molo
+        materia::Lastra(materia::LASTRICO, { 0, SUOLO, 1920, 1080 - SUOLO }, Hex(0x787c8a), { camX, 0 }, 0.9f, 5, 0.5f);
         // passerelle e scale
         for (auto& pa : passe) {
             float x0 = pa.x0 - camX, x1 = pa.x1 - camX; if (x1 < -50 || x0 > 1970) continue;
-            DrawRectangle((int)x0, (int)ALTO, (int)(x1 - x0), 24, Hex(0x6a6a72)); DrawRectangle((int)x0, (int)ALTO, (int)(x1 - x0), 6, Hex(0xa8a8b0));
-            for (float x = x0 + 60; x < x1; x += 180) { DrawRectangle((int)x, (int)ALTO + 24, 14, (int)(SUOLO - ALTO - 24), Hex(0x4a4a52)); }
-            for (float x = x0; x < x1; x += 30) DrawLineEx({ x, ALTO - 50 }, { x, ALTO }, 3, Hex(0x8a8a92));
-            DrawLineEx({ x0, ALTO - 50 }, { x1, ALTO - 50 }, 4, Hex(0x8a8a92));
-            float sx = x0 + 40;
-            DrawLineEx({ sx - 26, ALTO - 50 }, { sx - 26, SUOLO }, 6, Hex(0xc8a04a)); DrawLineEx({ sx + 26, ALTO - 50 }, { sx + 26, SUOLO }, 6, Hex(0xc8a04a));
-            for (float y = ALTO - 30; y < SUOLO; y += 34) DrawLineEx({ sx - 26, y }, { sx + 26, y }, 5, Hex(0xc8a04a));
+            for (float x = x0 + 60; x < x1; x += 180) materia::Asta({ x + 7, SUOLO }, { x + 7, ALTO + 20 }, 16, Hex(0x6a7080));
+            for (float x = x0 + 60; x + 180 < x1; x += 180) { materia::Asta({ x + 7, SUOLO - 10 }, { x + 187, ALTO + 30 }, 5, Hex(0x565c6a)); materia::Asta({ x + 187, SUOLO - 10 }, { x + 7, ALTO + 30 }, 5, Hex(0x565c6a)); }
+            materia::Ombra({ x0, ALTO + 8, x1 - x0, 18 }, 0.4f, 24);
+            materia::Lastra(materia::METALLO, { x0, ALTO, x1 - x0, 26 }, Hex(0x8a90a0), { camX, 30 }, 0.55f, 5);
+            for (float x = x0; x < x1; x += 60) materia::Asta({ x, ALTO }, { x, ALTO - 50 }, 5, Hex(0x9aa0b0));
+            materia::Asta({ x0, ALTO - 50 }, { x1, ALTO - 50 }, 7, Hex(0xb0b6c6)); materia::Asta({ x0, ALTO - 26 }, { x1, ALTO - 26 }, 4, Hex(0x9aa0b0));
+            materia::Scala(x0 + 40, ALTO - 50, SUOLO, 54, Hex(0xc8a04a));
         }
         for (auto& n : nem) {
             float x = n.x - camX; if (x < -400 || x > 2320) continue;
