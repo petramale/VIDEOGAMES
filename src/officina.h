@@ -17,6 +17,7 @@
 #include "frasi.h"
 #include "gioco.h"
 #include "progetto_gioco.h"
+#include "raccolte.h"
 #include "sfondo.h"
 #include "json.hpp"
 #include "migliora.h"
@@ -81,7 +82,7 @@ private:
     bool chatAperta = true;
     int menuAperto = -1;
     float xMenu[16] = {};
-    int finestra = 0;                     // 0 nessuna, 1 nuovo gioco, 2 apri, 3 aiuto, 4 salva con nome, 5 stile, 6 intelligenza artificiale
+    int finestra = 0;                     // 0 nessuna, 1 nuovo gioco, 2 apri, 3 aiuto, 4 salva con nome, 5 stile, 6 intelligenza artificiale, 7 salva in una libreria, 8 mancano le librerie
     void Layout();
     void BarraMenu();
     void MenuTendina();
@@ -180,7 +181,14 @@ private:
     void SpostaRegoleNelFoglio();
     // Librerie
     int categoriaLib = 0, raccoltaScelta = 0;
-    float scorriLib = 0, scorriRaccolte = 0;
+    float scorriLib = 0, scorriRaccolte = 0, scorriSceltaLib = 0;
+    Raccolta daSalvare;                   // l'elemento da mettere in una libreria (finestra 7)
+    bool salvaTuttoLib = false;
+    std::string nomeLibreria = "Le mie creazioni";
+    void ScegliLibrerie();                // carica file .libreria scelti dal disco
+    void CaricaLibrerie(const std::vector<std::string>& file);
+    void ApriSalvaLibreria(int categoria, int indice);   // -1 = tutto il gioco
+    void FinestraSalvaLibreria(Rectangle r);
     // Comandi
     int rigaComando = 0, colonnaComando = 0;
     bool attesaComando = false;

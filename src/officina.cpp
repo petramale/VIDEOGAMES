@@ -30,7 +30,7 @@ const char* AIUTO_SEZIONI[] = { "Pagina iniziale: nuovo gioco, apri, salva e tut
     "Scenari (Alt+4): gli sfondi delle mappe (cielo, montagne, strati, meteo) e le caselle del terreno.",
     "Audio (Alt+5): scrivi la musica, crea gli effetti sonori e scegli quale suono va con ogni evento.",
     "Logica (Alt+6): le regole del gioco: QUANDO succede qualcosa, SE..., ALLORA fai qualcosa.",
-    "Librerie (Alt+7): tutto quello che il gioco contiene e le 23 raccolte pronte da aggiungere.",
+    "Librerie (Alt+7): tutto quello che il gioco contiene e le librerie pronte: aggiungile, caricane di nuove, salva le tue.",
     "Comandi (Alt+8): tasti, mouse e joypad, con la prova dal vivo.",
     "Comportamenti (Alt+9): il carattere e la mente di nemici e personaggi, l'indole degli oggetti, come cambia ogni partita.",
     "Gioco arcade (Alt+0): livelli, nemici, boss, colori, regole e suoni del gioco arcade, con l'anteprima dal vivo.",
@@ -110,6 +110,7 @@ void Officina::Avvia() {
     else NuovoGioco(Genere::Platform, StileGrafico::PixelFine, "Il mio gioco");
     sezione = Sezione::Home;
     modificato = false;
+    if (IndiceRaccolta("Base") < 0) finestra = 8;
 }
 
 void Officina::CaricaRecenti() {
@@ -487,16 +488,18 @@ void Officina::FileTrascinati() {
     FilePathList l = LoadDroppedFiles();
     // Piu' immagini trascinate insieme in un editor di disegno vanno tutte nel gestore delle immagini.
     bool disegno = (sezione == Sezione::Personaggi || sezione == Sezione::Oggetti || sezione == Sezione::Animazioni || (sezione == Sezione::Scenari && schedaScenari == 1)) && !editorDisegno.Id().empty();
-    std::vector<std::string> immagini;
+    std::vector<std::string> immagini, librerie;
     for (unsigned int i = 0; i < l.count; i++) {
         std::string e = Estensione(l.paths[i]);
         bool img = false;
         for (auto& x : EditorDisegno::EstensioniImmagini()) if (e == x) img = true;
         if (disegno && img) immagini.push_back(l.paths[i]);
+        else if (Estensione(l.paths[i]) == ESTENSIONE_LIBRERIA) librerie.push_back(l.paths[i]);
         else ImportaFile(l.paths[i]);
     }
     if (!immagini.empty()) editorDisegno.PreparaImport(immagini);
     UnloadDroppedFiles(l);
+    if (!librerie.empty()) CaricaLibrerie(librerie);
 }
 
 // --- Barra dei menu ---------------------------------------------------------------------------------
@@ -526,23 +529,23 @@ std::vector<Officina::MenuO> Officina::Menu() const {
         case Sezione::Personaggi:
             m.push_back({ "Personaggio", { { "Nuovo personaggio", "", "p:nuovo" }, { "Duplica", "", "p:duplica" }, { "Elimina", "", "p:elimina" },
                                            { "Usa come eroe del gioco", "", "p:eroe" }, { "Metti nella mappa aperta", "", "p:mappa" },
-                                           { "Esporta il foglio PNG", "", "png" }, { "Esporta il personaggio (.json)", "", "esporta" } } });
+                                           { "Salva in una libreria...", "", "l:salva:0" }, { "Esporta il foglio PNG", "", "png" }, { "Esporta il personaggio (.json)", "", "esporta" } } });
             break;
         case Sezione::Oggetti:
             m.push_back({ "Oggetto", { { "Nuovo oggetto", "", "o:nuovo" }, { "Duplica", "", "o:duplica" }, { "Elimina", "", "o:elimina" },
-                                       { "Metti nella mappa aperta", "", "o:mappa" }, { "Esporta il foglio PNG", "", "png" }, { "Esporta l'oggetto (.json)", "", "esporta" } } });
+                                       { "Metti nella mappa aperta", "", "o:mappa" }, { "Salva in una libreria...", "", "l:salva:1" }, { "Esporta il foglio PNG", "", "png" }, { "Esporta l'oggetto (.json)", "", "esporta" } } });
             break;
         case Sezione::Scenari:
             m.push_back({ "Scenario", { { "Nuovo scenario", "", "s:nuovo" }, { "Duplica", "", "s:duplica" }, { "Elimina", "", "s:elimina" },
-                                        { "Usa nella mappa aperta", "", "s:usa" }, { "Aggiungi uno strato", "", "s:strato" }, { "Esporta lo scenario (.json)", "", "esporta" } } });
+                                        { "Usa nella mappa aperta", "", "s:usa" }, { "Aggiungi uno strato", "", "s:strato" }, { "Salva in una libreria...", "", "l:salva:2" }, { "Esporta lo scenario (.json)", "", "esporta" } } });
             m.push_back({ "Caselle", { { "Disegna le caselle", "", "c:apri" }, { "Nuova casella", "", "c:nuova" }, { "Elimina la casella", "", "c:elimina" } } });
             break;
         case Sezione::Audio:
             m.push_back({ "Musica", { { "Nuovo brano vuoto", "", "b:nuovo" }, { "Componi un brano", "", "b:componi" }, { "Duplica", "", "b:duplica" },
                                       { "Elimina", "", "b:elimina" }, { "Ascolta / ferma", "Spazio", "b:suona" }, { "Usa nella mappa aperta", "", "b:usa" },
-                                      { "Esporta in WAV", "", "b:wav" } } });
+                                      { "Salva in una libreria...", "", "l:salva:4" }, { "Esporta in WAV", "", "b:wav" } } });
             m.push_back({ "Effetti", { { "Nuovo effetto", "", "e:nuovo" }, { "Effetto a caso", "", "e:caso" }, { "Duplica", "", "e:duplica" },
-                                       { "Elimina", "", "e:elimina" }, { "Ascolta", "", "e:suona" }, { "Esporta in WAV", "", "e:wav" } } });
+                                       { "Elimina", "", "e:elimina" }, { "Ascolta", "", "e:suona" }, { "Salva in una libreria...", "", "l:salva:5" }, { "Esporta in WAV", "", "e:wav" } } });
             break;
         case Sezione::Logica:
             m.push_back({ "Regole", { { "Nuova regola", "", "r:nuova" }, { "Duplica", "", "r:duplica" }, { "Elimina", "", "r:elimina" },
@@ -551,7 +554,8 @@ std::vector<Officina::MenuO> Officina::Menu() const {
                                      { "Sposta le regole dei menu nel foglio", "", "f:sposta" }, { "Correggi gli errori con l'IA", "", "f:correggi" } } });
             break;
         case Sezione::Librerie:
-            m.push_back({ "Libreria", { { "Esporta l'elemento scelto (.json)", "", "esporta" }, { "Aggiungi la raccolta scelta", "", "l:raccolta" } } });
+            m.push_back({ "Libreria", { { "Carica librerie dal disco...", "", "l:carica" }, { "Rileggi la cartella Librerie", "", "l:rileggi" }, { "Apri la cartella Librerie", "", "l:cartella" },
+                                        { "Aggiungi al gioco la libreria scelta", "", "l:raccolta" }, { "Salva tutto il gioco come libreria...", "", "l:salva:-1" } } });
             break;
         case Sezione::Comandi:
             m.push_back({ "Comandi", { { "Ripristina i comandi predefiniti", "", "k:predefiniti" }, { "Salva i comandi", "", "k:salva" } } });
@@ -747,6 +751,8 @@ void Officina::Finestre() {
     float fw = std::min(W - 40 * s, 860 * s), fh = std::min(H - 40 * s, 620 * s);
     if (finestra == 1) fh = std::min(H - 40 * s, 690 * s);
     if (finestra == 5) fh = std::min(H - 40 * s, 360 * s);
+    if (finestra == 7) fh = std::min(H - 40 * s, 560 * s);
+    if (finestra == 8) fh = std::min(H - 40 * s, 340 * s);
     if (finestra == 6) { fw = std::min(W - 40 * s, 1040 * s); fh = std::min(H - 40 * s, 660 * s); }
     Rectangle f = { (W - fw) / 2, (H - fh) / 2, fw, fh };
     DrawRectangleRounded(f, 0.03f, 8, Ui::Pannello());
@@ -843,8 +849,8 @@ void Officina::Finestre() {
                 if (Ui::Pulsante({ x, y, w, 40 * s }, std::string(fisicaNuovo ? "[X]" : "[  ]") + "  Con la fisica avanzata (casse, massi, palle, vetri e mattoni che rotolano, rimbalzano e crollano)", fisicaNuovo))
                     fisicaNuovo = !fisicaNuovo;
                 y += 52 * s;
-                Ui::TestoACapo("Il gioco nuovo parte con la raccolta Base (eroe, nemici, oggetti, scenario, musica e suoni). "
-                               "Dopo puoi aggiungere altre raccolte dalla sezione Librerie o chiedere all'IA di creare tutto quello che vuoi. "
+                Ui::TestoACapo("Il gioco nuovo parte con la libreria Base (eroe, nemici, oggetti, scenario, musica e suoni). "
+                               "Dopo puoi aggiungere altre librerie dalla sezione Librerie o chiedere all'IA di creare tutto quello che vuoi. "
                                "Per i giochi arcade completi (Elvantis e Sala giochi) scegli il genere Arcade.",
                                x, y, w, Ui::TestoSpento(), Ui::TP());
             }
@@ -858,10 +864,11 @@ void Officina::Finestre() {
                 }
                 else {
                     NuovoGioco((Genere)genereNuovo, stileNuovo ? StileGrafico::Disegnato : StileGrafico::PixelFine, titoloNuovo);
-                    if (fisicaNuovo) {
+                    if (IndiceRaccolta("Base") < 0) Avvisa("Manca la libreria Base: il gioco parte vuoto. Caricala dalla sezione Librerie.");
+                    else if (fisicaNuovo) {
                         AggiungiFisicaAlProgetto(progetto);
                         LibreriaCambiata();
-                        Avvisa("Nuovo gioco con la fisica avanzata: gli oggetti della raccolta Fisica e crolli sono in libreria. Salvalo con Ctrl+S.");
+                        Avvisa("Nuovo gioco con la fisica avanzata: gli oggetti della libreria Fisica e crolli sono in libreria. Salvalo con Ctrl+S.");
                     }
                     Vai(Sezione::Mondi);
                 }
@@ -975,7 +982,7 @@ void Officina::Finestre() {
                 "MENU GIOCO (in alto a sinistra): nuovo, apri, salva gioco (Ctrl+S), prova (F5), crea il .exe (Ctrl+E), stile grafico, intelligenza artificiale (Claude o IA gratuite e locali).\n"
                 "SEZIONI (Alt+1...8): Mondi (le mappe a blocchi), Personaggi (disegno, animazioni e comportamento), Oggetti (disegno e funzione), "
                 "Scenari (sfondi a strati e caselle), Audio (musica a note, effetti, suoni degli eventi), Logica (regole quando... allora...), "
-                "Librerie (tutto il gioco e le 23 raccolte pronte), Comandi (tastiera, mouse e joypad).\n"
+                "Librerie (tutto il gioco e le librerie pronte, da caricare e salvare), Comandi (tastiera, mouse e joypad).\n"
                 "CLAUDE e' nella colonna a destra in ogni sezione (F3 per scrivere, F2 per nasconderla): sa in che sezione sei e cosa hai aperto. "
                 "Chiedigli di disegnare un personaggio, comporre una musica, scrivere regole o costruire una mappa.\n"
                 "DISEGNO: P matita, E gomma, F secchiello, L linea, R rettangolo, O ellisse, I contagocce, M sposta; [ e ] punta; X scambia i colori; "
@@ -1033,6 +1040,25 @@ void Officina::Finestre() {
             if (!msg.empty()) Avvisa(msg);
             break;
         }
+        case 7: FinestraSalvaLibreria({ x, y, w, f.y + f.height - pad - y }); break;
+        case 8: {   // la cartella Librerie non c'e'
+            Ui::Testo("Mancano le librerie", x, y, Ui::Accento(), (int)(26 * s));
+            y += 46 * s;
+            Ui::TestoACapo("Personaggi, oggetti, scenari e musiche pronti stanno in file esterni, nella cartella \"Librerie\" accanto a StudioVideogiochi.exe. "
+                           "Ora la cartella non c'e' o e' vuota: i giochi nuovi partirebbero senza eroe e senza nemici.\n"
+                           "Estrai tutto lo zip dello Studio, non solo l'exe, e premi Riprova; oppure carica i file .libreria da dove li hai.",
+                           x, y, w, Ui::TestoChiaro(), Ui::TP());
+            float yb = f.y + f.height - pad - 44 * s, bw = (w - 16 * s) / 3;
+            if (Ui::Pulsante({ x, yb, bw, 44 * s }, "Riprova", true)) RicaricaLibrerie();
+            if (Ui::Pulsante({ x + bw + 8 * s, yb, bw, 44 * s }, "Carica librerie...")) ScegliLibrerie();
+            if (Ui::Pulsante({ x + 2 * (bw + 8 * s), yb, bw, 44 * s }, "Continua senza")) chiudi = true;
+            if (IndiceRaccolta("Base") >= 0) {
+                chiudi = true;
+                if (!modificato && percorso.empty() && progetto.personaggi.empty()) { NuovoGioco(progetto.mondo.genere, progetto.stile, progetto.mondo.titolo); Vai(Sezione::Home); }
+                Avvisa("Librerie trovate");
+            }
+            break;
+        }
         default: break;
     }
     Ui::ChiudiModale();
@@ -1078,7 +1104,7 @@ void Officina::Home(Rectangle r) {
     const char* desc[] = { "", "Le mappe a blocchi: caselle, oggetti, porte, scroll, telecamera",
                            "Disegna, anima e dai un comportamento ai personaggi", "Oggetti disegnati con la loro funzione nel gioco",
                            "Sfondi a strati, cielo, pioggia e neve, caselle disegnate", "Musica a note, effetti sonori, suoni degli eventi",
-                           "Regole: quando succede qualcosa, allora...", "La libreria del gioco e le 23 raccolte pronte",
+                           "Regole: quando succede qualcosa, allora...", "La libreria del gioco e quelle pronte, da caricare e salvare",
                            "Tastiera, mouse e joypad", "Carattere e mente delle creature, ogni partita diversa",
                            "Livelli, nemici, boss, colori, regole e suoni del gioco arcade",
                            "Carica PNG, JPG, BMP, GIF: fotogrammi, velocita', azioni di personaggi e oggetti",
@@ -1507,6 +1533,7 @@ bool Officina::ImportaElemento(const std::string& testo, std::string& msg) {
 
 void Officina::ImportaFile(const std::string& file) {
     std::string e = Estensione(file), msg;
+    if (e == ESTENSIONE_LIBRERIA) { CaricaLibrerie({ file }); return; }
     if (e == ".gioco") { if (ApriFile(file)) { Vai(Sezione::Mondi); Avvisa("Aperto " + std::string(GetFileName(file.c_str()))); } return; }
     if (e == ".json") {
         std::string t = LeggiTesto(file);
