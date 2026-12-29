@@ -687,27 +687,30 @@ static std::unique_ptr<bestie::Vivo> CreaSpecie(int sp, Color a, Color b, float 
     default: return CreaAnimale(std::max(0, std::min((int)ANIMALI - 1, sp)), a, b, S);      // ORSO .. PANTERA nello stesso ordine
     }
 }
+// la bestia viva nella posa chiesta (vedi DipingiBestia per i numeri delle pose)
+std::unique_ptr<bestie::Vivo> PosaBestia(int sp, Color ca, Color cb, int an, float ff) {
+    using namespace bestie; const float S = 330; const bool vola = sp == B_PIPISTRELLO || sp == B_SPETTRO;
+    auto v = CreaSpecie(sp, ca, cb, S); Moto m; m.pos = { 300, 700 }; m.haBersaglio = true; m.bersaglio = { 900, 700 - S * 0.5f }; m.aTerra = !vola;
+    auto Vai = [&](float sec) { int n = std::max(1, (int)(sec * 120)); for (int i = 0; i < n; i++) v->Aggiorna(1 / 120.0f, m); };
+    auto Fa = [&](Azione az, float t) { Vai(0.6f); m.azione = az; m.tAzione = t; Vai(0.09f); };
+    if (an == 1 && vola) { m.vel.x = 1.2f * S; Vai(0.8f + ff * 0.45f); }
+    else if (an == 1 && sp == B_CORVO) { m.aTerra = false; m.vel.x = 1.6f * S; Vai(0.8f + ff * 0.40f); }
+    else if (an == 1) { m.vel.x = 1.9f * S; Vai(0.9f); float meta = std::floor(v->Fase()) + 1 + ff; for (int g = 0; g < 4000 && v->Fase() < meta - 0.002f; g++) v->Aggiorna(1 / 600.0f, m); }
+    else if (an == 2) { Vai(0.6f); m.aTerra = false; m.vel = { 1.2f * S, -1.6f * S }; Vai(0.18f); }
+    else if (an == 3) Fa(COLPITO, 0.10f + 0.3f * ff);
+    else if (an == 4) Fa(FESTA, ff * 0.7f);
+    else if (an == 6) Fa(ATTACCO, 0.05f + 0.30f * ff);
+    else if (an == 8) Fa(STORDITO, ff * 0.8f);
+    else if (an == 9) Fa(RUGGITO, 0.15f + 0.4f * ff);
+    else if (an == 10) Fa(SPAVENTO, ff * 0.5f);
+    else Vai(0.6f + ff * 1.4f);
+    return v;
+}
 void DipingiBestia(K& c, int sp, Color ca, Color cb, int anim, float f, float lato) {
     if (!IsWindowReady()) return;
     using namespace bestie; const float S = 330; const bool vola = sp == B_PIPISTRELLO || sp == B_SPETTRO; f -= std::floor(f);
     static scu::Palco palco; static std::map<int, Rectangle> misure;      // quanto e' grande la bestia ferma, in unita'
-    auto Posa = [&](int an, float ff) {
-        auto v = CreaSpecie(sp, ca, cb, S); Moto m; m.pos = { 300, 700 }; m.haBersaglio = true; m.bersaglio = { 900, 700 - S * 0.5f }; m.aTerra = !vola;
-        auto Vai = [&](float sec) { int n = std::max(1, (int)(sec * 120)); for (int i = 0; i < n; i++) v->Aggiorna(1 / 120.0f, m); };
-        auto Fa = [&](Azione az, float t) { Vai(0.6f); m.azione = az; m.tAzione = t; Vai(0.09f); };
-        if (an == 1 && vola) { m.vel.x = 1.2f * S; Vai(0.8f + ff * 0.45f); }
-        else if (an == 1 && sp == B_CORVO) { m.aTerra = false; m.vel.x = 1.6f * S; Vai(0.8f + ff * 0.40f); }
-        else if (an == 1) { m.vel.x = 1.9f * S; Vai(0.9f); float meta = std::floor(v->Fase()) + 1 + ff; for (int g = 0; g < 4000 && v->Fase() < meta - 0.002f; g++) v->Aggiorna(1 / 600.0f, m); }
-        else if (an == 2) { Vai(0.6f); m.aTerra = false; m.vel = { 1.2f * S, -1.6f * S }; Vai(0.18f); }
-        else if (an == 3) Fa(COLPITO, 0.10f + 0.3f * ff);
-        else if (an == 4) Fa(FESTA, ff * 0.7f);
-        else if (an == 6) Fa(ATTACCO, 0.05f + 0.30f * ff);
-        else if (an == 8) Fa(STORDITO, ff * 0.8f);
-        else if (an == 9) Fa(RUGGITO, 0.15f + 0.4f * ff);
-        else if (an == 10) Fa(SPAVENTO, ff * 0.5f);
-        else Vai(0.6f + ff * 1.4f);
-        return v->Attore();
-    };
+    std::unique_ptr<bestie::Vivo> vivo; auto Posa = [&](int an, float ff) { vivo = PosaBestia(sp, ca, cb, an, ff); return vivo->Attore(); };
     auto Scatta = [&](const scu::Attore& a) { palco.Inizia(); palco.Aggiungi(a); palco.Recita(0); return palco.Foto(0); };
     if (!misure.count(sp)) {
         scu::Attore a = Posa(1, 0.2f); Image im = Scatta(a); Rectangle q = GetImageAlphaBorder(im, 0.1f); float k = a.mezzo * 2 / std::max(1, im.width); UnloadImage(im);

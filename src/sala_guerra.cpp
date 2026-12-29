@@ -25,9 +25,27 @@ void Girevole::Scolpito(const std::function<void(scu::Modello&)>& f, int d, floa
     for (int i = 0; i < dir; i++) { scu::Attore a; a.modello = &M; a.posa.Azzera(1); a.giro = i * 360.0f / dir; a.inclina = inclina; a.unita = lato * 0.5f / mz; a.centro = { 0, yC }; a.mezzo = mz; at.push_back(a); }
     Scatta(at, v, lato); M.Libera();
 }
-void Girevole::Mezzo(int m, mezzi::Tinte t, int d, float meta, float yC, int lato, float inclina) {
-    if (Uguale(TextFormat("%d %d %.2f %.2f %d %.1f %d %d %d %.2f", m, d, meta, yC, lato, inclina, ColorToInt(t.corpo), ColorToInt(t.ali), ColorToInt(t.vetro), t.fase))) return;
-    Scolpito([&](scu::Modello& M) { mezzi::Scolpisci(M, m, t); }, d, meta, yC, lato, inclina); }
+void Girevole::Mezzo(int m, mezzi::Tinte t, int d, float meta, float yC, int lato, float inclina, int np) {
+    if (Uguale(TextFormat("%d %d %.2f %.2f %d %.1f %d %d %d %.2f %d ", m, d, meta, yC, lato, inclina, ColorToInt(t.corpo), ColorToInt(t.ali), ColorToInt(t.vetro), t.fase, np) + std::to_string(ColorToInt(t.altro)))) return;
+    if (np <= 1) { Scolpito([&](scu::Modello& M) { mezzi::Scolpisci(M, m, t); }, d, meta, yC, lato, inclina); return; }
+    Butta(); if (!IsWindowReady()) return;
+    dir = std::max(1, d); pose = np; mezzo = meta; alto = yC * std::cos(inclina * DEG2RAD); std::vector<std::unique_ptr<scu::Modello>> M; std::vector<scu::Attore> at;
+    for (int i = 0; i < np; i++) { M.emplace_back(new scu::Modello()); M.back()->ossa.push_back({ -1, { 0, 0, 0 } }); t.fase = i / (float)np; mezzi::Scolpisci(*M.back(), m, t); M.back()->Costruisci(); }
+    for (int k = 0; k < dir; k++) for (int i = 0; i < np; i++) { scu::Attore a; a.modello = M[i].get(); a.posa.Azzera(1); a.giro = k * 360.0f / dir; a.inclina = inclina; a.unita = lato * 0.5f / meta; a.centro = { 0, yC }; a.mezzo = meta; at.push_back(a); }
+    Scatta(at, v, lato); for (auto& x : M) x->Libera();
+}
+void Girevole::Bestia(int sp, Color a, Color b, int d, int n, int lato, float inclina) {
+    if (Uguale(TextFormat("bestia %d %d %d %d %d %d %.1f", sp, ColorToInt(a), ColorToInt(b), d, n, lato, inclina))) return;
+    Butta(); if (!IsWindowReady()) return;
+    dir = std::max(1, d); pose = n; std::vector<std::unique_ptr<bestie::Vivo>> q; std::vector<scu::Attore> pz, at; float yC = 0; mezzo = 0;
+    for (int i = 0; i < n; i++) { bool salto = i == n - 2, fermo = i == n - 1; q.push_back(PosaBestia(sp, a, b, fermo ? 0 : salto ? 2 : 1, fermo || salto ? 0.0f : i / (float)(n - 2))); pz.push_back(q.back()->Attore()); const scu::Attore& z = pz.back(); if (!salto) mezzo = std::max(mezzo, z.mezzo); if (fermo) yC = z.centro.y; }
+    mezzo *= 1.06f; alto = yC * std::cos(inclina * DEG2RAD);
+    for (int k = 0; k < dir; k++) for (auto z : pz) { z.giro = k * 360.0f / dir; z.inclina = inclina; z.centro = { 0, yC }; z.mezzo = mezzo; z.unita = lato * 0.5f / mezzo; at.push_back(z); }
+    Scatta(at, v, lato);
+}
+float Volta::Verso(int chi, float ang, float t, float sv) {
+    auto it = a.find(chi); if (it == a.end()) { a[chi] = { ang, t }; return ang; } Vector2& s = it->second; float dt = t - s.y, d = std::remainder(ang - s.x, 2 * PI); s.y = t; if (dt < 0 || dt > 0.5f) s.x = ang; else s.x += d * std::min(1.0f, dt * sv); return s.x;
+}
 void Girevole::Disegna(float x, float y, float u, float ang, float fase, Color c, float rot) const {
     if (v.empty()) return;
     int d = dir > 1 ? (int)std::floor(ang / (2 * PI) * dir + 0.5f) % dir : 0; if (d < 0) d += dir; int p = pose > 1 ? (int)std::floor(fase) % pose : 0; if (p < 0) p += pose;
@@ -90,18 +108,37 @@ void Suolo(int mat, Color tinta, float ox, float oy, float scala, unsigned seme,
         else arcade::Sprite(M.erba[(h >> 4) % 4], x, y - 14, 0.5f + 0.45f * g, 0, erba ? Mescola(Mescola(tinta, Hex(0xa8d040), 0.3f), WHITE, 0.12f * g) : ConAlfa(Mescola(tinta, Hex(0x6a7a30), 0.55f), 0.9f), g > 0.5f);
     }
 }
-void Nastro(int mat, Color tinta, const std::function<float(float)>& X, float mezza, float y0, float y1, float oy, float sf, float scala, float scorre) {
+void Nastro(int mat, Color tinta, const std::function<float(float)>& X, float mezza, float y0, float y1, float oy, float sf, float scala, float scorre) { Nastro(mat, tinta, X, [=](float) { return mezza; }, y0, y1, oy, sf, scala, scorre); }
+void Nastro(int mat, Color tinta, const std::function<float(float)>& X, const std::function<float(float)>& Mz, float y0, float y1, float oy, float sf, float scala, float scorre) {
     Color c = Mescola(tinta, WHITE, 0.22f), z = c; z.a = 0; const float K = 512 * scala, P = 12; float a = std::floor((y0 + oy) / P) * P - oy;
     // bordo irregolare: la stessa y del mondo da' sempre la stessa frangia
     auto fr = [&](float wy, float s) { return sf * (0.30f * std::sin(wy * 0.021f + s) + 0.22f * std::sin(wy * 0.057f + 2 * s) + 0.14f * std::sin(wy * 0.131f + 3 * s)); };
     rlSetTexture(materia::Di(mat).id); rlBegin(RL_QUADS); rlNormal3f(0, 0, 1);
     auto Vx = [&](float x, float y, Color k) { rlColor4ub(k.r, k.g, k.b, k.a); rlTexCoord2f(x / K, (y + oy + scorre) / K); rlVertex2f(x, y); };
     for (float y = a; y < y1; y += P) {
-        float b = y + P, xa = X(y + oy), xb = X(b + oy), la = fr(y + oy, 0), lb = fr(b + oy, 0), ra = fr(y + oy, 1.7f), rb = fr(b + oy, 1.7f), ya = std::max(y, y0), yb = std::min(b, y1); if (yb <= ya) continue;
-        float A[4] = { xa - mezza - sf * 0.5f + la, xa - mezza + sf * 0.5f + la, xa + mezza - sf * 0.5f + ra, xa + mezza + sf * 0.5f + ra }, B[4] = { xb - mezza - sf * 0.5f + lb, xb - mezza + sf * 0.5f + lb, xb + mezza - sf * 0.5f + rb, xb + mezza + sf * 0.5f + rb };
+        float b = y + P, xa = X(y + oy), xb = X(b + oy), ma = Mz(y + oy), mb = Mz(b + oy), la = fr(y + oy, 0), lb = fr(b + oy, 0), ra = fr(y + oy, 1.7f), rb = fr(b + oy, 1.7f), ya = std::max(y, y0), yb = std::min(b, y1); if (yb <= ya) continue;
+        float A[4] = { xa - ma - sf * 0.5f + la, xa - ma + sf * 0.5f + la, xa + ma - sf * 0.5f + ra, xa + ma + sf * 0.5f + ra }, B[4] = { xb - mb - sf * 0.5f + lb, xb - mb + sf * 0.5f + lb, xb + mb - sf * 0.5f + rb, xb + mb + sf * 0.5f + rb };
         for (int k = 0; k < 3; k++) { Color s = k == 0 ? z : c, d = k == 2 ? z : c; Vx(A[k], ya, s); Vx(B[k], yb, s); Vx(B[k + 1], yb, d); Vx(A[k + 1], ya, d); }
     }
     rlEnd(); rlSetTexture(0);
+}
+void Riga(const std::function<float(float)>& X, float l, float y0, float y1, float oy, Color c, float tratto) {
+    const float P = 12; for (float y = std::floor((y0 + oy) / P) * P - oy; y < y1; y += P) { if (tratto > 0 && ((int)std::floor((y + oy) / tratto)) % 2) continue; float b = std::min(y + P, y1), a = std::max(y, y0); if (b > a) DrawLineEx({ X(a + oy), a }, { X(b + oy), b + 0.5f }, l, c); }
+}
+void QuadMateria(int mat, Color t, Vector2 a, Vector2 b, Vector2 c, Vector2 d, Vector2 ua, Vector2 ub, Vector2 uc, Vector2 ud) {
+    if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0) { std::swap(b, d); std::swap(ub, ud); } Color k = Mescola(t, WHITE, 0.22f); k.a = t.a;
+    rlSetTexture(materia::Di(mat).id); rlBegin(RL_QUADS); rlNormal3f(0, 0, 1); rlColor4ub(k.r, k.g, k.b, k.a); auto V = [](Vector2 p, Vector2 u) { rlTexCoord2f(u.x / 512, u.y / 512); rlVertex2f(p.x, p.y); }; V(a, ua); V(b, ub); V(c, uc); V(d, ud); rlEnd(); rlSetTexture(0);
+}
+void DipingiCiclista(K& c, const Persona& p, int anim, float f, mezzi::Tinte t) {
+    if (!IsWindowReady()) return;
+    t.fase = f; Image im = mezzi::Ritratto(mezzi::BICI, t, 0, 6, 640); float a = 251.0f * im.height / im.width; c.t.Incolla(im, 38.5f, 292 - a, 251, a); UnloadImage(im);
+    c.save(); c.translate(26, -18); DipingiPersona(c, p, anim, f); c.restore();
+}
+void Sbuffo(float x, float y, float r, Color c, float gira) {
+    static Texture2D g{}; if (!g.id) { Image im = GenImageColor(128, 128, BLANK); Color* q = (Color*)im.data; for (int j = 0; j < 128; j++) for (int i = 0; i < 128; i++) {
+        float x2 = (i - 63.5f) / 63.5f, y2 = (j - 63.5f) / 63.5f, h = 0, l = 0; for (int k = 0; k < 17; k++) { float an = k * 2.4f, d = 0.13f * std::sqrt((float)k), u = 0.24f + 0.16f * Hash01(k * 5 + 3), dx = x2 - d * std::cos(an), dy = y2 - d * std::sin(an), z = 1 - (dx * dx + dy * dy) / (u * u); if (z > 0) { float w = std::sqrt(z); h += z * 0.9f; l = std::max(l, w * (0.86f - 0.55f * (dy * 0.8f + dx * 0.5f) / u)); } }
+        h = std::min(1.0f, h) * std::max(0.0f, std::min(1.0f, (1 - std::hypot(x2, y2)) * 3)); unsigned char v = (unsigned char)(255 * std::min(1.0f, 0.55f + 0.45f * l)); q[j * 128 + i] = { v, v, v, (unsigned char)(230 * h) }; } g = LoadTextureFromImage(im); UnloadImage(im); GenTextureMipmaps(&g); SetTextureFilter(g, TEXTURE_FILTER_TRILINEAR); }
+    DrawTexturePro(g, { 0, 0, 128, 128 }, { x, y, 2 * r, 2 * r }, { r, r }, gira, c);
 }
 void AcquaAlta(Rectangle r, float ox, float oy, float t, Color tinta, float scala, float alfa) {
     Color c = Mescola(tinta, WHITE, 0.30f), d = Mescola(tinta, WHITE, 0.70f); c.a = (unsigned char)(255 * alfa); d.a = (unsigned char)(90 * alfa); const Texture2D& m = materia::Di(materia::ONDE);

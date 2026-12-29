@@ -6,7 +6,7 @@
 // cercano dappertutto: una nuvola di fumo (che costa benzina) le lascia ferme e confuse. I massi in mezzo
 // alla strada vanno evitati. La bandierina con la stella fa valere doppio le bandierine dopo.
 // Il radar a destra mostra bandierine e inseguitori.
-#include "arcade_sala.h"
+#include "sala_guerra.h"
 #include "materia.h"
 #include "raymath.h"
 #include <algorithm>
@@ -107,7 +107,7 @@ public:
     float benzina = 100, tVuoto = 0, tBordo = 0;
     int startX = 1, startY = 1;
     Vector2 cam{ 0, 0 };
-    Texture2D tStrade{}, tAuto[2]{}, tNemico[2]{}, tBandiera{}, tStella{}, tMasso{}, tFumo{};
+    Texture2D tStrade{}, tMasso[3]{}, tVivaA{}, tStellina{}; Girevole gAuto, gNem, gTappo; Volta gira;
     std::string firma, firmaStrade;
 
     // ---------------- grafica ----------------
@@ -140,20 +140,14 @@ public:
         std::string col = Esa(ColoreDi(Gen(), "colore", Hex(0xe8452c))), tp = Esa(ColoreDi(Gen(), "coloreTappo", Hex(0xc8915a)));
         std::string nc = Esa(ColoreDi(cfg.contains("inseguitori") ? cfg["inseguitori"] : json::object(), "colore", Hex(0x2a2a3a)));
         std::string f = col + tp + nc;
-        if (f == firma && tFumo.id) return;
+        if (f == firma && tMasso[2].id) return;
         firma = f;
-        for (int k = 0; k < 2; k++) {
-            Libera(tAuto[k]); tAuto[k] = Dipinto(256, 256, [&](K& c) { DipingiMacchina(c, col, true, tp, k); });
-            Libera(tNemico[k]); tNemico[k] = Dipinto(256, 256, [&](K& c) { DipingiMacchina(c, nc, false, tp, k); });
-        }
-        Libera(tBandiera); tBandiera = Dipinto(128, 128, [](K& c) { Ovale(c, 50, 112, 26, 8, "rgba(0,0,0,0.35)", 0, false); Linea(c, 44, 112, 44, 14, 6, OL); Linea(c, 44, 112, 44, 14, 3, "#d0d0d8");
-            c.beginPath(); c.moveTo(46, 16); c.quadraticCurveTo(80, 6, 104, 30); c.quadraticCurveTo(80, 44, 46, 58); c.closePath(); c.fillStyle(lg(46, 16, 104, 58, { "#fff27a", "#ffc21a", "#e08a00" })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(5); c.stroke(); });
-        Libera(tStella); tStella = Dipinto(128, 128, [](K& c) { Alone(c, 64, 50, 60, "#ffffff", 0.5f); Linea(c, 44, 112, 44, 14, 6, OL); Linea(c, 44, 112, 44, 14, 3, "#d0d0d8");
-            c.beginPath(); c.moveTo(46, 16); c.quadraticCurveTo(80, 6, 104, 30); c.quadraticCurveTo(80, 44, 46, 58); c.closePath(); c.fillStyle(lg(46, 16, 104, 58, { "#ff6aa8", "#9a5ad8", "#3a8ad8" })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(5); c.stroke();
-            c.beginPath(); for (int i = 0; i < 10; i++) { float a = -PI_F / 2 + i * PI_F / 5, r = i % 2 ? 7.0f : 16.0f; if (i == 0) c.moveTo(72 + r * std::cos(a), 34 + r * std::sin(a)); else c.lineTo(72 + r * std::cos(a), 34 + r * std::sin(a)); }
-            c.closePath(); c.fillStyle(V("#ffffff")); c.fill(); });
-        Libera(tMasso); tMasso = Dipinto(128, 128, [](K& c) { Ovale(c, 64, 100, 50, 14, "rgba(0,0,0,0.35)", 0, false); Poli(c, { 20, 90, 30, 46, 62, 24, 98, 40, 110, 84, 70, 104 }, "#8a8f99"); Poli(c, { 30, 46, 62, 24, 70, 50, 44, 64 }, "#b0b6c0", false); Lucido(c, 56, 40, 14, 6); });
-        Libera(tFumo); tFumo = Dipinto(128, 128, [](K& c) { for (int i = 0; i < 6; i++) { float a = i * 1.05f; c.beginPath(); c.arc(64 + std::cos(a) * 26, 64 + std::sin(a) * 22, 30, 0, TAU); c.fillStyle(V("rgba(230,230,240,0.55)")); c.fill(); } c.beginPath(); c.arc(64, 64, 30, 0, TAU); c.fillStyle(V("rgba(255,255,255,0.7)")); c.fill(); });
+        mezzi::Tinte t; t.corpo = HexS(col); t.ali = HexS(tp); gAuto.Mezzo(mezzi::SPORTIVA, t, 24, 1.25f, 0.22f, 224, 60); Libera(tVivaA); tVivaA = mezzi::Quadro(256, 256, mezzi::SPORTIVA, t, 25, 20);
+        // il tappo di sughero sul tetto
+        gTappo.Scolpito([&](scu::Modello& M) { scu::Pelle& p = M.Nuova(scu::PELLE, 0.024f, 0.9f, 2.2f); p.Arto(0, { -0.62f, 0, 0 }, { 0.60f, 0, 0 }, 0.34f, 0.27f, HexS(tp), 0.01f); p.Togli({ 1.0f, 0, 0 }, { 0.32f, 0.6f, 0.6f }, 0.02f); p.Togli({ -1.08f, 0, 0 }, { 0.32f, 0.6f, 0.6f }, 0.02f); Color c = HexS(tp); p.dipingi = [=](Vector3 q, Vector3, Color b) { return std::sin(q.x * 31 + 3 * std::sin(q.y * 17)) * std::sin(q.z * 27 + q.x * 9) > 0.62f ? Mescola(c, BLACK, 0.55f) : b; }; }, 24, 1.0f, 0, 96, 60);
+        mezzi::Tinte n; n.corpo = HexS(nc); n.ali = Hex(0xd8d8e0); gNem.Mezzo(mezzi::BERLINA, n, 24, 1.25f, 0.22f, 224, 60);
+        for (int k = 0; k < 3; k++) { Libera(tMasso[k]); tMasso[k] = mezzi::Quadro(160, 150, mezzi::ROCCE, { Hex(0xa8a096), WHITE, WHITE, k * 0.3f }, 70.0f * k, 46); }
+        Libera(tStellina); tStellina = mezzi::Quadro(96, 96, mezzi::STELLA, { Hex(0xffd23a) }, 0, 10);
     }
     void PreparaStrade() {
         std::string f = Liv().dump() + std::to_string(g.L) + std::to_string(g.A) + std::to_string(seme) + std::to_string(livello);
@@ -174,7 +168,7 @@ public:
                 }
         });
         {   // l'asfalto: grana, chiazze e crepe
-            ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8); Color* px = (Color*)img.data; const Color* t = materia::Punti(materia::CEMENTO);
+            ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8); Color* px = (Color*)img.data; const Color* t = materia::Punti(materia::ASFALTO);
             for (int y = 0; y < img.height; y++) for (int x = 0; x < img.width; x++) { Color& p = px[y * img.width + x]; float l = t[((y * 3 / 2) & 511) * 512 + ((x * 3 / 2) & 511)].g / 255.0f * 1.55f; p.r = (unsigned char)std::min(255.0f, p.r * l); p.g = (unsigned char)std::min(255.0f, p.g * l); p.b = (unsigned char)std::min(255.0f, p.b * l); }
         }
         Texture2D m = DipingiMuri(g, CT, IntDi(Liv(), "stile", 0), Esa(ColoreDi(Liv(), "giardino", Hex(0x3fae4a))), "", (unsigned)(livello * 17 + 3));
@@ -379,25 +373,26 @@ public:
         if (!SfondoProprio()) DrawRectangle(0, 0, (int)VISTA_L, 1080, Hex(0x1a3a1a));
         DrawTexturePro(tStrade, { 0, 0, (float)tStrade.width, (float)tStrade.height }, { -cam.x, HUD - cam.y, g.L * CELLA, g.A * CELLA }, { 0, 0 }, 0, WHITE);
         auto Schermo = [&](float mx, float my) { return Vector2{ mx - cam.x, my - cam.y + HUD }; };
-        for (auto& m : massi) { Vector2 q = Schermo((m.first + 0.5f) * CELLA, (m.second + 0.5f) * CELLA); arcade::Sprite(tMasso, q.x, q.y, CELLA / 128.0f * 0.95f); }
+        for (auto& m : massi) { Vector2 q = Schermo((m.first + 0.5f) * CELLA, (m.second + 0.5f) * CELLA); OmbraATerra(q.x + 6, q.y + CELLA * 0.22f, CELLA * 0.5f, CELLA * 0.26f, 0.7f); arcade::Sprite(tMasso[(m.first * 3 + m.second) % 3], q.x, q.y - 4, CELLA / 160.0f * 1.02f); }
         for (size_t i = 0; i < bandiere.size(); i++) {
             auto& b = bandiere[i]; if (b.first < 0) continue;
             Vector2 q = Schermo((b.first + 0.5f) * CELLA, (b.second + 0.5f) * CELLA);
-            arcade::Sprite((int)i == stella ? tStella : tBandiera, q.x + 6, q.y - 10 + std::sin(tempo * 4 + i) * 3, CELLA / 128.0f * 0.95f);
+            OmbraATerra(q.x + 8, q.y + CELLA * 0.34f, CELLA * 0.34f, CELLA * 0.10f, 0.7f); materia::Bandiera(q.x - CELLA * 0.18f, q.y + CELLA * 0.34f, CELLA * 0.95f, (int)i == stella ? Hex(0xd84aa8) : Hex(0xf2c21a), tempo + i);
+            if ((int)i == stella) { Bagliore(q.x, q.y - CELLA * 0.3f, CELLA * 0.6f, Hex(0xff9ad0, 80)); arcade::Sprite(tStellina, q.x + CELLA * 0.12f, q.y - CELLA * 0.36f, CELLA / 96.0f * (0.40f + 0.05f * std::sin(tempo * 5))); }
         }
         for (auto& a : nemici) {
             Vector2 q = Schermo(Mondo(a.m).x, Mondo(a.m).y);
-            float rot = a.vista * 90.0f;
-            Color t = a.stordita > 0 ? Hex(0xb0b0ff) : WHITE;
+            float rot = gira.Verso(1 + (int)(&a - &nemici[0]), a.vista * PI / 2, tempo) + (a.stordita > 0 ? 0.35f * std::sin(tempo * 9) : 0);
+            Color t = a.stordita > 0 ? Hex(0xc8c8e8) : WHITE; OmbraATerra(q.x + 5, q.y + 8, CELLA * 0.52f, CELLA * 0.40f, 0.75f);
             if (!DisegnaGrafica(cfg.contains("inseguitori") ? cfg["inseguitori"] : json::object(), q, CELLA * 0.9f, "corsa|fermo", tempo, a.vista == 2))
-                arcade::Sprite(tNemico[((int)(tempo * 10)) % 2], q.x, q.y, CELLA / 256.0f * 1.35f, rot, t);
-            if (a.stordita > 0) for (int k = 0; k < 3; k++) { float an = tempo * 5 + k * 2.1f; DrawCircleV({ q.x + std::cos(an) * 30, q.y - 40 + std::sin(an) * 10 }, 6, Hex(0xffe14a)); }
+                gNem.Disegna(q.x, q.y + CELLA * 0.10f + std::sin(tempo * 40 + rot) * 0.6f, gNem.Lato(CELLA * 1.42f), rot, 0, t);
+            if (a.stordita > 0) for (int k = 0; k < 3; k++) { float an = tempo * 5 + k * 2.1f; arcade::Sprite(tStellina, q.x + std::cos(an) * 34, q.y - 44 + std::sin(an) * 11, 0.22f, tempo * 90); }
         }
         Vector2 pe = Schermo(Mondo(eroe).x, Mondo(eroe).y);
-        float rot = vista * 90.0f, sc = CELLA / 256.0f * 1.4f;
-        if (InMorte()) { float k = 1 - FaseT() / DurataMorte(); rot += k * 540; }
-        if (!EroeProprio(pe, CELLA * 0.9f, InMorte() ? "colpito" : "corsa", vista == 2)) arcade::Sprite(tAuto[((int)(tempo * 12)) % 2], pe.x, pe.y, sc, rot);
-        for (auto& f : fumi) { Vector2 q = Schermo(f.p.x, f.p.y); float a = std::min(1.0f, f.vita); arcade::Sprite(tFumo, q.x, q.y, CELLA / 128.0f * (1.2f + (4 - f.vita) * 0.1f), tempo * 20, ConAlfa(WHITE, a)); }
+        float rot = gira.Verso(0, vista * PI / 2, tempo);
+        if (InMorte()) { float k = 1 - FaseT() / DurataMorte(); rot += k * 9.4f; }
+        if (!EroeProprio(pe, CELLA * 0.9f, InMorte() ? "colpito" : "corsa", vista == 2)) { OmbraATerra(pe.x + 5, pe.y + 8, CELLA * 0.54f, CELLA * 0.42f, 0.8f); float u = gAuto.Lato(CELLA * 1.5f), g = std::sin(tempo * 44) * 0.6f; gAuto.Disegna(pe.x, pe.y + CELLA * 0.10f + g, u, rot); gTappo.Disegna(pe.x - std::cos(rot) * CELLA * 0.10f, pe.y - CELLA * 0.26f - std::sin(rot) * CELLA * 0.08f + g, gTappo.Lato(CELLA * 0.62f), rot); }
+        for (auto& f : fumi) { Vector2 q = Schermo(f.p.x, f.p.y); float a = std::min(1.0f, f.vita); for (int k = 0; k < 4; k++) Sbuffo(q.x + 20 * std::cos(k * 1.7f + f.p.x), q.y + 16 * std::sin(k * 1.7f + f.p.x) - (4 - f.vita) * 5, CELLA * (0.50f + (4 - f.vita) * 0.06f), ConAlfa(Hex(0xe8e8ee), a * 0.8f), k * 60 + tempo * 20); }
         EndScissorMode();
         // radar
         Rectangle r = { VISTA_L + 20, HUD + 20, 1920 - VISTA_L - 40, 0 };
@@ -421,7 +416,7 @@ public:
         Scritta("BANDIERINE " + std::to_string(presi) + " / " + std::to_string(bandiere.size()), r.x, by + 110, 28, WHITE, -1);
         if (doppio) Scritta("PUNTI DOPPI", r.x, by + 152, 28, Hex(0xff9ad0), -1);
     }
-    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(tAuto[0], x, y, 0.2f * s, -90); }
+    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(tVivaA, x, y, 0.22f * s); }
 };
 
 }  // namespace

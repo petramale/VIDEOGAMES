@@ -6,7 +6,7 @@
 // all'altro, sulle tartarughe (che ogni tanto vanno sott'acqua) e sulle file di ninfee. In alto ci sono le cinque
 // tane: in ognuna va portato un girino. Una mosca d'oro in una tana vale di piu'; la serpe passeggia sull'argine e
 // il luccio a volte aspetta dentro una tana. Il tempo per ogni salto verso casa e' contato.
-#include "sala_spazio.h"
+#include "sala_guerra.h"
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
@@ -99,7 +99,7 @@ public:
     bool tane[5]{};
     float rx = 960, salto = 0, sx0 = 0, sy0 = 0, tVita = 40, tMosca = 4, tLuccio = 8, serpeX = 0, tAvviso = 0, tempoCorsie = 0;
     int riga = 0, dirSalto = 0, riga0 = 0, mosca = -1, luccio = -1, rigaMax = 0, guardaVerso = 0;
-    Texture2D tRana[3]{}, tVei[4]{}, tTronco{}, tTarta[3]{}, tNinfea{}, tSerpe[2]{}, tLuccioT{}, tGirino{}, tMoscaT{};
+    Girevole rana, tarta, serpe, moscaG; Volta gira; Texture2D tVei[4][2]{}, tTronco{}, tNinfea[3]{}, tLuccioT{}, tGirino{}, tSiepe[2]{}, tCappello{}, tCasa[3]{}, tRanaV{};
     std::string firma;
 
     // ---------------- grafica ----------------
@@ -107,87 +107,26 @@ public:
         std::string pe = Esa(ColoreDi(Gen(), "pelle", Hex(0x5ac84a))), pa = Esa(ColoreDi(Gen(), "pancia", Hex(0xf0f0a0))), ca = Esa(ColoreDi(Gen(), "cappello", Hex(0xe8a02a)));
         std::string f = pe + pa + ca;
         for (int k = 0; k < NTIPI; k++) f += Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0xe84a3a)));
-        if (f == firma && tMoscaT.id) return;
+        if (f == firma && tRanaV.id) return;
         firma = f;
         auto C = [&](int k) { return Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0xe84a3a))); };
-        for (int a = 0; a < 3; a++) {   // vista dall'alto, muso in su: 0 seduta, 1 in salto, 2 festa
-            Libera(tRana[a]); tRana[a] = Dipinto(160, 160, [&](K& c) {
-                float g = a == 1 ? 1.0f : 0.0f;
-                // zampe dietro (allungate in salto)
-                Arto(c, 56, 110, 30 - 6 * g, 130 + 20 * g, 14, sh(pe, -0.15f)); Arto(c, 104, 110, 130 + 6 * g, 130 + 20 * g, 14, sh(pe, -0.15f));
-                Ovale(c, 26 - 6 * g, 136 + 20 * g, 14, 9, sh(pe, -0.25f)); Ovale(c, 134 + 6 * g, 136 + 20 * g, 14, 9, sh(pe, -0.25f));
-                Arto(c, 56, 70, 34, 52 - 10 * g, 11, pe); Arto(c, 104, 70, 126, 52 - 10 * g, 11, pe);
-                Ovale(c, 80, 88, 40, 46, pe);
-                Ovale(c, 80, 96, 24, 28, pa, 0, false);
-                for (int i = 0; i < 4; i++) Tondo(c, 62 + (i % 2) * 34.0f, 78 + (i / 2) * 26.0f, 5, sh(pe, -0.25f), false);
-                Tondo(c, 62, 50, 16, pe); Tondo(c, 98, 50, 16, pe);
-                Occhi(c, 80, 48, 36, 11, 0, -0.6f, "#3a2a1a", 0);
-                Ovale(c, 80, 32, 22, 10, ca); Rett(c, 70, 18, 20, 16, 6, ca);   // cappellino da pescatore
-                if (a == 2) Bocca(c, 80, 70, 24, 0);
-                Lucido(c, 66, 74, 10, 6);
-            });
+        rana.Bestia(B_RANA, HexS(pe), HexS(pa), 4, 4, 192, 52); Libera(tRanaV); tRanaV = Dipinto(256, 256, [&](K& c) { DipingiBestia(c, B_RANA, HexS(pe), HexS(pa), 0, 0); });
+        serpe.Bestia(B_SERPENTE, HexS(C(SERPE)), Hex(0xe8dca0), 2, 8, 256, 40);
+        tarta.Mezzo(mezzi::TARTARUGA, { HexS(C(TARTARUGHE)) }, 2, 1.05f, 0.02f, 192, 52, 8);
+        moscaG.Mezzo(mezzi::APE, { Hex(0xffc82a) }, 1, 1.0f, 0, 128, 40, 4);
+        Libera(tCappello); tCappello = cose::Fotografa([&](scu::Modello& M) { scu::Pelle& p = M.Nuova(scu::STOFFA, 0.020f, 0.8f, 1.6f); p.Uovo(0, { 0, 0, 0 }, { 0.70f, 0.045f, 0.66f }, HexS(ca), 0.02f); p.Uovo(0, { 0, 0.10f, 0 }, { 0.36f, 0.28f, 0.34f }, HexS(ca), 0.05f); scu::Pelle& n = M.Nuova(scu::STOFFA, 0.018f, 0.6f, 0.5f); n.Cilindro(0, { 0, 0.11f, 0 }, 0.375f, 0.36f, 0.05f, 0.01f, Hex(0xc8342a), 0.01f); }, 0.8f, 20, 48, 128);
+        const int MV[4] = { mezzi::FURGONE, mezzi::TRATTORE, mezzi::BICI, mezzi::CAMION };
+        for (int k = 0; k < 4; k++) for (int v = 0; v < 2; v++) {
+            float lungo = k == CAMION ? 300 : k == BICI ? 150 : k == TRATTORE ? 180 : 200; mezzi::Tinte t; t.corpo = HexS(C(k)); if (k == TRATTORE) t.ali = Hex(0xe8b82a); if (k == CAMION) t.ali = Hex(0x3a7ae8);
+            Libera(tVei[k][v]);
+            if (k == BICI) { if (v) { tVei[k][v] = Texture2D{}; continue; } t.ali = Hex(0xc8ccd4); Persona p; p.maglia = "#d8542a"; p.pantaloni = "#3a4a6a"; p.cappello = "coloniale"; p.coloreCappello = "#e8d8a0"; p.capelli = "#4a2a1a"; tVei[k][v] = Dipinto(320, 300, [&](K& c) { DipingiCiclista(c, p, 7, 0.1f, t); }); }
+            else tVei[k][v] = mezzi::Quadro((int)lungo, 150, MV[k], t, v ? 180.0f : 0.0f, 42, 0.99f);
         }
-        for (int k = 0; k < 4; k++) {
-            float lungo = k == CAMION ? 300 : k == BICI ? 120 : k == TRATTORE ? 170 : 190;
-            Libera(tVei[k]); tVei[k] = Dipinto((int)lungo + 20, 96, [&](K& c) {   // visti dall'alto, muso a destra
-                std::string b = C(k);
-                float L = lungo;
-                if (k == BICI) {
-                    Ovale(c, 26, 48, 18, 6, "#2a2a2a"); Ovale(c, L - 10, 48, 18, 6, "#2a2a2a");
-                    Linea(c, 26, 48, L - 10, 48, 6, b); Linea(c, L - 20, 30, L - 20, 66, 5, "#3a3a3a");
-                    Tondo(c, 66, 48, 20, "#f5c49c"); Ovale(c, 66, 48, 22, 16, b); Tondo(c, 72, 48, 12, "#5a3010");
-                    return;
-                }
-                for (float x : { 34.0f, L - 30 }) { Rett(c, x - 16, 6, 32, 14, 5, "#2a2a2a"); Rett(c, x - 16, 76, 32, 14, 5, "#2a2a2a"); }
-                if (k == CAMION) { Rett(c, 10, 14, L - 80, 68, 10, b); for (int i = 0; i < 4; i++) Tondo(c, 50 + i * 50.0f, 48, 14, "#d8e8f8", false); Rett(c, L - 70, 18, 62, 60, 14, "#3a7ae8"); Rett(c, L - 40, 24, 24, 48, 6, "#bfe8ff"); }
-                else if (k == TRATTORE) { Rett(c, 20, 0, 60, 96, 10, "#2a2a2a"); Rett(c, 30, 20, L - 50, 56, 12, b); Rett(c, 40, 26, 50, 44, 8, sh(b, -0.2f)); Rett(c, L - 40, 30, 30, 36, 6, sh(b, 0.2f)); Tondo(c, L - 50, 30, 7, "#3a3a3a"); }
-                else { Rett(c, 10, 12, L - 10, 72, 20, b); Rett(c, L - 70, 20, 40, 56, 10, "#bfe8ff"); Rett(c, 30, 20, 60, 56, 10, sh(b, 0.2f)); Tondo(c, L - 6, 22, 6, "#ffe04a", false); Tondo(c, L - 6, 74, 6, "#ffe04a", false); }
-                Lucido(c, 40, 24, 30, 6, 0);
-            });
-        }
-        Libera(tTronco); tTronco = Dipinto(256, 80, [&](K& c) {
-            std::string b = C(TRONCO);
-            Rett(c, 4, 8, 248, 64, 30, b);
-            for (int i = 0; i < 6; i++) Linea(c, 30 + i * 36.0f, 20, 50 + i * 36.0f, 20, 3, sh(b, -0.3f));
-            Ovale(c, 238, 40, 14, 30, sh(b, 0.3f)); Ovale(c, 238, 40, 8, 18, sh(b, 0.1f), 0, false);
-            Lucido(c, 80, 22, 60, 6, 0);
-        });
-        for (int a = 0; a < 3; a++) {   // 0 a galla, 1 mezzo sotto, 2 sotto
-            Libera(tTarta[a]); tTarta[a] = Dipinto(96, 96, [&](K& c) {
-                std::string b = C(TARTARUGHE);
-                if (a == 2) { for (int i = 0; i < 3; i++) { c.beginPath(); c.arc(48, 48, 14 + i * 12.0f, 0, 2 * PI_F); c.strokeStyle(V("rgba(255,255,255,0.4)")); c.lineWidth(3); c.stroke(); } return; }
-                std::string al = a == 1 ? "0.55" : "1";
-                Ovale(c, 82, 48, 12, 10, "#a8c87a"); Tondo(c, 86, 44, 3, "#1a1a1a", false);
-                for (int i = 0; i < 4; i++) Ovale(c, 30 + (i / 2) * 36.0f, 20 + (i % 2) * 56.0f, 10, 8, "#a8c87a");
-                Ovale(c, 46, 48, 34, 30, a == 1 ? sh(b, 0.35f) : b);
-                for (int i = 0; i < 3; i++) Tondo(c, 32 + i * 14.0f, 48, 8, sh(b, -0.2f), false);
-                Lucido(c, 36, 32, 12, 6);
-            });
-        }
-        Libera(tNinfea); tNinfea = Dipinto(96, 96, [&](K& c) {
-            std::string b = C(NINFEE);
-            c.beginPath(); c.moveTo(48, 48); c.arc(48, 48, 42, 0.3f, 2 * PI_F - 0.1f); c.closePath(); c.fillStyle(V(b)); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(4); c.stroke();
-            for (int i = 0; i < 5; i++) Linea(c, 48, 48, 48 + std::cos(i * 1.2f + 0.8f) * 34, 48 + std::sin(i * 1.2f + 0.8f) * 34, 2, sh(b, -0.25f));
-            Tondo(c, 34, 36, 8, "#ffb0d0", false);
-        });
-        for (int fr = 0; fr < 2; fr++) {
-            Libera(tSerpe[fr]); tSerpe[fr] = Dipinto(256, 64, [&](K& c) {
-                std::string b = C(SERPE);
-                c.beginPath(); for (int i = 0; i <= 20; i++) { float x = 20 + i * 10.0f, y = 32 + std::sin(i * 0.7f + fr * 1.5f) * 12; if (i == 0) c.moveTo(x, y); else c.lineTo(x, y); }
-                c.strokeStyle(V(OL)); c.lineWidth(20); c.stroke(); c.strokeStyle(V(b)); c.lineWidth(13); c.stroke();
-                Ovale(c, 226, 32 + std::sin(20 * 0.7f + fr * 1.5f) * 12, 20, 14, b); Tondo(c, 232, 26 + std::sin(20 * 0.7f + fr * 1.5f) * 12, 4, "#1a1a1a", false);
-                Linea(c, 244, 32, 256, 30 + fr * 6, 2, "#d8342a");
-            });
-        }
-        Libera(tLuccioT); tLuccioT = Dipinto(128, 96, [&](K& c) {
-            std::string b = C(LUCCIO);
-            Ovale(c, 64, 50, 50, 34, b); Poli(c, { 64, 70, 40, 88, 88, 88 }, "#d8342a");
-            for (int i = 0; i < 7; i++) Poli(c, { 30 + i * 10.0f, 66, 35 + i * 10.0f, 76, 40 + i * 10.0f, 66 }, "#ffffff", false);
-            Occhi(c, 64, 36, 40, 10, 0, 0.4f, "#e8c82a");
-            Sopracciglia(c, 64, 22, 40, 16, 0.5f, "#2a2a2a");
-        });
-        Libera(tGirino); tGirino = Dipinto(96, 96, [&](K& c) { Curva(c, 48, 52, 30, 76, 54, 90, 8, "#3a3a2a"); Tondo(c, 48, 42, 20, "#3a4a2a"); Occhi(c, 48, 38, 16, 6, 0, 0.3f, "#2a2a2a"); Bocca(c, 48, 50, 10, 0); });
-        Libera(tMoscaT); tMoscaT = Dipinto(64, 64, [&](K& c) { Ovale(c, 20, 26, 14, 8, "rgba(255,255,255,0.7)"); Ovale(c, 44, 26, 14, 8, "rgba(255,255,255,0.7)"); Ovale(c, 32, 36, 10, 14, "#ffd23a"); Tondo(c, 32, 22, 8, "#3a3a2a"); });
+        Libera(tTronco); tTronco = mezzi::Quadro(380, 96, mezzi::TRONCO, { HexS(C(TRONCO)) }, 0, 48, 0.99f);
+        for (int k = 0; k < 3; k++) { Libera(tNinfea[k]); tNinfea[k] = mezzi::Quadro(112, 92, mezzi::NINFEA, { HexS(C(NINFEE)), k == 1 ? Hex(0xffe8f0) : Hex(0xffa0c8) }, 70.0f + 115 * k, 50, 0.99f); }
+        Libera(tLuccioT); tLuccioT = mezzi::Quadro(150, 100, mezzi::LUCCIO, { HexS(C(LUCCIO)), Hex(0xe8c82a) }, 38, 30);
+        Libera(tGirino); tGirino = mezzi::Quadro(100, 80, mezzi::GIRINO, { Hex(0x4a4a30) }, 40, 35);
+        for (int k = 0; k < 2; k++) { Libera(tSiepe[k]); tSiepe[k] = mezzi::Quadro(180, 140, mezzi::CESPUGLIO, { k ? Hex(0x4a8a34) : Hex(0x3a7a30) }, 60.0f + 130 * k, 35, 0.99f); }
     }
 
     // ---------------- livello ----------------
@@ -356,35 +295,35 @@ public:
         float t = tempoCorsie;
         Color prato = ColoreDi(Liv(), "prato", Hex(0x7ac84a)), acqua = ColoreDi(Liv(), "acqua", Hex(0x3a8ad8));
         if (!SfondoProprio()) {
-            DrawRectangle(0, HUD, 1920, 1080 - HUD, prato);
+            Suolo(materia::PRATO, prato, 0, 0, 0.8f, 5, 1);
             // fiume
             float yf0 = YRiga(11) - RH / 2, yf1 = YRiga(7) + RH / 2;
-            DrawRectangleGradientV(0, (int)yf0, 1920, (int)(yf1 - yf0), Mescola(acqua, WHITE, 0.1f), Mescola(acqua, BLACK, 0.15f));
-            for (int k = 0; k < 60; k++) { float x = std::fmod(k * 137.0f + t * (k % 2 ? 30 : -30) + 4000, 1920.0f), y = yf0 + 10 + Hash01((unsigned)k) * (yf1 - yf0 - 20); DrawLineEx({ x, y }, { x + 30, y }, 3, ConAlfa(WHITE, 0.25f)); }
-            // strada
+            FiumeAlto((yf0 + yf1) / 2, (yf1 - yf0) / 2 + 4, 0, t, acqua, Hex(0x9a7a50), 3);
+            // strada: ciglio di ghiaia, asfalto, righe
             float ys0 = YRiga(5) - RH / 2, ys1 = YRiga(1) + RH / 2;
-            DrawRectangle(0, (int)ys0, 1920, (int)(ys1 - ys0), Hex(0x4a4a52));
-            for (int rr = 1; rr < 5; rr++) { float y = YRiga(rr) - RH / 2; for (float x = 0; x < 1920; x += 120) DrawRectangle((int)x, (int)y - 3, 60, 6, Hex(0xf0f0e0)); }
-            DrawRectangle(0, (int)ys0 - 6, 1920, 6, Hex(0xd8d0b0)); DrawRectangle(0, (int)ys1, 1920, 6, Hex(0xd8d0b0));
-            // argine e prati
-            for (int rr : { 0, 6 }) { float y = YRiga(rr); for (int k = 0; k < 40; k++) { float x = k * 48.0f + (rr ? 20 : 0); DrawCircleV({ x, y + 20 * std::sin(k * 1.3f) }, 4, ConAlfa(k % 3 ? Hex(0xffffff) : Hex(0xffe04a), 0.7f)); } }
-            // la siepe con le tane in alto
-            float yt = YRiga(12);
-            DrawRectangle(0, (int)(yt - RH / 2), 1920, (int)RH, Mescola(prato, BLACK, 0.35f));
-            for (int k = 0; k < 48; k++) DrawCircleV({ k * 42.0f, yt - 20 + (k % 2) * 14.0f }, 24, Mescola(prato, BLACK, 0.2f + 0.1f * (k % 2)));
+            materia::Ombra({ 0, ys0 - 12, 1920, ys1 - ys0 + 24 }, 0.30f, 14);
+            materia::Lastra(materia::TERRA, { 0, ys0 - 12, 1920, ys1 - ys0 + 24 }, Hex(0xb0a080), { 0, 0 }, 0.6f, 0);
+            materia::Lastra(materia::ASFALTO, { 0, ys0, 1920, ys1 - ys0 }, Hex(0x74747c), { 0, 0 }, 0.9f, 3);
+            for (int rr = 1; rr < 5; rr++) { float y = YRiga(rr) - RH / 2; for (float x = 20; x < 1920; x += 120) DrawRectangle((int)x, (int)y - 3, 64, 6, Hex(0xe8e4d0, 170)); }
+            DrawRectangle(0, (int)ys0 + 5, 1920, 5, Hex(0xf0ecdc, 190)); DrawRectangle(0, (int)ys1 - 10, 1920, 5, Hex(0xf0ecdc, 190));
         }
         float yt = YRiga(12);
+        for (int i = 0; i < 5; i++) {   // le tane: pozze fra i cespugli
+            float x = TanaX(i);
+            DrawEllipse((int)x, (int)yt + 4, 74, 36, Mescola(Hex(0x7a5e3a), BLACK, 0.25f)); DrawEllipse((int)x, (int)yt + 6, 66, 30, Mescola(acqua, BLACK, 0.45f)); DrawEllipse((int)x, (int)yt + 9, 62, 25, Mescola(acqua, WHITE, 0.08f));
+            for (int k = 0; k < 2; k++) { float u = std::fmod(t * 0.35f + i * 0.3f + k * 0.5f, 1.0f); DrawEllipseLines((int)x, (int)yt + 9, 56 * u, 22 * u, ConAlfa(WHITE, 0.45f * (1 - u))); }
+        }
+        if (!SfondoProprio()) for (int k = 0; k < 27; k++) { float x = k * 74.0f; bool tana = false; for (int i = 0; i < 5; i++) tana = tana || std::fabs(x - TanaX(i)) < 104; if (!tana) { OmbraATerra(x + 6, yt + 30, 80, 24, 0.5f); arcade::Sprite(tSiepe[k % 2], x, yt - 6 + 5 * std::sin(k * 2.1f), 0.86f); } }
         for (int i = 0; i < 5; i++) {
             float x = TanaX(i);
-            DrawEllipse((int)x, (int)yt, 62, 34, Mescola(acqua, BLACK, 0.3f));
-            DrawEllipse((int)x, (int)yt, 54, 28, acqua);
-            if (tane[i]) arcade::Sprite(tGirino, x, yt, 0.7f);
-            else if (i == mosca) { arcade::Sprite(tMoscaT, x, yt + std::sin(tempo * 6) * 4, 0.9f); Bagliore(x, yt, 30, Hex(0xffd23a, 100)); }
-            else if (i == luccio) arcade::Sprite(tLuccioT, x, yt + 6, 0.7f);
+            if (tane[i]) arcade::Sprite(tGirino, x, yt + 2 + std::sin(tempo * 2.4f + i) * 2, 0.95f, std::sin(tempo * 1.7f + i) * 6);
+            else if (i == mosca) { Bagliore(x, yt - 10, 40, Hex(0xffd23a, 90)); OmbraATerra(x, yt + 14, 22, 8, 0.5f); moscaG.Disegna(x + std::sin(tempo * 3) * 9, yt - 12 + std::sin(tempo * 7) * 5, moscaG.Lato(84), 0, tempo * 34); }
+            else if (i == luccio) arcade::Sprite(tLuccioT, x, yt - 4 + std::sin(tempo * 3) * 4, 0.95f, -6 + std::sin(tempo * 2) * 5);
         }
-        // corsie
-        for (int r = 1; r < 12; r++) {
+        // corsie, dalla piu' lontana
+        for (int r = 11; r >= 1; r--) {
             const Corsia& c = corsie[r];
+            if (r == 6 && NumDi(Liv(), "serpe", 0) > 0) { float sx = SerpeX(t); bool va = std::fmod(t * 0.07f, 2.0f) < 1; OmbraATerra(sx, YRiga(6) + 12, 105, 22, 0.55f); serpe.Disegna(sx, YRiga(6) + 12, serpe.Lato(270), va ? 0 : PI_F, std::fmod(tempo * 9, 6.0f)); }
             if (c.tipo < 0) continue;
             float y = YRiga(r);
             bool destra = Vel(r) > 0;
@@ -392,22 +331,29 @@ public:
                 if (b < -60 || a > 1980) return;
                 float m = (a + b) / 2;
                 if (DisegnaGrafica(Elem("nemici", c.tipo), { m, y }, RH * 0.9f, "corsa", tempo, !destra)) return;
+                auto Scia = [&](float x, float larga) { float d = destra ? -1.0f : 1.0f; for (int k = 0; k < 3; k++) { float u = std::fmod(t * 0.9f + k / 3.0f + i * 0.17f, 1.0f); DrawLineEx({ x + d * (larga + 10 + 40 * u), y - 20 - 8 * u }, { x + d * (larga + 34 + 40 * u), y - 24 - 9 * u }, 3, ConAlfa(WHITE, 0.4f * (1 - u))); DrawLineEx({ x + d * (larga + 10 + 40 * u), y + 22 + 8 * u }, { x + d * (larga + 34 + 40 * u), y + 26 + 9 * u }, 3, ConAlfa(WHITE, 0.4f * (1 - u))); } };
                 switch (c.tipo) {
-                case TRONCO: DrawTexturePro(tTronco, { 0, 0, (float)tTronco.width, (float)tTronco.height }, { a, y - 32, b - a, 64 }, { 0, 0 }, 0, WHITE); break;
-                case TARTARUGHE: { int tu = Tuffo(r, i, t); for (float x = a + 48; x < b; x += 96) arcade::Sprite(tTarta[tu], x, y, 0.8f, destra ? 0 : 180); break; }
-                case NINFEE: for (float x = a + 48; x < b; x += 96) arcade::Sprite(tNinfea, x, y + std::sin(tempo * 2 + x) * 3, 0.85f, x * 3); break;
-                default: arcade::Sprite(tVei[c.tipo], m, y, 0.8f, destra ? 0 : 180);
+                case TRONCO: { float g = std::sin(tempo * 1.6f + i) * 2; OmbraATerra(m + 6, y + 14, (b - a) * 0.5f, 34, 0.55f); DrawTexturePro(tTronco, { 0, 0, (float)tTronco.width, (float)tTronco.height }, { a - 4, y - 42 + g, b - a + 8, 84 }, { 0, 0 }, 0, WHITE); Scia(m, (b - a) / 2 - 10); break; }
+                case TARTARUGHE: { int tu = Tuffo(r, i, t); for (float x = a + 48; x < b; x += 96) {
+                        float u = std::fmod(t * 0.8f + x * 0.001f + i * 0.3f, 1.0f); DrawEllipseLines((int)x, (int)y + 6, 34 + 26 * u, 18 + 13 * u, ConAlfa(WHITE, (tu ? 0.6f : 0.3f) * (1 - u)));
+                        if (tu < 2) { if (!tu) OmbraATerra(x + 4, y + 14, 46, 24, 0.5f); tarta.Disegna(x, y + (tu ? 8 : 2) + std::sin(tempo * 2.2f + x * 0.01f) * 2, tarta.Lato(116), destra ? 0 : PI_F, tempo * 7 + i, tu ? ConAlfa(Mescola(WHITE, acqua, 0.45f), 0.55f) : WHITE); }
+                        else tarta.Disegna(x, y + 14, tarta.Lato(100), destra ? 0 : PI_F, tempo * 7 + i, ConAlfa(Mescola(acqua, BLACK, 0.6f), 0.35f)); } break; }
+                case NINFEE: for (float x = a + 48; x < b; x += 96) { int q = ((int)((x - a) / 96) + i) % 3; OmbraATerra(x + 3, y + 10, 46, 26, 0.45f); arcade::Sprite(tNinfea[q], x, y + std::sin(tempo * 1.8f + q * 2 + i) * 2, 0.98f, std::sin(tempo * 0.9f + q + i) * 4); } break;
+                case BICI: { float s = 0.46f, g = std::fabs(std::sin(tempo * 12 + i)) * 2; OmbraATerra(m, y + 24, 60, 12, 0.6f); arcade::Sprite(tVei[BICI][0], m, y - 36 - g, s, 0, WHITE, !destra); break; }
+                default: { float g = std::sin(tempo * 38 + i) * 0.8f; OmbraATerra(m + 5, y + 14, c.lungo * 0.54f, 38, 0.75f); arcade::Sprite(tVei[c.tipo][destra ? 0 : 1], m, y - 10 + g, 1); if (((int)(tempo * 3 + i)) % 2) Sbuffo(m + (destra ? -1 : 1) * (c.lungo / 2 + 12 + std::fmod(tempo * 40, 20.0f)), y + 14, 9 + std::fmod(tempo * 14, 7.0f), Hex(0xd0d0d0, 70)); }
                 }
             });
         }
-        if (NumDi(Liv(), "serpe", 0) > 0) { float sx = SerpeX(t); bool va = std::fmod(t * 0.07f, 2.0f) < 1; arcade::Sprite(tSerpe[((int)(tempo * 6)) % 2], sx, YRiga(6), 0.8f, va ? 0 : 180); }
         // Lino
         if (!InMorte()) {
             float x = rx, y = YRiga(riga), alto = 0;
             if (salto > 0) { float ts = NumDi(Gen(), "tempoSalto", 0.14f), u = 1 - salto / ts; x = sx0 + (rx - sx0) * u; y = sy0 + (YRiga(riga) - sy0) * u; alto = std::sin(u * PI_F) * 26; }
-            DrawEllipse((int)x, (int)y + 16, 30, 10, ConAlfa(BLACK, 0.25f));
-            if (!EroeProprio({ x, y - alto }, RH, InFesta() ? "festa" : salto > 0 ? "salto" : "fermo"))
-                arcade::Sprite(tRana[InFesta() ? 2 : salto > 0 ? 1 : 0], x, y - alto, 0.55f, guardaVerso * 90.0f);
+            float ang = guardaVerso == 0 ? -PI_F / 2 : guardaVerso == 1 ? 0.0f : guardaVerso == 2 ? PI_F / 2 : PI_F; if (InFesta()) ang = std::floor(tempo * 5) * PI_F / 2;
+            OmbraATerra(x + 3 + alto * 0.3f, y + 14 + alto * 0.2f, 38 - alto * 0.3f, 18 - alto * 0.2f, 0.7f);
+            if (!EroeProprio({ x, y - alto }, RH, InFesta() ? "festa" : salto > 0 ? "salto" : "fermo")) {
+                float u = rana.Lato(124); rana.Disegna(x, y + 14 - alto, u, ang, salto > 0 ? 2.0f : 3.0f);
+                arcade::Sprite(tCappello, x + std::cos(ang) * 13, y - 24 - alto + std::sin(ang) * 8, 0.27f, std::cos(ang) * 8);
+            }
         }
     }
     void HudExtra() override {
@@ -418,7 +364,7 @@ public:
         Scritta("GIRINI A CASA", 1260, 24, 22, Hex(0xffe066), -1);
         for (int i = 0; i < 5; i++) DrawCircleV({ 1270.0f + i * 34, 60 }, 12, tane[i] ? Hex(0x5ac84a) : Hex(0x3a3a4a));
     }
-    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(tRana[0], x, y, 0.2f * s); }
+    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(tRanaV, x, y - 4 * s, 0.24f * s); }
 };
 
 }  // namespace

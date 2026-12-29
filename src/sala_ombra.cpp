@@ -112,7 +112,7 @@ public:
     float camY = 0, ex = 960, ey = 0, vel = 0, spinta = 0, tSparo = 0, tGen = 1, tFurgone = 12, tElic = 20, fine = 1, metri = 0, tInv = 0;
     int arma = NIENTE, cariche = 0, prossimaArma = OLIO;
     bool barca = false;
-    Texture2D tAuto[2]{}, tBarca[2]{}, tVei[NTIPI]{}, tElica{}, tChioma[3]{}, tSassi{}, tCasa{}, tCanne{};
+    Texture2D tAuto[2]{}, tBarca[2]{}, tVei[NTIPI]{}, tElica{}, tChioma[3]{}, tSassi{}, tCasa[3]{}, tCanne{}, tMolo{}; Girevole fusto;
     std::string firma;
     static constexpr float EY = 300;   // l'Ombra sta 300 pixel sopra il fondo dello schermo
 
@@ -151,45 +151,25 @@ public:
         firma = f;
         auto C = [&](int k) { return Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0xffffff))); };
         for (int i = 0; i < 2; i++) {
-            Libera(tAuto[i]); tAuto[i] = Dipinto(128, 224, [&](K& c) { DipingiAuto(c, i ? sh(b, 0.25f) : b, s, v, -1); });
-            Libera(tBarca[i]); tBarca[i] = Dipinto(128, 240, [&](K& c) { DipingiBarca(c, i ? sh(b, 0.25f) : b, s, v, false); });
+            mezzi::Tinte t; t.corpo = i ? HexS(sh(b, 0.25f)) : HexS(b); t.ali = HexS(s); t.vetro = Mescola(HexS(v), BLACK, 0.45f);
+            Libera(tAuto[i]); tAuto[i] = mezzi::Quadro(150, 230, mezzi::SPORTIVA, t, 270, 58, 0.99f);
+            Libera(tBarca[i]); tBarca[i] = mezzi::Quadro(150, 240, mezzi::MOTOSCAFO, t, 270, 58, 0.99f);
         }
+        const int MV[NTIPI] = { 0 }; (void)MV;
         for (int k = 0; k < NTIPI; k++) {
-            Libera(tVei[k]);
-            std::string col = C(k);
-            if (k == CIVILE || k == RICCIO || k == LAMA || k == ARIETE) tVei[k] = Dipinto(128, 224, [&](K& c) { DipingiAuto(c, col, "#ffffff", "#a8d8f0", k); });
-            else if (k == CAMION || k == FURGONE) tVei[k] = Dipinto(160, 320, [&](K& c) {
-                Rett(c, 14, 6, 132, 76, 18, k == FURGONE ? "#c83a2a" : sh(col, -0.2f));
-                Rett(c, 26, 14, 108, 30, 10, "#a8d8f0");
-                Rett(c, 10, 90, 140, 226, 10, col);
-                if (k == FURGONE) {   // la rampa dietro e lo stemma
-                    Rett(c, 36, 280, 88, 36, 6, "#5a5a64"); for (int i = 0; i < 4; i++) Linea(c, 40, 288 + i * 8.0f, 120, 288 + i * 8.0f, 3, "#8a8a94");
-                    Tondo(c, 80, 180, 36, "#c83a2a"); Poli(c, { 80, 152, 92, 180, 80, 208, 68, 180 }, "#ffd23a");
-                } else for (int i = 0; i < 5; i++) Linea(c, 22, 110 + i * 40.0f, 138, 110 + i * 40.0f, 4, sh(col, -0.15f));
-            });
-            else if (k == CALABRONE) tVei[k] = Dipinto(256, 256, [&](K& c) {
-                Rett(c, 118, 150, 20, 100, 8, col); Rett(c, 98, 232, 60, 14, 6, col);
-                Ovale(c, 128, 110, 46, 66, col); Ovale(c, 128, 80, 30, 30, "#a8e0f0");
-                Rett(c, 70, 100, 18, 70, 6, "#2a2a2a"); Rett(c, 168, 100, 18, 70, 6, "#2a2a2a");
-                Tondo(c, 128, 110, 12, "#2a2a2a");
-                Lucido(c, 116, 70, 12, 8);
-            });
-            else if (k == BARRACUDA) tVei[k] = Dipinto(128, 240, [&](K& c) { DipingiBarca(c, col, "#ffffff", "#2a2a2a", true); Poli(c, { 40, 40, 64, 20, 88, 40, 64, 60 }, "#ffffff", false); });
-            else tVei[k] = Dipinto(128, 128, [&](K& c) {
-                Tondo(c, 64, 64, 50, col); Tondo(c, 64, 64, 36, sh(col, 0.15f), false);
-                Linea(c, 20, 64, 108, 64, 6, sh(col, -0.3f)); Tondo(c, 64, 64, 12, "#e83a2a"); Lucido(c, 46, 44, 12, 8);
-            });
+            Libera(tVei[k]); mezzi::Tinte t; t.corpo = HexS(C(k)); t.ali = k == FURGONE ? Hex(0xc83a2a) : Hex(0xe8e8ee);
+            int m = k == CIVILE ? mezzi::BERLINA : k == RICCIO || k == LAMA ? mezzi::SPORTIVA : k == ARIETE ? mezzi::BERLINA : k == CAMION ? mezzi::CAMION : k == FURGONE ? mezzi::FURGONE : k == CALABRONE ? mezzi::ELICOTTERO : k == BARRACUDA ? mezzi::MOTOSCAFO : mezzi::FUSTO;
+            if (k == CAMION || k == FURGONE) tVei[k] = mezzi::Quadro(180, 330, m, t, 270, 55, 0.99f);
+            else if (k == CALABRONE) tVei[k] = mezzi::Quadro(280, 280, m, t, 90, 55, 0.99f);
+            else if (k == BARILE) tVei[k] = mezzi::Quadro(110, 130, m, t, 0, 42);
+            else tVei[k] = mezzi::Quadro(150, 230, m, t, 270, 58, 0.99f);
         }
         Libera(tElica); tElica = Dipinto(256, 256, [&](K& c) { Linea(c, 10, 128, 246, 128, 10, "rgba(40,40,40,0.55)"); Linea(c, 128, 10, 128, 246, 10, "rgba(40,40,40,0.55)"); });
         const char* verdi[3] = { "#3a9a3a", "#4aa84a", "#2a7a3a" };
         for (int k = 0; k < 3; k++) { Libera(tChioma[k]); tChioma[k] = mezzi::Quadro(192, 192, k == 1 ? mezzi::PINO : mezzi::QUERCIA, { HexS(verdi[k]) }, 40.0f * k, 58); }
         Libera(tSassi); tSassi = mezzi::Quadro(128, 128, mezzi::ROCCE, { Hex(0x9a8a7a) }, 40, 50);
-        Libera(tCasa); tCasa = Dipinto(256, 224, [&](K& c) {
-            Rett(c, 12, 12, 232, 200, 8, "#c8543a");
-            Linea(c, 12, 112, 244, 112, 6, "#a8442a");
-            for (int i = 0; i < 6; i++) Linea(c, 20, 24 + i * 32.0f, 236, 24 + i * 32.0f, 2, "#b84a32");
-            Rett(c, 170, 30, 34, 34, 4, "#7a5a4a");
-        });
+        const unsigned MU[3] = { 0xe8d8b8, 0xb8c8d0, 0xd8b098 }, TE[3] = { 0xa84a34, 0x4a5662, 0x6a4a34 };
+        for (int k = 0; k < 3; k++) { Libera(tCasa[k]); mezzi::Tinte t; t.corpo = Hex(MU[k]); t.ali = Hex(TE[k]); t.vetro = Hex(0x5a3a2a); t.altro = Hex(TE[(k + 1) % 3]); tCasa[k] = mezzi::Quadro(320, 300, mezzi::CASA, t, k * 14.0f - 14, 44, 0.98f); }
         Libera(tCanne); tCanne = Dipinto(128, 128, [&](K& c) { for (int i = 0; i < 9; i++) { float a = -0.8f + i * 0.2f; Linea(c, 64, 110, 64 + std::sin(a) * 54, 110 - std::cos(a) * 90, 5, i % 2 ? "#6a8a3a" : "#8aa84a"); } });
     }
 
@@ -505,29 +485,30 @@ public:
     // ---------------- disegno ----------------
     static void Tri(Vector2 a, Vector2 b, Vector2 c, Color col) { if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0) std::swap(b, c); DrawTriangle(a, b, c, col); }
     static void Fascia(float c0, float h0, float c1, float h1, float y0, float y1, Color col) { Tri({ c0 - h0, y0 }, { c1 - h1, y1 }, { c0 + h0, y0 }, col); Tri({ c1 - h1, y1 }, { c1 + h1, y1 }, { c0 + h0, y0 }, col); }
+    void Spuma(float x, float y, float s) const {      // la scia di una barca
+        for (int i = 0; i < 9; i++) { float u = std::fmod(tempo * 1.6f + i / 9.0f + s * 0.01f, 1.0f), l = (i % 3) - 1.0f; Sbuffo(x + l * (18 + 46 * u), y + 10 + 120 * u, 14 + 26 * u, Hex(0xffffff, (unsigned char)(150 * (1 - u))), i * 70 + tempo * 40); }
+    }
     void Scena() override {
         PreparaGrafica();
         Color terra = ColoreDi(Liv(), "terra", Hex(0x7ac84a)), fiume = ColoreDi(Liv(), "fiume", Hex(0x2a8ad8));
         bool notte = NumDi(Liv(), "notte", 0) > 0;
-        DrawRectangle(0, (int)HUD, 1920, 1080, terra);
-        // strisce del terreno
-        for (float sy = 1080; sy > HUD - 40; sy -= 40) { float wy = camY + 1080 - sy; if (((int)std::floor(wy / 80)) % 2) DrawRectangle(0, (int)sy - 40, 1920, 40, ColorLerp(terra, BLACK, 0.05f)); }
-        // strada e fiume a strisce di 8 pixel
-        const float P = 8;
-        for (float sy = 1080; sy > HUD - P; sy -= P) {
-            float w0 = camY + 1080 - sy, w1 = w0 + P;
-            float c0, h0, c1, h1; Forma(w0, c0, h0); Forma(w1, c1, h1);
-            bool acq = Acqua(w0);
-            if (acq) {
-                Color sab = Hex(0xe0c890);
-                Fascia(c0, h0 + 40, c1, h1 + 40, sy, sy - P, sab);
-                Fascia(c0, h0, c1, h1, sy, sy - P, fiume);
-                if (((int)std::floor(w0 / P)) % 9 == 0) for (int k = 0; k < 6; k++) { float x = c0 - h0 + (Hash01((unsigned)(w0 / P) * 7 + k) * 2 * h0); DrawRectangle((int)x, (int)sy, 30, 3, ColorLerp(fiume, WHITE, 0.35f)); }
+        const float oy = -(camY + 1080);
+        Suolo(materia::PRATO, terra, 0, oy, 0.9f, 7, 1);
+        // strada e fiume, un nastro per ogni tratto
+        auto CX = [&](float v) { return Centro(-v); };
+        for (int giro = 0; giro < 2; giro++) for (size_t i = 0; i < sez.size(); i++) {
+            float a = SY(i + 1 < sez.size() ? sez[i + 1].y0 : 1e7f), b = SY(sez[i].y0); if (sez[i].acqua != (giro == 0)) continue;
+            if (i == 0) b = 1080; a = std::max(a, HUD); b = std::min(b, 1080.0f); if (b <= a) continue;
+            auto M = [&](float k) { return [this, k](float v) { return Mezza(-v) + k; }; };
+            if (sez[i].acqua) {
+                Nastro(materia::SABBIA, Hex(0xd8c490), CX, M(52), a, b, oy, 40, 0.8f); Nastro(materia::TERRA, Hex(0x6a5a3a), CX, M(14), a, b, oy, 22, 0.7f);
+                Nastro(materia::ONDE, Mescola(fiume, WHITE, 0.10f), CX, M(4), a, b, oy, 16, 1.1f, tempo * 46); Nastro(materia::ONDE, ConAlfa(Mescola(fiume, WHITE, 0.6f), 0.35f), CX, M(-6), a, b, oy, 30, 0.7f, tempo * 90 + 200);
+                for (int l = -1; l <= 1; l += 2) Riga([&, l](float v) { return Centro(-v) + l * (Mezza(-v) - 4 + 5 * std::sin(v * 0.03f + tempo * 2)); }, 4, a, b, oy, Hex(0xffffff, 80));
             } else {
-                Color asf = Hex(0x4a4a52), bordo = ((int)std::floor(w0 / 40)) % 2 ? Hex(0xe83a2a) : Hex(0xf0f0f0);
-                Fascia(c0, h0 + 22, c1, h1 + 22, sy, sy - P, bordo);
-                Fascia(c0, h0, c1, h1, sy, sy - P, asf);
-                if (((int)std::floor(w0 / 60)) % 2) { DrawRectangle((int)c0 - 5, (int)(sy - P), 10, (int)P, Hex(0xf0e8c8)); for (int k = -1; k <= 1; k += 2) DrawRectangle((int)(c0 + k * h0 * 0.5f) - 3, (int)(sy - P), 6, (int)P, Hex(0xd8d8d0, 160)); }
+                Nastro(materia::TERRA, Hex(0xb09a74), CX, M(46), a, b, oy, 44, 0.7f);
+                Nastro(materia::ASFALTO, Hex(0x72727c), CX, M(12), a, b, oy, 8, 1.0f);
+                for (int l = -1; l <= 1; l += 2) { Riga([&, l](float v) { return Centro(-v) + l * (Mezza(-v) - 4); }, 7, a, b, oy, Hex(0xf4f0e0, 210)); Riga([&, l](float v) { return Centro(-v) + l * Mezza(-v) * 0.5f; }, 6, a, b, oy, Hex(0xe8e4d4, 150), 72); }
+                Riga(CX, 8, a, b, oy, Hex(0xf0c850, 210), 108);
             }
         }
         // moli tra strada e fiume
@@ -536,14 +517,15 @@ public:
             float sy = SY(sez[i].y0);
             if (sy < HUD - 100 || sy > 1180) continue;
             float c = Centro(sez[i].y0);
-            DrawRectangle((int)(c - 300), (int)sy - 30, 600, 60, Hex(0x8a5a32));
-            for (int k = 0; k < 12; k++) DrawRectangle((int)(c - 300 + k * 50), (int)sy - 30, 4, 60, Hex(0x5a3a1a));
-            Scritta(sez[i].acqua ? "MOLO" : "RAMPA", c, sy, 26, Hex(0xffe8a0), 0);
+            materia::Ombra({ c - 300, sy - 34, 600, 78 }, 0.5f, 20);
+            materia::Lastra(materia::ASSI, { c - 300, sy - 36, 600, 72 }, Hex(0xa8784a), { 0, 0 }, 0.6f, 6);
+            for (int k = -1; k <= 1; k += 2) for (int j = 0; j < 2; j++) { OmbraATerra(c + k * 290 + 5, sy - 20 + j * 46, 18, 12, 0.6f); materia::Asta({ c + k * 290.0f, sy - 52 + j * 46 }, { c + k * 290.0f, sy - 18 + j * 46 }, 22, Hex(0x7a5232)); }
+            Scritta(sez[i].acqua ? "MOLO" : "RAMPA", c, sy, 28, Hex(0xffe8a0), 0);
         }
         // arrivo
         { float sy = SY(fine); if (sy > HUD - 200 && sy < 1180) { float c = Centro(fine), h = Mezza(fine); for (int k = 0; k < 20; k++) for (int r = 0; r < 2; r++) if ((k + r) % 2) DrawRectangle((int)(c - h + k * h / 10), (int)(sy - 40 + r * 40), (int)(h / 10) + 1, 40, WHITE); Scritta("BASE SEGRETA", c, sy - 90, 40, Hex(0xffd23a), 0); } }
         // alberi, sassi e case ai lati
-        for (float wy = std::floor(camY / 150) * 150 - 300; wy < camY + 1300; wy += 150) {
+        for (float wy = std::floor(camY / 150) * 150 + 1350; wy > camY - 300; wy -= 150) {
             for (int lato = -1; lato <= 1; lato += 2) {
                 unsigned k = (unsigned)(wy / 150) * 2 + (lato > 0);
                 if (Hash01(k * 13) < 0.35f) continue;
@@ -551,56 +533,56 @@ public:
                 float x = c + lato * (h + 140 + Hash01(k * 17) * 500);
                 float u = Hash01(k * 19);
                 float sy = SY(wy);
-                if (Acqua(wy)) { arcade::Sprite(tCanne, x, sy, 0.9f); continue; }
-                if (u < 0.6f) arcade::Sprite(tChioma[k % 3], x, sy, 0.9f + Hash01(k * 23) * 0.4f);
-                else if (u < 0.8f) arcade::Sprite(tSassi, x, sy, 0.8f);
-                else arcade::Sprite(tCasa, x, sy, 0.8f, lato > 0 ? 0 : 180);
+                if (Acqua(wy)) { OmbraATerra(x, sy + 34, 50, 16, 0.4f); arcade::Sprite(tCanne, x, sy, 0.9f, std::sin(tempo * 1.4f + k) * 3); continue; }
+                if (u < 0.6f) { float g = 0.9f + Hash01(k * 23) * 0.5f; OmbraATerra(x + 26, sy + 52 * g, 84 * g, 40 * g, 0.6f); arcade::Sprite(tChioma[k % 3], x, sy, g); }
+                else if (u < 0.8f) { OmbraATerra(x + 8, sy + 24, 56, 28, 0.6f); arcade::Sprite(tSassi, x, sy, 0.9f); }
+                else { OmbraATerra(x + 20, sy + 60, 160, 90, 0.7f); arcade::Sprite(tCasa[k % 3], x, sy, 0.9f); }
             }
         }
         // olio e fumo
         for (auto& m : macchie) {
             float sy = SY(m.y);
-            if (m.fumo) { float r = 90 + (2.2f - m.t) * 40; for (int i = 0; i < 5; i++) DrawCircleV({ m.x + std::cos(i * 1.3f) * r * 0.5f, sy + std::sin(i * 1.3f) * r * 0.5f }, r * 0.6f, Hex(0xd8d8e0, (unsigned char)(180 * std::min(1.0f, m.t)))); }
-            else { DrawEllipse((int)m.x, (int)sy, 80, 46, Hex(0x1a1a24, 220)); DrawEllipse((int)m.x - 20, (int)sy - 10, 30, 12, Hex(0x5a4a8a, 120)); }
+            if (m.fumo) { float r = 90 + (2.2f - m.t) * 40; for (int i = 0; i < 7; i++) Sbuffo(m.x + std::cos(i * 0.9f) * r * 0.55f * (i > 0), sy + std::sin(i * 0.9f) * r * 0.5f * (i > 0), r * (0.62f + 0.12f * (i % 3)), Hex(0xe0e0e6, (unsigned char)(200 * std::min(1.0f, m.t))), i * 50 + tempo * 20); }
+            else { for (int i = 0; i < 4; i++) DrawEllipse((int)(m.x + 26 * std::cos(i * 1.8f)), (int)(sy + 14 * std::sin(i * 1.8f)), 58, 32, Hex(0x14141c, 170)); DrawEllipse((int)m.x - 22, (int)sy - 12, 34, 10, Hex(0x7a6ab0, 90)); DrawEllipse((int)m.x + 20, (int)sy + 8, 22, 6, Hex(0x4a9a8a, 80)); }
         }
         for (auto& b : bombe) { float sy = SY(b.y); float r = 60 + 40 * (1.4f - b.t); DrawCircleLines((int)b.x, (int)sy, r, Hex(0xff3a2a)); DrawCircleV({ b.x, sy }, 20 * (1.4f - b.t) + 6, Hex(0x2a2a2a, 200)); }
         // veicoli
         for (auto& v : veic) {
             if (!v.vivo || v.tipo == CALABRONE) continue;
             float sy = SY(v.y);
-            float sc = (v.tipo == CAMION || v.tipo == FURGONE) ? 0.95f : v.tipo == BARILE ? 0.6f : 0.95f;
-            DrawEllipse((int)v.x + 10, (int)sy + 14, 50, 100, ConAlfa(BLACK, 0.2f));
+            float sc = v.tipo == BARILE ? 0.75f : 0.97f;
+            bool grosso = v.tipo == CAMION || v.tipo == FURGONE, inAcqua = v.tipo == BARRACUDA;
+            if (inAcqua) Spuma(v.x, sy + 80, v.t + v.x); else OmbraATerra(v.x + 12, sy + (v.tipo == BARILE ? 26 : 16), v.tipo == BARILE ? 34 : grosso ? 84 : 64, v.tipo == BARILE ? 18 : grosso ? 150 : 106, 0.75f);
             if (!DisegnaGrafica(Elem("nemici", v.tipo), { v.x, sy }, 200, "fermo", tempo, false))
-                arcade::Sprite(tVei[v.tipo], v.x, sy, sc, v.tipo == BARILE ? v.t * 40 : v.vx * 0.02f);
+                arcade::Sprite(tVei[v.tipo], v.x, sy + (inAcqua ? std::sin(tempo * 9 + v.x) * 2 : 0), sc, v.tipo == BARILE ? std::sin(v.t * 5) * 14 : v.vx * 0.02f);
             if (v.tipo == LAMA && v.giro > 0) Bagliore(v.x + (v.x < ex ? 60 : -60), sy, 40 + 50 * v.giro, Hex(0xff5a3a, (unsigned char)(120 + 80 * std::min(1.3f, v.giro))));
-            if (v.tipo == BARRACUDA || v.tipo == BARILE) DrawEllipseLines((int)v.x, (int)sy + 100, 50, 16, Hex(0xffffff, 120));
         }
         // l'Ombra
         if (!InMorte()) {
             float sy = SY(ey);
             if (tInv <= 0 || ((int)(tempo * 12)) % 2) {
-                if (barca) { for (int i = 0; i < 3; i++) DrawEllipse((int)ex, (int)sy + 120 + i * 30, 40 + i * 14, 10, Hex(0xffffff, (unsigned char)(150 - i * 40))); }
+                if (barca) Spuma(ex, sy + 84, 0); else { OmbraATerra(ex + 12, sy + 16, 66, 106, 0.8f); if (vel > 200) for (int l = -1; l <= 1; l += 2) Sbuffo(ex + l * 34 + 6 * std::sin(tempo * 30 + l), sy + 112 + std::fmod(tempo * 160, 30.0f), 12, Hex(0xc8c8c8, 60), tempo * 200); }
                 if (!EroeProprio({ ex, sy }, 220, barca ? "barca" : "fermo")) arcade::Sprite(barca ? tBarca[0] : tAuto[0], ex, sy, 1.0f, spinta * -0.01f);
             }
         }
         // colpi
         for (auto& c : colpi) {
             float sy = SY(c.y);
-            if (c.missile) { DrawRectangleRounded({ c.x - 7, sy - 26, 14, 44 }, 0.5f, 6, Hex(0xe8e8f0)); Bagliore(c.x, sy + 24, 24, Hex(0xffa03a, 200)); }
-            else { DrawRectangleRounded({ c.x - 3, sy - 14, 6, 28 }, 0.5f, 4, Hex(0xffe080)); Bagliore(c.x, sy, 10, Hex(0xffd040, 120)); }
+            if (c.missile) { Pallottola({ c.x, sy }, { 0, -900 }, Hex(0xffa03a)); materia::Asta({ c.x, sy + 18 }, { c.x, sy - 24 }, 13, Hex(0xd8dce4)); DrawTriangle({ c.x, sy - 40 }, { c.x - 6, sy - 24 }, { c.x + 6, sy - 24 }, Hex(0xc83a2a)); Fiammata({ c.x, sy + 18 }, 16, -46, tempo, 1, 0, false); }
+            else Pallottola({ c.x, sy }, { 0, -900 }, Hex(0xffd040));
         }
         // l'elicottero vola sopra a tutto
         for (auto& v : veic) {
             if (!v.vivo || v.tipo != CALABRONE) continue;
             float sy = SY(v.y);
-            DrawEllipse((int)v.x + 60, (int)sy + 90, 60, 80, ConAlfa(BLACK, 0.18f));
-            if (!DisegnaGrafica(Elem("nemici", v.tipo), { v.x, sy }, 240, "fermo", tempo, false)) arcade::Sprite(tVei[CALABRONE], v.x, sy, 1.0f, 180);
-            arcade::Sprite(tElica, v.x, sy - 18, 1.2f, tempo * 1400);
+            OmbraATerra(v.x + 70, sy + 110, 80, 90, 0.5f);
+            if (!DisegnaGrafica(Elem("nemici", v.tipo), { v.x, sy }, 240, "fermo", tempo, false)) arcade::Sprite(tVei[CALABRONE], v.x, sy + std::sin(tempo * 3) * 4, 0.92f, v.vx * -0.02f);
+            for (int i = 0; i < 3; i++) arcade::Sprite(tElica, v.x, sy - 30, 1.05f, tempo * 1400 + i * 14, ConAlfa(WHITE, 0.6f - 0.18f * i));
         }
         if (notte) {   // buio con i fari dell'Ombra
             float sy = SY(ey);
-            DrawRectangle(0, (int)HUD, 1920, 1080, Hex(0x05051a, 150));
-            Bagliore(ex, sy - 260, 260, Hex(0xfff0c0, 70));
+            Buio({ ex, sy - 190 }, 150, 760, 0.80f, Hex(0xfff0c0, 34));
+            for (int l = -1; l <= 1; l += 2) { Bagliore(ex + l * 34, sy - 108, 34, Hex(0xfff4d0, 170)); Bagliore(ex + l * 40, sy - 250, 150, Hex(0xfff0c0, 50)); }
         }
     }
     void HudExtra() override {

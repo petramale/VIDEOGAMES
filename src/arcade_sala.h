@@ -79,6 +79,7 @@ enum Specie { B_ORSO, B_CANE, B_TOPO, B_GATTO, B_LUPO, B_CINGHIALE, B_PANTERA, B
 // anim come per le persone (0 fermo, 1 corsa o volo, 2 salto, 3 colpito, 4 festa, 6 attacco) e in piu' 8 stordito, 9 ruggito, 10 spavento.
 // Riempie la tela di lato 'lato' con i piedi in basso (chi vola sta al centro). f = fase 0..1.
 void DipingiBestia(K& c, int specie, Color a, Color b, int anim, float f, float lato = 256);
+std::unique_ptr<bestie::Vivo> PosaBestia(int specie, Color a, Color b, int anim, float f);      // la bestia viva in quella posa
 // Le pose di un'animazione, pronte da disegnare: n immagini di 256 x 256.
 // un colore scritto "#rrggbb"
 inline Color HexS(const std::string& s) { unsigned v = 0; if (s.size() > 1) sscanf(s.c_str() + 1, "%x", &v); return Color{ (unsigned char)(v >> 16), (unsigned char)(v >> 8), (unsigned char)v, 255 }; }

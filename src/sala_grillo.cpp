@@ -8,7 +8,7 @@
 // sono da evitare: gli insetti che ci vanno sopra li distruggono e tornano nella tana.
 // Gli insetti escono dalla tana uno alla volta (il bordo che si illumina segna il tempo); quando sono
 // usciti tutti, sulla porta compare un ortaggio: mangiarlo li congela per qualche secondo.
-#include "arcade_sala.h"
+#include "sala_guerra.h"
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
@@ -122,7 +122,7 @@ public:
     float cella = 40;
     Vector2 orig{ 0, 0 };
     int casaX = 0, casaY = 0, portaX = 0, portaY = 0, startX = 0, startY = 0;
-    Texture2D tMuri{}, tGrillo[2]{}, tIns[4][2]{}, tPolline{}, tCuoreB{}, tCuoreR{}, tFungo{}, tFiore{}, tOrt[5]{};
+    Texture2D tMuri{}, tPolline{}, tCuoreB{}, tCuoreR{}, tFungo{}, tFiore{}, tOrt[5]{}, tVivaG{}; Girevole gGrillo, gIns[4]; Volta gira;
     std::string firma, firmaMuri;
 
     // ---------------- grafica ----------------
@@ -208,26 +208,19 @@ public:
         for (int k = 0; k < 4; k++) f += Esa(ColoreDi(Elem("insetti", k), "colore", HexS(COL_INS[k]))) + std::to_string(IntDi(Elem("insetti", k), "forma", k));
         if (f == firma && tOrt[4].id) return;
         firma = f;
-        for (int fo = 0; fo < 2; fo++) { Libera(tGrillo[fo]); tGrillo[fo] = Dipinto(256, 256, [&](K& c) { DipingiGrillo(c, col, ali, fo); }); }
+        gGrillo.Mezzo(mezzi::GRILLO, { HexS(col), HexS(ali) }, 8, 1.15f, 0, 224, 62, 4); Libera(tVivaG); tVivaG = mezzi::Quadro(256, 200, mezzi::GRILLO, { HexS(col), HexS(ali) }, 20, 20);
         for (int k = 0; k < 4; k++) {
-            std::string ic = Esa(ColoreDi(Elem("insetti", k), "colore", HexS(COL_INS[k])));
+            Color ic = ColoreDi(Elem("insetti", k), "colore", HexS(COL_INS[k]));
             int forma = std::max(0, std::min(3, IntDi(Elem("insetti", k), "forma", k)));
-            for (int fo = 0; fo < 2; fo++) { Libera(tIns[k][fo]); tIns[k][fo] = Dipinto(256, 256, [&](K& c) { DipingiInsetto(c, forma, ic, fo); }); }
+            if (forma == 2) gIns[k].Bestia(B_RAGNO, ic, Mescola(ic, WHITE, 0.5f), 8, 6, 224, 62); else gIns[k].Mezzo(forma == 0 ? mezzi::COCCINELLA : forma == 1 ? mezzi::APE : mezzi::ZANZARA, { ic }, 8, 1.0f, 0, 224, 62, 4);
         }
         Libera(tPolline); tPolline = Dipinto(64, 64, [](K& c) { Alone(c, 32, 32, 26, "#fff2a0", 0.5f); Tondo(c, 32, 32, 9, "#ffd83a", false); Tondo(c, 29, 29, 3.5f, "#ffffff", false); });
-        auto Cuore = [](K& c, const std::string& col) {
-            c.beginPath(); c.moveTo(64, 112); c.bezierCurveTo(4, 70, 18, 16, 64, 42); c.bezierCurveTo(110, 16, 124, 70, 64, 112); c.closePath();
-            c.fillStyle(lg(20, 20, 110, 110, { sh(col, 0.35f), col, sh(col, -0.3f) })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(6); c.stroke(); Lucido(c, 40, 46, 12, 7); };
-        Libera(tCuoreB); tCuoreB = Dipinto(128, 128, [&](K& c) { Cuore(c, "#3a8aff"); });
-        Libera(tCuoreR); tCuoreR = Dipinto(128, 128, [&](K& c) { Cuore(c, "#ff3a5a"); });
-        Libera(tFungo); tFungo = Dipinto(128, 128, [](K& c) {
-            Rett(c, 48, 60, 32, 52, 12, "#f4ead8");
-            c.beginPath(); c.moveTo(10, 70); c.quadraticCurveTo(64, -14, 118, 70); c.closePath(); c.fillStyle(lg(0, 10, 0, 70, { "#ff5a4a", "#c81a1a" })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(6); c.stroke();
-            Tondo(c, 40, 46, 8, "#ffffff", false); Tondo(c, 74, 34, 10, "#ffffff", false); Tondo(c, 96, 56, 6, "#ffffff", false);
-            Linea(c, 52, 78, 60, 86, 4, OL); Linea(c, 60, 78, 52, 86, 4, OL); Linea(c, 68, 78, 76, 86, 4, OL); Linea(c, 76, 78, 68, 86, 4, OL);
-            Curva(c, 54, 100, 64, 94, 74, 100, 4, OL); });
-        Libera(tFiore); tFiore = Dipinto(128, 128, [](K& c) { for (int i = 0; i < 8; i++) { float a = i * TAU / 8; Ovale(c, 64 + std::cos(a) * 34, 64 + std::sin(a) * 34, 20, 13, "#ffffff", a); } Tondo(c, 64, 64, 34, "#ffe14a"); });
-        for (int k = 0; k < 5; k++) { Libera(tOrt[k]); tOrt[k] = Dipinto(256, 256, [&](K& c) { DipingiOrtaggio(c, k); }); }
+        Libera(tCuoreB); tCuoreB = mezzi::Quadro(128, 128, mezzi::CUORE, { Hex(0x2a7aff) }, 0, 10);
+        Libera(tCuoreR); tCuoreR = mezzi::Quadro(128, 128, mezzi::CUORE, { Hex(0xf0283c) }, 0, 10);
+        Libera(tFungo); tFungo = mezzi::Quadro(128, 128, mezzi::FUNGO, { Hex(0xd8281e) }, 0, 28);
+        Libera(tFiore); tFiore = mezzi::Quadro(128, 128, mezzi::FIORE, { WHITE, Hex(0xffc81a) }, 0, 90);
+        const int OR[5] = { mezzi::POMODORO, mezzi::CAROTA, mezzi::MELANZANA, mezzi::ZUCCA, mezzi::PEPERONE }; const unsigned OC[5] = { 0xe0301e, 0xf27a1a, 0x5a2478, 0xf08a1e, 0x3aa82e };
+        for (int k = 0; k < 5; k++) { Libera(tOrt[k]); tOrt[k] = mezzi::Quadro(256, 256, OR[k], { Hex(OC[k]) }, 20, 16, 0.94f, k == 1 ? 35.0f : 0.0f); }
     }
     void PreparaMuri() {
         std::string f = Liv().dump() + std::to_string(g.L) + std::to_string(g.A) + std::to_string(seme) + std::to_string(livello);
@@ -543,11 +536,11 @@ public:
         for (auto& c : cancelli) {
             Vector2 q = { orig.x + (c.x + 0.5f) * cella, orig.y + (c.y + 0.5f) * cella };
             float a = c.ang * DEG2RAD, l = cella * 0.98f;
-            Vector2 d = { std::cos(a) * l, std::sin(a) * l };
-            DrawLineEx({ q.x - d.x, q.y - d.y }, { q.x + d.x, q.y + d.y }, cella * 0.32f, Hex(0x1a2a10));
-            DrawLineEx({ q.x - d.x, q.y - d.y }, { q.x + d.x, q.y + d.y }, cella * 0.2f, Hex(0x8ae04a));
-            DrawLineEx({ q.x - d.x * 0.9f, q.y - d.y * 0.9f - 2 }, { q.x + d.x * 0.9f, q.y + d.y * 0.9f - 2 }, cella * 0.06f, Hex(0xd8ffb0));
-            DrawCircleV(q, cella * 0.2f, Hex(0x1a2a10)); DrawCircleV(q, cella * 0.13f, Hex(0xffe14a));
+            Vector2 d = { std::cos(a) * l, std::sin(a) * l };      // due assi verdi su un perno d'ottone
+            DrawLineEx({ q.x - d.x + 3, q.y - d.y + 5 }, { q.x + d.x + 3, q.y + d.y + 5 }, cella * 0.30f, Hex(0x000000, 90));
+            materia::Asta({ q.x - d.x, q.y - d.y }, { q.x + d.x, q.y + d.y }, cella * 0.24f, Hex(0x5aa83a));
+            for (int k = -1; k <= 1; k += 2) { Vector2 e{ q.x + k * d.x, q.y + k * d.y }; DrawCircleV(e, cella * 0.15f, Hex(0x3a6a24)); DrawCircleV({ e.x - 1, e.y - 2 }, cella * 0.10f, Hex(0xa8e07a)); }
+            DrawCircleV(q, cella * 0.20f, Hex(0x4a3410)); DrawCircleV(q, cella * 0.16f, Hex(0xd8a42a)); DrawCircleV({ q.x - cella * 0.04f, q.y - cella * 0.05f }, cella * 0.06f, Hex(0xfff0b0));
         }
         // ortaggio sulla porta
         if (ortaggio) {
@@ -559,21 +552,20 @@ public:
         for (size_t i = 0; i < ins.size(); i++) {
             const Insetto& s = ins[i];
             Vector2 c = PosDi(s.m);
-            float rot = s.vista * 90.0f;
-            if (!s.fuori) { c.y += std::sin(tempo * 5 + i) * cella * 0.2f; rot = 270; }
-            int fo = ((int)(tempo * 9) + (int)i) % 2;
+            float rot = gira.Verso(1 + (int)i, s.vista * PI_F / 2, tempo);
+            if (!s.fuori) { c.y += std::sin(tempo * 5 + i) * cella * 0.2f; rot = -PI_F / 2; }
             Color t = tGelo > 0 ? Hex(0xa8d8ff) : WHITE;
             if (!DisegnaGrafica(Elem("insetti", s.el), c, cella * 1.2f, "corsa|fermo", tempo, s.vista == 2))
-                arcade::Sprite(tIns[s.el % 4][tGelo > 0 ? 0 : fo], c.x, c.y, cella / 256.0f * 1.75f, rot, t);
+                { OmbraATerra(c.x + 3, c.y + 6, cella * 0.55f, cella * 0.40f, 0.6f); const Girevole& G = gIns[s.el % 4]; G.Disegna(c.x, c.y + cella * (G.pose == 6 ? 0.25f : 0.0f), G.Lato(cella * (G.pose == 6 ? 2.3f : 1.95f)), rot, tGelo > 0 ? 0.0f : std::fmod(tempo * 16 + i, 4.0f), t); }
             if (tGelo > 0) DrawCircleLinesV(c, cella * 0.7f, Hex(0xd8f0ff, 160));
         }
         // Grillo
         Vector2 pe = PosDi(eroe);
-        float rot = vista * 90.0f;
-        if (InMorte()) rot += (1 - FaseT() / DurataMorte()) * 720;
-        float sc = cella / 256.0f * 1.85f * (InFesta() ? 1 + 0.1f * std::sin(tempo * 14) : 1);
+        float rot = gira.Verso(0, vista * PI_F / 2, tempo);
+        if (InMorte()) rot += (1 - FaseT() / DurataMorte()) * 12.6f;
+        float sc = cella * 2.15f * (InFesta() ? 1 + 0.1f * std::sin(tempo * 14) : 1);
         if (!EroeProprio(pe, cella * 1.3f, InMorte() ? "colpito" : InFesta() ? "festa" : "corsa", vista == 2))
-            arcade::Sprite(tGrillo[eroe.d >= 0 ? ((int)(tempo * 10)) % 2 : 0], pe.x, pe.y, sc, rot);
+            { OmbraATerra(pe.x + 3, pe.y + 7, cella * 0.62f, cella * 0.42f, 0.7f); gGrillo.Disegna(pe.x, pe.y, gGrillo.Lato(sc), rot, eroe.d >= 0 ? tempo * 14 : 0); }
     }
     static Color sh2(Color c, float k) { return { (unsigned char)(c.r * k), (unsigned char)(c.g * k), (unsigned char)(c.b * k), 255 }; }
     void HudExtra() override {
@@ -588,7 +580,7 @@ public:
     }
     void StatoExtra(json& j) const override { j["lettere"] = lettere; }
     void RipristinaExtra(const json& j) override { lettere = j.value("lettere", 0); }
-    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(tGrillo[0], x, y, 0.2f * s, -90); }
+    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(tVivaG, x, y, 0.22f * s); }
 };
 
 }  // namespace

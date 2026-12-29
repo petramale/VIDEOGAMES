@@ -6,7 +6,7 @@
 // un po' meno. Chi resta senza posta disdice l'abbonamento; una settimana perfetta ne porta uno nuovo.
 // Sul marciapiede e sulla strada ci sono cani, ragazzi sullo skate, tosaerba scappati, bidoni, tombini aperti
 // e automobili. Le lettere finiscono: i pacchi di posta sul marciapiede le ricaricano.
-#include "sala_spazio.h"
+#include "sala_guerra.h"
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
@@ -124,7 +124,7 @@ public:
     float s = 0, u = UP, v = 280, lung = 5000, tLancio = 0, tInv = 0, tPedale = 0, lancio = 0, tCampanello = 0, tFine = 0;
     bool finito = false;
     Moviola cane, caneFermo;
-    Texture2D tPietro[4]{}, tSkater[2]{}, tTosa{}, tBidone{}, tPacco{}, tLettera{}, tAlbero{}, tCespuglio{}, tUfficio{};
+    Texture2D tPietro[7]{}, tSkater[2]{}, tTosa[2]{}, tPacco{}, tLettera{}, tAlbero[3]{}, tCespuglio{}, tUfficio{}, tMacchina[5][2]{};
     std::string firma;
 
     // ---------------- proiezione ----------------
@@ -132,7 +132,16 @@ public:
     static void Tri(Vector2 a, Vector2 b, Vector2 c, Color col) { if ((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0) std::swap(b, c); DrawTriangle(a, b, c, col); }
     static void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color col) { Tri(a, b, c, col); Tri(a, c, d, col); }
     static void Bordo(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color col, float w = 2) { DrawLineEx(a, b, w, col); DrawLineEx(b, c, w, col); DrawLineEx(c, d, w, col); DrawLineEx(d, a, w, col); }
-    void Suolo(float s0, float s1, float u0, float u1, Color col) const { Quad(P(s0, u0), P(s1, u0), P(s1, u1), P(s0, u1), col); }
+    void Suolo(float s0, float s1, float u0, float u1, Color col, int mat = -1, float k = 1) const {
+        if (mat < 0) { Quad(P(s0, u0), P(s1, u0), P(s1, u1), P(s0, u1), col); return; }
+        float o = std::floor(s0 * k / 512) * 512; QuadMateria(mat, col, P(s0, u0), P(s1, u0), P(s1, u1), P(s0, u1), { s0 * k - o, u0 * k }, { s1 * k - o, u0 * k }, { s1 * k - o, u1 * k }, { s0 * k - o, u1 * k }); }
+    // una parete (u fisso o s fisso) e una falda, coperte di materia
+    void Parete(float s0, float u0, float s1, float u1, float h0, float h1, Color c, int mat, float k = 1) const { float l = std::hypot(s1 - s0, u1 - u0) * k; QuadMateria(mat, c, P(s0, u0, h0), P(s1, u1, h0), P(s1, u1, h1), P(s0, u0, h1), { 0, -h0 * k }, { l, -h0 * k }, { l, -h1 * k }, { 0, -h1 * k }); }
+    void ScatolaM(float s0, float s1, float u0, float u1, float h0, float h1, Color c, int mat, float k = 1, int tetto = -1) const {
+        Parete(s0, u0, s0, u1, h0, h1, ColorLerp(c, BLACK, 0.30f), mat, k); Parete(s0, u1, s1, u1, h0, h1, c, mat, k); float l = (s1 - s0) * k, w = (u1 - u0) * k;
+        QuadMateria(tetto < 0 ? mat : tetto, ColorLerp(c, WHITE, 0.14f), P(s0, u0, h1), P(s1, u0, h1), P(s1, u1, h1), P(s0, u1, h1), { 0, 0 }, { l, 0 }, { l, w }, { 0, w });
+    }
+    void OmbraSuolo(float s0, float s1, float u0, float u1, float f) const { for (int i = 0; i < 5; i++) { float d = 14.0f * (2 - i); Quad(P(s0 - d, u0 - d), P(s1 + d, u0 - d), P(s1 + d, u1 + d), P(s0 - d, u1 + d), Hex(0x000000, (unsigned char)(f * 51))); } }
     // una scatola vista di sbieco: si vedono la faccia verso la strada (u1), quella verso chi guarda (s0) e il tetto
     void Scatola(float s0, float s1, float u0, float u1, float h0, float h1, Color col, bool bordo = true) const {
         Color lato = ColorLerp(col, BLACK, 0.28f), cima = ColorLerp(col, WHITE, 0.18f), ol = ColorLerp(col, BLACK, 0.6f);
@@ -150,75 +159,31 @@ public:
         if (f == firma && tUfficio.id) return;
         firma = f;
         Persona pi; pi.maglia = di; pi.pantaloni = "#2a3a5a"; pi.cappello = "postino"; pi.coloreCappello = be; pi.capelli = "#6a3a1a"; pi.baffi = true; pi.scarpe = "#3a2a1a";
-        for (int i = 0; i < 4; i++) {
-            Libera(tPietro[i]);
-            tPietro[i] = Dipinto(320, 300, [&](K& c) {
-                float rr = 44, w1 = 82, w2 = 246, wy = 248;
-                // ruote
-                for (float wx : { w1, w2 }) {
-                    c.beginPath(); c.arc(wx, wy, rr, 0, TAU); c.strokeStyle(V("#222226")); c.lineWidth(10); c.stroke();
-                    c.beginPath(); c.arc(wx, wy, rr - 6, 0, TAU); c.strokeStyle(V("#9aa0aa")); c.lineWidth(2); c.stroke();
-                    for (int k = 0; k < 6; k++) { float a = k * PI_F / 3 + i * 0.4f; Linea(c, wx, wy, wx + std::cos(a) * (rr - 6), wy + std::sin(a) * (rr - 6), 1.5f, "#c8ccd4"); }
-                    Tondo(c, wx, wy, 6, "#5a5a60", false);
-                }
-                // telaio
-                Linea(c, w1, wy, 150, 200, 8, bi); Linea(c, 150, 200, 182, wy, 8, bi); Linea(c, 182, wy, w1, wy, 7, bi);
-                Linea(c, 150, 200, 226, 194, 8, bi); Linea(c, 226, 194, w2, wy, 8, bi); Linea(c, 182, wy, 226, 194, 7, bi);
-                Linea(c, 222, 194, 230, 160, 6, "#5a5a60"); Linea(c, 216, 158, 248, 156, 7, "#2a2a30");
-                Rett(c, 128, 190, 46, 12, 6, "#2a2a30");
-                // borsa della posta sul portapacchi
-                Rett(c, 40, 170, 70, 50, 8, "#a86a2a"); Rett(c, 40, 170, 70, 16, 6, "#8a5420", false); Tondo(c, 75, 196, 5, "#f0c040", false);
-                Rett(c, 52, 158, 40, 16, 3, "#f8f8f0", false);
-                // pedali
-                float a = i * PI_F / 2; Linea(c, 182 + std::cos(a) * 22, wy + std::sin(a) * 22, 182 - std::cos(a) * 22, wy - std::sin(a) * 22, 6, "#3a3a40");
-                c.save(); c.translate(26, -18);
-                Persona q = pi;
-                if (i == 3) q.oggetto = "lettera";
-                DipingiPersona(c, q, i == 3 ? 6 : 7, i * 0.25f);
-                c.restore();
-            });
+        for (int i = 0; i < 7; i++) {      // sei pedalate e il lancio
+            Libera(tPietro[i]); mezzi::Tinte t; t.corpo = HexS(bi); t.ali = Hex(0xc8ccd4);
+            tPietro[i] = Dipinto(320, 300, [&](K& c) { Persona q = pi; if (i == 6) q.oggetto = "lettera"; DipingiCiclista(c, q, i == 6 ? 6 : 7, i / 6.0f, t); });
         }
         std::string cc = Esa(ColoreDi(Elem("nemici", CANE), "colore", Hex(0xc88a4a)));
         cane.Bestia(B_CANE, HexS(cc.c_str()), Hex(0xe8d8c0), 1); caneFermo.Bestia(B_CANE, HexS(cc.c_str()), Hex(0xe8d8c0), 6);
         std::string sk = Esa(ColoreDi(Elem("nemici", SKATER), "colore", Hex(0xe83a5a)));
         for (int i = 0; i < 2; i++) {
             Libera(tSkater[i]); tSkater[i] = Dipinto(256, 290, [&](K& c) {
-                Rett(c, 50, 252, 156, 14, 7, "#f0c040"); Tondo(c, 76, 272, 10, "#3a3a40"); Tondo(c, 180, 272, 10, "#3a3a40");
+                { Image im = cose::Ritratto([](scu::Modello& M) { scu::Pelle& t = M.Nuova(scu::CUOIO, 0.018f, 0.4f, 0.6f); t.Cassa(0, { 0, 0.16f, 0 }, { 0.62f, 0.028f, 0.20f }, 0.02f, Hex(0xe8b43a), 0.01f); t.Arto(0, { 0.60f, 0.16f, 0.1f }, { 0.80f, 0.24f, 0.1f }, 0.03f, 0.03f, Hex(0xe8b43a), 0.03f); t.Arto(0, { -0.60f, 0.16f, 0.1f }, { -0.80f, 0.24f, 0.1f }, 0.03f, 0.03f, Hex(0xe8b43a), 0.03f); scu::Pelle& r = M.Nuova(scu::GUSCIO, 0.014f, 0.2f, 0.3f); for (float x : { 0.42f, -0.42f }) for (float z : { 0.13f, -0.13f }) r.Cilindro(0, { x, 0.075f, z }, 0.075f, 0.075f, 0.045f, 0.02f, Hex(0xf4f4f0), 0.01f, { 90, 0, 0 }); }, 1.0f, 0, 10, 400); c.t.Incolla(im, 42, 248, 172, 172.0f * im.height / im.width); UnloadImage(im); }
                 Persona p; p.maglia = sk; p.pantaloni = "#3a5ab8"; p.cappello = "visiera"; p.coloreCappello = sk; p.scarpe = "#f8f8f8"; p.grosso = 0.9f; p.stileCapelli = 3; p.capelli = "#3a2010";
                 DipingiPersona(c, p, i ? 4 : 2, 0.3f);
             });
         }
         std::string ta = Esa(ColoreDi(Elem("nemici", TOSAERBA), "colore", Hex(0x3ab84a)));
-        Libera(tTosa); tTosa = Dipinto(220, 180, [&](K& c) {
-            Linea(c, 70, 90, 16, 20, 8, "#5a5a60"); Linea(c, 4, 16, 30, 16, 10, "#2a2a30");
-            Rett(c, 50, 80, 150, 60, 20, ta); Rett(c, 80, 60, 70, 30, 10, sh(ta, -0.2f)); Tondo(c, 115, 56, 10, "#5a5a60");
-            Tondo(c, 70, 146, 20, "#2a2a30"); Tondo(c, 180, 146, 20, "#2a2a30"); Tondo(c, 70, 146, 8, "#8a8a90", false); Tondo(c, 180, 146, 8, "#8a8a90", false);
-            for (int k = 0; k < 6; k++) Linea(c, 40 + k * 30, 168, 46 + k * 30, 152, 5, "#5ac83a");
-            Lucido(c, 90, 92, 30, 8, 0);
-        });
-        std::string bd = Esa(ColoreDi(Elem("nemici", BIDONE), "colore", Hex(0x5a8a5a)));
-        Libera(tBidone); tBidone = Dipinto(120, 170, [&](K& c) {
-            Poli(c, { 18, 40, 102, 40, 94, 162, 26, 162 }, bd); for (int k = 0; k < 4; k++) Linea(c, 36 + k * 16, 52, 38 + k * 14, 152, 4, sh(bd, -0.25f));
-            Rett(c, 10, 26, 100, 20, 8, sh(bd, -0.15f)); Rett(c, 46, 12, 28, 16, 6, sh(bd, -0.3f)); Lucido(c, 30, 80, 6, 30, 0);
-        });
-        Libera(tPacco); tPacco = Dipinto(130, 110, [&](K& c) {
-            Rett(c, 12, 30, 106, 70, 8, "#d8b070"); Rett(c, 12, 30, 106, 18, 6, "#e8c888", false);
-            Linea(c, 65, 30, 65, 100, 7, "#c8342a"); Linea(c, 12, 64, 118, 64, 7, "#c8342a");
-            Rett(c, 26, 10, 50, 26, 3, "#f8f8f0"); Rett(c, 56, 6, 50, 26, 3, "#f0f4ff"); Tondo(c, 96, 18, 5, "#e83a3a", false);
-        });
+        for (int k = 0; k < 2; k++) { Libera(tTosa[k]); tTosa[k] = mezzi::Quadro(240, 200, mezzi::TAGLIAERBA, { HexS(ta) }, k ? 160.0f : -20.0f, 28); }
+        Libera(tPacco); { mezzi::Tinte t; t.corpo = Hex(0xd8b070); t.ali = Hex(0xc8342a); tPacco = mezzi::Quadro(150, 140, mezzi::PACCO, t, -24, 30); }
+        static const unsigned TINTE[5] = { 0, 0xc83232, 0xe8b820, 0x2e9a5a, 0xe0e0e8 }; Color ac = ColoreDi(Elem("nemici", AUTO), "colore", Hex(0x3a7ae8));
+        for (int k = 0; k < 5; k++) for (int v = 0; v < 2; v++) { Libera(tMacchina[k][v]); tMacchina[k][v] = mezzi::Quadro(330, 250, k == 2 ? mezzi::FURGONE : k == 1 || k == 3 ? mezzi::SPORTIVA : mezzi::BERLINA, { k ? Hex(TINTE[k]) : ac }, v ? 159.0f : -21.0f, 36, 0.99f); }
         Libera(tLettera); tLettera = Dipinto(80, 56, [&](K& c) {
             Rett(c, 6, 6, 68, 44, 4, "#f8f8f0"); Linea(c, 8, 8, 40, 30, 3, "#c8c8c0"); Linea(c, 72, 8, 40, 30, 3, "#c8c8c0");
             Rett(c, 54, 12, 14, 16, 2, "#e83a3a", false);
         });
-        Libera(tAlbero); tAlbero = Dipinto(260, 360, [&](K& c) {
-            Rett(c, 112, 200, 36, 150, 10, "#7a4a2a"); Rett(c, 112, 200, 12, 150, 6, "#9a6a3a", false);
-            for (auto b : { std::array<float, 3>{ 130, 120, 92 }, std::array<float, 3>{ 70, 170, 64 }, std::array<float, 3>{ 190, 166, 66 }, std::array<float, 3>{ 130, 70, 66 } }) Tondo(c, b[0], b[1], b[2], "#3a9a3a");
-            Tondo(c, 110, 100, 40, "#5ab84a", false); Tondo(c, 70, 160, 26, "#5ab84a", false);
-        });
-        Libera(tCespuglio); tCespuglio = Dipinto(160, 100, [&](K& c) {
-            for (int k = 0; k < 4; k++) Tondo(c, 34 + k * 30.0f, 62 - (k % 2) * 12.0f, 32, "#2a8a3a");
-            for (int k = 0; k < 5; k++) Tondo(c, 30 + k * 26.0f, 44 + (k % 2) * 8.0f, 5, k % 2 ? "#ff8ab8" : "#ffe066", false);
-        });
+        for (int k = 0; k < 3; k++) { Libera(tAlbero[k]); tAlbero[k] = mezzi::Quadro(300, 380, k == 1 ? mezzi::PINO : mezzi::QUERCIA, { k == 2 ? Hex(0x7a9a34) : k ? Hex(0x34703e) : Hex(0x4a9038) }, 60.0f * k, 24, 0.99f); }
+        Libera(tCespuglio); tCespuglio = mezzi::Quadro(180, 130, mezzi::CESPUGLIO, { Hex(0x3e8a3a) }, 40, 24);
         Libera(tUfficio); tUfficio = Dipinto(420, 120, [&](K& c) {
             Rett(c, 6, 6, 408, 108, 16, "#f0c020"); Rett(c, 16, 16, 388, 88, 12, "#2a4a8a");
             Rett(c, 30, 32, 60, 56, 6, "#f0c020", false); Linea(c, 32, 34, 60, 60, 4, "#2a4a8a"); Linea(c, 88, 34, 60, 60, 4, "#2a4a8a");
@@ -464,19 +429,18 @@ public:
         DrawRectangleGradientV(0, (int)HUD, 1920, 988, cielo, ColorLerp(cielo, WHITE, 0.5f));
         float sa = s - 1200, sb = s + 2600;
         // il suolo, a fasce
-        Suolo(sa, sb, -2400, U_CASA2, ColorLerp(prato, BLACK, 0.12f));
-        Suolo(sa, sb, U_CASA2, U_MARC, prato);
-        for (float k = std::floor(sa / 200) * 200; k < sb; k += 200) if (((int)(k / 200)) % 2) Suolo(k, k + 100, U_CASA2, U_MARC, ColorLerp(prato, WHITE, 0.07f));
-        Suolo(sa, sb, U_MARC, U_CORDOLO, Hex(0xc8c4bc));
-        for (float k = std::floor(sa / 120) * 120; k < sb; k += 120) DrawLineEx(P(k, U_MARC), P(k, U_CORDOLO), 2, Hex(0xa8a49c));
-        Suolo(sa, sb, U_CORDOLO, U_CORDOLO + 14, Hex(0xe8e4dc));
-        Suolo(sa, sb, U_CORDOLO + 14, U_STRADA, Hex(0x4a4a52));
-        for (float k = std::floor(sa / 240) * 240; k < sb; k += 240) Suolo(k, k + 120, -6, 6, Hex(0xf0e8a0));
-        Suolo(sa, sb, U_STRADA, U_OLTRE, Hex(0xc8c4bc));
-        Suolo(sa, sb, U_OLTRE, 2400, ColorLerp(prato, BLACK, 0.05f));
+        for (float k = std::floor(sa / 1024) * 1024; k < sb; k += 1024) {
+            float e = k + 1024.5f;
+            Suolo(k, e, -2400, U_CASA2, ColorLerp(prato, BLACK, 0.14f), materia::PRATO); Suolo(k, e, U_CASA2, U_MARC, prato, materia::PRATO); Suolo(k, e, U_OLTRE, 2400, ColorLerp(prato, BLACK, 0.05f), materia::PRATO);
+            Suolo(k, e, U_MARC, U_CORDOLO, Hex(0xb8b2a8), materia::LASTRICO, 1.5f); Suolo(k, e, U_STRADA, U_OLTRE, Hex(0xb8b2a8), materia::LASTRICO, 1.5f); Suolo(k, e, U_CORDOLO + 14, U_STRADA, Hex(0x74747c), materia::ASFALTO);
+        }
+        for (float k = std::floor(sa / 200) * 200; k < sb; k += 200) if (((int)(k / 200)) % 2) { Suolo(k, k + 100, U_CASA2, U_MARC, ConAlfa(WHITE, 0.05f)); }
+        Suolo(sa, sb, U_CORDOLO, U_CORDOLO + 14, Hex(0xe0dcd2)); Suolo(sa, sb, U_CORDOLO + 14, U_CORDOLO + 26, Hex(0x000000, 80)); Suolo(sa, sb, U_CORDOLO + 40, U_CORDOLO + 46, Hex(0xf0ece0, 130)); Suolo(sa, sb, U_STRADA - 32, U_STRADA - 26, Hex(0xf0ece0, 130));
+        for (float k = std::floor(sa / 240) * 240; k < sb; k += 240) Suolo(k, k + 120, -6, 6, Hex(0xf0dc90, 200));
+        for (int k = (int)std::floor(sa / 130); k < sb / 130; k++) { unsigned h = (unsigned)(k + 5000) * 31u; for (int q = 0; q < 3; q++) { float uu = q == 0 ? U_CASA + 20 + 90 * Hash01(h) : q == 1 ? U_OLTRE + 40 + 260 * Hash01(h + 1) : U_CASA2 - 60 - 400 * Hash01(h + 2); Vector2 c = P(k * 130.0f + 110 * Hash01(h + 5 + q), uu); if (Hash01(h + 9 + q) < 0.6f) for (int z = 0; z < 5; z++) { Vector2 d{ c.x + 9 * std::cos(z * 2.4f) * (1 + z * 0.3f), c.y + 5 * std::sin(z * 2.4f) * (1 + z * 0.3f) }; DrawLineEx(d, { d.x + 2, d.y + 8 }, 2, Hex(0x3a7a2a)); DrawCircleV(d, 3.4f, Hex(q == 0 ? 0xf8f8ff : q == 1 ? 0xffd84a : 0xff8ab0)); DrawCircleV(d, 1.3f, Hex(0xf0a020)); } } }
         // vialetti e pozzanghere
-        for (auto& c : case_) { float pt = Porta(c); if (pt < sa || pt > sb) continue; Suolo(pt - 34, pt + 34, U_CASA, U_MARC, Hex(0xd8c8a8)); }
-        for (auto& pz : pozze) { if (pz.s < sa || pz.s > sb) continue; Vector2 c = P(pz.s, pz.u); DrawEllipse((int)c.x, (int)c.y, pz.r * 1.1f, pz.r * 0.45f, Hex(0x5a8ab8, 200)); DrawEllipse((int)c.x - 8, (int)c.y - 4, pz.r * 0.5f, pz.r * 0.15f, Hex(0xd8f0ff, 150)); }
+        for (auto& c : case_) { float pt = Porta(c); if (pt < sa || pt > sb) continue; Suolo(pt - 34, pt + 34, U_CASA, U_MARC, Hex(0xc8a888), materia::MATTONI, 1.4f); }
+        for (auto& pz : pozze) { if (pz.s < sa || pz.s > sb) continue; Vector2 c = P(pz.s, pz.u); DrawEllipse((int)c.x, (int)c.y, pz.r * 1.16f, pz.r * 0.49f, Hex(0x20222a, 90)); DrawEllipse((int)c.x, (int)c.y, pz.r * 1.08f, pz.r * 0.43f, Hex(0x6a90b8, 215)); DrawEllipse((int)c.x - 10, (int)c.y - 5, pz.r * 0.6f, pz.r * 0.16f, Hex(0xd8ecff, 120)); for (int k = 0; k < 2; k++) { float q = std::fmod(tempo * 0.4f + k * 0.5f + pz.s, 1.0f); DrawEllipseLines((int)c.x, (int)c.y, pz.r * q, pz.r * 0.4f * q, ConAlfa(WHITE, 0.4f * (1 - q))); } }
         for (auto& o : ost) if (o.tipo == TOMBINO && o.vivo) { Vector2 c = P(o.s, o.u); DrawEllipse((int)c.x, (int)c.y, 38, 17, Hex(0x1a1a1e)); DrawEllipseLines((int)c.x, (int)c.y, 38, 17, Hex(0xe8a020)); DrawEllipse((int)c.x + 46, (int)c.y - 14, 30, 13, Hex(0x6a6a72)); }
         // l'ufficio postale in fondo
         // pezzi da ordinare dal fondo verso chi guarda
@@ -493,8 +457,8 @@ public:
             case 0: DisegnaCasa(case_[q.i]); break;
             case 1: DisegnaCassetta(case_[q.i]); break;
             case 2: DisegnaOstacolo(ost[q.i]); break;
-            case 3: { Vector2 c = P(pacchi[q.i].s, pacchi[q.i].u); DrawEllipse((int)c.x, (int)c.y, 40, 12, Hex(0x000000, 60)); arcade::Sprite(tPacco, c.x, c.y - 30 - std::fabs(std::sin(tempo * 3)) * 6, 0.6f); } break;
-            case 4: { Vector2 c = P(q.i * PASSO_CASA + 160, U_OLTRE + 330); arcade::Sprite(tAlbero, c.x, c.y - 92, 0.52f); } break;
+            case 3: { Vector2 c = P(pacchi[q.i].s, pacchi[q.i].u); DrawEllipse((int)c.x, (int)c.y, 40, 12, Hex(0x000000, 60)); Bagliore(c.x, c.y - 30, 50, Hex(0xffe08a, 60)); arcade::Sprite(tPacco, c.x, c.y - 34 - std::fabs(std::sin(tempo * 3)) * 6, 0.62f); } break;
+            case 4: { Vector2 c = P(q.i * PASSO_CASA + 160, U_OLTRE + 330); { int al = ((q.i) % 3 + 3) % 3; float g = 0.72f + 0.16f * Hash01((unsigned)(q.i + 57)); OmbraATerra(c.x + 40, c.y + 4, 120 * g, 40 * g, 0.7f); arcade::Sprite(tAlbero[al], c.x, c.y - 172 * g, g); } } break;
             case 5: DisegnaPietro(); break;
             case 6: DisegnaUfficio(); break;
             }
@@ -507,35 +471,43 @@ public:
         Color muro = Hex(MURI[c.colore]), tetto = Hex(TETTI[c.tetto]);
         if (!c.abbonata) { muro = ColorLerp(muro, Hex(0x7a7a80), 0.55f); tetto = ColorLerp(tetto, Hex(0x5a5a60), 0.5f); }
         float s0 = c.s0, s1 = c.s0 + LARGO_CASA, H = 200, R = 120, um = (U_CASA + U_CASA2) * 0.5f;
-        // siepe sul retro del lotto
-        Scatola(s0 + LARGO_CASA, s0 + PASSO_CASA - 10, U_CASA2, U_CASA - 40, 0, 46, Hex(0x2a8a3a), false);
-        Scatola(s0, s1, U_CASA2, U_CASA, 0, H, muro);
+        OmbraSuolo(s0 + 10, s1 + 60, U_CASA2, U_CASA + 24, 0.45f);
+        ScatolaM(s0 + LARGO_CASA + 6, s0 + PASSO_CASA - 10, U_CASA2, U_CASA - 40, 0, 50, Hex(0x3a8a3a), materia::FOGLIE, 1.3f);      // siepe
+        ScatolaM(s0 - 6, s1 + 6, U_CASA2, U_CASA + 5, 0, 16, Hex(0xa8a098), materia::PIETRA, 1.2f);
+        ScatolaM(s0, s1, U_CASA2, U_CASA, 14, H, muro, c.colore % 2 ? materia::MATTONI : materia::ASSI, c.colore % 2 ? 1.5f : 1.0f);
         // tetto a capanna: falda dietro, timpano, falda davanti
-        Quad(P(s0 - 14, U_CASA2 - 14, H), P(s1 + 14, U_CASA2 - 14, H), P(s1 + 14, um, H + R), P(s0 - 14, um, H + R), ColorLerp(tetto, BLACK, 0.3f));
-        Tri(P(s0, U_CASA2, H), P(s0, U_CASA, H), P(s0, um, H + R), ColorLerp(muro, BLACK, 0.2f));
-        Quad(P(s0 - 14, U_CASA + 14, H), P(s1 + 14, U_CASA + 14, H), P(s1 + 14, um, H + R), P(s0 - 14, um, H + R), tetto);
-        for (int k = 1; k < 5; k++) { float uu = U_CASA + 14 + (um - U_CASA - 14) * k / 5.0f, hh = H + R * k / 5.0f; DrawLineEx(P(s0 - 14, uu, hh), P(s1 + 14, uu, hh), 2, ColorLerp(tetto, BLACK, 0.25f)); }
-        DrawLineEx(P(s0 - 14, um, H + R), P(s1 + 14, um, H + R), 3, ColorLerp(tetto, BLACK, 0.5f));
-        // camino
-        Scatola(s1 - 70, s1 - 40, um - 30, um + 10, H + R * 0.6f, H + R + 40, Hex(0x9a5a4a));
-        // porta e finestre sulla facciata
+        auto Falda = [&](float u0, Color t) { float l = (s1 - s0 + 28) * 1.6f; QuadMateria(materia::MATTONI, t, P(s0 - 14, u0, H - 8), P(s1 + 14, u0, H - 8), P(s1 + 14, um, H + R), P(s0 - 14, um, H + R), { 0, 0 }, { l, 0 }, { l, -270 }, { 0, -270 }); };
+        Falda(U_CASA2 - 14, ColorLerp(tetto, BLACK, 0.35f));
+        Tri(P(s0, U_CASA2, H), P(s0, U_CASA, H), P(s0, um, H + R), ColorLerp(muro, BLACK, 0.34f));
+        for (int k = 1; k < 8; k++) { float q = k / 8.0f; DrawLineEx(P(s0, U_CASA2 + (um - U_CASA2) * q, H + R * q), P(s0, U_CASA + (um - U_CASA) * q, H + R * q), 2, ColorLerp(muro, BLACK, 0.46f)); }
+        { Vector2 o = P(s0, um, H + R * 0.42f); DrawCircleV(o, 17, Hex(0xe8e0d0)); DrawCircleV(o, 13, Hex(0x3a4a5a)); DrawLineEx({ o.x, o.y - 13 }, { o.x, o.y + 13 }, 2.5f, Hex(0xe8e0d0)); }
+        Falda(U_CASA + 16, tetto);
+        materia::Asta(P(s0 - 16, um, H + R), P(s1 + 16, um, H + R), 11, ColorLerp(tetto, BLACK, 0.25f)); DrawLineEx(P(s0 - 14, U_CASA + 17, H - 8), P(s1 + 14, U_CASA + 17, H - 8), 7, Hex(0xe8e4da)); DrawLineEx(P(s0 - 14, U_CASA + 17, H - 14), P(s1 + 14, U_CASA + 17, H - 14), 5, Hex(0x000000, 80));
+        DrawLineEx(P(s0 - 14, U_CASA + 16, H - 8), P(s0 - 14, um, H + R), 7, Hex(0xe8e4da));
+        // camino, col fumo se c'e' qualcuno in casa
+        ScatolaM(s1 - 70, s1 - 40, um - 30, um + 10, H + R * 0.6f, H + R + 40, Hex(0xa8604c), materia::MATTONI, 2);
+        if (c.abbonata) for (int k = 0; k < 4; k++) { float q = std::fmod(tempo * 0.22f + k / 4.0f + c.s0 * 0.001f, 1.0f); Vector2 f = P(s1 - 55, um - 10, H + R + 44 + 110 * q); Sbuffo(f.x + 40 * q * q, f.y, 9 + 26 * q, Hex(0xe0e0e0, (unsigned char)(110 * (1 - q))), k * 80 + q * 60); }
+        // porta con tettoia e finestre con persiane e fiori
         float pt = Porta(c);
-        Quad(P(pt - 26, U_CASA + 1, 0), P(pt + 26, U_CASA + 1, 0), P(pt + 26, U_CASA + 1, 110), P(pt - 26, U_CASA + 1, 110), c.abbonata ? Hex(0x8a4a2a) : Hex(0x5a4a40));
-        { Vector2 m = P(pt + 16, U_CASA + 1, 55); DrawCircleV(m, 4, Hex(0xf0c040)); }
-        Color vetro = c.abbonata ? Hex(0xa8e0ff) : Hex(0x6a7a8a);
+        auto Pan = [&](float a, float b, float h0, float h1, Color cc, int mat, float k = 1.6f) { Parete(a, U_CASA + 1, b, U_CASA + 1, h0, h1, cc, mat, k); };
+        Pan(pt - 33, pt + 33, 14, 124, Hex(0xe8e4da), materia::ASSI); Pan(pt - 26, pt + 26, 14, 117, c.abbonata ? ColorLerp(tetto, Hex(0x6a3a20), 0.4f) : Hex(0x5a4a40), materia::ASSI, 2.2f);
+        { Vector2 m = P(pt + 17, U_CASA + 1, 62); DrawCircleV(m, 4.5f, Hex(0x8a6a1a)); DrawCircleV({ m.x - 1, m.y - 1 }, 2.6f, Hex(0xffe08a)); } Quad(P(pt - 14, U_CASA + 1, 82), P(pt + 14, U_CASA + 1, 82), P(pt + 14, U_CASA + 1, 106), P(pt - 14, U_CASA + 1, 106), c.abbonata ? Hex(0xffe0a0) : Hex(0x4a545e));
+        QuadMateria(materia::MATTONI, tetto, P(pt - 44, U_CASA, 150), P(pt + 44, U_CASA, 150), P(pt + 44, U_CASA + 44, 130), P(pt - 44, U_CASA + 44, 130), { 0, 0 }, { 140, 0 }, { 140, 80 }, { 0, 80 }); for (float q : { -40.0f, 40.0f }) materia::Asta(P(pt + q, U_CASA + 40, 0), P(pt + q, U_CASA + 40, 130), 6, Hex(0xe8e4da));
         for (float ws : { s0 + 40, s1 - 80 }) {
-            Quad(P(ws, U_CASA + 1, 80), P(ws + 50, U_CASA + 1, 80), P(ws + 50, U_CASA + 1, 150), P(ws, U_CASA + 1, 150), vetro);
+            Pan(ws - 6, ws + 56, 74, 156, Hex(0xece8de), materia::ASSI); Vector2 a = P(ws, U_CASA + 1, 80), b = P(ws + 50, U_CASA + 1, 80), d = P(ws + 50, U_CASA + 1, 150), e = P(ws, U_CASA + 1, 150);
+            Quad(a, b, d, e, c.abbonata ? Hex(0x4a6a86) : Hex(0x46505a)); Quad(e, d, P(ws + 50, U_CASA + 1, 112), P(ws, U_CASA + 1, 128), ConAlfa(Hex(0xcfe8ff), c.abbonata ? 0.55f : 0.2f)); if (c.abbonata) Quad(a, P(ws + 22, U_CASA + 1, 80), P(ws + 10, U_CASA + 1, 150), e, Hex(0xf8f0e0, 170));
             DrawLineEx(P(ws + 25, U_CASA + 1, 80), P(ws + 25, U_CASA + 1, 150), 3, WHITE); DrawLineEx(P(ws, U_CASA + 1, 115), P(ws + 50, U_CASA + 1, 115), 3, WHITE);
-            Bordo(P(ws, U_CASA + 1, 80), P(ws + 50, U_CASA + 1, 80), P(ws + 50, U_CASA + 1, 150), P(ws, U_CASA + 1, 150), Hex(0xffffff), 3);
+            Color pe = ColorLerp(tetto, Hex(0x2a5a5a), 0.45f); Pan(ws - 26, ws - 7, 76, 154, pe, materia::ASSI, 3); Pan(ws + 57, ws + 76, 76, 154, pe, materia::ASSI, 3);
+            Pan(ws - 4, ws + 54, 60, 74, Hex(0x8a5a38), materia::ASSI, 2); for (int k = 0; k < 9; k++) { Vector2 f = P(ws + 1 + k * 6.2f, U_CASA + 3, 77 + 4 * (k % 2)); DrawCircleV({ f.x, f.y + 3 }, 5, Hex(0x3a7a2e)); if (c.abbonata) DrawCircleV(f, 3.6f, Hex(k % 3 == 0 ? 0xff5a7a : k % 3 == 1 ? 0xffd84a : 0xffffff)); }
         }
-        arcade::Sprite(tCespuglio, P(s0 + 60, U_CASA + 40).x, P(s0 + 60, U_CASA + 40).y - 26, 0.55f);
+        for (float q : { 60.0f, 250.0f }) { Vector2 z = P(s0 + q, U_CASA + 40); if (std::fabs(s0 + q - pt) > 60) { OmbraATerra(z.x + 6, z.y, 50, 16, 0.6f); arcade::Sprite(tCespuglio, z.x, z.y - 28, 0.56f); } }
     }
     void DisegnaCassetta(const Casa& c) {
         float sc = Cassetta(c);
         Vector2 b = P(sc, U_CASSETTA), t = P(sc, U_CASSETTA, 70);
         DrawEllipse((int)b.x, (int)b.y, 16, 6, Hex(0x000000, 60));
-        DrawLineEx(b, t, 6, Hex(0x5a4a3a));
-        Scatola(sc - 22, sc + 22, U_CASSETTA - 16, U_CASSETTA + 16, 70, 104, c.abbonata ? Hex(0x3a6ad8) : Hex(0x7a7a80));
+        materia::Asta(b, t, 9, Hex(0x8a6a4a));
+        ScatolaM(sc - 22, sc + 22, U_CASSETTA - 16, U_CASSETTA + 16, 70, 104, c.abbonata ? Hex(0x3a6ad8) : Hex(0x7a7a80), materia::METALLO, 1.5f); { Vector2 f = P(sc - 10, U_CASSETTA + 17, 93), g = P(sc + 14, U_CASSETTA + 17, 93); DrawLineEx(f, g, 4, Hex(0x101828)); }
         if (c.abbonata) {
             Vector2 a = P(sc + 22, U_CASSETTA - 10, 100), f = P(sc + 22, U_CASSETTA - 10, c.servita ? 104 : 150);
             DrawLineEx(a, f, 4, Hex(0x2a2a30));
@@ -552,19 +524,12 @@ public:
         switch (o.tipo) {
         case CANE: arcade::Sprite(o.vu > 0 || o.scappa ? cane.A(tempo, 16) : caneFermo.A(tempo, 9), c.x, c.y - 54, 0.50f, 0, WHITE, o.scappa); break;
         case SKATER: arcade::Sprite(tSkater[o.scappa ? 1 : 0], c.x, c.y - 74, 0.55f, std::sin(o.t * 1.7f) * 6, WHITE, true); break;
-        case TOSAERBA: arcade::Sprite(tTosa, c.x, c.y - 30, 0.55f, std::sin(tempo * 30) * 2, WHITE, std::cos(o.t * 1.3f) < 0); break;
-        case BIDONE: arcade::Sprite(tBidone, c.x, c.y - 40, 0.55f); break;
+        case TOSAERBA: { bool ind = std::cos(o.t * 1.3f) < 0; arcade::Sprite(tTosa[ind], c.x, c.y - 34, 0.56f, std::sin(tempo * 30) * 2); for (int k = 0; k < 6; k++) { float q = std::fmod(tempo * 2.6f + k / 6.0f, 1.0f); DrawLineEx({ c.x + (ind ? 1 : -1) * (30 + 46 * q), c.y - 10 - 40 * q + 50 * q * q }, { c.x + (ind ? 1 : -1) * (36 + 46 * q), c.y - 15 - 40 * q + 50 * q * q }, 3, ConAlfa(Hex(0x5ab83a), 1 - q)); } break; }
+        case BIDONE: cose::Disegna(cose::BIDONE, { c.x, c.y - 42 }, 104, 0, Mescola(WHITE, col, 0.45f)); break;
         case AUTO: {
-            static const unsigned TINTE[5] = { 0, 0xe83a3a, 0xf0c020, 0x3ab86a, 0xe8e8f0 };
-            int ti = (int)o.t; if (ti > 0 && ti < 5) col = Hex(TINTE[ti]);
-            float l = 120, w = 58;
-            Scatola(o.s - l, o.s + l, o.u - w, o.u + w, 14, 60, col);
-            Scatola(o.s - l * 0.45f, o.s + l * 0.4f, o.u - w * 0.85f, o.u + w * 0.85f, 60, 100, ColorLerp(col, WHITE, 0.1f));
-            float fr = o.vs > 0 ? o.s + l * 0.4f : o.s - l * 0.45f;
-            Quad(P(o.s - l * 0.4f, o.u + w * 0.86f, 66), P(o.s + l * 0.35f, o.u + w * 0.86f, 66), P(o.s + l * 0.35f, o.u + w * 0.86f, 94), P(o.s - l * 0.4f, o.u + w * 0.86f, 94), Hex(0xa8e0ff));
-            (void)fr;
-            for (float ws : { o.s - l * 0.65f, o.s + l * 0.65f }) { Vector2 r = P(ws, o.u + w, 16); DrawEllipse((int)r.x, (int)r.y, 15, 17, Hex(0x1a1a1e)); DrawEllipse((int)r.x, (int)r.y, 6, 7, Hex(0x9a9aa0)); }
-            Vector2 fa = P(o.vs > 0 ? o.s + l : o.s - l, o.u + w * 0.6f, 36); DrawCircleV(fa, 7, o.vs > 0 ? Hex(0xfff0a0) : Hex(0xff4a3a));
+            int ti = std::max(0, std::min(4, (int)o.t)); bool av = o.vs > 0; (void)col; OmbraSuolo(o.s - 116, o.s + 116, o.u - 50, o.u + 58, 0.55f);
+            arcade::Sprite(tMacchina[ti][av ? 0 : 1], c.x, c.y - 44 + std::sin(tempo * 36 + o.s) * 0.7f, 0.86f);
+            Vector2 fa = P(av ? o.s + 122 : o.s - 122, o.u + 20, 34); Bagliore(fa.x, fa.y, 26, Hex(0xfff0b0, 110)); Vector2 sc = P(av ? o.s - 130 : o.s + 130, o.u + 30, 14); for (int k = 0; k < 2; k++) { float q = std::fmod(tempo * 2 + k * 0.5f, 1.0f); Sbuffo(sc.x - (av ? 1 : -1) * 30 * q, sc.y - 12 * q, 7 + 14 * q, Hex(0xd0d0d0, (unsigned char)(90 * (1 - q)))); }
         } break;
         default: break;
         }
@@ -574,13 +539,14 @@ public:
         DrawEllipse((int)c.x, (int)c.y, 70, 16, Hex(0x000000, 70));
         if (InMorte()) { arcade::Sprite(tPietro[0], c.x, c.y - 50, 0.5f, 80); return; }
         if (tInv > 0 && ((int)(tempo * 12)) % 2) return;
-        int fr = lancio > 0 ? 3 : ((int)tPedale) % 3;
+        int fr = lancio > 0 ? 6 : ((int)(tPedale * 2)) % 6; OmbraATerra(c.x + 6, c.y + 2, 92, 20, 0.5f);
         if (!EroeProprio({ c.x, c.y }, 150, lancio > 0 ? "attacco" : "corsa", false)) arcade::Sprite(tPietro[fr], c.x, c.y - 70, 0.5f, -8);
     }
     void DisegnaUfficio() {
         float s0 = lung + 100, s1 = lung + 900;
-        Scatola(s0, s1, U_CASA2 - 100, U_CASA + 40, 0, 300, Hex(0xf0e8d8));
-        Quad(P(s0 + 200, U_CASA + 41, 0), P(s0 + 320, U_CASA + 41, 0), P(s0 + 320, U_CASA + 41, 160), P(s0 + 200, U_CASA + 41, 160), Hex(0x2a4a8a));
+        OmbraSuolo(s0, s1 + 80, U_CASA2 - 100, U_CASA + 70, 0.5f); ScatolaM(s0, s1, U_CASA2 - 100, U_CASA + 40, 0, 300, Hex(0xe8d8b8), materia::MATTONI, 1.4f, materia::CEMENTO); ScatolaM(s0 - 10, s1 + 10, U_CASA2 - 110, U_CASA + 50, 290, 316, Hex(0xe8e4da), materia::PIETRA, 1);
+        for (float q = s0 + 40; q < s1 - 90; q += 130) if (std::fabs(q + 40 - s0 - 260) > 100) { Parete(q - 8, U_CASA + 41, q + 78, U_CASA + 41, 82, 218, Hex(0xf0ece2), materia::PIETRA, 1); Quad(P(q, U_CASA + 41, 90), P(q + 70, U_CASA + 41, 90), P(q + 70, U_CASA + 41, 210), P(q, U_CASA + 41, 210), Hex(0x4a6a86)); Quad(P(q, U_CASA + 41, 210), P(q + 70, U_CASA + 41, 210), P(q + 70, U_CASA + 41, 150), P(q, U_CASA + 41, 180), Hex(0xcfe8ff, 130)); DrawLineEx(P(q + 35, U_CASA + 41, 90), P(q + 35, U_CASA + 41, 210), 4, WHITE); }
+        Parete(s0 + 188, U_CASA + 41, s0 + 332, U_CASA + 41, 0, 172, Hex(0xf0ece2), materia::PIETRA, 1); Parete(s0 + 200, U_CASA + 41, s0 + 320, U_CASA + 41, 0, 160, Hex(0x2a4a8a), materia::ASSI, 2);
         Vector2 cart = P(s0 + 260, U_CASA + 41, 240); arcade::Sprite(tUfficio, cart.x, cart.y, 0.6f, -18);
         Scritta("POSTE", cart.x + 26, cart.y - 6, 30, Hex(0xf0c020), 0);
     }

@@ -32,6 +32,7 @@ void Rapace(Modello& M, Tinte t, bool ali) {      // becco verso +x
 void Zampette(Modello& M, Color c, float l, float f) { Pelle& z = M.Nuova(scu::GUSCIO, 0.013f, 0.3f, 0.4f); for (int i = 0; i < 3; i++) for (float s : { 1.0f, -1.0f }) { float x = 0.22f - 0.20f * i, d = 0.06f * std::sin((f + i * 0.33f + (s > 0 ? 0.5f : 0)) * TAU); z.Arto(0, { x, 0, 0.12f * s }, { x + 0.06f * (1 - i) + d, 0.10f, (0.14f + l * 0.55f) * s }, 0.022f, 0.018f, c, 0.004f); z.Arto(0, { x + 0.06f * (1 - i) + d, 0.10f, (0.14f + l * 0.55f) * s }, { x + 0.20f * (1 - i) + d * 1.6f, -0.12f, (0.14f + l) * s }, 0.018f, 0.009f, c, 0.004f); } }
 void Occhioni(Modello& M, float x, float y, float z, float r, Color c) { Pelle& o = M.Nuova(scu::UMIDO, 0.012f, 0.04f, 0.1f); for (float s : { 1.0f, -1.0f }) o.Uovo(0, { x, y, z * s }, { r, r * 0.95f, r * 0.8f }, c, 0.004f); }
 }  // namespace
+void AlaDiPenne(Modello& M, float lato, float f, Color c, Color punta, float grande) { Penne(M, lato, f, c, punta, grande); }
 
 void Scolpisci2(Modello& M, int k, Tinte t) {
     switch (k) {
