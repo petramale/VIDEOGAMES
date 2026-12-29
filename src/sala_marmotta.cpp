@@ -352,7 +352,7 @@ public:
         }
         // bacche, campana, piccolo
         for (auto& b : bacche) if (!b.presa) cose::Disegna(b.tipo == 0 ? cose::UVA : b.tipo == 1 ? cose::CILIEGIE : cose::FRAGOLA, { b.x, yF[b.f] - 30 }, 60);
-        if (!campanaSuonata) arcade::Sprite(tCampana, xCampana, yF[F - 1] - 70 + std::sin(tempo * 3) * 4, 0.6f, std::sin(tempo * 4) * 8);
+        if (!campanaSuonata) ::cose::Disegna(::cose::CAMPANA, { xCampana, yF[F - 1] - 70 + std::sin(tempo * 3) * 4 }, (0.6f) * 124.0f, std::sin(tempo * 4) * 8, WHITE);
         arcade::Sprite(piccolo.A(tempo, 9), xPiccolo, yF[F - 1] - 42, 0.36f, 0, WHITE, xPiccolo > 960);
         if (InGioco() && ((int)(tempo * 2)) % 2) Scritta("MAMMA!", xPiccolo, yF[F - 1] - 130, 26, Hex(0xffffff), 0);
         // il Gazzone
@@ -366,7 +366,7 @@ public:
             arcade::Sprite(g.stato == 2 ? gazzaFerma[std::min(2, g.tipo)].A(tempo + i * 0.1f, 9) : gazza[std::min(2, g.tipo)].A(tempo + i * 0.1f, 20), g.x, y, 0.46f, 0, WHITE, flip);
         }
         // pigne
-        for (auto& pg : pigne) arcade::Sprite(tPigna, pg.x, pg.y, 0.75f, pg.giro);
+        for (auto& pg : pigne) ::cose::Disegna(::cose::PIGNA, { pg.x, pg.y }, (0.75f) * 62.0f, pg.giro, WHITE);
         // la mamma
         float ey = YEroe();
         float sc = AE / 236.0f;

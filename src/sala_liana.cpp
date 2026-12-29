@@ -6,6 +6,9 @@
 // rami, e arriva alla chiave della gabbia. Gracchio manda giu' i ragni lungo le liane e gli uccelli
 // becchini attraversano il cielo: toccando un frutto lo si fa cadere, e il frutto spazza via chi sta sotto.
 #include "arcade_sala.h"
+#include "ambiente.h"
+#include "materia.h"
+#include "cose.h"
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
@@ -435,8 +438,7 @@ public:
             for (int i = 0; i < 26; i++) DrawCircleV({ i * 78.0f + 30, yTop - 90 + std::cos(i * 1.3f) * 16 }, 60, Hex(0x3a8a4a));
         }
         // fiume
-        for (int i = 0; i < 3; i++) DrawRectangleGradientV(0, (int)yAcqua - 10 + i * 4, 1920, 1080 - (int)yAcqua + 10, Hex(0x3a8ad8, 160), Hex(0x1a4a8a, 230));
-        for (int i = 0; i < 20; i++) { float x = std::fmod(i * 120 + tempo * 40, 2000.0f) - 40; DrawLineEx({ x, yAcqua + 8 + (i % 3) * 10 }, { x + 50, yAcqua + 8 + (i % 3) * 10 }, 3, Hex(0xbfe8ff, 150)); }
+        materia::Acqua(0, 1920, yAcqua, 1080, tempo);
         // liane
         for (auto& l : liane) {
             for (float y = l.y1; y < l.y2; y += 16) {
@@ -458,7 +460,7 @@ public:
         arcade::Sprite(tMamma, xGabbia, yTop - 70, 0.55f);
         arcade::Sprite(tGabbia, xGabbia, yTop - 72, 0.62f);
         arcade::Sprite(tGracchio > 0 ? gracchio.A(tempo, 20) : gracchioFermo.A(tempo, 5), xGabbia + 170, yTop - 54, 0.5f, 0, WHITE, true);
-        arcade::Sprite(tChiaveT, xChiave, yTop - 46 + std::sin(tempo * 3) * 6, 0.6f);
+        ::cose::Disegna(::cose::CHIAVE, { xChiave, yTop - 46 + std::sin(tempo * 3) * 6 }, (0.6f) * 116.0f, 0, WHITE);
         // frutti
         for (auto& f : frutti) {
             if (f.via) continue;

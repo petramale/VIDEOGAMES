@@ -7,6 +7,9 @@
 // I topi, gli scarafaggi e i ragni la inseguono su e giu' per le scale: una spolverata di farina li
 // stordisce, e se uno strato cade loro addosso (o li porta giu' con se') sono punti.
 #include "arcade_sala.h"
+#include "ambiente.h"
+#include "cose.h"
+#include "materia.h"
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
@@ -494,37 +497,42 @@ public:
         PreparaGrafica();
         Color par = ColoreDi(Liv(), "parete", Hex(0x3a5ab0));
         if (!SfondoProprio()) {
-            DrawRectangleGradientV(0, 0, 1920, 1080, par, Color{ (unsigned char)(par.r * 0.5f), (unsigned char)(par.g * 0.5f), (unsigned char)(par.b * 0.5f), 255 });
-            // piastrelle
-            for (int y = (int)HUD; y < 1080; y += 60) for (int x = 0; x < 1920; x += 60) if (((x + y) / 60) % 2) DrawRectangle(x, y, 60, 60, Hex(0xffffff, 14));
+            const float yP = 1080 - 96;                                   // la cucina: parete a piastrelle, zoccolo, mensole, lampade
+            materia::Lastra(materia::PIASTRELLE, { 0, HUD, 1920, yP - HUD }, Mescola(par, WHITE, 0.34f), { 0, 0 }, 0.62f, 0, 0.35f);
+            materia::Lastra(materia::ASSI, { 0, yP, 1920, 1080 - yP }, Hex(0x9a6a44), { 0, 0 }, 0.8f, 6, 0.5f); materia::Ombra({ 0, yP - 4, 1920, 4 }, 0.5f, 40);
+            const float yM[3] = { 330, 560, 800 }; const int roba[] = { ::cose::VASO, ::cose::TAZZA, ::cose::PIATTO, ::cose::COSCIOTTO, ::cose::FORMAGGIO, ::cose::AMPOLLA_ORO, ::cose::MELA, ::cose::UOVO, ::cose::POMODORO, ::cose::PERA };
+            for (int m = 0; m < 3; m++) for (int l = 0; l < 2; l++) {        // mensole ai lati, piu' spente dei piani di gioco
+                float a = l ? X1 + 48 : -10, b = l ? 1930 : X0 - 48; if (b - a < 60) continue;
+                int n = std::max(1, (int)((b - a) / 84)); for (int i = 0; i < n; i++) { int q = roba[(m * 5 + l * 3 + i * 7 + livello) % 10]; bool piatta = q == ::cose::PIATTO || q == ::cose::FORMAGGIO || q == ::cose::POMODORO; ::cose::Disegna(q, { a + (b - a) * (i + 0.5f) / n, yM[m] - (piatta ? 10 : 33) }, 72, 0, Hex(0xb4aca4)); }
+                materia::Ombra({ a, yM[m] + 14, b - a, 2 }, 0.45f, 22); materia::Lastra(materia::ASSI, { a, yM[m], b - a, 16 }, Hex(0x8a5c3a), { m * 90.0f, 0 }, 0.5f, 3);
+            }
+            for (float x : { 480.0f, 960.0f, 1440.0f }) {                    // lampade col paralume e luce calda sulla parete
+                BeginBlendMode(BLEND_ADDITIVE); DrawCircleGradient((int)x, (int)HUD + 60, 560, Hex(0xffc070, 62), Hex(0xffc070, 0)); DrawCircleGradient((int)x, (int)HUD + 46, 90, Hex(0xffe0a0, 120), Hex(0xffe0a0, 0)); EndBlendMode();
+                materia::Asta({ x, HUD }, { x, HUD + 22 }, 5, Hex(0x3a3430)); DrawCircleSector({ x, HUD + 48 }, 40, 180, 360, 24, Hex(0x7a2a20)); DrawCircleSector({ x - 5, HUD + 46 }, 28, 190, 280, 16, Hex(0xb04a38)); DrawEllipse((int)x, (int)HUD + 48, 40, 7, Hex(0xfff0c0));
+            }
+            DrawRectangleGradientH(0, (int)HUD, 260, 1080, Hex(0x000000, 90), Hex(0x000000, 0)); DrawRectangleGradientH(1660, (int)HUD, 260, 1080, Hex(0x000000, 0), Hex(0x000000, 90));
         }
         // scale
-        for (auto& s : scale) {
-            float a = yF[s.f], b = yF[s.f + 1];
-            DrawRectangleRec({ s.x - 24, a, 7, b - a }, Hex(0xe8d8b8)); DrawRectangleRec({ s.x + 17, a, 7, b - a }, Hex(0xe8d8b8));
-            for (float y = a + 18; y < b - 2; y += 22) DrawRectangleRec({ s.x - 18, y, 36, 6 }, Hex(0xe8d8b8));
-        }
+        for (auto& s : scale) materia::Scala(s.x, yF[s.f], yF[s.f + 1], 48, Hex(0xb8c4cc));
         // piani
         for (int f = 0; f < F; f++) {
-            DrawRectangleRec({ X0 - 30, yF[f], X1 - X0 + 60, 12 }, Hex(0x8ad0ff));
-            DrawRectangleRec({ X0 - 30, yF[f], X1 - X0 + 60, 4 }, Hex(0xe0f4ff));
-            DrawRectangleRec({ X0 - 30, yF[f] + 12, X1 - X0 + 60, 4 }, Hex(0x2a5a8a));
+            materia::Ombra({ X0 - 30, yF[f] + 16, X1 - X0 + 60, 2 }, 0.35f, 16); materia::Lastra(materia::METALLO, { X0 - 30, yF[f], X1 - X0 + 60, 18 }, Hex(0xa8bccc), { f * 70.0f, 0 }, 0.4f, 4);
         }
         // piatti
-        for (int b = 0; b < NB; b++) arcade::Sprite(tPiatto, xCol[b], yPiatto + 6, 0.95f);
+        for (int b = 0; b < NB; b++) ::cose::Disegna(::cose::PIATTO, { xCol[b], yPiatto + 6 }, (0.95f) * 310.0f, 0, WHITE);
         // strati
         for (auto& s : strati) {
             float x0 = xCol[s.col] - LS / 2;
             for (int k = 0; k < 4; k++) {
                 float abb = s.premuto[k] && !s.nelPiatto ? 8.0f : 0.0f;
-                Rectangle src = { k * 64.0f, 0, 64, 64 };
+                const Texture2D& st = ::cose::Figura(::cose::PANE_SOPRA + std::max(0, std::min(5, s.tipo))); Rectangle src = { k * st.width / 4.0f, st.height * 0.375f, st.width / 4.0f, st.height * 0.25f };
                 Rectangle dst = { x0 + k * LS / 4, s.y - 30 + abb, LS / 4, 60 * LS / 256 * 1.0f };
                 dst.height = 60 * (LS / 256.0f);
-                DrawTexturePro(tStrato[s.tipo], src, dst, { 0, 0 }, 0, WHITE);
+                DrawTexturePro(st, src, dst, { 0, 0 }, 0, WHITE);
             }
         }
         // bonus
-        for (auto& b : bonus) arcade::Sprite(tBon[b.tipo], b.x, yF[b.f] - 44, 0.7f);
+        for (auto& b : bonus) ::cose::Disegna(::cose::TAZZA + b.tipo, { b.x, yF[b.f] - 44 }, (0.7f) * 104.0f, 0, WHITE);
         // nemici
         for (size_t i = 0; i < nemici.size(); i++) {
             const Nemico& n = nemici[i];

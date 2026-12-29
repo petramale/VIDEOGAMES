@@ -7,6 +7,9 @@
 // cadono se si scava sotto: schiacciano i mostri (e Zappetta!). I mostri a volte diventano fantasmi
 // e passano nella terra. Quando ne resta uno solo, prova a scappare in superficie.
 #include "arcade_sala.h"
+#include "ambiente.h"
+#include "materia.h"
+#include "cose.h"
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
@@ -159,31 +162,38 @@ public:
             Poli(c, { 128, 90, 92, 20, 118, 70, 128, 14, 140, 70, 166, 24 }, "#3a9a2a");
             Tondo(c, 128, 152, 70, "#e83a6a"); Ovale(c, 128, 214, 14, 22, "#f8f0f0"); Lucido(c, 96, 120, 20, 30, -0.4f, 0.5f); });
     }
-    void PreparaTerra() {
-        std::string col = Esa(ColoreDi(Liv(), "terra", Hex(0xe0a860)));
-        std::string f = col + std::to_string(L) + std::to_string(A) + std::to_string(livello);
+    int LuogoSala() const override { return amb::MULINI; }
+    void PreparaTerra() {                    // la terra in sezione, a strati ondulati, con sassi e radici
+        Color terra = ColoreDi(Liv(), "terra", Hex(0xe0a860));
+        std::string f = Esa(terra) + std::to_string(L) + std::to_string(A) + std::to_string(livello);
         if (f == firmaTerra && tTerra.id) return;
-        firmaTerra = f;
-        Libera(tTerra);
-        const int CT = 64;
-        Image img = DipingiImmagine(L * CT, (A - 1) * CT, [&](K& c) {
-            int strati = 4;
-            for (int s = 0; s < strati; s++) {
-                float y0 = (A - 1) * CT * s / (float)strati, y1 = (A - 1) * CT * (s + 1) / (float)strati;
-                std::string cs = sh(col, -0.17f * s);
-                c.fillStyle(lg(0, y0, 0, y1, { sh(cs, 0.06f), cs, sh(cs, -0.06f) })); c.fillRect(0, y0, L * (float)CT, y1 - y0 + 1);
-                // sassolini e radichette
-                arte::Caso r(livello * 13 + s * 7 + 1);
-                for (int i = 0; i < L * 6; i++) {
-                    float x = r() * L * CT, y = y0 + r() * (y1 - y0);
-                    Ovale(c, x, y, 3 + r() * 6, 2 + r() * 4, sh(cs, r() < 0.5f ? -0.25f : 0.2f), r() * 3, false);
-                }
-                if (s == 0) for (int i = 0; i < L; i++) { float x = r() * L * CT; Curva(c, x, 0, x + 10, 30 + r() * 30, x - 6, 50 + r() * 60, 3, "rgba(90,60,30,0.5)"); }
-                c.fillStyle(V("rgba(0,0,0,0.18)")); c.fillRect(0, y1 - 4, L * (float)CT, 4);
+        firmaTerra = f; Libera(tTerra);
+        const int LT = 1920, y0 = (int)(orig.y + cella), HT = std::max(64, 1080 - y0); const float strato = (A - 1) * cella / 4;
+        const Color *pt = materia::Punti(materia::TERRA), *pr = materia::Punti(materia::ROCCIA), *ps = materia::Punti(materia::SABBIA);
+        Image img = GenImageColor(LT, HT, BLACK); Color* o = (Color*)img.data;
+        auto Conf = [&](int k, float x) { return strato * k + std::sin(x * 0.006f + k * 2.1f + livello) * 12 + std::sin(x * 0.021f + k * 5.0f) * 5; };
+        for (int y = 0; y < HT; y++) for (int x = 0; x < LT; x++) {
+            int s = 0; float vicino = 99; for (int k = 1; k < 4; k++) { float d = y - Conf(k, (float)x); if (d > 0) s = k; vicino = std::min(vicino, std::fabs(d)); }
+            const Color* q = s == 1 ? ps : s == 3 ? pr : pt; Color c = q[(y & 511) * 512 + ((x + s * 131) & 511)];
+            float l = (0.80f - 0.15f * s) * (vicino < 7 ? 0.72f + 0.04f * vicino : 1.0f) * (0.96f + 0.05f * std::sin(x * 0.004f + y * 0.009f)); float k = 1.0f / 210;
+            o[y * LT + x] = { (unsigned char)std::min(255.0f, c.r * terra.r * k * l), (unsigned char)std::min(255.0f, c.g * terra.g * k * l * (1 - 0.03f * s)), (unsigned char)std::min(255.0f, c.b * terra.b * k * l * (1 - 0.05f * s)), 255 };
+        }
+        arte::Caso r(livello * 13 + 5);
+        auto Scuri = [&](int x, int y, float m) { if (x < 0 || y < 0 || x >= LT || y >= HT) return; Color& c = o[y * LT + x]; c.r = (unsigned char)(c.r * m); c.g = (unsigned char)(c.g * m); c.b = (unsigned char)(c.b * m); };
+        for (int i = 0; i < 190; i++) {      // sassi, illuminati dall'alto a sinistra, con la loro ombra
+            float cx = r() * LT, cy = 14 + r() * (HT - 14), R = 4 + r() * r() * 20, sch = 0.6f + r() * 0.3f, an = r() * 6.28f, gr = 0.62f + r() * 0.35f, ca = std::cos(an), sa = std::sin(an), bi = 0.9f + r() * 0.2f;
+            for (int y = (int)(cy - R - 4); y <= cy + R + 6; y++) for (int x = (int)(cx - R - 4); x <= cx + R + 6; x++) {
+                float dx = x - cx, dy = y - cy, u = (dx * ca + dy * sa) / R, v = (-dx * sa + dy * ca) / (R * sch), d = u * u + v * v;
+                float ox = dx - 3, oy = dy - 4, ou = (ox * ca + oy * sa) / R, ov = (-ox * sa + oy * ca) / (R * sch), od = ou * ou + ov * ov;
+                if (d < 1 && x >= 0 && y >= 0 && x < LT && y < HT) { float z = std::sqrt(1 - d), l = gr * (0.42f + 0.5f * std::max(0.0f, z * 0.7f - dx / R * 0.4f - dy / R * 0.6f)); Color c = pr[((y * 2) & 511) * 512 + ((x * 2 + i * 37) & 511)]; float a = std::min(1.0f, (1 - d) * R * 0.5f); Color& t = o[y * LT + x]; auto M = [&](unsigned char p, float q) { return (unsigned char)(p + (std::min(255.0f, q) - p) * a); }; t = { M(t.r, c.r * l * 1.12f * bi), M(t.g, c.g * l * 1.05f), M(t.b, c.b * l * 0.98f), 255 }; }
+                else if (od < 1.2f) Scuri(x, y, 0.62f + 0.3f * std::max(0.0f, od - 0.2f));
             }
-        });
-        tTerra = LoadTextureFromImage(img); UnloadImage(img);
-        GenTextureMipmaps(&tTerra); SetTextureFilter(tTerra, TEXTURE_FILTER_TRILINEAR);
+        }
+        for (int i = 0; i < 46; i++) {       // radici che scendono dall'erba
+            float x = r() * LT, y = 0, v = (r() - 0.5f) * 0.6f, sp = 2.5f + r() * 3.5f; int n = 50 + (int)(r() * 130);
+            for (int k = 0; k < n && y < HT; k++) { v += (r() - 0.5f) * 0.22f; v *= 0.96f; x += v; y += 1; float w = sp * (1 - k / (float)n) + 0.6f; for (int d = (int)-w - 2; d <= w + 2; d++) { int px = (int)x + d; if (px < 0 || px >= LT) continue; if (std::fabs((float)d) <= w) { float l = 0.75f - 0.5f * d / w; o[(int)y * LT + px] = { (unsigned char)(150 * l), (unsigned char)(108 * l), (unsigned char)(66 * l), 255 }; } else if (d > 0) Scuri(px, (int)y, 0.7f); } }
+        }
+        tTerra = LoadTextureFromImage(img); UnloadImage(img); SetTextureFilter(tTerra, TEXTURE_FILTER_BILINEAR);
     }
 
     // ---------------- livello ----------------
@@ -525,46 +535,47 @@ public:
     // ---------------- disegno ----------------
     void Anima(float dt) override { (void)dt; }
     void Scena() override {
-        PreparaGrafica(); PreparaTerra();
+        PreparaGrafica();
         cella = std::min((1080.0f - HUD - 40) / A, 1500.0f / L);
         orig = { (1920 - L * cella) / 2, HUD + 30 + (1080 - HUD - 40 - A * cella) / 2 };
-        if (!SfondoProprio()) {
-            DrawRectangleGradientV(0, 0, 1920, (int)(orig.y + cella), Hex(0x6ac8ff), Hex(0xd8f2ff));
-            DrawRectangle(0, (int)(orig.y + cella), 1920, 1080, Hex(0x2a1a10));
-            for (int i = 0; i < 6; i++) { float x = std::fmod(i * 337.0f + tempo * 12, 2100.0f) - 100; DrawEllipse((int)x, (int)(HUD + 40 + (i % 3) * 18), 70, 18, Hex(0xffffff, 200)); }
-        }
-        // terra
-        DrawTexturePro(tTerra, { 0, 0, (float)tTerra.width, (float)tTerra.height }, { orig.x, orig.y + cella, L * cella, (A - 1) * cella }, { 0, 0 }, 0, WHITE);
-        // erba sul bordo
-        for (int i = 0; i < (int)(L * cella / 18); i++) {
-            float x = orig.x + i * 18.0f;
-            DrawTriangle({ x, orig.y + cella + 4 }, { x + 18, orig.y + cella + 4 }, { x + 9, orig.y + cella - 14 - (i * 7 % 10) }, Hex(0x4ab83a));
-        }
-        DrawRectangle((int)orig.x, (int)(orig.y + cella - 2), (int)(L * cella), 8, Hex(0x3a9a2a));
-        // gallerie
+        PreparaTerra();
+        if (!SfondoProprio()) DrawRectangleGradientV(0, 0, 1920, (int)(orig.y + cella), Hex(0x6ac8ff), Hex(0xd8f2ff));
+        DrawTexture(tTerra, 0, (int)(orig.y + cella), WHITE);
+        { int y0 = (int)(orig.y + cella), xa = (int)orig.x, xb = (int)(orig.x + L * cella); DrawRectangleGradientH(0, y0, xa, 1080, Hex(0x000000, 150), Hex(0x000000, 40)); DrawRectangleGradientH(xb, y0, 1921 - xb, 1080, Hex(0x000000, 40), Hex(0x000000, 150)); materia::Asta({ xa - 5.0f, y0 + 6.0f }, { xa - 5.0f, 1080 }, 10, Hex(0x6a4a30)); materia::Asta({ xb + 5.0f, y0 + 6.0f }, { xb + 5.0f, 1080 }, 10, Hex(0x6a4a30)); }
+        materia::Ciglio(materia::ERBA, 0, 1920, orig.y + cella, 0, Hex(0x5cb83c), 30);
+        // gallerie: orlo in luce, fondo scuro di terra, ombra sotto la volta e pavimento piu' chiaro
         float w = cella * 0.78f;
-        Color buio = Hex(0x1a0e08), bordo = Hex(0x3a2214);
         for (int pass = 0; pass < 2; pass++)
             for (int y = 1; y < A; y++)
                 for (int x = 0; x < L; x++) {
                     if (!scavata[Idx(x, y)]) continue;
                     Vector2 c = Centro((float)x, (float)y);
-                    float ww = pass == 0 ? w + 8 : w;
-                    Color col = pass == 0 ? bordo : buio;
+                    float ww = pass == 0 ? w + 10 : w; Color col = pass == 0 ? Hex(0x2a160c, 190) : Hex(0x24140c);
+                    if (pass == 0) DrawRectangleRounded({ c.x - ww / 2, c.y - ww / 2 + 4, ww, ww }, 0.45f, 6, Hex(0xffd8a0, 60));
                     DrawRectangleRounded({ c.x - ww / 2, c.y - ww / 2, ww, ww }, 0.45f, 6, col);
                     if (Arco(x, y, 0)) DrawRectangleV({ c.x, c.y - ww / 2 }, { cella, ww }, col);
                     if (Arco(x, y, 1)) DrawRectangleV({ c.x - ww / 2, c.y }, { ww, cella }, col);
                     if (y == 1 && Arco(x, 0, 1)) DrawRectangleV({ c.x - ww / 2, c.y - cella * 0.5f }, { ww, cella * 0.5f }, col);
                 }
+        for (int y = 1; y < A; y++) for (int x = 0; x < L; x++) {
+            if (!scavata[Idx(x, y)]) continue;
+            Vector2 c = Centro((float)x, (float)y); bool de = Arco(x, y, 0), si = x > 0 && Arco(x - 1, y, 0), giu = Arco(x, y, 1), su = Arco(x, y - 1, 1); float m = w * 0.12f;
+            float xa = c.x - (si ? cella / 2 : w / 2 - m), xb = c.x + (de ? cella / 2 : w / 2 - m), ya = c.y - (su ? cella / 2 : w / 2 - m), yb = c.y + (giu ? cella / 2 : w / 2 - m);
+            materia::Lastra(materia::TERRA, { xa, c.y - w / 2 + m, xb - xa, w - 2 * m }, Hex(0x6a452c), { xa, c.y }, 0.8f, 0); if (su || giu) materia::Lastra(materia::TERRA, { c.x - w / 2 + m, ya, w - 2 * m, yb - ya }, Hex(0x6a452c), { c.x, ya }, 0.8f, 0);
+            if (!su) DrawRectangleGradientV((int)xa, (int)(c.y - w / 2), (int)(xb - xa), (int)(w * 0.5f), Hex(0x000000, 190), Hex(0x000000, 0));
+            if (!giu) DrawRectangleGradientV((int)xa, (int)(c.y + w * 0.28f), (int)(xb - xa), (int)(w * 0.22f), Hex(0xd89a60, 0), Hex(0xd89a60, 110));
+            if (!si) DrawRectangleGradientH((int)(c.x - w / 2), (int)(c.y - w / 2 + m), (int)(w * 0.3f), (int)(w - 2 * m), Hex(0x000000, 170), Hex(0x000000, 0));
+            if (!de) DrawRectangleGradientH((int)(c.x + w * 0.2f), (int)(c.y - w / 2 + m), (int)(w * 0.3f), (int)(w - 2 * m), Hex(0x000000, 0), Hex(0x000000, 170));
+        }
         // massi
         for (auto& m : massi) {
             Vector2 q = Centro((float)m.x, m.stato >= 2 ? m.fy : (float)m.y);
             float tr = m.stato == 1 ? std::sin(tempo * 60) * 4 : 0;
             float a = m.stato == 3 ? std::max(0.0f, m.t / 0.6f) : 1;
-            arcade::Sprite(tMasso, q.x + tr, q.y, cella / 128.0f * 1.02f, 0, ConAlfa(WHITE, a));
+            ::cose::Disegna(::cose::PIETRA, { q.x + tr, q.y }, (cella / 128.0f * 1.02f) * 124.0f, 0, ConAlfa(WHITE, a));
         }
         // ortaggio
-        if (tOrtaggio > 0 && (tOrtaggio > 2 || ((int)(tempo * 8)) % 2)) { Vector2 q = Centro((float)(L / 2), (float)(A / 2 + 1)); arcade::Sprite(tOrt, q.x, q.y, cella / 256.0f * 1.2f); }
+        if (tOrtaggio > 0 && (tOrtaggio > 2 || ((int)(tempo * 8)) % 2)) { Vector2 q = Centro((float)(L / 2), (float)(A / 2 + 1)); ::cose::Disegna(::cose::RAVANELLO, { q.x, q.y }, (cella / 256.0f * 1.2f) * 250.0f, 0, WHITE); }
         // mostri
         for (size_t i = 0; i < mostri.size(); i++) {
             const Mostro& mo = mostri[i];

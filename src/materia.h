@@ -26,6 +26,10 @@ void Scala(float x, float alto, float basso, float larga, Color c);
 void Ciglio(int orlo, float x0, float x1, float y, float mondoX, Color tinta, float alto = 34);
 // Ombra morbida sotto a una piattaforma (o a una persona).
 void Ombra(Rectangle r, float forza = 0.45f, float sfuma = 26);
+// Acqua dal livello y fino a 'fondo': onde, trasparenza, riflessi e luccichii.
+void Acqua(float x0, float x1, float y, float fondo, float tempo, float mondoX = 0, Color tinta = { 40, 112, 168, 255 });
+// Una bandiera di stoffa che sventola, dal piede dell'asta (x, y).
+void Bandiera(float x, float y, float alta, Color stoffa, float tempo);
 // Una trave d'acciaio a traliccio.
 void Traliccio(Vector2 a, Vector2 b, float alta, Color c, float passo = 52);
 

@@ -531,7 +531,7 @@ public:
         if (((int)(tempo * 2)) % 2 == 0 && InGioco()) Scritta("AIUTO!", xPiatt + 50, yp - 120, 30, Hex(0xffffff), 0);
         // il bidone in fondo
         float xb0 = dirT[0] < 0 ? xa[0] + 40 : xb[0] - 40;
-        arcade::Sprite(tBidone, xb0, YT(0, xb0) - 80, 0.9f);
+        ::cose::Disegna(::cose::BIDONE, { xb0, YT(0, xb0) - 80 }, (0.9f) * 156.0f, 0, WHITE);
         Fiammata({ xb0, YT(0, xb0) - 136 }, 34, 90, tempo);
         Bagliore(xb0, YT(0, xb0) - 150, 70, Hex(0xff9a30, 140));
         // l'orso Brontolo
@@ -539,12 +539,12 @@ public:
         float so = std::min(1.0f, hT * 1.35f / 256.0f);
         arcade::Sprite(tOrso > 0 ? orsoLancia.A(tempo, 14) : std::fmod(tempo, 5.0f) < 1.1f ? orsoUrla.A(tempo, 9) : orsoFermo.A(tempo, 6), xo, YT(T - 1, xo) - 120 * so, so);
         // chiavi inglesi
-        for (auto& c : chiavi) if (!c.presa) arcade::Sprite(tChiaveT, c.x, YT(c.trave, c.x) - 52 + std::sin(tempo * 4 + c.x) * 5, 0.55f);
+        for (auto& c : chiavi) if (!c.presa) ::cose::Disegna(::cose::CHIAVE_INGLESE, { c.x, YT(c.trave, c.x) - 52 + std::sin(tempo * 4 + c.x) * 5 }, (0.55f) * 124.0f, 0, WHITE);
         // tubi
         for (auto& t : tubi) {
             int k = std::min(5, t.tipo);
             if (!DisegnaGrafica(Elem("tubi", t.tipo), { t.x, t.y - 26 }, 52, "corsa|fermo", tempo, t.dir < 0))
-                arcade::Sprite(tTubo[k], t.x, t.y - 26, 0.42f, t.scala >= 0 ? 0 : t.giro * 57.3f);
+                ::cose::Disegna(::cose::TUBO, { t.x, t.y - 26 }, (0.42f) * 138.0f, t.scala >= 0 ? 0 : t.giro * 57.3f, Mescola(WHITE, ColoreDi(Elem("tubi", t.tipo), "colore", Hex(0xa8b0c0)), 0.55f));
         }
         // scintille
         for (size_t i = 0; i < scintille.size(); i++) {

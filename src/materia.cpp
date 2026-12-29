@@ -191,6 +191,40 @@ void Ombra(Rectangle r, float f, float s) {
     Pieno({ a, u }, { a, v }, { b, v }, { b, u }, o, o, o, o); Pieno({ a, v }, { a, v + s }, { b, v + s }, { b, v }, o, z, z, o); Pieno({ a - s, u }, { a - s, v }, { a, v }, { a, u }, z, z, o, o); Pieno({ b, u }, { b, v }, { b + s, v }, { b + s, u }, o, o, z, z);
     Pieno({ a - s, v }, { a - s, v + s }, { a, v + s }, { a, v }, z, z, z, o); Pieno({ b, v }, { b, v + s }, { b + s, v + s }, { b + s, v }, o, z, z, z);
 }
+void Acqua(float x0, float x1, float y, float fondo, float tempo, float mondoX, Color t) {
+    auto onda = [&](float x, int k) { float m = x + mondoX * (1 - 0.25f * k); return std::sin(m * 0.011f + tempo * (1.1f + 0.3f * k) + k * 2) * 4.5f + std::sin(m * 0.027f - tempo * 1.7f + k) * 2.2f; };
+    auto C = [&](float l, int a) { return Color{ (unsigned char)std::min(255.0f, t.r * l), (unsigned char)std::min(255.0f, t.g * l), (unsigned char)std::min(255.0f, t.b * l), (unsigned char)a }; };
+    const float passo = 16;
+    for (int k = 2; k >= 0; k--) {                      // tre veli d'acqua, dal piu' lontano al piu' vicino
+        float yk = y - 9.0f * k + 6; Color su = C(1.55f - 0.22f * (2 - k), 150 + 30 * (2 - k)), giu = C(0.42f, 245);
+        rlSetTexture(0); rlBegin(RL_TRIANGLES);
+        for (float x = x0; x < x1; x += passo) {
+            float a = yk + onda(x, k), b = yk + onda(x + passo, k);
+            rlColor4ub(su.r, su.g, su.b, su.a); rlVertex2f(x, a); rlColor4ub(giu.r, giu.g, giu.b, giu.a); rlVertex2f(x, fondo); rlVertex2f(x + passo, fondo);
+            rlColor4ub(su.r, su.g, su.b, su.a); rlVertex2f(x, a); rlColor4ub(giu.r, giu.g, giu.b, giu.a); rlVertex2f(x + passo, fondo); rlColor4ub(su.r, su.g, su.b, su.a); rlVertex2f(x + passo, b);
+        }
+        rlEnd();
+        for (float x = x0; x < x1; x += passo) { float r = 0.5f + 0.5f * std::sin((x + mondoX) * 0.021f + tempo * 1.3f + k * 1.9f); DrawLineEx({ x, yk + onda(x, k) }, { x + passo + 1, yk + onda(x + passo, k) }, 1.5f + 1.5f * r, Color{ 226, 244, 255, (unsigned char)(60 + 130 * r * r) }); }
+    }
+    float primo = std::floor((x0 + mondoX) / 74.0f);
+    for (int i = 0; i * 74.0f < x1 - x0 + 74; i++) {    // luccichii che scorrono
+        float q = primo + i, h = std::sin(q * 12.9898f) * 43758.547f; h -= std::floor(h);
+        float x = q * 74 - mondoX + h * 50 + std::sin(tempo * 0.7f + q) * 12, yy = y + 14 + h * std::max(4.0f, fondo - y - 20), a = std::sin(tempo * (1.4f + h) + q * 2.3f);
+        if (a > 0 && yy < fondo - 3) DrawEllipse((int)x, (int)yy, 10 + 22 * a, 1.6f, Color{ 214, 240, 255, (unsigned char)(130 * a) });
+    }
+}
+void Bandiera(float x, float y, float alta, Color s, float tempo) {
+    Asta({ x, y }, { x, y - alta }, 9, Color{ 150, 112, 70, 255 }); DrawCircleGradient((int)x, (int)(y - alta - 4), 9, Color{ 255, 226, 130, 255 }, Color{ 160, 104, 20, 255 });
+    const int N = 22; const float L = alta * 0.52f, H = alta * 0.32f;
+    rlSetTexture(0); rlBegin(RL_TRIANGLES);
+    for (int i = 0; i < N; i++) {
+        float u0 = i / (float)N, u1 = (i + 1) / (float)N; auto onda = [&](float u) { return std::sin(u * 7.5f - tempo * 5.5f) * 11 * u + u * u * 14; }; auto lu = [&](float u) { return 0.82f + 0.36f * std::cos(u * 7.5f - tempo * 5.5f) * std::min(1.0f, u * 2.5f); };
+        float ya = y - alta + 8 + onda(u0), yb = y - alta + 8 + onda(u1), xa = x + 4 + L * u0, xb = x + 4 + L * u1;
+        auto V = [&](float l, float px, float py) { rlColor4ub((unsigned char)std::min(255.0f, s.r * l + 14 * l), (unsigned char)std::min(255.0f, s.g * l + 14 * l), (unsigned char)std::min(255.0f, s.b * l + 14 * l), 255); rlVertex2f(px, py); };
+        float a = lu(u0), b = lu(u1); V(a, xa, ya); V(a * 0.86f, xa, ya + H); V(b * 0.86f, xb, yb + H); V(a, xa, ya); V(b * 0.86f, xb, yb + H); V(b, xb, yb);
+    }
+    rlEnd();
+}
 void Traliccio(Vector2 a, Vector2 b, float h, Color c, float passo) {
     float L = b.x - a.x; int n = std::max(1, (int)(L / passo)); auto Y = [&](float x) { return a.y + (b.y - a.y) * (x - a.x) / std::max(1.0f, L); };
     Color sc = Per(c, 0.72f); float al = h * 0.26f;

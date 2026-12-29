@@ -7,6 +7,9 @@
 // sulle lapidi, rospi sputafuoco, fantasmi e il Ghignetto volante; in fondo a ogni livello un guardiano.
 // I vasi lasciano armi nuove, armature e sacchetti di monete. C'e' un tempo limite e una bandiera a meta'.
 #include "arcade_sala.h"
+#include "ambiente.h"
+#include "materia.h"
+#include "cose.h"
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
@@ -20,6 +23,7 @@ using namespace arte;
 struct Terra { float x0, x1, y; };
 struct Piano { float x0, x1, y; };
 struct Lapide { float x, y; int forma; };
+const int ARMA3[4] = { ::cose::LANCIA, ::cose::PUGNALE, ::cose::TORCIA, ::cose::ASCIA };
 struct Mostro { int tipo = 0; float x = 0, y = 0, vx = 0, vy = 0, t = 0, base = 0, tSparo = 2, lampo = 0; int vita = 1, dir = -1, stato = 0; bool vaso = false, via = false, attivo = false, aTerra = true; };
 struct Tiro { float x, y, vx, vy, giro = 0; int arma; bool via = false; };
 struct Palla { float x, y, vx, vy; bool masso = false; bool via = false; };
@@ -601,21 +605,21 @@ public:
             materia::Lastra(materia::LASTRICO, { x0, pl.y, pl.x1 - pl.x0, 36 }, Hex(0x8a90a0), { camX, 20 }, 0.5f, 6, 0.3f);
             materia::Ciglio(materia::MUSCHIO, x0, x0 + pl.x1 - pl.x0, pl.y + 1, camX, erba, 20);
         }
-        for (auto& l : lapidi) if (l.x - camX > -100 && l.x - camX < 2020) arcade::Sprite(tLap[l.forma], l.x - camX, l.y - 60, 0.95f);
+        for (auto& l : lapidi) if (l.x - camX > -100 && l.x - camX < 2020) ::cose::Disegna(::cose::LAPIDE, { l.x - camX, l.y - 60 }, (0.95f) * 132.0f, 0, WHITE);
         // bandiera
         {
             float bx = xBandiera - camX, gy = SuoloA(xBandiera); if (gy > 2000) gy = 900;
-            if (bx > -100 && bx < 2020) { DrawRectangleRec({ bx - 4, gy - 220, 8, 220 }, Hex(0x8a6a4a)); Vector2 a{ bx + 4, gy - 220 }, b{ bx + 4, gy - 160 }, c{ bx + 90 + std::sin(tempo * 6) * 8, gy - 190 }; DrawTriangle(a, b, c, bandiera ? Hex(0x9ae86a) : Hex(0xd8342a)); }
+            if (bx > -100 && bx < 2020) { materia::Bandiera(bx, gy, 220, bandiera ? Hex(0x4ab83a) : Hex(0xc02a24), tempo); }
         }
         for (auto& f : fiamme) { float k = 1 - f.t / 1.1f; for (int i = 0; i < 3; i++) DrawCircleGradient((int)(f.x - camX + (i - 1) * 22), (int)(f.y - 20 - std::sin(tempo * 20 + i) * 8), 30 * k + 10, Fade(Hex(0xffd040), 0.9f), Fade(Hex(0xff4020), 0)); }
         // oggetti
         for (auto& c : cose) {
             float x = c.x - camX, y = c.y - 28;
             if (c.tipo != 3 && c.t > 9 && ((int)(c.t * 8)) % 2) continue;
-            if (c.tipo == 0) arcade::Sprite(tArmi[c.arma], x, y, c.arma < 2 ? 0.8f : 1.0f);
-            else if (c.tipo == 1) arcade::Sprite(tElmo, x, y, 1.0f);
-            else if (c.tipo == 2) arcade::Sprite(tSacco, x, y, 1.0f);
-            else { DrawCircleGradient((int)x, (int)y, 60, Fade(Hex(0xffe060), 0.4f), Fade(Hex(0xffe060), 0)); arcade::Sprite(tChiave, x, y + std::sin(tempo * 4) * 6, 1.0f); }
+            if (c.tipo == 0) ::cose::Disegna(ARMA3[c.arma], { x, y }, (c.arma < 2 ? 0.8f : 1.0f) * 112.0f, 0, WHITE);
+            else if (c.tipo == 1) ::cose::Disegna(::cose::ELMO, { x, y }, (1.0f) * 62.0f, 0, WHITE);
+            else if (c.tipo == 2) ::cose::Disegna(::cose::SACCO, { x, y }, (1.0f) * 64.0f, 0, WHITE);
+            else { DrawCircleGradient((int)x, (int)y, 60, Fade(Hex(0xffe060), 0.4f), Fade(Hex(0xffe060), 0)); ::cose::Disegna(::cose::CHIAVE, { x, y + std::sin(tempo * 4) * 6 }, (1.0f) * 92.0f, 0, WHITE); }
         }
         // nemici
         for (auto& m : mostri) {
@@ -638,10 +642,10 @@ public:
             else if (m.tipo == 4) arcade::Sprite(ghigno.A(m.t, 20), x, m.y, 0.56f, 0, col, flip);
             else arcade::Sprite(gigante.A(m.t, 7), x, m.y - 140, 1.15f, 0, col, m.dir < 0);
         }
-        for (auto& pl : palle) if (pl.masso) arcade::Sprite(tMasso, pl.x - camX, pl.y, 1.0f, tempo * 400); else Fiammata({ pl.x - camX, pl.y + 12 }, 18, 36, tempo, 1, pl.x * 0.01f, false);
+        for (auto& pl : palle) if (pl.masso) ::cose::Disegna(::cose::PIETRA, { pl.x - camX, pl.y }, (1.0f) * 78.0f, tempo * 400, WHITE); else Fiammata({ pl.x - camX, pl.y + 12 }, 18, 36, tempo, 1, pl.x * 0.01f, false);
         for (auto& t : tiri) {
             float r = t.arma >= 2 ? t.giro : (t.vx < 0 ? 180.0f : 0.0f);
-            arcade::Sprite(tArmi[t.arma], t.x - camX, t.y, t.arma < 2 ? 0.8f : 0.9f, r, WHITE, false);
+            ::cose::Disegna(ARMA3[t.arma], { t.x - camX, t.y }, (t.arma < 2 ? 0.8f : 0.9f) * 112.0f, r, WHITE);
         }
         // il cavaliere
         if (!(tInv > 0 && tColpito <= 0 && ((int)(tInv * 12)) % 2 && InGioco())) {
@@ -667,7 +671,7 @@ public:
         char b[32]; snprintf(b, sizeof b, "TEMPO %d:%02d", s / 60, s % 60);
         Scritta(b, 440, 46, 30, s < 30 ? Hex(0xff6a4a) : Hex(0x9ae86a), -1);
         Scritta(TestoDi(Elem("armi", arma), "nome", ARMI[arma]), 1300, 46, 28, Hex(0x9ad8ff), -1);
-        arcade::Sprite(tArmi[arma], 1250, 46, arma < 2 ? 0.5f : 0.7f);
+        ::cose::Disegna(ARMA3[arma], { 1250, 46 }, (arma < 2 ? 0.5f : 0.7f) * 112.0f, 0, WHITE);
     }
     void DisegnaVita(float x, float y, float s) override { arcade::Sprite(tArm[0], x, y - 2, 0.2f * s); }
 };

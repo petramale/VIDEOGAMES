@@ -533,7 +533,7 @@ public:
             materia::Ciglio(erba.g > erba.r + 10 ? materia::ERBA : materia::FRANGIA_SABBIA, x0, x1, t.y + 2, camX, erba, 34);
         }
         // il mare nei fossi
-        DrawRectangleGradientV(0, 1040, 1920, 40, Fade(Hex(0x3a8ae8), 0.9f), Hex(0x1a4a9a));
+        materia::Acqua(0, 1920, 1036, 1080, tempo, camX, Hex(0x2a86b4));
         for (auto& pl : piani) {
             float x0 = pl.x0 - camX; if (x0 > 1930 || pl.x1 - camX < -10) continue;
             materia::Ombra({ x0, pl.y + 10, pl.x1 - pl.x0, 24 }, 0.3f, 22);
@@ -547,9 +547,9 @@ public:
             materia::Lastra(materia::ASSI, { x - 44, gy - 160, 88, 58 }, k < cartelli ? Hex(0x9ae86a) : Hex(0xd8a860), { k * 130.0f, 0 }, 0.55f, 5);
             Scritta(std::to_string(k + 1), x, gy - 132, 36, Hex(0x3a2a1a), 0);
         }
-        { float x = xTotem - camX, gy = SuoloA(xTotem); if (gy > 2000) gy = 900; if (x > -100 && x < 2020) { arcade::Sprite(tTotem, x, gy - 190, 1.0f); if (InFesta()) arcade::Sprite(tPerla, x + 110, gy - 60, 0.5f); } }
-        for (auto& o : ostacoli) { if (o.via) continue; float x = o.x - camX; if (x < -100 || x > 2020) continue; if (o.tipo == 0) arcade::Sprite(tSasso, x, o.y - 22, 0.9f); else { materia::Asta({ x - 34, o.y - 4 }, { x + 30, o.y - 16 }, 13, Hex(0x5a3a22)); materia::Asta({ x - 30, o.y - 16 }, { x + 34, o.y - 4 }, 13, Hex(0x74502e)); Fiammata({ x, o.y - 14 }, 34, 96, tempo, 1, o.x * 0.01f); } }
-        for (auto& u : uova) { float x = u.x - camX; if (x > -100 && x < 2020) arcade::Sprite(tUovo, x, u.y - 50 + std::sin(tempo * 3 + u.x) * 2, 0.85f); }
+        { float x = xTotem - camX, gy = SuoloA(xTotem); if (gy > 2000) gy = 900; if (x > -100 && x < 2020) { ::cose::Disegna(::cose::TOTEM, { x, gy - 190 }, (1.0f) * 384.0f, 0, WHITE); if (InFesta()) arcade::Sprite(tPerla, x + 110, gy - 60, 0.5f); } }
+        for (auto& o : ostacoli) { if (o.via) continue; float x = o.x - camX; if (x < -100 || x > 2020) continue; if (o.tipo == 0) ::cose::Disegna(::cose::PIETRA, { x, o.y - 22 }, (0.9f) * 78.0f, 0, WHITE); else { materia::Asta({ x - 34, o.y - 4 }, { x + 30, o.y - 16 }, 13, Hex(0x5a3a22)); materia::Asta({ x - 30, o.y - 16 }, { x + 34, o.y - 4 }, 13, Hex(0x74502e)); Fiammata({ x, o.y - 14 }, 34, 96, tempo, 1, o.x * 0.01f); } }
+        for (auto& u : uova) { float x = u.x - camX; if (x > -100 && x < 2020) ::cose::Disegna(::cose::UOVO, { x, u.y - 50 + std::sin(tempo * 3 + u.x) * 2 }, (0.85f) * 98.0f, 0, WHITE); }
         for (auto& f : frutti) { float x = f.x - camX; if (x > -100 && x < 2020) cose::Disegna(FRUTTO_C[f.tipo % 6], { x, f.y + std::sin(tempo * 3 + f.x) * 5 }, 74); }
         for (auto& s : sorprese) {
             float x = s.x - camX;
@@ -570,7 +570,7 @@ public:
             }
         }
         for (auto& pl : palle) Fiammata({ pl.x - camX, pl.y + 12 }, 18, 36, tempo, 1, pl.x * 0.01f, false);
-        for (auto& a : asce) arcade::Sprite(tAsciaT, a.x - camX, a.y, 0.9f, a.giro);
+        for (auto& a : asce) ::cose::Disegna(::cose::ASCIA, { a.x - camX, a.y }, (0.9f) * 64.0f, a.giro, WHITE);
         // Ciottolo
         if (!(tFata > 0 && tFata < 1.5f && ((int)(tFata * 12)) % 2 && InGioco())) {
             if (tFata > 0) DrawCircleGradient((int)(ex - camX), (int)(ey - 60), 90, Fade(Hex(0xfff0a0), 0.45f), Fade(Hex(0xffd0f0), 0));
@@ -596,7 +596,7 @@ public:
         Color c = energia > 50 ? Hex(0x6ae84a) : energia > 25 ? Hex(0xffd23a) : (((int)(tempo * 6)) % 2 ? Hex(0xff4a3a) : Hex(0xa82a1a));
         DrawRectangleRounded({ 420, 48, 292 * energia / 100.0f, 22 }, 0.5f, 6, c);
         float x = 1260;
-        if (haAscia) { arcade::Sprite(tAsciaT, x, 46, 0.6f); x += 60; }
+        if (haAscia) { ::cose::Disegna(::cose::ASCIA, { x, 46 }, (0.6f) * 64.0f, 0, WHITE); x += 60; }
         if (skate) { arcade::Sprite(tSkate, x + 20, 50, 0.45f); x += 80; }
         if (tFata > 0) { arcade::Sprite(tFata_, x, 46, 0.5f); x += 60; }
         if (tFungo > 0) arcade::Sprite(tFungo_, x, 46, 0.5f);

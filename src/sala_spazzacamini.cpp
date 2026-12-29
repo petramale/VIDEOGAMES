@@ -486,10 +486,8 @@ public:
             }
         }
         // comignoli
-        arcade::Sprite(tTuboT, 120, seg[6].y - 96, 0.9f);
-        arcade::Sprite(tTuboT, W_ - 120, seg[6].y - 96, 0.9f, 0, WHITE, true);
-        arcade::Sprite(tTuboT, 40, YT - 70, 0.7f, 90);
-        arcade::Sprite(tTuboT, W_ - 40, YT - 70, 0.7f, -90);
+        for (float x : { 120.0f, W_ - 120.0f }) { float y = seg[6].y; materia::Asta({ x, y }, { x, y - 140 }, 100, Hex(0x8a5a44)); materia::Asta({ x, y - 128 }, { x, y - 164 }, 130, Hex(0x9a6a50)); DrawEllipse((int)x, (int)y - 164, 65, 13, Hex(0x7a5040)); DrawEllipse((int)x, (int)y - 163, 50, 9, Hex(0x140c0a)); }      // canne fumarie
+        for (int k = 0; k < 2; k++) { float a = k ? W_ + 10.0f : -10.0f, b = k ? W_ - 78.0f : 78.0f, d = k ? -1.0f : 1.0f; materia::Asta({ a, YT - 70 }, { b, YT - 70 }, 78, Hex(0x8a5a44)); materia::Asta({ b, YT - 70 }, { b + d * 26, YT - 70 }, 102, Hex(0x9a6a50)); DrawEllipse((int)(b + d * 26), (int)YT - 70, 11, 51, Hex(0x7a5040)); DrawEllipse((int)(b + d * 25), (int)YT - 70, 7, 39, Hex(0x140c0a)); }
         // piani (con la botta che li solleva)
         for (int i = 0; i < (int)seg.size(); i++) {
             const Seg& s = seg[i];
@@ -505,11 +503,11 @@ public:
         // soffietto
         if (soffietti > 0) {
             float sq = tSoff > 0 ? 0.75f : 1.0f;
-            arcade::Sprite(tSoffT, XSOF, YSOF, 0.9f * sq);
+            ::cose::Disegna(::cose::SOFFIETTO, { XSOF, YSOF }, (0.9f * sq) * 180.0f, 0, WHITE);
             Scritta(std::to_string(soffietti), XSOF, YSOF, 28, Hex(0xffe066), 0);
         }
         // monete
-        for (auto& m : monete) arcade::Sprite(tMoneta, m.x, m.y - 36, 0.7f, 0, WHITE, ((int)(tempo * 8)) % 2 == 0);
+        for (auto& m : monete) ::cose::Disegna(::cose::MONETA, { m.x, m.y - 36 }, (0.7f) * 82.0f, 0, WHITE);
         // nemici
         for (size_t i = 0; i < nemici.size(); i++) {
             const Nemico& n = nemici[i];
