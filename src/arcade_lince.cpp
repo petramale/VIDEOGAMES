@@ -14,7 +14,10 @@
 #include "arcade.h"
 #include "flusso.h"
 #include "json.hpp"
+#include "ambiente.h"
+#include "lince_forme.h"
 #include "raymath.h"
+#include "rlgl.h"
 #include <algorithm>
 #include <cmath>
 #include <deque>
@@ -51,7 +54,7 @@ const float ROB_H[5] = { 90, 95, 80, 75, 60 };
 const float ROB_HB[5] = { 64, 66, 60, 56, 44 };       // altezza che fa male (si salta sopra con la capriola)
 
 std::string HexS(unsigned c) { char b[8]; std::snprintf(b, sizeof b, "#%06x", c); return b; }
-uint64_t Mescola(uint64_t a, uint64_t b) { uint64_t h = a * 0x9E3779B97F4A7C15ull ^ (b + 0x632BE59BD9B4E019ull + (a << 6) + (a >> 2)); h ^= h >> 31; h *= 0xBF58476D1CE4E5B9ull; h ^= h >> 29; return h ? h : 1; }
+uint64_t MescolaSeme(uint64_t a, uint64_t b) { uint64_t h = a * 0x9E3779B97F4A7C15ull ^ (b + 0x632BE59BD9B4E019ull + (a << 6) + (a >> 2)); h ^= h >> 31; h *= 0xBF58476D1CE4E5B9ull; h ^= h >> 29; return h ? h : 1; }
 
 // --- la pianta di un settore ------------------------------------------------------------------
 struct Pozzo { float x; int alto; bool su = false, giu = false; };
@@ -76,16 +79,16 @@ struct RobotVivo {
     float x, y, baseY; int piano, tipo, dir; float min, max;
     float t = 0, tStun = 0, tCarica = 0, tGira = 2, tPausa = 0, vy = 0, vx = 0, tRicarica = 0;
     bool aTerra = true, allarme = false;
+    float tCaccia = 0, xCaccia = 0;      // sta andando a controllare un punto (rumore, ultimo avvistamento, allarme di una vedetta)
 };
+struct Scheggia { Vector2 p, v; float ang, gira, vita, r; int tipo; Color c; };      // bulloni, vetri e fogli: cadono e rimbalzano sui pavimenti
 struct Scarica { Vector2 p; float vx; float vita; };
 struct Lift { float y, dest; bool fuori = false; };   // fuori: sta uscendo dalla stanza (sopra o sotto)
 
 // risorse condivise (gioco e vetrina del menu)
-Texture2D gSfondi[6]{}, gAgente[16]{}, gRobot[5][7]{}, gMobili[10]{}, gNucleo{}, gFrammento{};
+sala::Moviola gAgente[7];      // fermo, corsa, salto, colpito, festa, cerca (di spalle), impulso
+Texture2D gRobot[5][2][6]{}, gMobili[10]{}, gNucleo{}, gFrammento{}, gVaso[2]{}, gRuota{}, gLampada{}; amb::Fondale gFuori;
 std::string gFirmaL;
-// fotogrammi dell'agente
-enum { AG_FERMO0 = 0, AG_FERMO1, AG_CORSA0, AG_SALTO = 10, AG_CADUTA, AG_CERCA0, AG_CERCA1, AG_COLPITO, AG_VITTORIA };
-
 class Lince : public GiocoArcade {
 public:
     const char* Nome() const override { return "lince"; }
@@ -118,7 +121,7 @@ public:
     json Predefiniti() const override {
         json j;
         j["generale"] = { { "nome", "Lince" }, { "coloreTuta", "#22314a" }, { "coloreCapelli", "#e8b04a" }, { "coloreAccento", "#4ff0ff" },
-                          { "velocita", 430 }, { "salto", 560 }, { "altezzaSalto", 135 }, { "penalita", 15 }, { "impulsi", 1 }, { "durataImpulso", 8 },
+                          { "velocita", 430 }, { "salto", 560 }, { "altezzaSalto", 135 }, { "penalita", 15 }, { "impulsi", 1 }, { "durataImpulso", 8 }, { "astuzia", 0.6 },
                           { "bonusTempo", 45 }, { "probCronometro", 0.16 }, { "probImpulso", 0.14 }, { "probDocumenti", 0.25 },
                           { "musicaMenu", "Lince - Tema" }, { "musicaCodice", "Lince - Decrittazione" },
                           { "missione", "OBERON-9 sta per spegnere la citta': ritrova il codice!" }, { "fine", "OBERON-9 E' SPENTO!" } };
@@ -190,7 +193,7 @@ public:
             { G, T("nome", "Nome dell'agente"), C("coloreTuta", "Colore della tuta"), C("coloreCapelli", "Colore dei capelli"), C("coloreAccento", "Colore delle luci della tuta"),
               N("velocita", "Velocita' di corsa", 200, 800, 10), N("salto", "Lunghezza della capriola", 250, 800, 10), N("altezzaSalto", "Altezza del salto", 60, 150, 5),
               N("penalita", "Secondi persi se colpita", 0, 120, 1), N("impulsi", "Impulsi all'inizio", 0, 9, 1), N("durataImpulso", "Durata dell'impulso (s)", 1, 30, 1),
-              N("bonusTempo", "Secondi del cronometro", 5, 300, 5), N("probCronometro", "Probabilita' di cronometro", 0, 1, 0.01, "%.2f"),
+              N("astuzia", "Astuzia dei robot (0-1)", 0, 1, 0.05, "%.2f"), N("bonusTempo", "Secondi del cronometro", 5, 300, 5), N("probCronometro", "Probabilita' di cronometro", 0, 1, 0.01, "%.2f"),
               N("probImpulso", "Probabilita' di impulso", 0, 1, 0.01, "%.2f"), N("probDocumenti", "Probabilita' di documenti", 0, 1, 0.01, "%.2f"),
               B("musicaMenu", "Musica del menu"), B("musicaCodice", "Musica del codice"), T("missione", "Scritta della missione"), T("fine", "Scritta della vittoria") });
         json su = json::array();
@@ -252,335 +255,58 @@ public:
     void PreparaGrafica() {
         std::string firma = FirmaGrafica();
         if (gNucleo.id && firma == gFirmaL) return;
-        if (gNucleo.id) {
-            for (auto& t : gSfondi) UnloadTexture(t);
-            for (auto& t : gAgente) UnloadTexture(t);
-            for (auto& r : gRobot) for (auto& t : r) UnloadTexture(t);
-            for (auto& t : gMobili) UnloadTexture(t);
-            UnloadTexture(gNucleo); UnloadTexture(gFrammento);
-        }
+        if (gNucleo.id) { for (auto& m : gAgente) for (auto& t : m.v) UnloadTexture(t); for (auto& r : gRobot) for (auto& q : r) for (auto& t : q) UnloadTexture(t); for (auto& t : gMobili) UnloadTexture(t); }
         gFirmaL = firma;
-        for (int k = 0; k < 6; k++) gSfondi[k] = Dipingi(1280, 720, [&](K& c) { DipingiSfondo(c, k); });
-        // l'agente: un'umanoide acrobatica con tuta, occhialoni e coda di cavallo
-        Umanoide u;
-        u.skin = "#e8b890"; u.hair = Esa(ColoreDi(Gen(), "coloreCapelli", Hex(0xe8b04a))); u.hairStyle = "pony"; u.eye = "#2a6a9a"; u.lash = true; u.brows = true;
-        std::string tuta = Esa(ColoreDi(Gen(), "coloreTuta", Hex(0x22314a))), acc = Esa(ColoreDi(Gen(), "coloreAccento", Hex(0x4ff0ff)));
-        u.top = tuta; u.bottom = sh(tuta, -0.25f); u.shoes = "#1a1a22"; u.belt = "#3a3a48"; u.collar = acc; u.goggles = true; u.scarf = ""; u.emblem = acc; u.accent = acc;
-        auto Fot = [&](Anim a, float t, float ph) {
-            return Dipingi(360, 360, [&](K& c) { Posa p; p.a = a; p.t = t; p.ph = ph; DisegnaUmanoide(c, 180, 338, 1.72f, u, p); });
-        };
-        gAgente[AG_FERMO0] = Fot(Anim::Fermo, 0, 0);
-        gAgente[AG_FERMO1] = Fot(Anim::Fermo, 1.4f, 0);
-        for (int i = 0; i < 8; i++) gAgente[AG_CORSA0 + i] = Fot(Anim::Corsa, i / 8.0f * 0.6f, TAU * i / 8);
-        gAgente[AG_SALTO] = Fot(Anim::Salto, 0.3f, 0);
-        gAgente[AG_CADUTA] = Fot(Anim::Caduta, 0.3f, 0);
-        gAgente[AG_CERCA0] = Fot(Anim::Attacco, 0.25f, 0);
-        gAgente[AG_CERCA1] = Fot(Anim::Attacco, 0.75f, 0);
-        gAgente[AG_COLPITO] = Fot(Anim::Colpito, 0.2f, 0);
-        gAgente[AG_VITTORIA] = Fot(Anim::Vittoria, 0.3f, 0);
-        // robot: 6 fotogrammi di cammino + 1 di allarme
-        for (int k = 0; k < 5; k++) {
-            std::string col = Esa(ColoreDi(RobJ(k), "colore", Hex(0x9aa4bc))), occ = Esa(ColoreDi(RobJ(k), "occhio", Hex(0x5af0ff)));
-            int forma = ComportamentoRobot(k);
-            for (int f = 0; f < 7; f++)
-                gRobot[k][f] = Dipingi(300, 260, [&](K& c) { DipingiRobot(c, forma, f, col, occ); });
-        }
-        for (int k = 0; k < 10; k++) {
-            int forma = FormaMobile(k);
-            std::string col = Esa(ColoreDi(MobJ(k), "colore", Hex(MOB_C[forma])));
-            gMobili[k] = Dipingi((int)(MOB_W[forma] * 2 + 40), (int)(MOB_H[forma] * 2 + 40), [&](K& c) { c.translate(20, 20); c.scale(2, 2); DipingiMobile(c, forma, col); });
-        }
-        gNucleo = Dipingi(640, 480, [&](K& c) { c.scale(2, 2); DipingiNucleo(c); });
-        gFrammento = Dipingi(96, 96, [&](K& c) {
-            c.glow(12, "#7af6ff");
-            c.fillStyle(lg(0, 10, 0, 86, { "#ffffff", "#7af6ff", "#1a6a9a" }));
-            c.beginPath(); c.moveTo(48, 8); c.lineTo(84, 40); c.lineTo(62, 88); c.lineTo(34, 88); c.lineTo(12, 40); c.closePath(); c.fill(); c.noGlow();
-            c.strokeStyle(V("#ffffff")); c.lineWidth(3); c.stroke();
-            c.fillStyle(V("rgba(255,255,255,0.55)")); c.beginPath(); c.moveTo(48, 14); c.lineTo(30, 40); c.lineTo(48, 52); c.closePath(); c.fill();
-        });
+        sala::Persona p; Color tu = ColoreDi(Gen(), "coloreTuta", Hex(0x22314a)), ac = ColoreDi(Gen(), "coloreAccento", Hex(0x4ff0ff));      // l'agente: tuta scura, visore, coda di cavallo
+        p.ciglia = true; p.pelle = "#e2b08a"; p.capelli = Esa(ColoreDi(Gen(), "coloreCapelli", Hex(0xe8b04a))); p.stileCapelli = 1; p.maglia = Esa(::Mescola(tu, WHITE, 0.06f)); p.pantaloni = Esa(::Mescola(tu, BLACK, 0.15f)); p.scarpe = "#20222a"; p.guanti = "#262a34"; p.cintura = "#8a8f9c"; p.gilet = Esa(::Mescola(tu, ac, 0.16f)); p.cappello = "visiera"; p.coloreCappello = Esa(ac);
+        const int an[7] = { 0, 1, 2, 3, 4, 5, 6 }, nn[7] = { 6, 12, 6, 3, 6, 8, 5 }; for (int k = 0; k < 7; k++) { gAgente[k].v.clear(); gAgente[k].Gente(p, an[k], nn[k]); }
+        for (int k = 0; k < 5; k++) { Color c = ColoreDi(RobJ(k), "colore", Hex(0x9aa4bc)), o = ColoreDi(RobJ(k), "occhio", Hex(0x5af0ff)); int forma = ComportamentoRobot(k);
+            for (int al = 0; al < 2; al++) for (int f = 0; f < 6; f++) gRobot[k][al][f] = lince::Foto([&](scu::Modello& M) { lince::Robot(M, forma, f / 6.0f, al == 1, c, o); }, 0.70f, forma == 4 ? 0.0f : 0.62f, 22, 8, 256); }
+        for (int k = 0; k < 10; k++) { int forma = FormaMobile(k); Color c = ColoreDi(MobJ(k), "colore", Hex(MOB_C[forma])); gMobili[k] = lince::Foto([&](scu::Modello& M) { lince::Mobile(M, forma, MOB_W[forma] / 100, MOB_H[forma] / 100, c); }, MezzoMobile(forma), MOB_H[forma] / 200, 0, 6, 288); }
+        if (gNucleo.id) return;
+        gNucleo = lince::Foto([](scu::Modello& M) { lince::Nucleo(M); }, 1.35f, 1.0f, 0, 8, 448);
+        gFrammento = cose::Fotografa([](scu::Modello& M) { scu::Pelle& p = M.Nuova(scu::UMIDO, 0.02f, 0.03f, 0.1f); p.Arto(0, { 0, -0.36f, 0 }, { 0, 0.08f, 0 }, 0.10f, 0.26f, { 70, 210, 240, 255 }, 0.01f); p.Arto(0, { 0, 0.08f, 0 }, { 0, 0.44f, 0 }, 0.26f, 0.03f, { 150, 246, 255, 255 }, 0.01f); p.dipingi = [](Vector3 q, Vector3 n, Color k) { float u = std::floor(std::atan2(n.z, n.x) * 1.4f); return ::Mescola(k, WHITE, 0.25f + 0.25f * std::sin(u * 2.7f + (q.y > 0.08f ? 1.0f : 0))); }; }, 0.52f, 20, 10, 128);
+        for (int k = 0; k < 2; k++) { mezzi::Tinte q; q.corpo = Hex(k ? 0x3f9a48 : 0x5ab04a); gVaso[k] = mezzi::Quadro(192, 192, k ? mezzi::CESPUGLIO : mezzi::PALMA, q, 30, 6, 0.96f); }
+        gRuota = cose::Fotografa([](scu::Modello& M) { scu::Pelle& p = M.Nuova(scu::METALLO, 0.022f, 0.3f, 0.4f); for (int i = 0; i < 16; i++) { float u = i * PI / 8, w = u + PI / 8; p.Arto(0, { 0.60f * std::cos(u), 0.60f * std::sin(u), 0 }, { 0.60f * std::cos(w), 0.60f * std::sin(w), 0 }, 0.095f, 0.095f, { 176, 150, 120, 255 }, 0.01f); p.Arto(0, { 0.62f * std::cos(u), 0.62f * std::sin(u), 0 }, { 0.84f * std::cos(u), 0.84f * std::sin(u), 0 }, 0.075f, 0.055f, { 176, 150, 120, 255 }, 0.02f); } for (int i = 0; i < 6; i++) p.Arto(0, { 0, 0, 0 }, { 0.6f * std::cos(i * PI / 3), 0.6f * std::sin(i * PI / 3), 0 }, 0.075f, 0.055f, { 150, 128, 104, 255 }, 0.02f); p.Palla(0, { 0, 0, 0.02f }, 0.17f, { 200, 180, 150, 255 }, 0.02f); }, 0.96f, 0, 0, 256);
+        gLampada = cose::Fotografa([](scu::Modello& M) { scu::Pelle& p = M.Nuova(scu::METALLO, 0.018f, 0.25f, 0.3f); p.Cilindro(0, { 0, 0.10f, 0 }, 0.44f, 0.10f, 0.14f, 0.02f, { 120, 126, 140, 255 }); p.Arto(0, { 0, 0.2f, 0 }, { 0, 0.5f, 0 }, 0.03f, 0.03f, { 60, 62, 70, 255 }, 0.01f); lince::Luce(M, { 0, -0.05f, 0 }, { 0.34f, 0.05f, 0.34f }, { 255, 244, 214, 255 }); }, 0.52f, 0, 4, 128);
     }
+    static float MezzoMobile(int forma) { return std::max(MOB_W[forma], MOB_H[forma]) / 200 + 0.14f; }
 
-    void DipingiSfondo(K& c, int k) {
-        const json& s = SetJ(k);
-        std::string m1 = Esa(ColoreDi(s, "muro", Hex(0x1c2b3f))), m2 = Esa(ColoreDi(s, "muro2", Hex(0x2d4560))), luce = Esa(ColoreDi(s, "luce", Hex(0x4ff0ff)));
-        std::string cielo = Esa(ColoreDi(s, "cielo", Hex(0x0b1a3a)));
-        Caso r; r.Semina(400 + k);
-        int tema = k % 6;
-        c.fillStyle(lg(0, 0, 0, 720, { sh(m2, 0.1f), m1, sh(m1, -0.35f) }));
-        c.fillRect(0, 0, 1280, 720);
-        // le finestre sulla citta' di notte (una fascia per piano)
-        const float fy[4] = { 213, 370, 527, 683 };
+    // La stanza dietro ai mobili: i vetri sulla citta', i muri di materia vera, i soffitti con le lampade e l'arredo del settore.
+    void DisegnaStanza(float sx, float sy) {
+        const int tema = settore % 6; const float seme = 3 + (float)settore; const Stanza& st = stanze[stanza]; const Color luce = Luce(), m1 = ColS("muro", 0x1c2b3f), m2 = ColS("muro2", 0x2d4560), cielo = ColS("cielo", 0x0b1a3a);
+        if (gFuori.luogo != amb::CITTA || gFuori.seme != seme) gFuori.Prepara(amb::CITTA, seme);
+        gFuori.Affina(); gFuori.Disegna(tempo, { (st.c - 1.5f) * 0.35f, (st.r - 1) * -0.3f }, 0, ::Mescola(::Mescola(cielo, WHITE, 0.62f), luce, 0.12f));
+        DrawRectangleGradientV(0, (int)HUD, 1920, 640, ConAlfa(::Mescola(cielo, BLACK, 0.2f), 0.92f), ConAlfa(cielo, 0)); for (int i = 0; i < 150; i++) { float y = HUD + std::pow(sala::Hash01(i * 13 + 5), 1.4f) * 430; DrawCircleV({ sala::Hash01(i * 11 + settore) * 1920, y }, 0.9f + sala::Hash01(i) * 1.4f, ConAlfa(WHITE, (0.55f + 0.4f * std::sin(tempo * 1.7f + i)) * (1 - (y - HUD) / 460))); }      // la notte sopra i tetti
+        for (int i = 0; i < 26; i++) { float x = sala::Hash01(i * 7 + stanza * 31) * 1920, y = 160 + sala::Hash01(i * 3 + stanza * 17) * 900; if (std::sin(tempo * (0.3f + sala::Hash01(i)) + i) > -0.6f) Bagliore(x, y, 16, ConAlfa(i % 3 ? Hex(0xffd884) : luce, 0.35f)); }
+        const int mat[6] = { materia::PIASTRELLE, materia::PIASTRELLE, materia::ASSI, materia::CEMENTO, materia::MATTONI, materia::METALLO }; const float sm = tema == 1 ? 1.3f : tema == 2 ? 0.8f : 0.6f; const Color c1 = ::Mescola(m2, WHITE, 0.24f), scuro = ::Mescola(m1, BLACK, 0.45f);
+        Caso r; r.Semina(400 + settore * 97 + stanza * 13);
         for (int p = 0; p < 4; p++) {
-            float top = (p == 0 ? 70 : fy[p - 1] + 18), bot = fy[p] - 6;
-            // pannelli del muro
-            for (float x = 0; x < 1280; x += 160) {
-                c.fillStyle(V(rgba("#000000", 0.12f))); c.fillRect(x + 4, top + 4, 152, bot - top - 8);
-                c.strokeStyle(V(rgba(sh(m2, 0.4f), 0.35f))); c.lineWidth(1.5f); c.strokeRect(x + 4, top + 4, 152, bot - top - 8);
-                c.fillStyle(V(rgba("#ffffff", 0.18f))); for (float yy : { top + 10, bot - 12 }) { c.beginPath(); c.arc(x + 12, yy, 2, 0, TAU); c.fill(); c.beginPath(); c.arc(x + 148, yy, 2, 0, TAU); c.fill(); }
+            const float a = p ? FY[p - 1] + SOLETTA : HUD, b = FY[p], h = b - a, v0 = a + 40, v1 = b - 74; float x = 0; int n = 0;
+            auto Muro = [&](float x0, float x1) { if (x1 > x0) materia::Lastra(mat[tema], { x0, a, x1 - x0, h }, c1, { x0 + stanza * 311.0f, a }, sm, 0, 0.28f); };
+            float fin[3][2]; int nf = 2 + (r.F() < 0.4f); for (int i = 0; i < nf; i++) { float s = 1700.0f / nf; fin[i][1] = r.F(240, 370); fin[i][0] = 110 + i * s + r.F(20, std::max(21.0f, s - fin[i][1] - 40)); }
+            for (int i = 0; i < nf; i++) {
+                float w0 = fin[i][0], w1 = w0 + fin[i][1]; Muro(x, w0); materia::Lastra(mat[tema], { w0, a, w1 - w0, v0 - a }, c1, { w0 + stanza * 311.0f, a }, sm, 0); materia::Lastra(mat[tema], { w0, v1, w1 - w0, b - v1 }, c1, { w0 + stanza * 311.0f, v1 }, sm, 0, 0.2f); x = w1;
+                DrawRectangleGradientV((int)w0, (int)v0, (int)(w1 - w0), 26, Hex(0x000000, 150), Hex(0x000000, 0)); DrawTriangle({ w0 + 30, v0 }, { w0 + 14, v1 }, { w0 + 80, v0 }, ConAlfa(WHITE, 0.07f)); DrawTriangle({ w0 + 80, v0 }, { w0 + 14, v1 }, { w0 + 62, v1 }, ConAlfa(WHITE, 0.07f));
+                Color te = ::Mescola(m2, WHITE, 0.42f); materia::Asta({ w0, v0 }, { w0, v1 }, 11, te); materia::Asta({ w1, v0 }, { w1, v1 }, 11, te); materia::Asta({ w0 - 5, v0 }, { w1 + 5, v0 }, 11, te); materia::Asta({ (w0 + w1) / 2, v0 }, { (w0 + w1) / 2, v1 }, 7, te); materia::Lastra(materia::METALLO, { w0 - 12, v1 - 3, w1 - w0 + 24, 12 }, te, { w0, 0 }, 0.5f, 4); DrawRectangleGradientV((int)w0 - 6, (int)v1 + 9, (int)(w1 - w0) + 12, 18, Hex(0x000000, 100), Hex(0x000000, 0));
             }
-            // finestre a nastro
-            int nf = 2;
-            std::vector<std::pair<float, float>> finestre;
-            for (int w = 0; w < nf; w++) {
-                float wx = 120 + w * 560 + r.F(0, 220), ww = r.F(200, 280), wy = top + 18, wh = bot - top - 46;
-                if (wh < 40) continue;
-                finestre.push_back({ wx - 30, wx + ww + 30 });
-                c.save();
-                c.beginPath(); c.rect(wx, wy, ww, wh); c.clip();
-                c.fillStyle(lg(0, wy, 0, wy + wh, { sh(cielo, 0.25f), cielo }));
-                c.fillRect(wx, wy, ww, wh);
-                for (int i = 0; i < 30; i++) { c.fillStyle(V(rgba("#ffffff", r.F(0.3f, 0.9f)))); c.beginPath(); c.arc(wx + r.F(0, ww), wy + r.F(0, wh * 0.6f), r.F(0.5f, 1.4f), 0, TAU); c.fill(); }
-                ColoriEdificio ce; ce.wall = sh(cielo, 0.12f); ce.dark = sh(cielo, -0.2f); ce.win = "#ffd878"; ce.win2 = luce; ce.roof = sh(cielo, 0.05f); ce.roofc = sh(cielo, 0.2f);
-                ce.neon = luce; ce.frame = sh(cielo, 0.3f); ce.lit = 0.35f; ce.ww = 4; ce.wh = 6; ce.gx = 9; ce.gy = 12;
-                for (float bx = wx - 20; bx < wx + ww; bx += r.F(36, 70)) Edificio(c, bx, wy + wh, r.F(30, 60), r.F(wh * 0.3f, wh * 0.95f), ce, (unsigned)r.I(1, 99999));
-                c.restore();
-                c.strokeStyle(V(sh(m2, 0.35f))); c.lineWidth(5); c.strokeRect(wx, wy, ww, wh);
-                c.strokeStyle(V(sh(m2, 0.15f))); c.lineWidth(3);
-                c.beginPath(); c.moveTo(wx + ww / 2, wy); c.lineTo(wx + ww / 2, wy + wh); c.stroke();
-                c.fillStyle(V(rgba("#ffffff", 0.07f))); c.beginPath(); c.moveTo(wx + 10, wy); c.lineTo(wx + 50, wy); c.lineTo(wx + 10, wy + wh * 0.7f); c.closePath(); c.fill();
+            Muro(x, 1920);
+            for (float q = 200 + 60 * (p % 2); q < 1920; q += 420) { bool su = false; for (int i = 0; i < nf; i++) if (q > fin[i][0] - 26 && q < fin[i][0] + fin[i][1] + 26) su = true; if (!su) { materia::Lastra(materia::METALLO, { q - 13, a, 26, h }, ::Mescola(c1, scuro, 0.35f), { q, a }, 0.5f, 6); DrawRectangleGradientH((int)q + 13, (int)a, 16, (int)h, Hex(0x000000, 100), Hex(0x000000, 0)); } }
+            materia::Lastra(materia::METALLO, { 0, b - 20, 1920, 20 }, ::Mescola(c1, scuro, 0.5f), { 0, b }, 0.5f, 4);
+            // l'arredo appeso negli spazi liberi fra una finestra e l'altra
+            for (int k = 0; k < 7; k++) {
+                float w = tema == 2 ? 150.0f : 104.0f, q = r.F(90, 1830 - w), y = v0 + 2; bool ok = n < 3; for (int i = 0; i < nf; i++) if (q + w > fin[i][0] - 24 && q < fin[i][0] + fin[i][1] + 24) ok = false; if (!ok) continue; n++;
+                float cx = q + w / 2, t = tempo + k;
+                if (tema == 0) { int co = k % 3 == 0 ? cose::OROLOGIO : cose::QUADRO; DrawRectangleGradientV((int)cx - 40, (int)y + 60, 90, 40, Hex(0x000000, 90), Hex(0x000000, 0)); cose::Disegna(co, { cx, y + 40 }, 104); }
+                else if (tema == 1 || tema == 5) { materia::Lastra(materia::METALLO, { q, y, w, 72 }, ::Mescola(scuro, WHITE, 0.12f), { q, y }, 0.5f, 6); DrawRectangleRec({ q + 8, y + 8, w - 16, 56 }, Hex(0x04100e)); for (int i = 1; i < 6; i++) DrawLineEx({ q + 8 + i * (w - 16) / 6, y + 8 }, { q + 8 + i * (w - 16) / 6, y + 64 }, 1, ConAlfa(luce, 0.15f)); for (int i = 0; i < 40; i++) { auto Y = [&](float u) { return y + 36 + (k % 2 ? 16 * std::sin(u * 0.5f + t * 4) * std::sin(u * 0.13f + t) : -20 * std::exp(-std::pow(std::fmod(u + t * 14, 20.0f) - 10, 2.0f) * 0.4f) + 8 * std::exp(-std::pow(std::fmod(u + t * 14, 20.0f) - 12, 2.0f) * 0.6f)); }; DrawLineEx({ q + 10 + i * (w - 20) / 40, Y((float)i) }, { q + 10 + (i + 1) * (w - 20) / 40, Y(i + 1.0f) }, 2.4f, luce); } Bagliore(cx, y + 36, 90, ConAlfa(luce, 0.18f)); }
+                else if (tema == 2) { for (int i = 0; i < 2; i++) { float yy = y + 38 + i * 48; if (yy > v1 + 10) break; for (int j = 0; j < 6; j++) { float al = 24 + 12 * sala::Hash01(j * 5 + k + i * 11 + p), la = w / 6 - 3; const unsigned lc[5] = { 0x8a3a2a, 0x2a5a6a, 0xb08a4a, 0x4a6a3a, 0x6a4a7a }; materia::Lastra(materia::ASSI, { q + j * w / 6 + 2, yy - al, la, al }, Hex(lc[(j * 3 + k + i) % 5]), { j * 40.0f, 0 }, 0.4f, 4); DrawRectangleRec({ q + j * w / 6 + 4, yy - al * 0.75f, la - 4, 4 }, Hex(0xf0d890, 200)); } materia::Lastra(materia::ASSI, { q - 6, yy, w + 12, 9 }, Hex(0xa8784a), { q, yy }, 0.5f, 3); DrawRectangleGradientV((int)q, (int)yy + 9, (int)w, 14, Hex(0x000000, 110), Hex(0x000000, 0)); } }
+                else if (tema == 3) { for (int i = 0; i < 4; i++) { float fx = q + 12 + i * 26, l = 50 + 60 * sala::Hash01(i * 3 + k * 7 + p); Vector2 pr{ fx, a }; for (int j = 1; j <= 9; j++) { Vector2 qq{ fx + 7 * std::sin(j * 0.9f + i + tempo * 0.8f) * j / 9, a + l * j / 9 }; materia::Asta(pr, qq, 4, Hex(0x4a7a34)); float an = (j % 2 ? 1 : -1) * 38 + 6 * std::sin(tempo + j); DrawEllipse((int)(qq.x + (j % 2 ? 8 : -8)), (int)qq.y + 3, 9, 5, j % 3 ? Hex(0x4c9a3c) : Hex(0x74bc4c)); (void)an; pr = qq; } } }
+                else { float g = tempo * 40 * (k % 2 ? 1 : -1); for (int i = 0; i < 2; i++) { float l = i ? 66.0f : 96.0f, gx = cx + (i ? 62 : 0), gy = y + 44 + (i ? 26 : 0); DrawTexturePro(gRuota, { 0, 0, (float)gRuota.width, (float)gRuota.height }, { gx + 5, gy + 7, l, l }, { l / 2, l / 2 }, i ? -g * 1.45f : g, Hex(0x000000, 90)); DrawTexturePro(gRuota, { 0, 0, (float)gRuota.width, (float)gRuota.height }, { gx, gy, l, l }, { l / 2, l / 2 }, i ? -g * 1.45f + 11 : g, WHITE); } }
             }
-            // fascia luminosa sotto il soffitto
-            c.lighter();
-            c.fillStyle(lg(0, top, 0, top + 30, { rgba(luce, 0.25f), rgba(luce, 0) })); c.fillRect(0, top, 1280, 30);
-            c.normal();
-            // arredi del tema, appesi al muro
-            for (int i = 0; i < 2; i++) {
-                float x = 0, y = r.F(top + 24, std::max(top + 25, bot - 80));
-                bool trovato = false;
-                for (int prova = 0; prova < 12 && !trovato; prova++) {
-                    x = r.F(60, 1160);
-                    trovato = true;
-                    for (auto& fz : finestre) if (x + 110 > fz.first && x - 20 < fz.second) trovato = false;
-                }
-                if (!trovato) continue;
-                switch (tema) {
-                    case 0:   // atrio: quadri astratti
-                        c.fillStyle(V(sh(m2, 0.5f))); c.fillRect(x - 2, y - 2, 64, 44);
-                        c.fillStyle(lg(x, y, x + 60, y + 40, { luce, "#ff7ad0", "#ffe07a" })); c.fillRect(x, y, 60, 40);
-                        break;
-                    case 1:   // laboratori: monitor con onde
-                        c.fillStyle(V("#0a1210")); c.fillRect(x, y, 80, 50);
-                        c.strokeStyle(V(luce)); c.lineWidth(2); c.beginPath();
-                        for (int q = 0; q <= 20; q++) c.lineTo(x + 4 + q * 3.6f, y + 25 + std::sin(q * 0.9f + i) * 14);
-                        c.stroke(); break;
-                    case 2:   // archivio: scaffali di scatole
-                        for (int q = 0; q < 4; q++) { c.fillStyle(V(sh("#b08a5a", r.F(-0.3f, 0.2f)))); c.fillRect(x + q * 22, y, 20, 26); }
-                        c.fillStyle(V(sh(m2, 0.3f))); c.fillRect(x - 4, y + 26, 96, 5); break;
-                    case 3:   // serre: rampicanti
-                        c.strokeStyle(V("#3a8a3a")); c.lineWidth(3); c.beginPath(); c.moveTo(x, top);
-                        for (int q = 0; q < 8; q++) c.lineTo(x + std::sin(q * 1.3f) * 12, top + q * 14);
-                        c.stroke();
-                        for (int q = 0; q < 8; q++) { c.fillStyle(V(q % 2 ? "#5ac85a" : "#3aa04a")); c.beginPath(); c.ellipse(x + std::sin(q * 1.3f) * 12 + 6, top + q * 14, 7, 4, 0.5f, 0, TAU); c.fill(); }
-                        break;
-                    case 4:   // fonderia: tubi e ingranaggi
-                        Ingranaggio(c, x, y + 20, 22, sh(m2, 0.25f), m1, r.F(0, 3));
-                        c.fillStyle(V(sh(m2, 0.15f))); c.fillRect(x - 60, y - 4, 120, 10);
-                        break;
-                    default:   // nucleo: circuiti luminosi
-                        c.lighter(); c.strokeStyle(V(rgba(luce, 0.5f))); c.lineWidth(2); c.beginPath(); c.moveTo(x, y);
-                        for (int q = 0; q < 5; q++) { x += r.F(-40, 40); c.lineTo(x, y); y += r.F(8, 20); c.lineTo(x, y); }
-                        c.stroke(); c.fillStyle(V(rgba(luce, 0.8f))); c.beginPath(); c.arc(x, y, 3, 0, TAU); c.fill(); c.normal();
-                        break;
-                }
-            }
+            if (tema == 4 || tema == 1) { float y = a + 16; materia::Asta({ 0, y }, { 1920, y }, 16, tema == 4 ? Hex(0xa86848) : Hex(0x8a98a0)); for (float q = 130; q < 1920; q += 260) materia::Lastra(materia::METALLO, { q, y - 12, 14, 24 }, Hex(0x8a8078), { q, 0 }, 0.5f, 4); if (tema == 4) for (int i = 0; i < 2; i++) { float vx = 300 + 900 * i + p * 130.0f; for (int j = 0; j < 5; j++) { float u = std::fmod(tempo * 0.5f + j / 5.0f, 1.0f); DrawCircleGradient((int)(vx + 14 * std::sin(j * 2 + tempo)), (int)(y + 10 + u * 70), 8 + u * 22, ConAlfa(Hex(0xe8dcd0), 0.16f * (1 - u)), ConAlfa(WHITE, 0)); } } }
+            for (float q = 330 + 120 * (p % 2); q < 1900; q += 640) { DrawTriangle({ q - 16, a + 40 }, { q - 170, b - 4 }, { q + 170, b - 4 }, ConAlfa(::Mescola(luce, WHITE, 0.6f), 0.045f)); DrawTriangle({ q - 16, a + 40 }, { q + 170, b - 4 }, { q + 16, a + 40 }, ConAlfa(::Mescola(luce, WHITE, 0.6f), 0.045f)); DrawTexturePro(gLampada, { 0, 0, (float)gLampada.width, (float)gLampada.height }, { q - 34, a - 8, 68, 68 }, { 0, 0 }, 0, WHITE); Bagliore(q, a + 32, 80, ConAlfa(::Mescola(luce, WHITE, 0.5f), 0.5f)); }
         }
-        // un velo scuro: i personaggi e i mobili risaltano sullo sfondo
-        c.fillStyle(V(rgba("#04060c", 0.28f))); c.fillRect(0, 0, 1280, 720);
-        // l'occhio di OBERON-9 sui manifesti
-        float ox = r.F(200, 1080), oy = 120;
-        c.fillStyle(V(rgba("#000000", 0.35f))); c.fillRect(ox - 34, oy - 30, 68, 60);
-        c.fillStyle(V(rgba(luce, 0.6f))); c.beginPath(); c.ellipse(ox, oy - 2, 24, 13, 0, 0, TAU); c.fill();
-        c.fillStyle(V("#ff3a3a")); c.beginPath(); c.arc(ox, oy - 2, 7, 0, TAU); c.fill();
-    }
-
-    static void DipingiRobot(K& c, int forma, int f, const std::string& col, const std::string& occ) {
-        bool allarme = f == 6;
-        Posa p; p.a = f == 6 ? Anim::Attacco : Anim::Corsa; p.ph = TAU * (f % 6) / 6; p.t = (f % 6) / 6.0f;
-        float ph = p.ph;
-        switch (forma) {
-            case 0: { Robot r; r.metal = col; r.core = occ; r.eye = allarme ? "#ff3a3a" : occ; r.ant = "#ff6a3a"; DisegnaRobot(c, 150, 248, 1.2f, r, p); break; }
-            case 4: DisegnaDrone(c, 150, 200, 1.6f, col, allarme ? "#ff3a3a" : occ, p); break;
-            case 1: {   // Vedetta: treppiede con cupola e sensore
-                c.save(); c.translate(150, 248); c.scale(1.9f, 1.9f);
-                for (int g = -1; g <= 1; g++) {
-                    c.strokeStyle(V("#1a1a22")); c.lineWidth(7); c.beginPath(); c.moveTo(0, -46); c.lineTo(g * 30.f, 0); c.stroke();
-                    c.strokeStyle(V(sh(col, -0.3f))); c.lineWidth(4); c.stroke();
-                    c.fillStyle(V("#1a1a22")); c.beginPath(); c.ellipse(g * 30.f, 0, 8, 3, 0, 0, TAU); c.fill();
-                }
-                c.fillStyle(lg(-30, 0, 30, 0, { sh(col, 0.5f), col, sh(col, -0.5f) }));
-                c.beginPath(); c.moveTo(-30, -44); c.lineTo(30, -44); c.lineTo(24, -62); c.lineTo(-24, -62); c.closePath(); c.fill();
-                c.strokeStyle(V("#1a1a22")); c.lineWidth(2); c.stroke();
-                c.fillStyle(rg(-6, -80, 2, 30, { sh(col, 0.6f), col, sh(col, -0.4f) }));
-                c.beginPath(); c.arc(0, -62, 26, 3.14159f, 0); c.closePath(); c.fill(); c.stroke();
-                // l'obiettivo sporgente
-                float sp = allarme ? 1.3f : 1.0f;
-                c.fillStyle(V("#14141c")); c.fillRect(8, -76, 26 * sp, 14);
-                c.glow(allarme ? 18 : 10, allarme ? "#ff3a3a" : occ);
-                c.fillStyle(V(allarme ? "#ff5050" : occ)); c.beginPath(); c.arc(34 * sp, -69, 6, 0, TAU); c.fill(); c.noGlow();
-                c.fillStyle(V("rgba(255,255,255,0.5)")); c.beginPath(); c.arc(-10, -76, 6, 0, TAU); c.fill();
-                c.strokeStyle(V(sh(col, -0.4f))); c.lineWidth(2); c.beginPath(); c.moveTo(-10, -88); c.lineTo(-16, -104); c.stroke();
-                c.fillStyle(V(allarme ? "#ff3a3a" : "#ffd040")); c.beginPath(); c.arc(-16, -105, 4, 0, TAU); c.fill();
-                c.restore(); break;
-            }
-            case 2: {   // Segugio: robot a quattro zampe
-                c.save(); c.translate(150, 248); c.scale(1.9f, 1.9f);
-                float corri = allarme ? 1.4f : 1.0f;
-                for (int g = 0; g < 4; g++) {
-                    float lx = -44 + g * 26 + (g > 1 ? 8 : 0), a = std::sin(ph + g * 1.6f) * 0.5f * corri;
-                    float kx = lx + std::sin(a) * 18, ky = -22 + std::cos(a) * 12;
-                    c.strokeStyle(V("#1a1a22")); c.lineWidth(8); c.beginPath(); c.moveTo(lx, -34); c.lineTo(kx, ky); c.lineTo(kx - 4, 0); c.stroke();
-                    c.strokeStyle(V(sh(col, g % 2 ? -0.35f : 0))); c.lineWidth(5); c.stroke();
-                }
-                c.fillStyle(lg(0, -56, 0, -24, { sh(col, 0.5f), col, sh(col, -0.5f) }));
-                c.beginPath(); c.moveTo(-54, -40); c.quadraticCurveTo(-50, -58, -20, -56); c.lineTo(34, -54); c.quadraticCurveTo(46, -46, 40, -30); c.lineTo(-48, -28); c.closePath(); c.fill();
-                c.strokeStyle(V("#1a1a22")); c.lineWidth(2.5f); c.stroke();
-                for (int q = 0; q < 4; q++) { c.fillStyle(V(rgba("#000000", 0.25f))); c.fillRect(-36 + q * 16, -50, 10, 16); }
-                // testa
-                c.fillStyle(lg(0, -70, 0, -40, { sh(col, 0.4f), col, sh(col, -0.4f) }));
-                c.beginPath(); c.moveTo(30, -58); c.lineTo(58, -66); c.lineTo(70, -50); c.lineTo(60, -38); c.lineTo(34, -40); c.closePath(); c.fill(); c.stroke();
-                c.glow(12, allarme ? "#ff3a3a" : occ); c.fillStyle(V(allarme ? "#ff4040" : occ)); c.fillRect(52, -58, 12, 5); c.noGlow();
-                c.strokeStyle(V(sh(col, -0.3f))); c.lineWidth(3); c.beginPath(); c.moveTo(-52, -42); c.quadraticCurveTo(-66, -56 + std::sin(ph) * 6, -72, -66); c.stroke();
-                c.restore(); break;
-            }
-            default: {   // Grillo: corpo tondo su zampe a molla
-                c.save(); c.translate(150, 248); c.scale(1.9f, 1.9f);
-                float molla = allarme ? 0.6f : 0.8f + 0.2f * std::sin(ph);
-                for (int g = -1; g <= 1; g += 2) {
-                    c.strokeStyle(V("#1a1a22")); c.lineWidth(3); c.beginPath(); c.moveTo(g * 14.f, -26 * molla);
-                    for (int q = 1; q <= 6; q++) c.lineTo(g * 14.f + (q % 2 ? 6 : -6), -26 * molla + q * 26 * molla / 6);
-                    c.stroke();
-                    c.fillStyle(V(sh(col, -0.4f))); c.beginPath(); c.ellipse(g * 14.f, 0, 10, 4, 0, 0, TAU); c.fill();
-                }
-                float by = -26 * molla - 22;
-                c.fillStyle(rg(-8, by - 10, 2, 30, { sh(col, 0.6f), col, sh(col, -0.5f) }));
-                c.beginPath(); c.ellipse(0, by, 30, 24, 0, 0, TAU); c.fill(); c.strokeStyle(V("#1a1a22")); c.lineWidth(2.5f); c.stroke();
-                c.fillStyle(V("#14141c")); c.beginPath(); c.ellipse(8, by - 4, 16, 9, 0, 0, TAU); c.fill();
-                c.glow(12, allarme ? "#ff3a3a" : occ); c.fillStyle(V(allarme ? "#ff4040" : occ));
-                c.beginPath(); c.arc(4, by - 4, 4, 0, TAU); c.fill(); c.beginPath(); c.arc(16, by - 4, 4, 0, TAU); c.fill(); c.noGlow();
-                c.strokeStyle(V(sh(col, -0.3f))); c.lineWidth(2.5f);
-                for (int g = -1; g <= 1; g += 2) { c.beginPath(); c.moveTo(g * 8.f, by - 22); c.quadraticCurveTo(g * 18.f, by - 44, g * 30.f, by - 40 + std::sin(ph) * 3); c.stroke(); }
-                c.restore(); break;
-            }
-        }
-    }
-
-    static void DipingiMobile(K& c, int forma, const std::string& col) {
-        float w = MOB_W[forma], h = MOB_H[forma];
-        std::string scuro = sh(col, -0.45f), chiaro = sh(col, 0.4f);
-        auto Box = [&](float x, float y, float bw, float bh, const std::string& cc) {
-            c.fillStyle(lg(x, 0, x + bw, 0, { sh(cc, 0.25f), cc, sh(cc, -0.3f) })); c.fillRect(x, y, bw, bh);
-            c.strokeStyle(V("#14141c")); c.lineWidth(2); c.strokeRect(x, y, bw, bh);
-        };
-        // ombra a terra
-        c.fillStyle(V("rgba(0,0,0,0.35)")); c.beginPath(); c.ellipse(w / 2, h - 2, w * 0.55f, 6, 0, 0, TAU); c.fill();
-        switch (forma) {
-            case 0:   // armadietto a due ante
-                Box(0, 0, w, h, col);
-                for (int a = 0; a < 2; a++) {
-                    float ax = 6 + a * (w / 2 - 3);
-                    c.strokeStyle(V(scuro)); c.lineWidth(2); c.strokeRect(ax, 6, w / 2 - 9, h - 14);
-                    for (int q = 0; q < 4; q++) { c.fillStyle(V(scuro)); c.fillRect(ax + 10, 16 + q * 7.f, w / 2 - 30, 3); }
-                    c.fillStyle(V("#d8d8e0")); c.fillRect(ax + w / 2 - 20, h / 2 - 10, 4, 20);
-                }
-                break;
-            case 1:   // scrivania con terminale
-                Box(0, h - 70, w, 12, col);
-                Box(8, h - 58, 50, 58, sh(col, -0.15f)); Box(w - 58, h - 58, 50, 58, sh(col, -0.15f));
-                for (int q = 0; q < 3; q++) { c.fillStyle(V("#d8d8e0")); c.fillRect(26, h - 50 + q * 18.f, 14, 3); c.fillRect(w - 40, h - 50 + q * 18.f, 14, 3); }
-                Box(w / 2 - 40, h - 150, 80, 60, "#2a2e38");
-                c.fillStyle(lg(0, h - 146, 0, h - 94, { "#1a4a6a", "#0a1a2a" })); c.fillRect(w / 2 - 34, h - 144, 68, 48);
-                c.strokeStyle(V("#7af6ff")); c.lineWidth(1.5f); for (int q = 0; q < 4; q++) { c.beginPath(); c.moveTo(w / 2 - 28, h - 134 + q * 10.f); c.lineTo(w / 2 - 28 + 20 + q * 9.f, h - 134 + q * 10.f); c.stroke(); }
-                c.fillStyle(V("#2a2e38")); c.fillRect(w / 2 - 6, h - 90, 12, 20);
-                break;
-            case 2:   // schedario a cassetti
-                Box(0, 0, w, h, col);
-                for (int q = 0; q < 4; q++) {
-                    float yy = 6 + q * (h - 10) / 4;
-                    c.strokeStyle(V(scuro)); c.lineWidth(2); c.strokeRect(6, yy, w - 12, (h - 10) / 4 - 6);
-                    c.fillStyle(V("#e0e0e8")); c.fillRect(w / 2 - 14, yy + 10, 28, 6);
-                    c.fillStyle(V("#f0ead8")); c.fillRect(w / 2 - 10, yy + 20, 20, 8);
-                }
-                break;
-            case 3:   // distributore di bevande
-                Box(0, 0, w, h, col);
-                c.fillStyle(lg(0, 14, 0, h - 60, { "#c8f0ff", "#4a8ab0" })); c.fillRect(10, 14, w - 46, h - 80);
-                for (int q = 0; q < 4; q++) for (int z = 0; z < 3; z++) { c.fillStyle(V(z % 2 ? "#ffd040" : "#ff6a5a")); c.fillRect(16 + z * 20.f, 24 + q * 26.f, 12, 18); }
-                c.fillStyle(V("#14141c")); c.fillRect(w - 30, 30, 20, 40); c.fillRect(14, h - 50, w - 50, 22);
-                c.fillStyle(V("#7aff9a")); c.fillRect(w - 26, 36, 12, 6);
-                break;
-            case 4:   // divano
-                c.fillStyle(lg(0, 0, 0, h, { chiaro, col, scuro }));
-                c.beginPath(); c.moveTo(10, 10); c.quadraticCurveTo(w / 2, -4, w - 10, 10); c.lineTo(w - 10, h - 30); c.lineTo(10, h - 30); c.closePath(); c.fill();
-                c.strokeStyle(V("#14141c")); c.lineWidth(2); c.stroke();
-                Box(0, h - 55, w, 35, col);
-                Box(-4, 26, 26, h - 40, sh(col, -0.1f)); Box(w - 22, 26, 26, h - 40, sh(col, -0.1f));
-                c.fillStyle(V("#2a2a30")); c.fillRect(14, h - 20, 8, 20); c.fillRect(w - 22, h - 20, 8, 20);
-                break;
-            case 5:   // armadio dei server con lucine
-                Box(0, 0, w, h, col);
-                for (int q = 0; q < 8; q++) {
-                    float yy = 8 + q * 23.5f;
-                    c.fillStyle(V("#14161c")); c.fillRect(8, yy, w - 16, 18);
-                    for (int z = 0; z < 6; z++) { c.fillStyle(V((q + z) % 3 == 0 ? "#5aff7a" : (q * z) % 5 == 1 ? "#ffb03a" : "#2a6a3a")); c.fillRect(14 + z * 9.f, yy + 7, 4, 4); }
-                    c.fillStyle(V("#3a3e48")); c.fillRect(w - 40, yy + 4, 26, 10);
-                }
-                break;
-            case 6: {   // pianta in un vaso grande
-                c.fillStyle(lg(0, h - 50, 0, h, { chiaro, col, scuro }));
-                c.beginPath(); c.moveTo(w / 2 - 34, h - 52); c.lineTo(w / 2 + 34, h - 52); c.lineTo(w / 2 + 26, h); c.lineTo(w / 2 - 26, h); c.closePath(); c.fill();
-                c.strokeStyle(V("#14141c")); c.lineWidth(2); c.stroke();
-                for (int q = 0; q < 11; q++) {
-                    float a = -2.6f + q * 0.52f / 1.1f, l = 60 + (q * 37 % 30);
-                    c.strokeStyle(V("#2a6a2a")); c.lineWidth(2.5f); c.beginPath(); c.moveTo(w / 2, h - 52);
-                    float ex = w / 2 + std::cos(a) * l, ey = h - 52 + std::sin(a) * l;
-                    c.quadraticCurveTo(w / 2 + std::cos(a) * l * 0.3f, h - 70 - l * 0.4f, ex, ey); c.stroke();
-                    c.fillStyle(V(q % 2 ? "#4ab85a" : "#2a8a3a")); c.beginPath(); c.ellipse(ex, ey, 16, 7, a, 0, TAU); c.fill();
-                }
-                break;
-            }
-            case 7:   // banco da laboratorio con provette
-                Box(0, h - 70, w, 14, col);
-                Box(8, h - 56, w - 16, 56, sh(col, -0.25f));
-                for (int q = 0; q < 3; q++) { c.strokeStyle(V(scuro)); c.lineWidth(2); c.strokeRect(14 + q * (w - 28) / 3, h - 50, (w - 28) / 3 - 6, 44); }
-                for (int q = 0; q < 6; q++) {
-                    float xx = 20 + q * 14.f;
-                    c.fillStyle(V(q % 3 == 0 ? "#7aff9a" : q % 3 == 1 ? "#ff7ad0" : "#7ad0ff")); c.fillRect(xx, h - 100, 8, 26);
-                    c.strokeStyle(V("rgba(255,255,255,0.8)")); c.lineWidth(1.5f); c.strokeRect(xx, h - 112, 8, 38);
-                }
-                c.fillStyle(V("#2a2e38")); c.fillRect(w - 80, h - 120, 10, 50); c.fillRect(w - 100, h - 74, 50, 6);
-                c.fillStyle(rg(w - 50, h - 104, 2, 22, { "#ffffff", "#7ad0ff", "#2a6a9a" })); c.beginPath(); c.arc(w - 50, h - 96, 20, 0, TAU); c.fill();
-                break;
-            case 8:   // quadro elettrico
-                Box(0, 0, w, h, col);
-                c.strokeStyle(V(scuro)); c.lineWidth(2); c.strokeRect(8, 8, w - 16, h - 16);
-                c.fillStyle(V("#ffd040")); c.beginPath(); c.moveTo(w / 2, 24); c.lineTo(w / 2 + 22, 64); c.lineTo(w / 2 - 22, 64); c.closePath(); c.fill();
-                c.fillStyle(V("#14141c")); c.fillRect(w / 2 - 2, 36, 4, 16); c.fillRect(w / 2 - 2, 55, 4, 4);
-                for (int q = 0; q < 3; q++) { c.fillStyle(V("#2a2e38")); c.fillRect(18, 84 + q * 24.f, w - 36, 14); c.fillStyle(V(q == 1 ? "#ff4040" : "#5aff7a")); c.fillRect(24, 88 + q * 24.f, 6, 6); }
-                break;
-            default:   // cassaforte
-                Box(0, 0, w, h, col);
-                c.strokeStyle(V(scuro)); c.lineWidth(3); c.strokeRect(8, 8, w - 16, h - 16);
-                c.fillStyle(rg(w / 2 - 4, h / 2 - 4, 2, 24, { "#ffffff", "#b8bcc8", "#4a4e58" })); c.beginPath(); c.arc(w / 2, h / 2, 22, 0, TAU); c.fill();
-                c.strokeStyle(V("#14141c")); c.lineWidth(2); c.stroke();
-                for (int q = 0; q < 12; q++) { float a = q * TAU / 12; c.beginPath(); c.moveTo(w / 2 + std::cos(a) * 16, h / 2 + std::sin(a) * 16); c.lineTo(w / 2 + std::cos(a) * 21, h / 2 + std::sin(a) * 21); c.stroke(); }
-                c.fillStyle(V("#d8d8e0")); c.fillRect(w - 26, h / 2 - 14, 6, 28);
-                break;
-        }
-    }
-    static void DipingiNucleo(K& c) {
-        // la console del Nucleo: colonna con sfera di energia e anelli del codice
-        c.fillStyle(V("rgba(0,0,0,0.4)")); c.beginPath(); c.ellipse(160, 232, 140, 8, 0, 0, TAU); c.fill();
-        c.fillStyle(lg(0, 150, 0, 236, { "#5a6070", "#2a2e38", "#14161c" }));
-        c.beginPath(); c.moveTo(40, 236); c.lineTo(70, 160); c.lineTo(250, 160); c.lineTo(280, 236); c.closePath(); c.fill();
-        c.strokeStyle(V("#0a0a10")); c.lineWidth(2.5f); c.stroke();
-        for (int q = 0; q < 7; q++) { c.fillStyle(V(q % 2 ? "#4ff0ff" : "#c870ff")); c.fillRect(90 + q * 22.f, 186, 12, 8); }
-        c.fillStyle(lg(120, 0, 200, 0, { "#3a3e48", "#8a90a0", "#2a2e38" })); c.fillRect(130, 60, 60, 102);
-        c.lighter();
-        c.fillStyle(rgs(160, 56, 0, 70, { { 0, "rgba(255,255,255,0.95)" }, { 0.3f, "rgba(120,240,255,0.7)" }, { 1, "rgba(120,80,255,0)" } }));
-        c.beginPath(); c.arc(160, 56, 70, 0, TAU); c.fill();
-        c.normal();
-        c.strokeStyle(V("#c870ff")); c.lineWidth(4); c.beginPath(); c.ellipse(160, 56, 54, 14, 0.3f, 0, TAU); c.stroke();
-        c.strokeStyle(V("#4ff0ff")); c.lineWidth(3); c.beginPath(); c.ellipse(160, 56, 46, 12, -0.5f, 0, TAU); c.stroke();
+        DrawRectangleGradientH(0, (int)HUD, 240, 1000, Hex(0x000000, 110), Hex(0x000000, 0)); DrawRectangleGradientH(1680, (int)HUD, 240, 1000, Hex(0x000000, 0), Hex(0x000000, 110)); (void)sx; (void)sy;
     }
 
     // ======================= SUONI =======================
@@ -659,7 +385,7 @@ public:
         colonne = std::max(1, std::min(6, IntDi(sj, "colonne", 3)));
         righe = std::max(1, std::min(4, IntDi(sj, "piani", 1)));
         int fisso = IntDi(sj, "pianta", 0);
-        Caso r; r.Semina(Mescola(fisso > 0 ? (uint64_t)fisso * 7919ull : seme, (uint64_t)settore + 101));
+        Caso r; r.Semina(MescolaSeme(fisso > 0 ? (uint64_t)fisso * 7919ull : seme, (uint64_t)settore + 101));
         int n = colonne * righe;
         stanze.assign(n, Stanza());
         for (int i = 0; i < n; i++) { stanze[i].c = i % colonne; stanze[i].r = i / colonne; }
@@ -787,7 +513,7 @@ public:
         contenuto.assign(nm, VUOTO);
         frammentiTot = std::max(1, std::min(8, IntDi(sj, "frammenti", 3)));
         frammentiTot = std::min(frammentiTot, std::max(1, nm));
-        Caso q; q.Semina(Mescola(seme, (uint64_t)settore * 31 + 7));
+        Caso q; q.Semina(MescolaSeme(seme, (uint64_t)settore * 31 + 7));
         std::vector<int> ordine(nm);
         for (int i = 0; i < nm; i++) ordine[i] = i;
         for (int i = nm - 1; i > 0; i--) std::swap(ordine[i], ordine[q.I(0, i)]);
@@ -850,7 +576,7 @@ public:
         visitata[stanza] = 1;
         px = x; py = y; vx = 0; vy = 0; dir = d; aTerra = true; capriola = false; angolo = 0; suLift = -1; cercando = -1;
         tInvuln = std::max(tInvuln, 1.5f);
-        robot.clear(); scariche.clear();
+        robot.clear(); scariche.clear(); schegge.clear();
         for (auto& r : stanze[stanza].robot) {
             RobotVivo v;
             v.x = r.x; v.piano = r.piano; v.tipo = r.tipo; v.dir = r.dir; v.min = r.min; v.max = r.max;
@@ -896,7 +622,6 @@ public:
     void Colpita(float daX) {
         if (tInvuln > 0 || codice || tFineSettore >= 0) return;
         float pen = NumDi(Gen(), "penalita", 15);
-        if (getenv("LINCE_TRACCIA")) printf("colpita t=%.1f stanza %d x=%.0f y=%.0f da %.0f capriola %d\n", tempo, stanza, px, py, daX, (int)capriola);
         tempoRim -= pen;
         regista.VitaPersa();
         tInvuln = 2.2f; tColpito = 0.6f; tLampo = 0.35f; tScosse = 0.4f;
@@ -904,7 +629,7 @@ public:
         if (suLift < 0) { vx = (px < daX ? -1 : 1) * 380.0f; vy = -420; aTerra = false; capriola = false; }
         testi.push_back({ { px, py - 190 }, "-" + std::to_string((int)pen) + " s", 1.4f, Hex(0xff5a5a) });
         part.Esplosione({ px, py - 80 }, Hex(0x7af6ff), 26, 420, 5, 0.6f);
-        Suona("li_colpito");
+        Suona("li_colpito"); Spargi({ px, py - 80 }, 8, 1, Hex(0x8af4ff), 360);
     }
 
     bool levSu = false, levGiu = false, levSx = false, levDx = false;   // levetta del joypad: "appena spinta"
@@ -916,7 +641,7 @@ public:
         levSu = su; levGiu = giu; levSx = sx; levDx = dx;
         tempo += dt;
         tAnim += dt;
-        part.Aggiorna(dt);
+        part.Aggiorna(dt); AggiornaSchegge(dt);
         for (auto& t : testi) { t.vita -= dt; t.p.y -= 50 * dt; }
         testi.erase(std::remove_if(testi.begin(), testi.end(), [](const Testo& t) { return t.vita <= 0; }), testi.end());
         tScritta -= dt; tLampo -= dt; tScosse -= dt;
@@ -956,7 +681,7 @@ public:
             impulsi--;
             tImpulso = 0.6f;
             float dur = NumDi(Gen(), "durataImpulso", 8);
-            for (auto& r : robot) { r.tStun = dur; r.tCarica = 0; }
+            for (auto& r : robot) { r.tStun = dur; r.tCarica = 0; r.tCaccia = 0; Spargi({ r.x, ComportamentoRobot(r.tipo) == 4 ? r.y : r.y - 50 }, 7, 0, Hex(0xb8c0d0), 380); }
             scariche.clear();
             part.Esplosione({ px, py - 80 }, Hex(0x9af0ff), 60, 900, 6, 0.8f);
             Suona("li_impulso");
@@ -1074,7 +799,7 @@ public:
             int lf;
             float s = (aTerra || vy >= 0) ? Appoggio(px, y0, y1, lf) : 1e9f;
             if (s < 1e8f) {
-                if (!aTerra) { Suona("li_atterra", 0.45f); part.Esplosione({ px, s }, ConAlfa(WHITE, 0.6f), 8, 120, 3, 0.3f); }
+                if (!aTerra) { Suona("li_atterra", 0.45f); Avvisa(px, Piano(s), 460, 1.4f); part.Esplosione({ px, s }, ConAlfa(WHITE, 0.6f), 8, 120, 3, 0.3f); }
                 py = s; vy = 0; aTerra = true; capriola = false; angolo = 0; suLift = lf;
             } else {
                 if (aTerra) { aTerra = false; capriola = false; vy = 0; }
@@ -1097,7 +822,7 @@ public:
         float durata = NumDi(MobJ(tipoMobile[id]), "tempo", MOB_T[FormaMobile(tipoMobile[id])]);
         progresso[id] += dt;
         tCercaSuono -= dt;
-        if (tCercaSuono <= 0) { Suona("li_cerca", 0.4f, Vis(0.85f, 1.2f)); tCercaSuono = 0.22f; }
+        if (tCercaSuono <= 0) { Suona("li_cerca", 0.4f, Vis(0.85f, 1.2f)); tCercaSuono = 0.22f; Spargi({ px + dir * 20.0f, py - 90 }, 1, 2, Vis() < 0.7f ? Hex(0xf4f0e2) : Hex(0xd8e8f4), 230); }
         if (progresso[id] < durata) return;
         perquisito[id] = 1; cercando = -1;
         const Mobile* m = nullptr;
@@ -1142,7 +867,22 @@ public:
     }
 
     // --- i robot della stanza ---
+    float Astuzia() const { return std::max(0.0f, std::min(1.0f, NumDi(Gen(), "astuzia", 0.6f) * (0.55f + 0.12f * settore))); }
+    void Avvisa(float x, int piano, float raggio, float quanto) {      // un rumore o un allarme: i robot del piano vanno a vedere
+        const float a = Astuzia(); if (a <= 0) return;
+        for (auto& r : robot) if (r.tStun <= 0 && r.piano == piano && std::fabs(r.x - x) < raggio * (0.5f + a)) { r.xCaccia = x; r.tCaccia = std::max(r.tCaccia, quanto * (0.6f + a)); }
+    }
+    std::vector<Scheggia> schegge;
+    void Spargi(Vector2 p, int n, int tipo, Color c, float forza) { for (int i = 0; i < n && schegge.size() < 160; i++) schegge.push_back({ { p.x + Vis(-12, 12), p.y + Vis(-12, 12) }, { Vis(-1, 1) * forza, Vis(-1.3f, -0.2f) * forza }, Vis(0, 360), Vis(-600, 600), Vis(1.2f, 2.6f), tipo == 2 ? Vis(9, 14) : Vis(4, 8), tipo, c }); }
+    void AggiornaSchegge(float dt) {
+        for (auto& s : schegge) { s.vita -= dt; s.v.y += (s.tipo == 2 ? 420 : 1700) * dt; if (s.tipo == 2) { s.v.x += (std::sin(s.vita * 6 + s.r) * 160 - s.v.x * 1.6f) * dt; s.v.y = std::min(s.v.y, 120.0f); } float y0 = s.p.y; s.p.x += s.v.x * dt; s.p.y += s.v.y * dt; s.ang += s.gira * dt; if (s.p.x < MURO + 4 || s.p.x > 1916 - MURO) { s.v.x *= -0.6f; s.p.x = std::max(MURO + 4.0f, std::min(1916.0f - MURO, s.p.x)); } int l; float y = s.v.y > 0 ? Appoggio(s.p.x, y0 + 4, s.p.y + 4, l) : 1e9f; if (y < 1e8f) { s.p.y = y - 4; s.v.y *= s.tipo == 2 ? 0 : -0.45f; s.v.x *= 0.65f; s.gira *= s.tipo == 2 ? 0 : 0.55f; if (std::fabs(s.v.y) < 60) { s.v.y = 0; s.gira = 0; } } }
+        schegge.erase(std::remove_if(schegge.begin(), schegge.end(), [](const Scheggia& s) { return s.vita <= 0 || s.p.y > 1120; }), schegge.end());
+    }
+    void DisegnaSchegge() const {
+        for (auto& s : schegge) { float a = std::min(1.0f, s.vita * 2.5f), c = std::cos(s.ang * DEG2RAD), q = std::sin(s.ang * DEG2RAD); if (s.tipo == 2) { DrawRectanglePro({ s.p.x, s.p.y, s.r, s.r * (0.35f + 0.65f * std::fabs(c)) }, { s.r / 2, s.r / 2 }, s.ang, ConAlfa(s.c, a)); continue; } if (s.tipo == 0) { DrawPoly(s.p, 6, s.r, s.ang, ConAlfa(::Mescola(s.c, BLACK, 0.4f), a)); DrawPoly({ s.p.x - 0.8f, s.p.y - 0.8f }, 6, s.r * 0.75f, s.ang, ConAlfa(s.c, a)); DrawCircleV(s.p, s.r * 0.3f, ConAlfa(BLACK, a * 0.7f)); continue; } Vector2 v[3] = { { s.p.x + c * s.r, s.p.y + q * s.r }, { s.p.x - q * s.r * 0.6f, s.p.y + c * s.r * 0.6f }, { s.p.x - c * s.r * 0.5f, s.p.y - q * s.r }  }; DrawTriangle(v[0], v[1], v[2], ConAlfa(s.c, a)); DrawTriangle(v[0], v[2], v[1], ConAlfa(s.c, a)); }
+    }
     void AggiornaRobot(float dt) {
+        const float furbo = Astuzia();
         float sfida = regista.sfida * NumDi(Sett(), "velocitaRobot", 1.0f);
         int fAg = -1;
         bool agSulPiano = aTerra && PianoEsatto(py, fAg);
@@ -1162,9 +902,17 @@ public:
             bool vede = agSulPiano && fAg == r.piano && std::fabs(px - r.x) < vista && tInvuln <= 0;
             bool davanti = vede && (px - r.x) * r.dir > 0;
             bool eraAllarme = r.allarme;
+            r.tCaccia -= dt;
+            if (comp == 1 && davanti && r.tRicarica < 1.0f && r.tCarica < 0.05f) Avvisa(px, r.piano, 2000, 2.0f);      // la vedetta avverte gli altri
             switch (comp) {
                 case 0:   // pattuglia
-                    r.allarme = false;
+                    r.allarme = r.tCaccia > 0;
+                    if (r.allarme) {      // va a controllare, poi si guarda intorno
+                        float d = std::max(r.min, std::min(r.max, r.xCaccia)) - r.x;
+                        if (std::fabs(d) > 12) { r.dir = d > 0 ? 1 : -1; r.x += r.dir * v * (1.1f + 0.5f * furbo) * dt; r.tPausa = 0; }
+                        else { r.tPausa -= dt; if (r.tPausa <= -0.6f) { r.dir = -r.dir; r.tPausa = 0; } r.tCaccia -= dt; }
+                        break;
+                    }
                     if (r.tPausa > 0) { r.tPausa -= dt; break; }
                     r.x += r.dir * v * dt;
                     if (r.x < r.min) { r.x = r.min; r.dir = 1; }
@@ -1176,6 +924,7 @@ public:
                     if (r.tGira <= 0 && r.tCarica <= 0) { r.dir = -r.dir; r.tGira = caso.F(1.8f, 3.6f) / std::max(0.5f, sfida); }
                     r.tRicarica -= dt;
                     r.allarme = davanti;
+                    if (r.tCaccia > 0 && !davanti && r.tCarica <= 0 && (r.xCaccia - r.x) * r.dir < 0) { r.dir = -r.dir; r.tGira = 1.6f; r.tCaccia = 0; }
                     if (davanti && r.tRicarica <= 0) {
                         r.tCarica += dt;
                         if (r.tCarica > 0.7f / std::max(0.6f, sfida)) {
@@ -1186,9 +935,10 @@ public:
                     } else r.tCarica = std::max(0.0f, r.tCarica - dt);
                     break;
                 case 2:   // segugio: pattuglia, poi insegue chi vede
-                    r.allarme = vede;
-                    if (vede) r.dir = px > r.x ? 1 : -1;
-                    r.x += r.dir * v * (vede ? 2.2f : 1.0f) * dt;
+                    if (vede) { r.xCaccia = px; r.tCaccia = 2.6f * furbo; }      // se la perde di vista fiuta l'ultimo posto
+                    r.allarme = vede || r.tCaccia > 0;
+                    if (vede) r.dir = px > r.x ? 1 : -1; else if (r.tCaccia > 0) { if (std::fabs(r.xCaccia - r.x) > 10) r.dir = r.xCaccia > r.x ? 1 : -1; else r.tCaccia = 0; }
+                    r.x += r.dir * v * (vede ? 2.2f : r.allarme ? 1.5f : 1.0f) * dt;
                     if (r.x < r.min) { r.x = r.min; r.dir = vede ? r.dir : 1; }
                     if (r.x > r.max) { r.x = r.max; r.dir = vede ? r.dir : -1; }
                     break;
@@ -1199,6 +949,7 @@ public:
                         if (r.tPausa <= 0) {
                             if (r.allarme) r.dir = px > r.x ? 1 : -1;
                             r.vy = -caso.F(560, 760); r.vx = r.dir * v * caso.F(1.2f, 1.8f); r.aTerra = false;
+                            if (r.allarme && caso.F() < furbo) { float tv = -2 * r.vy / 1900, meta = px + vx * tv * 0.5f; r.vx = std::max(-v * 2.2f, std::min(v * 2.2f, (meta - r.x) / tv)); if (std::fabs(r.vx) > 20) r.dir = r.vx > 0 ? 1 : -1; }      // salta dove l'agente sta per arrivare
                             if (std::fabs(px - r.x) < 900) Suona("li_salto_robot", 0.35f);
                         }
                     } else {
@@ -1210,10 +961,11 @@ public:
                     }
                     break;
                 default:   // drone: vola avanti e indietro e sale e scende
-                    r.allarme = false;
-                    r.x += r.dir * v * dt;
-                    if (r.x < r.min) { r.x = r.min; r.dir = 1; }
-                    if (r.x > r.max) { r.x = r.max; r.dir = -1; }
+                    r.allarme = vede && furbo > 0.3f && std::fabs(px - r.x) < 420;
+                    if (r.tCaccia > 0 && std::fabs(r.xCaccia - r.x) > 60) r.dir = r.xCaccia > r.x ? 1 : -1;
+                    r.x += r.dir * v * (r.tCaccia > 0 ? 1.25f : 1.0f) * dt;
+                    if (r.x < r.min) { r.x = r.min; r.dir = 1; r.tCaccia = 0; }
+                    if (r.x > r.max) { r.x = r.max; r.dir = -1; r.tCaccia = 0; }
                     r.y = r.baseY - 35 - (0.5f + 0.5f * std::sin(r.t * 2.4f)) * 170;
                     break;
             }
@@ -1322,7 +1074,6 @@ public:
         if (gId != autoObiettivo) { autoObiettivo = gId; autoSalti = 0; }
         if (autoSalti > (impulsi > 0 ? 8 : 5) && gId >= 0) { autoEvitati[gId] = tempo + 30; autoSalti = 0; }
         if (gS < 0 && !autoEvitati.empty()) autoEvitati.clear();
-        if (getenv("LINCE_TRACCIA") && autoTic % 300 == 0) printf("  t=%.0f set %d stanza %d (%.0f,%.0f) suLift %d obiettivo stanza %d piano %d x %.0f fr %d/%d tempo %.0f\n", tempo, settore, stanza, px, py, suLift, gS, gP, gX, frammenti, frammentiTot, tempoRim);
         if (gS < 0) return p;
         // dove andare in questa stanza
         int tP = gP; float tX = gX; int azione = 0;   // azione: 0 arrivare, 1 porta, 2 su in ascensore, 3 giu' in ascensore
@@ -1434,7 +1185,7 @@ public:
         float sx = tScosse > 0 ? Vis(-6, 6) * tScosse : 0, sy = tScosse > 0 ? Vis(-6, 6) * tScosse : 0;
         Color luce = Luce(), pav = ColS("pavimento", 0x8a98ad), muro = ColS("muro", 0x1c2b3f);
         if (!DisegnaSfondo(Sett(), 0))
-            DrawTexturePro(gSfondi[settore % 6], { 0, 0, (stanza % 2 ? -1.0f : 1.0f) * 1280, 720 }, { sx - 10, sy - 10, 1940, 1100 }, { 0, 0 }, 0, WHITE);
+            DisegnaStanza(sx, sy);
         // il numero della stanza sul muro
         Scritta(TextFormat("%c-%d", 'A' + st.r, st.c + 1), 1920 - MURO - 70, HUD + 40, 34, ConAlfa(luce, 0.35f), 0, false);
 
@@ -1442,13 +1193,9 @@ public:
         for (size_t k = 0; k < st.pozzi.size(); k++) {
             const Pozzo& pz = st.pozzi[k];
             float top = pz.su ? HUD : FY[pz.alto] - 210, bot = FY[3] + (pz.giu ? 60 : 0);
-            DrawRectangleGradientH((int)(pz.x - LIFT_W / 2 - 6), (int)top, (int)(LIFT_W + 12), (int)(bot - top), Hex(0x000000, 150), Hex(0x000000, 110));
-            for (int lato = -1; lato <= 1; lato += 2) {
-                float rx = pz.x + lato * (LIFT_W / 2 + 2);
-                DrawRectangle((int)rx - 4, (int)top, 8, (int)(bot - top), Hex(0x3a3e48));
-                DrawRectangle((int)rx - 1, (int)top, 2, (int)(bot - top), ConAlfa(luce, 0.5f));
-            }
-            for (float y = top + 20; y < bot; y += 60) DrawLineEx({ pz.x - LIFT_W / 2, y }, { pz.x + LIFT_W / 2, y + 40 }, 2, Hex(0x2a2e38, 120));
+            const float px0 = pz.x - LIFT_W / 2 - 6, la = LIFT_W + 12; materia::Lastra(materia::CEMENTO, { px0, top, la, bot - top }, ::Mescola(muro, BLACK, 0.35f), { px0, top }, 0.7f, 0, 0.2f); DrawRectangleGradientH((int)px0, (int)top, (int)la / 2, (int)(bot - top), Hex(0x000000, 190), Hex(0x000000, 60)); DrawRectangleGradientH((int)(px0 + la / 2), (int)top, (int)la / 2, (int)(bot - top), Hex(0x000000, 60), Hex(0x000000, 170));
+            for (int lato = -1; lato <= 1; lato += 2) { float rx = pz.x + lato * (LIFT_W / 2 + 2); materia::Lastra(materia::METALLO, { rx - 8, top, 16, bot - top }, Hex(0x8a90a0), { rx, top }, 0.5f, 5); DrawRectangle((int)rx - 1, (int)top, 2, (int)(bot - top), ConAlfa(luce, 0.55f)); materia::Asta({ pz.x + lato * 46.0f, top }, { pz.x + lato * 46.0f, bot }, 7, Hex(0x6a7080)); }
+            for (float y = top + 20; y < bot - 30; y += 118) { materia::Lastra(materia::METALLO, { px0 + 14, y, la - 28, 10 }, Hex(0x5a6070), { px0, y }, 0.5f, 3); Bagliore(pz.x, y + 30, 26, ConAlfa(luce, 0.16f)); }
             if (pz.su) Scritta("^", pz.x, HUD + 24, 40, ConAlfa(luce, 0.7f), 0, false);
         }
         // mobili
@@ -1459,13 +1206,15 @@ public:
             bool fatto = perquisito[m.id];
             Color tinta = fatto ? Color{ 150, 150, 165, 255 } : WHITE;
             if (!DisegnaGrafica(MobJ(m.tipo), { m.x, base - h / 2 }, h, "fermo", tempo, false, tinta))
-                DrawTexturePro(gMobili[m.tipo], { 0, 0, (float)gMobili[m.tipo].width, (float)gMobili[m.tipo].height }, { m.x - w / 2 - 10, base - h - 10, w + 20, h + 20 }, { 0, 0 }, 0, tinta);
+                { float me = MezzoMobile(forma) * 100, l = me * 2; const Texture2D& q = gMobili[m.tipo]; materia::Ombra({ m.x - w / 2 - 4, base - 8, w + 8, 10 }, 0.6f, 12); DrawTexturePro(q, { 0, 0, (float)q.width, (float)q.height }, { m.x - me, base - h / 2 - me * 1.0f, l, l }, { 0, 0 }, 0, tinta); }
         }
         // console del Nucleo
         if (st.nucleo) {
             float x = st.nucleoX, b = FY[3];
             Bagliore(x, b - 200, 260, ConAlfa(Hex(0xc870ff), 0.25f + 0.1f * std::sin(tempo * 3)));
-            DrawTexturePro(gNucleo, { 0, 0, 640, 480 }, { x - 160, b - 236, 320, 240 }, { 0, 0 }, 0, WHITE);
+            rlPushMatrix(); rlTranslatef(x, b, 0); rlScalef(0.75f, 0.75f, 1); rlTranslatef(-x, -b, 0);      // deve stare sotto la soletta
+            { const float l = 372; DrawTexturePro(gNucleo, { 0, 0, (float)gNucleo.width, (float)gNucleo.height }, { x - l / 2, b - 137 - l / 2 + 2, l, l }, { 0, 0 }, 0, WHITE); float yy = b - 218 + 4 * std::sin(tempo * 2); Bagliore(x, yy, 130, ConAlfa(Hex(0xb070ff), 0.8f)); Bagliore(x, yy, 60, ConAlfa(WHITE, 0.9f)); for (int i = 0; i < 3; i++) for (int j = 0; j < 28; j++) { float u = j * TAU / 28, w = u + TAU / 28, in = i * 1.05f + tempo * (0.7f + 0.3f * i); auto Q = [&](float v) { float ex = 62 * std::cos(v), ey = 62 * std::sin(v) * std::cos(in); return Vector2{ x + ex * std::cos(i * 1.1f) - ey * std::sin(i * 1.1f), yy + ex * std::sin(i * 1.1f) + ey * std::cos(i * 1.1f) }; }; DrawLineEx(Q(u), Q(w), 3, ConAlfa(i % 2 ? Hex(0xd890ff) : Hex(0x7af0ff), 0.85f)); } if (Vis() < 0.3f) for (int i = 0; i < 1; i++) { float u = Vis(0, TAU), l2 = Vis(70, 120); Vector2 q{ x, yy }; for (int k = 1; k <= 4; k++) { Vector2 e{ x + std::cos(u) * l2 * k / 4 + Vis(-10, 10), yy + std::sin(u) * l2 * k / 4 + Vis(-10, 10) }; DrawLineEx(q, e, 2, ConAlfa(Hex(0xe0f8ff), 0.8f)); q = e; } } }
+            rlPopMatrix();
             Scritta("SALA DEL NUCLEO", x, b - 16, 22, ConAlfa(Hex(0xe0b0ff), 0.95f), 0);
             if (std::fabs(px - x) < 130 && std::fabs(py - b) < 2 && tFineSettore < 0 && !codice) {
                 DrawRectangle((int)x - 150, (int)(b - 206), 300, 32, Hex(0x000000, 160));
@@ -1490,13 +1239,9 @@ public:
                 }
             for (auto& t : tratti) {
                 int x0 = (int)t.first, w = (int)(t.second - t.first);
-                DrawRectangleGradientV(x0, (int)y, w, (int)h, pav, ConAlfa(Color{ (unsigned char)(pav.r / 3), (unsigned char)(pav.g / 3), (unsigned char)(pav.b / 3), 255 }, 1));
-                DrawRectangle(x0, (int)y, w, 3, ConAlfa(WHITE, 0.45f));
-                DrawRectangle(x0, (int)y + 3, w, 2, ConAlfa(luce, 0.35f));
-                if (f < 3) {
-                    DrawRectangle(x0, (int)(y + h - 3), w, 3, Hex(0x000000, 140));
-                    for (int q = x0 + 30; q < x0 + w - 10; q += 90) DrawRectangle(q, (int)(y + 9), 40, 3, Hex(0x000000, 60));
-                }
+                const int pm[6] = { materia::LASTRICO, materia::PIASTRELLE, materia::ASSI, materia::CEMENTO, materia::METALLO, materia::METALLO };
+                if (f < 3) DrawRectangleGradientV(x0, (int)(y + h), w, 26, Hex(0x000000, 130), Hex(0x000000, 0));
+                materia::Lastra(pm[settore % 6], { t.first, y, t.second - t.first, h }, ::Mescola(pav, WHITE, 0.15f), { t.first, y }, 0.5f, 5, f == 3 ? 0.6f : 0.35f); DrawRectangle(x0, (int)y + 4, w, 2, ConAlfa(luce, 0.40f)); if (f < 3) for (int q = x0 + 40; q < x0 + w - 30; q += 160) Bagliore((float)q, y + h, 22, ConAlfa(luce, 0.35f));
                 // strisce di pericolo sul bordo dei pozzi
                 if (f < 3 && w < 1920)
                     for (float bx : { t.first, t.second }) {
@@ -1532,11 +1277,8 @@ public:
             const Pozzo& pz = st.pozzi[k];
             float y = lifts[stanza][k].y;
             float top = pz.su ? HUD : FY[pz.alto] - 210;
-            DrawLineEx({ pz.x - 30, top }, { pz.x - 30, y }, 3, Hex(0x14161c));
-            DrawLineEx({ pz.x + 30, top }, { pz.x + 30, y }, 3, Hex(0x14161c));
-            DrawRectangleGradientV((int)(pz.x - LIFT_W / 2), (int)y, (int)LIFT_W, 22, Hex(0xc8ccd8), Hex(0x4a4e58));
-            for (int q = 0; q < 8; q++) DrawTriangle({ pz.x - LIFT_W / 2 + q * 19.0f, y + 22 }, { pz.x - LIFT_W / 2 + q * 19.0f + 9, y + 22 }, { pz.x - LIFT_W / 2 + q * 19.0f + 9, y + 12 }, Hex(0xffc020));
-            DrawRectangle((int)(pz.x - LIFT_W / 2), (int)y, (int)LIFT_W, 3, WHITE);
+            for (float d : { -46.0f, 46.0f }) materia::Asta({ pz.x + d, top }, { pz.x + d, y }, 5, Hex(0x9aa0ac));
+            materia::Lastra(materia::METALLO, { pz.x - LIFT_W / 2, y, LIFT_W, 24 }, Hex(0xc8ccd8), { pz.x, 0 }, 0.5f, 6); for (int q = 0; q < 8; q++) DrawTriangle({ pz.x - LIFT_W / 2 + q * 19.0f, y + 23 }, { pz.x - LIFT_W / 2 + q * 19.0f + 9, y + 23 }, { pz.x - LIFT_W / 2 + q * 19.0f + 9, y + 13 }, Hex(0xffc020)); materia::Lastra(materia::METALLO, { pz.x - 34, y + 24, 68, 12 }, Hex(0x7a808e), { pz.x, 0 }, 0.5f, 4); if (std::fabs(lifts[stanza][k].y - lifts[stanza][k].dest) > 0.01f && Vis() < 0.35f) { Particella q; q.p = { pz.x + (Vis() < 0.5f ? -1 : 1) * (LIFT_W / 2), y + 10 }; q.v = { Vis(-90, 90), Vis(-40, 120) }; q.vita = q.durata = 0.4f; q.r = 2.5f; q.c = Hex(0xffc070); part.Aggiungi(q); }
             bool muove = std::fabs(lifts[stanza][k].y - lifts[stanza][k].dest) > 0.01f;
             Color lc = muove ? Hex(0xffb03a) : Hex(0x5aff7a);
             for (int lato = -1; lato <= 1; lato += 2) { DrawCircleV({ pz.x + lato * (LIFT_W / 2 - 10), y + 11 }, 4, lc); Bagliore(pz.x + lato * (LIFT_W / 2 - 10), y + 11, 22, ConAlfa(lc, 0.6f)); }
@@ -1545,19 +1287,17 @@ public:
         for (auto& r : robot) {
             int comp = ComportamentoRobot(r.tipo);
             float h = ROB_H[comp];
-            int fot = r.allarme ? 6 : (int)(r.t * 8) % 6;
-            if (comp == 1 && !r.allarme) fot = (int)(r.t * 2) % 6;
-            if (r.tStun > 0) fot = 0;
+            int fot = (int)(r.t * (comp == 2 && r.allarme ? 16 : comp == 1 ? 3 : comp == 4 ? 20 : 9)) % 6; if (r.tStun > 0 || (comp == 0 && r.tPausa > 0)) fot = 0; if (comp == 3) fot = r.aTerra ? 4 : 1;
             Color tinta = r.tStun > 0 ? Color{ 140, 200, 255, 255 } : WHITE;
             Vector2 c = comp == 4 ? Vector2{ r.x, r.y } : Vector2{ r.x, r.y - h / 2 };
             if (comp != 4) DrawEllipse((int)r.x, (int)r.baseY, (int)(ROB_W[comp] * 0.45f), 6, Hex(0x000000, 90));
             if (!DisegnaGrafica(RobJ(r.tipo), c, h * 1.25f, r.allarme ? "attacco|corsa" : "corsa|fermo", r.t, r.dir < 0, tinta)) {
-                float sc = comp == 4 ? 0.72f : h * 1.55f / 260;
-                float oy = comp == 4 ? 30 * 0.72f : 0;
-                Sprite(gRobot[r.tipo][fot], r.x, comp == 4 ? r.y + oy : r.baseY - 118 * sc + (r.y - r.baseY), sc, 0, tinta, r.dir < 0);
+                const Texture2D& q = gRobot[r.tipo][r.allarme || r.tCarica > 0][fot]; float u = comp == 4 ? 122.0f : h * 1.42f / (comp == 2 ? 0.85f : comp == 3 ? 0.98f : 1.15f), l = 1.4f * u; float rot = r.tStun > 0 ? 3 * std::sin(tempo * 30) : comp == 4 ? r.dir * 7.0f : comp == 3 && !r.aTerra ? r.vy * 0.012f * r.dir : 0;
+                DrawTexturePro(q, { 0, 0, r.dir < 0 ? -(float)q.width : (float)q.width, (float)q.height }, { r.x, (comp == 4 ? r.y : r.y - 0.62f * u), l, l }, { l / 2, l / 2 }, rot, tinta); if (comp == 4) { DrawTriangle({ r.x + r.dir * 16.0f, r.y + 12 }, { r.x + r.dir * 10.0f - 46, r.y + 170 }, { r.x + r.dir * 10.0f + 46, r.y + 170 }, ConAlfa(ColoreDi(RobJ(r.tipo), "occhio", Hex(0xb4ff5a)), 0.09f)); }
+                if (r.tStun > 0) for (int k = 0; k < 2; k++) { Vector2 e{ r.x + Vis(-30, 30), r.y - Vis(10, h) }; for (int j = 0; j < 4; j++) { Vector2 g{ e.x + Vis(-18, 18), e.y + Vis(-18, 18) }; DrawLineEx(e, g, 2, Hex(0xb0f4ff)); e = g; } }
             }
             if (comp == 1 && r.tCarica > 0) Bagliore(r.x + r.dir * 40, FY[r.piano] - 70, 40 + r.tCarica * 60, ConAlfa(Hex(0xff3a3a), 0.7f));
-            if (r.allarme && comp != 1) Scritta("!", r.x, r.y - h - 30, 40, Hex(0xff5050), 0);
+            if (r.allarme && comp != 1) Scritta(r.tCaccia > 0 && comp != 2 && comp != 3 ? "?" : "!", r.x, r.y - h - 30, 40, Hex(0xff5050), 0);
             if (r.tStun > 0) Scritta(TextFormat("%.0f", std::ceil(r.tStun)), r.x, (comp == 4 ? r.y : r.y - h) - 34, 26, Hex(0x9af0ff), 0);
             // cono di vista della sentinella
             if (comp == 1 && r.tStun <= 0) {
@@ -1568,7 +1308,7 @@ public:
             }
         }
         // l'agente
-        DisegnaAgente(sx, sy);
+        DisegnaAgente(sx, sy); DisegnaSchegge();
         // suggerimenti per gli ascensori
         int fq = -1;
         if (aTerra && !codice && tFineSettore < 0 && PianoEsatto(py, fq)) {
@@ -1602,7 +1342,7 @@ public:
             bool esterno = (lato == 0 && st.c == 0) || (lato == 1 && st.c == colonne - 1);
             auto Pezzo = [&](float y0, float y1) {
                 if (y1 <= y0) return;
-                DrawRectangleGradientH((int)x, (int)y0, (int)MURO, (int)(y1 - y0), lato ? muro : ConAlfa(muro, 1), Color{ (unsigned char)(muro.r / 2), (unsigned char)(muro.g / 2), (unsigned char)(muro.b / 2), 255 });
+                materia::Lastra(settore % 6 == 4 ? materia::MATTONI : materia::PIETRA, { x, y0, MURO, y1 - y0 }, ::Mescola(muro, WHITE, 0.30f), { x, y0 }, 0.5f, 5); DrawRectangleGradientH((int)x, (int)y0, (int)MURO, (int)(y1 - y0), Hex(0x000000, lato ? 0 : 140), Hex(0x000000, lato ? 140 : 0));
                 DrawRectangle((int)(lato ? x : x + MURO - 4), (int)y0, 4, (int)(y1 - y0), ConAlfa(luce, 0.4f));
             };
             if (d >= 0) {
@@ -1633,24 +1373,24 @@ public:
         bool vis = tInvuln <= 0 || std::fmod(tempo, 0.16f) < 0.10f || tColpito > 0;
         if (!vis) return;
         DrawEllipse((int)px, (int)(aTerra ? py : std::min(FY[3], py + 400)), 26, 5, Hex(0x000000, aTerra ? 100 : 40));
-        int fot = AG_FERMO0 + ((int)(tAnim * 1.5f) % 2);
-        std::string anim = "fermo";
-        if (tColpito > 0) { fot = AG_COLPITO; anim = "colpito|fermo"; }
-        else if (!aTerra) { fot = vy < 0 ? AG_SALTO : AG_CADUTA; anim = vy < 0 ? "salto|fermo" : "caduta|salto|fermo"; }
-        else if (cercando >= 0) { fot = AG_CERCA0 + ((int)(tAnim * 6) % 2); anim = "attacco|fermo"; }
-        else if (std::fabs(vx) > 1) { fot = AG_CORSA0 + ((int)(tAnim * 14) % 8); anim = "corsa|fermo"; }
-        else if (tFineSettore >= 0) { fot = AG_VITTORIA; anim = "vittoria|fermo"; }
+        int fa = 0; float tk = tAnim, ps = 5; std::string anim = "fermo";
+        if (tColpito > 0) { fa = 3; ps = 6; anim = "colpito|fermo"; }
+        else if (!aTerra) { fa = 2; tk = std::max(0.0f, std::min(0.99f, (vy + 500) / 1100)); ps = 6; anim = vy < 0 ? "salto|fermo" : "caduta|salto|fermo"; }
+        else if (cercando >= 0) { fa = 5; ps = 7; anim = "attacco|fermo"; }
+        else if (std::fabs(vx) > 1) { fa = 1; ps = 17; anim = "corsa|fermo"; }
+        else if (tFineSettore >= 0) { fa = 4; ps = 8; anim = "vittoria|fermo"; }
+        else if (tImpulso > 0) { fa = 6; ps = 10; anim = "attacco|fermo"; }
         Bagliore(px, py - 80, 90, ConAlfa(ColoreDi(Gen(), "coloreAccento", Hex(0x4ff0ff)), 0.10f));
         if (capriola) {
             // la capriola: il corpo raccolto ruota attorno al centro
             Vector2 c = { px + sx, py - PL_HT / 2 + sy };
             if (!DisegnaGrafica(Gen(), c, PL_H * 0.8f, "salto|fermo", tempo, dir < 0, WHITE, angolo))
-                Sprite(gAgente[AG_SALTO], c.x, c.y, 0.40f, angolo, WHITE, dir < 0);
+                { for (int k = 2; k >= 0; k--) Sprite(gAgente[2].A(0.2f, 6), c.x - vx * 0.018f * k, c.y - vy * 0.018f * k, 0.52f, angolo - k * 26 * dir, k ? ConAlfa(::Mescola(WHITE, ColoreDi(Gen(), "coloreAccento", Hex(0x4ff0ff)), 0.7f), 0.28f / k) : WHITE, dir < 0); }
             return;
         }
         Vector2 c = { px + sx, py - PL_H / 2 + sy };
         if (!DisegnaGrafica(Gen(), c, PL_H, anim, tAnim, dir < 0))
-            Sprite(gAgente[fot], px + sx, py - 79 + sy, 0.5f, 0, WHITE, dir < 0);
+            Sprite(gAgente[fa].A(tk, ps), px + sx, py - 118 * 0.76f + 2 + sy, 0.76f, 0, WHITE, dir < 0);
     }
 
     void DisegnaHud() {
