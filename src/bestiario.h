@@ -59,6 +59,7 @@ std::unique_ptr<Vivo> CreaDrago(const ColoriDrago& c, float scala, int corporatu
 std::unique_ptr<Vivo> CreaRospo(Color dorso, Color pancia, float scala);
 std::unique_ptr<Vivo> CreaRaganella(Color dorso, Color fianco, Color dita, float scala);
 std::unique_ptr<Vivo> CreaVolpe(Color manto, float scala);
+std::unique_ptr<Vivo> CreaBarrito(Color manto, Color tromba, Color zampe, float scala);     // testa su due zampe, occhi grandi, naso a tromba
 std::unique_ptr<Vivo> CreaMollosso(Color ferro, Color ottone, float scala);     // il mastino di ferro sulla molla
 // Le persone: corporatura vera (circa sette teste e mezza), abiti a strati. L'altezza e' 1 unita'.
 struct Aspetto {
