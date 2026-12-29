@@ -842,8 +842,8 @@ Tutto si fa nella scheda **Gioco arcade**, scegliendo a sinistra la parte e al c
 
 | Cosa | Dove | Campo |
 |---|---|---|
-| L'eroe / la navicella | **Eroi e regole** (o Caccia/Cannone e regole, Eroe e regole, Agente e regole, Gocciolo e regole, Nocciola e regole) | **Grafica** |
-| I nemici | **Nemici** (Insetti, Alieni, Robot; in Gocciolo anche la forma: brace, riccio, fiocco, lucciola, talpa; in Nocciola bruchi, ruspini, Ape Regina e fuchi) | **Grafica** |
+| L'eroe / la navicella | **Eroi e regole** (o Caccia/Cannone e regole, Eroe e regole, Agente e regole, Barrito e regole, Nocciola e regole) | **Grafica** |
+| I nemici | **Nemici** (Insetti, Alieni, Robot; in Barrito anche la creatura: 13 animali e mostri in 3D; in Nocciola bruchi, ruspini, Ape Regina e fuchi) | **Grafica** |
 | I mobili da perquisire (Agente Lince) | **Mobili** | **Grafica** |
 | I boss | **Boss** | **Grafica** |
 | Le persone e le cose delle scene (avventura) | **Elementi delle scene** | **Grafica** |
@@ -875,7 +875,7 @@ opzioni, crediti, salvataggi; si giocano con tastiera, mouse o joypad.
 | **Polvere da Sparo: Commando del West** | run-and-gun in pixel art fine | 10 missioni con boss, due pistoleri (giocatore 2), ostaggi che danno armi, carro corazzato "Bisonte", dinamite |
 | **Il Regno di Querciaverde** | avventura isometrica dipinta | 12 capitoli e 60 località, missioni "!", mercato, ricette, combattimenti, zaino, mappa |
 | **Agente Lince: la Torre di Cobalto** | infiltrazione a stanze, disegnato HD | 6 settori di una torre, stanze con ascensori, 5 robot di guardia, 10 mobili da perquisire, frammenti del codice da ricomporre a tempo |
-| **Gocciolo e la Piramide Arcobaleno** | salti su una piramide di cubi, disegnato HD | 16 livelli in 4 mondi (giardino, dune, ghiacciaio, vulcano), cubi che cambiano colore con 4 regole, 5 nemici, nuvolette di fuga |
+| **Barrito e la Piramide degli Elementi** | salti su una piramide di pietra, personaggi e paesaggi in 3D | 24 livelli in 6 mondi (giardino, spiaggia, ghiaccio, fonderia, isole, castello), gradini che cambiano colore con 4 regole, 5 nemici, nuvolette di fuga, fuoco, ghiaccio, fulmine e terremoto |
 | **Nocciola e il Frutteto Sotterraneo** | scava e raccogli, disegnato HD | 24 livelli in 4 mondi (frutteto di primavera, vigna d'autunno, bosco dei funghi di notte, serra di cristallo), gallerie da scavare, pesi che cadono, bruchi e ruspini, seme rimbalzino, Ape Regina |
 
 **Come si gioca a Querciaverde.** Tutto si fa con un clic: sugli alberi, le rocce, i campi e i pesci per
@@ -909,30 +909,36 @@ stanza, colori, musica, effetti; **Pianta fissa** 0 = le stanze cambiano a ogni 
 pianta), **Robot** (comportamento, velocità, vista), **Mobili** (forma, colore, secondi per perquisire), **Agente e
 regole** (corsa, capriola, secondi persi, impulsi, cosa c'è nei mobili) ed **Effetti sonori**.
 
-**Come si gioca a Gocciolo e la Piramide Arcobaleno.** Gocciolo, una gocciolina d'acqua con un germoglio in testa,
-deve ridare i colori alle piramidi del Regno Arcobaleno. Salta **in diagonale** da un cubo all'altro e ogni cubo su cui
+**Come si gioca a Barrito e la Piramide degli Elementi.** Barrito ha due zampe, una testa con due occhi grandi e il naso a
+tromba. Deve riaccendere gli smalti delle piramidi: salta **in diagonale** da un gradino all'altro e ogni gradino su cui
 atterra cambia colore; in alto, accanto a **COLORA**, vedi il colore di partenza e quello da raggiungere. Quando tutti i
-cubi hanno il colore giusto il livello è finito (bonus, più un bonus per ogni nuvoletta non usata).
+gradini hanno il colore giusto il livello è finito (bonus, più un bonus per ogni nuvoletta non usata).
 **Comandi:** con le frecce **Su** = in alto a destra, **Destra** = in basso a destra, **Giù** = in basso a sinistra,
 **Sinistra** = in alto a sinistra; oppure **due frecce insieme** (o W/A/S/D), la **levetta del joypad in diagonale**,
 o un **clic** dalla parte del cubo dove vuoi saltare. Se salti fuori dalla piramide cadi e perdi una vita.
 **Le regole dei colori** (una per livello): *Un salto basta*; *Due salti* (prima il colore di mezzo, poi quello
 giusto); *Avanti e indietro* (se ripassi su un cubo già fatto torna al colore di partenza); *Il colore torna indietro*
 (due salti, ma ripassando torna al colore di mezzo).
-**La dimostrazione.** Prima di ogni livello un riquadro mostra una piccola piramide: Gocciolo salta avanti e indietro
+**La dimostrazione.** Prima di ogni livello un riquadro mostra una piccola piramide: Barrito salta avanti e indietro
 su due cubi e si vede, salto per salto, come cambiano i colori con la regola di quel livello ("colore di mezzo",
-"colore giusto!", "attento: torna indietro!"). Dura 5 secondi; un tasto o un clic la salta. In **Gocciolo e regole**
+"colore giusto!", "attento: torna indietro!"). Dura 5 secondi; un tasto o un clic la salta. In **Barrito e regole**
 il campo **Dimostrazione prima del livello** ne cambia la durata (0 = niente dimostrazione).
-**I nemici:** la **Brace** rotola giù a caso fino in fondo; la **Ghianda** scende come la brace, in fondo si schiude ed
-esce **Spinello** il riccio, che ti insegue; la **Brinella** ricopre di brina i cubi (tornano al colore di partenza): se
-la prendi fai punti; la **Lucciola d'oro** se la prendi ferma tutti i nemici per qualche secondo (e non fanno male); il
-**Talpone** sbuca dai cubi in basso e sale scavando di lato: quando è fuori non toccarlo.
-**Le nuvolette** ai bordi: salta su una nuvoletta (fuori dal bordo, alla sua altezza) e ti riporta in cima; se Spinello
+**I nemici:** la **Raganella** velenosa scende saltando dalla parte dove sei tu; il **Mollosso**, un mastino di ferro
+montato su una molla, cade schiacciato, in fondo scatta e ti insegue (e cerca di arrivare dove stai per atterrare); lo
+**Spettro** scolora i gradini già fatti e scappa quando ti avvicini: se lo prendi fai punti; lo **Scarabeo d'oro**, se lo
+prendi, ferma tutti i nemici per qualche secondo; il **Ragno** sale dagli angoli in basso e si arrampica di lato verso di te.
+**Gli elementi** arrivano nei livelli avanzati, su un gradino a caso, e valgono **per tutti, nemici compresi**. Il
+gradino avvisa sempre un momento prima. Il **fuoco** (dal livello 13) brucia chi ci sta sopra; il **ghiaccio** (dal
+livello 9) blocca il primo che ci passa; il **fulmine** (dal livello 17) blocca per 5 secondi chi sta sul gradino colpito;
+il **terremoto** (dal livello 21) fa tremare un gradino solo e chi ci sta sopra salta su un gradino vicino. Un nemico
+bloccato non fa male: saltagli addosso e lo butti giù dalla piramide.
+**Le nuvolette** ai bordi: salta su una nuvoletta (fuori dal bordo, alla sua altezza) e ti riporta in cima; se il Mollosso
 ti stava inseguendo salta dietro di te e cade giù (500 punti). Si salva in automatico all'inizio di ogni livello.
-Nello Studio si cambiano **Livelli** (file di cubi da 3 a 9, regola dei colori, i tre colori dei cubi, i lati, il cielo,
-il paesaggio, quante nuvolette, quanti nemici di ogni tipo in campo insieme, secondi fra un arrivo e l'altro, velocità,
-bonus, musica, effetti speciali, sfondo tuo), **Nemici** (forma, colori, comportamento, velocità, punti, grafica tua),
-**Gocciolo e regole** (colori, durata del salto, vite, vite extra, punti, secondi della Lucciola, scritte, musiche) ed
+Nello Studio si cambiano **Livelli** (file di gradini da 3 a 9, regola dei colori, i tre colori, il colore della pietra,
+il paesaggio in 3D, quante volte al minuto arrivano fuoco, ghiaccio, fulmine e terremoto, quante nuvolette, quanti nemici
+di ogni tipo in campo insieme, secondi fra un arrivo e l'altro, velocità, bonus, musica, effetti speciali, sfondo tuo),
+**Nemici** (creatura fra 13, colori, comportamento, velocità, punti, grafica tua), **Barrito e regole** (colori, durata del
+salto, vite, vite extra, punti, secondi di blocco di ghiaccio e fulmine, scritte, musiche) ed
 **Effetti sonori**. Con **Gioco nuovo (1 livello da riempire)** parti da una sola piramide e aggiungi i livelli con **+ Nuovo**.
 
 **Come si gioca a Nocciola e il Frutteto Sotterraneo.** Nocciola, il ghiro minatore con l'elmetto e la lampada,

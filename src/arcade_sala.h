@@ -1,7 +1,7 @@
 // LA SALA GIOCHI: il motore comune dei 50 giochi arcade ispirati ai generi delle sale giochi 1980-1986.
 // Gioco originale di Mario Petramale - Elvantis: nomi, personaggi, grafica, livelli e musica sono nuovi.
 //
-// Ogni gioco della Sala e' un GiocoArcade (come Stellaria o Gocciolo) e ha:
+// Ogni gioco della Sala e' un GiocoArcade (come Stellaria o Barrito) e ha:
 //  - la stessa ossatura: pronti -> gioco -> vita persa / livello finito -> fine, con punti, vite, vita extra,
 //    record, scritte, scosse, particelle e il "regista" (IA adattiva);
 //  - i dati modificabili nello Studio: Livelli (nome, sfondo, musica, effetti, velocita' + i campi del gioco),

@@ -1,5 +1,5 @@
 // Sezione "Gioco arcade" dell'officina: l'editor dei nuovi tipi di gioco (Stellaria, Sciame di Orione,
-// Polvere da Sparo, Querciaverde, Agente Lince, Gocciolo). Ogni gioco descrive le sue parti modificabili con uno schema
+// Polvere da Sparo, Querciaverde, Agente Lince, Barrito). Ogni gioco descrive le sue parti modificabili con uno schema
 // (categorie, elenchi ed i loro campi); qui diventano elenchi, numeri, colori, scelte, brani ed effetti.
 // A destra un'anteprima dal vivo del livello scelto; F5 prova il gioco da quel livello.
 #include "officina.h"

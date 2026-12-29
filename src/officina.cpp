@@ -1097,7 +1097,7 @@ void Officina::Home(Rectangle r) {
     if (Ui::Pulsante({ x + bw + 12 * s, y, bw, bh }, "Apri un gioco")) ApriElenco();
     if (Ui::Pulsante({ x + 2 * (bw + 12 * s), y, bw, bh }, "Salva gioco")) Salva(false);
     if (Ui::Pulsante({ x + 3 * (bw + 12 * s), y, bw, bh }, "Prova il gioco  F5")) AvviaProva();
-    Ui::Aiuto("Stellaria, Sciame di Orione, Polvere da Sparo, Querciaverde, Agente Lince e Gocciolo: aprili, cambiali e crea il loro .exe.");
+    Ui::Aiuto("Stellaria, Sciame di Orione, Polvere da Sparo, Querciaverde, Agente Lince e Barrito: aprili, cambiali e crea il loro .exe.");
     if (Ui::Pulsante({ x + 4 * (bw + 12 * s), y, bw, bh }, "Giochi arcade", true)) Vai(Sezione::Arcade);
     y += bh + 24 * s;
     // Le sezioni come carte.

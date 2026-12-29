@@ -6,7 +6,7 @@
 //   polvere       Polvere da Sparo: Commando del West    run-and-gun in pixel art (10 missioni con boss)
 //   querciaverde  Il Regno di Querciaverde               avventura isometrica dipinta (12 capitoli)
 //   lince         Agente Lince: la Torre di Cobalto      infiltrazione a stanze (6 settori, codice a tempo)
-//   piramide      Gocciolo e la Piramide Arcobaleno     salti su una piramide di cubi colorati (16 livelli)
+//   piramide      Barrito e la Piramide degli Elementi  salti su una piramide di gradini colorati (24 livelli)
 //   frutteto      Nocciola e il Frutteto Sotterraneo    scava gallerie, raccogli frutti, pesi che cadono (24 livelli)
 //
 // Ogni gioco disegna la sua grafica con il Pennello (vettoriale, alta risoluzione) o in pixel art,
