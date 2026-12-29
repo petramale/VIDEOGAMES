@@ -80,6 +80,7 @@ public:
 
     // Effetti sull'intera tela
     void Sfoca(float raggio);
+    void Incolla(const Image& im, float x, float y, float l, float a);   // un'immagine RGBA8 nel riquadro (segue la trasformazione)
     void Disegna(const Tela& altra, float x, float y);   // incolla (con alfa e modo attuali, senza trasformazione)
 
     Image Immagine() const;        // RGBA8 non premoltiplicato

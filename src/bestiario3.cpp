@@ -166,7 +166,6 @@ private:
 // =====================================================================================================
 // LE PERSONE
 // =====================================================================================================
-namespace um { enum { BAC, ADD, TOR, COL, TES, MAN, CDX, SDX, PDX, CSX, SSX, PSX, BDX, ADX, HDX, BSX, ASX, HSX, Q1, Q2, SC1, SC2, BOR, PAL, TOT }; }
 void ModellaUmano(Modello& M, const Aspetto& A) {
     using namespace um; const float dn = A.donna ? 1.0f : 0.0f, sp = A.donna ? 0.090f : 0.106f;     // spalle
     M.ossa.assign(TOT, { -1, { 0, 0, 0 } });
@@ -188,6 +187,8 @@ void ModellaUmano(Modello& M, const Aspetto& A) {
         p.Uovo(b + 2, { 0.016f, 0.480f, (sp + 0.022f) * z }, { 0.0170f, 0.0235f, 0.0105f }, pe, 0.008f); for (int d = 0; d < 4; d++) { float dx = (d - 1.5f) * 0.0085f; p.Arto(b + 2, { 0.018f + dx, 0.464f, (sp + 0.022f) * z }, { 0.024f + dx, 0.440f - (d == 1 || d == 2 ? 0.005f : 0), (sp + 0.016f) * z }, 0.0055f, 0.0045f, pe, 0.003f); } p.Arto(b + 2, { 0.028f, 0.492f, (sp + 0.018f) * z }, { 0.040f, 0.466f, (sp + 0.010f) * z }, 0.0062f, 0.0048f, pe, 0.004f);
     }
     p.dipingi = [=](Vector3 q, Vector3 n, Color b) {
+        if (A.conGuanti && q.y < 0.522f && q.y > 0.40f) return Mescola(A.guanti, BLACK, Lim(-n.y * 0.2f, 0, 0.2f));
+        if (A.sporco && q.y > 0.86f) b = Mescola(b, { 34, 30, 28, 255 }, Lim((std::sin(q.x * 90 + 2) * std::sin(q.y * 80) + std::sin(q.z * 85 + q.y * 40) - 0.4f) * 0.9f, 0, 0.55f));
         if (q.y > 0.87f && q.x > 0.02f) { float az = std::fabs(q.z);
             b = Mescola(b, ro_, 0.55f * std::exp(-(std::pow((q.y - 0.915f) / 0.012f, 2.0f) + std::pow((az - 0.027f) / 0.011f, 2.0f)))); b = Mescola(b, ro_, 0.35f * std::exp(-(std::pow((q.y - 0.915f) / 0.007f, 2.0f) + std::pow(az / 0.008f, 2.0f))) * (q.x > 0.06f));
             float lb = 0.8975f - 0.0006f + az * 0.10f; if (q.x > 0.045f && az < 0.0150f) { float d = std::fabs(q.y - lb); b = Mescola(b, la, Lim((0.0062f * (1 - az * 38) - d) * 900, 0, 1)); b = Mescola(b, { 70, 22, 22, 255 }, Lim((0.0010f - std::fabs(q.y - 0.8975f)) * 1600, 0, 0.8f)); }
@@ -198,17 +199,20 @@ void ModellaUmano(Modello& M, const Aspetto& A) {
     Pelle& pa = M.Nuova(scu::PELLE, 0.0022f, 0.5f, 0.5f); for (float z : { 1.0f, -1.0f }) pa.Palla(PAL, { 0.0452f, 0.9366f, 0.0190f * z }, 0.0106f, Mescola(pe, { 90, 44, 36, 255 }, 0.40f), 0.001f); pa.Togli({ 0.0600f, 0.9358f, 0 }, { 0.0170f, 0.0050f, 0.2f }, 0.0008f);
     // ---- capelli
     Pelle& h = M.Nuova(scu::PELO, 0.0074f, 0.55f, 0.45f); Color ca = A.capelli;
-    h.Uovo(TES, { -0.006f, 0.957f, 0 }, { 0.0640f, 0.0545f, 0.0545f }, ca, 0.01f); if (A.donna) h.Uovo(TES, { -0.028f, 0.925f, 0 }, { 0.040f, 0.050f, 0.049f }, ca, 0.02f); h.Togli({ 0.070f, 0.918f, 0 }, { 0.056f, 0.052f, 0.056f }, 0.006f, { 0, 0, 10 }); for (float z : { 1.0f, -1.0f }) h.Togli({ 0.018f, 0.905f, 0.062f * z }, { 0.040f, 0.042f, 0.022f }, 0.005f);
-    if (A.donna) { h.Palla(Q1, { -0.062f, 0.962f, 0 }, 0.018f, ca, 0.012f); h.Arto(Q1, { -0.066f, 0.960f, 0 }, { -0.092f, 0.890f, 0 }, 0.019f, 0.026f, ca, 0.012f); h.Arto(Q2, { -0.092f, 0.890f, 0 }, { -0.088f, 0.790f, 0 }, 0.026f, 0.006f, ca, 0.012f); }
+    const int taglio = A.taglio >= 0 ? A.taglio : A.donna ? 1 : 0; const bool folti = taglio == 1 || taglio == 2, elmo = A.cappello == "cavaliere";
+    if (taglio != 4 && !elmo) {
+    h.Uovo(TES, { -0.006f, 0.957f, 0 }, { 0.0640f, 0.0545f, 0.0545f }, ca, 0.01f); if (folti) h.Uovo(TES, { -0.028f, 0.925f, 0 }, { 0.040f, 0.050f, 0.049f }, ca, 0.02f); h.Togli({ 0.070f, 0.918f, 0 }, { 0.056f, 0.052f, 0.056f }, 0.006f, { 0, 0, 10 }); for (float z : { 1.0f, -1.0f }) h.Togli({ 0.018f, 0.905f, 0.062f * z }, { 0.040f, 0.042f, 0.022f }, 0.005f);
+    if (taglio == 2) { h.Uovo(Q1, { -0.050f, 0.900f, 0 }, { 0.034f, 0.070f, 0.052f }, ca, 0.02f); h.Uovo(Q2, { -0.058f, 0.835f, 0 }, { 0.022f, 0.050f, 0.046f }, ca, 0.02f); }
+    if (taglio == 1) { h.Palla(Q1, { -0.062f, 0.962f, 0 }, 0.018f, ca, 0.012f); h.Arto(Q1, { -0.066f, 0.960f, 0 }, { -0.092f, 0.890f, 0 }, 0.019f, 0.026f, ca, 0.012f); h.Arto(Q2, { -0.092f, 0.890f, 0 }, { -0.088f, 0.790f, 0 }, 0.026f, 0.006f, ca, 0.012f); }
     h.dipingi = [=](Vector3 q, Vector3 n, Color b) { float s = std::sin((std::atan2(q.z, q.x + 0.02f) + q.y * 6) * 46); return Mescola(Mescola(b, cs, 0.25f + 0.25f * s), WHITE, Lim(n.y * 0.10f, 0, 0.1f)); };
-    Pelle::Aculei ac{ 1500, 0.034f, 0.0010f, { -0.75f, -0.8f, 0 }, 4.5f, cs, Mescola(ca, { 255, 200, 140, 255 }, 0.15f), [](Vector3 q, Vector3) { return q.x < 0.012f ? 1.0f : 0.0f; }, false }; h.aculei.push_back(ac);
+    Pelle::Aculei ac{ 1500, 0.034f, 0.0010f, { -0.75f, -0.8f, 0 }, 4.5f, cs, Mescola(ca, { 255, 200, 140, 255 }, 0.15f), [](Vector3 q, Vector3) { return q.x < 0.012f ? 1.0f : 0.0f; }, false }; if (taglio == 3) { ac.quanti = 900; ac.lungo = 0.050f; ac.raggio = 0.0022f; ac.verso = { -0.3f, 0.6f, 0 }; ac.piega = 1.2f; ac.dove = [](Vector3 q, Vector3) { return q.y > 0.935f ? 1.0f : 0.25f; }; } h.aculei.push_back(ac); }
     // ---- camicia, calzoni
     Pelle& s = M.Nuova(scu::STOFFA, 0.0092f, 0.9f, 0.35f); Color cm = A.camicia, pz = A.pantaloni;
     s.Uovo(TOR, { -0.004f, 0.735f, 0 }, { 0.060f, 0.080f, 0.084f + 0.012f * (1 - dn) }, cm, 0.03f); s.Uovo(ADD, { 0, 0.640f, 0 }, { 0.049f, 0.070f, 0.063f + 0.010f * (1 - dn) }, cm, 0.04f); if (A.donna) for (float z : { 1.0f, -1.0f }) s.Uovo(TOR, { 0.036f, 0.728f, 0.034f * z }, { 0.032f, 0.032f, 0.034f }, cm, 0.02f);
     s.Togli({ 0.055f, 0.825f, 0 }, { 0.050f, 0.050f, 0.022f }, 0.006f);
-    for (int l = 0; l < 2; l++) { float z = l ? -1.0f : 1.0f; int b = l ? BSX : BDX; s.Palla(b, { -0.008f, 0.785f, sp * z }, 0.036f, cm, 0.02f); s.Arto(b, { -0.008f, 0.785f, sp * z }, { -0.018f, 0.650f, (sp + 0.018f) * z }, 0.034f, 0.027f, cm, 0.015f); s.Arto(b, { -0.017f, 0.664f, (sp + 0.017f) * z }, { -0.019f, 0.645f, (sp + 0.018f) * z }, 0.0305f, 0.0305f, cm, 0.004f); }
+    for (int l = 0; l < 2; l++) { float z = l ? -1.0f : 1.0f; int b = l ? BSX : BDX; const Color ma_ = A.bracciaNude ? pe : cm; s.Palla(b, { -0.008f, 0.785f, sp * z }, A.bracciaNude ? 0.031f : 0.036f, ma_, 0.02f); s.Arto(b, { -0.008f, 0.785f, sp * z }, { -0.018f, 0.650f, (sp + 0.018f) * z }, 0.034f, 0.027f, ma_, 0.015f); s.Arto(b, { -0.017f, 0.664f, (sp + 0.017f) * z }, { -0.019f, 0.645f, (sp + 0.018f) * z }, 0.0305f, 0.0305f, ma_, 0.004f); }
     Pelle& c = M.Nuova(scu::STOFFA, 0.0096f, 0.95f, 0.4f); c.Uovo(BAC, { -0.006f, 0.535f, 0 }, { 0.060f, 0.052f, 0.074f + 0.004f * dn }, pz, 0.03f); c.Uovo(BAC, { -0.022f, 0.505f, 0 }, { 0.050f, 0.046f, 0.070f }, pz, 0.03f);
-    for (int l = 0; l < 2; l++) { float z = l ? -1.0f : 1.0f; int k = l ? CSX : CDX; Pelle& c = M.Nuova(scu::STOFFA, 0.0092f, 0.95f, 0.4f); c.Arto(k, { -0.002f, 0.500f, 0.044f * z }, { 0.012f, 0.285f, 0.047f * z }, 0.049f, 0.034f, pz, 0.02f); c.Uovo(k, { 0.008f, 0.410f, 0.047f * z }, { 0.046f, 0.085f, 0.043f }, pz, 0.02f); c.Arto(k + 1, { 0.012f, 0.285f, 0.047f * z }, { -0.006f, 0.160f, 0.047f * z }, 0.034f, 0.031f, pz, 0.012f); c.Cassa(k, { 0.0f, 0.385f, 0.088f * z }, { 0.024f, 0.030f, 0.007f }, 0.006f, Mescola(pz, BLACK, 0.15f), 0.004f); }
+    for (int l = 0; l < 2; l++) { float z = l ? -1.0f : 1.0f; int k = l ? CSX : CDX; const Color pz2 = A.gambeNude ? pe : pz; Pelle& c = M.Nuova(scu::STOFFA, 0.0092f, 0.95f, 0.4f); c.Arto(k, { -0.002f, 0.500f, 0.044f * z }, { 0.012f, 0.285f, 0.047f * z }, 0.049f, 0.034f, pz, 0.02f); c.Uovo(k, { 0.008f, 0.410f, 0.047f * z }, { 0.046f, 0.085f, 0.043f }, pz, 0.02f); c.Arto(k + 1, { 0.012f, 0.285f, 0.047f * z }, { -0.006f, 0.160f, 0.047f * z }, 0.034f, 0.031f, pz2, 0.012f); c.Cassa(k, { 0.0f, 0.385f, 0.088f * z }, { 0.024f, 0.030f, 0.007f }, 0.006f, Mescola(pz2, BLACK, 0.15f), 0.004f); }
     if (A.conSciarpa) { Color r = A.sciarpa; Pelle& f = M.Nuova(scu::STOFFA, 0.0082f, 0.95f, 0.35f); for (int i = 0; i < 12; i++) { float a = i * TAU / 12, b = (i + 1) * TAU / 12; auto Q = [&](float u) { return Vector3{ -0.004f + 0.042f * std::cos(u), 0.826f - 0.010f * std::cos(u) + 0.004f * std::sin(u * 3), 0.046f * std::sin(u) }; }; f.Arto(COL, Q(a), Q(b), 0.0165f, 0.0165f, r, 0.008f); }
         f.Cassa(SC1, { -0.066f, 0.785f, 0.030f }, { 0.007f, 0.045f, 0.022f }, 0.006f, r, 0.012f, { 0, 0, -24 }); f.Cassa(SC2, { -0.094f, 0.710f, 0.033f }, { 0.006f, 0.046f, 0.024f }, 0.005f, r, 0.012f, { 0, 0, -16 }); }
     // ---- cuoio: giacca aperta, cintura, stivali, borsa
@@ -217,9 +221,10 @@ void ModellaUmano(Modello& M, const Aspetto& A) {
     g.dipingi = [=](Vector3 q, Vector3, Color b) { return Mescola(b, { 196, 150, 100, 255 }, Lim(std::sin(q.x * 70 + q.y * 53) * std::sin(q.z * 61 + q.y * 31) - 0.45f, 0, 0.3f)); };
     for (int l = 0; l < 2; l++) { float z = l ? -1.0f : 1.0f; int k = (l ? CSX : CDX) + 1; g.Arto(k, { 0.004f, 0.205f, 0.047f * z }, { -0.010f, 0.070f, 0.047f * z }, 0.0365f, 0.0265f, st, 0.006f); g.Arto(k, { 0.005f, 0.212f, 0.047f * z }, { 0.004f, 0.200f, 0.047f * z }, 0.0400f, 0.0400f, Mescola(st, { 200, 150, 100, 255 }, 0.2f), 0.004f);
         g.Uovo(k + 1, { -0.010f, 0.045f, 0.047f * z }, { 0.031f, 0.038f, 0.026f }, st, 0.012f); g.Arto(k + 1, { 0.0f, 0.036f, 0.047f * z }, { 0.066f, 0.024f, 0.051f * z }, 0.0265f, 0.0225f, st, 0.014f); g.Cassa(k + 1, { 0.024f, 0.0070f, 0.049f * z }, { 0.066f, 0.0070f, 0.026f }, 0.006f, Mescola(st, BLACK, 0.6f), 0.004f); }
-    Pelle& ci = M.Nuova(scu::CUOIO, 0.0088f, 0.4f, 0.8f); Color cc = Mescola(st, { 150, 96, 50, 255 }, 0.35f); ci.Uovo(BAC, { -0.004f, 0.578f, 0 }, { 0.0605f, 0.0150f, 0.0730f }, cc, 0.004f);
+    Pelle& ci = M.Nuova(scu::CUOIO, 0.0088f, 0.4f, 0.8f); Color cc = A.conCintura ? A.cintura : Mescola(st, { 150, 96, 50, 255 }, 0.35f); ci.Uovo(BAC, { -0.004f, 0.578f, 0 }, { 0.0605f, 0.0150f, 0.0730f }, cc, 0.004f);
     if (A.conBorsa) { ci.Cassa(BOR, { -0.030f, 0.500f, 0.098f }, { 0.046f, 0.038f, 0.017f }, 0.012f, cc, 0.006f); ci.Cassa(BOR, { -0.030f, 0.518f, 0.113f }, { 0.048f, 0.024f, 0.007f }, 0.006f, Mescola(cc, BLACK, 0.18f), 0.004f); for (int i = 0; i < 10; i++) { auto Q = [&](float u) { float a = u * PI; return Vector3{ (i < 99 ? 0.074f : 0) * std::sin(a) * 1.0f - 0.004f, 0.560f + 0.250f * u, 0.090f - 0.150f * u }; }; if (A.conGiacca) ci.Arto(i < 3 ? ADD : TOR, Q(i / 10.0f), Q((i + 1) / 10.0f), 0.0065f, 0.0065f, cc, 0.003f); } }
     Pelle& mt = M.Nuova(scu::METALLO, 0.0060f, 0.3f); mt.Cassa(BAC, { 0.060f, 0.578f, 0 }, { 0.0035f, 0.0115f, 0.0130f }, 0.003f, { 200, 166, 92, 255 }, 0.002f); if (A.conBorsa) mt.Cassa(BOR, { -0.030f, 0.500f, 0.122f }, { 0.006f, 0.008f, 0.003f }, 0.002f, { 200, 166, 92, 255 }, 0.002f);
+    Corredo(M, A);
 }
 class Umano : public Vivo {
 public:
@@ -243,6 +248,14 @@ public:
         if (m.azione == FESTA) { float s = std::sin(ta * 9); R[BDX].z = 165 + 12 * s; R[BSX].z = 160 - 12 * s; R[BDX].x = 16; R[BSX].x = -16; R[BDX + 1].z = 16; R[BSX + 1].z = 16; R[TES].z += 10; S[BAC].y += 0.02f * std::fabs(s); }
         if (m.azione == ATTACCO) { float c = Lim(ta / 0.10f, 0, 1), r = 1 - Lim((ta - 0.20f) / 0.2f, 0, 1); R[BDX].z = 88 * c * r; R[BDX + 1].z = 70 * (1 - c); R[TOR].y = -26 * c * r; R[ADD].y = -14 * c * r; }
         if (m.azione == PRESO || m.azione == COLPITO) { rolla = 24 * std::sin(ta * 4); for (int c : { CDX, CSX }) { R[c].z = 20 + 32 * std::sin(ta * 11 + c); R[c + 1].z = -46; } for (int b : { BDX, BSX }) { R[b].z = 110 + 34 * std::sin(ta * 14 + b); R[b + 1].z = 26; } R[TES].z += 14; }
+        if (m.azione == SALE) {      // sulla scala: una mano e il piede opposto alla volta
+            float s = std::sin(ta * TAU); S[BAC] = { 0.02f, 0.006f * std::fabs(s), 0 }; for (int b : { BAC, ADD, TOR, COL }) R[b] = { 0, 0, 0 }; R[TES] = { 0, 0, 12 };
+            for (int l = 0; l < 2; l++) { float q = l ? -s : s; int c = l ? CSX : CDX, b = l ? BSX : BDX; R[c] = { 0, 0, 34 + 26 * q }; R[c + 1] = { 0, 0, -48 - 36 * q }; R[c + 2] = { 0, 0, 14 + 10 * q }; R[b] = { 0, 0, 118 - 26 * q }; R[b + 1] = { 0, 0, 42 + 26 * q }; }
+        }
+        if (m.azione == SEDUTO) {
+            S[BAC] = { -0.05f, -0.215f, 0 }; R[BAC] = { 0, 0, 0 };
+            for (int l = 0; l < 2; l++) { int c = l ? CSX : CDX, b = l ? BSX : BDX; R[c] = { 0, 0, 84 }; R[c + 1] = { 0, 0, -82 }; R[c + 2] = { 0, 0, 0 }; R[b] = { 0, 0, 34 + 2 * resp }; R[b + 1] = { 0, 0, 48 }; }
+        }
         R[PAL].z = -3 - 40 * chiusi;
     }
 private:
@@ -253,7 +266,7 @@ template <class C> std::unique_ptr<Vivo> Fa(const std::string& n, float s, const
 std::unique_ptr<Vivo> CreaVolpe(Color m, float s) { return Fa<Volpe>("volpe" + Chiave(m), s, [&](Modello& M) { ModellaVolpe(M, m); }); }
 std::unique_ptr<Vivo> CreaMollosso(Color f, Color o, float s) { return Fa<Mollosso>("mollosso" + Chiave(f) + Chiave(o), s, [&](Modello& M) { ModellaMollosso(M, f, o); }); }
 std::unique_ptr<Vivo> CreaUmano(const Aspetto& a, float s) {
-    std::string n = "umano"; for (Color c : { a.pelle, a.capelli, a.iride, a.camicia, a.giacca, a.pantaloni, a.stivali, a.sciarpa }) n += Chiave(c); n += std::string(a.donna ? "d" : "u") + (a.conGiacca ? "g" : "") + (a.conSciarpa ? "s" : "") + (a.conBorsa ? "b" : "");
+    std::string n = "umano"; for (Color c : { a.pelle, a.capelli, a.iride, a.camicia, a.giacca, a.pantaloni, a.stivali, a.sciarpa }) n += Chiave(c); n += std::string(a.donna ? "d" : "u") + (a.conGiacca ? "g" : "") + (a.conSciarpa ? "s" : "") + (a.conBorsa ? "b" : ""); n += a.Firma();
     return Fa<Umano>(n, s, [&](Modello& M) { ModellaUmano(M, a); });
 }
 }  // namespace bestie

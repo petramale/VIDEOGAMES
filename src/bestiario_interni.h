@@ -11,6 +11,9 @@ namespace bestie {
 using scu::Modello;
 using scu::Pelle;
 constexpr float TAU = 6.2831853f;
+// le ossa delle persone
+namespace um { enum { BAC, ADD, TOR, COL, TES, MAN, CDX, SDX, PDX, CSX, SSX, PSX, BDX, ADX, HDX, BSX, ASX, HSX, Q1, Q2, SC1, SC2, BOR, PAL, TOT }; }
+void Corredo(Modello& M, const Aspetto& A);     // cappelli, attrezzi, armature, grembiuli (bestiario5.cpp)
 inline float Lim(float v, float a, float b) { return v < a ? a : v > b ? b : v; }
 inline std::string Chiave(Color c) { return "_" + std::to_string(c.r) + "." + std::to_string(c.g) + "." + std::to_string(c.b); }
 std::map<std::string, std::shared_ptr<Modello>>& Archivio();

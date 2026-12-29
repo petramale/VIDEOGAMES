@@ -44,6 +44,8 @@ public:
     Pelle& Uovo(int osso, Vector3 c, Vector3 semi, Color col, float k = 0.06f, Vector3 rotGradi = { 0, 0, 0 });
     Pelle& Arto(int osso, Vector3 a, Vector3 b, float ra, float rb, Color col, float k = 0.05f);
     Pelle& Cassa(int osso, Vector3 c, Vector3 semi, float tondo, Color col, float k = 0.02f, Vector3 rotGradi = { 0, 0, 0 });
+    // cilindro lungo y: raggio in basso 'giu', in alto 'su' (cappelli, manici, barattoli)
+    Pelle& Cilindro(int osso, Vector3 c, float giu, float su, float mezzo, float tondo, Color col, float k = 0.01f, Vector3 rotGradi = { 0, 0, 0 });
     Pelle& Togli(Vector3 c, Vector3 semi, float k = 0.02f, Vector3 rotGradi = { 0, 0, 0 });    // scava un uovo
     // colora ogni punto della pelle (macchie, pancia chiara, strisce)
     std::function<Color(Vector3 p, Vector3 n, Color base)> dipingi;

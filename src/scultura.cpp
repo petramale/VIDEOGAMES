@@ -31,6 +31,9 @@ Pelle& Pelle::Arto(int o, Vector3 a, Vector3 b, float ra, float rb, Color col, f
 Pelle& Pelle::Cassa(int o, Vector3 c, Vector3 s, float t, Color col, float k, Vector3 g) {
     Prim p{}; p.osso = o; p.tipo = 2; p.a = c; p.b = s; p.r1 = t; p.k = k; p.col = col; Assi(g, p.x, p.y, p.z); forme.push_back(p); return *this;
 }
+Pelle& Pelle::Cilindro(int o, Vector3 c, float giu, float su, float m, float t, Color col, float k, Vector3 g) {
+    float r = std::max(giu, su); Prim p{}; p.osso = o; p.tipo = 3; p.a = c; p.b = V3(r, m, r); p.r1 = t; p.r2 = (su - giu) / 2; p.k = k; p.col = col; Assi(g, p.x, p.y, p.z); forme.push_back(p); return *this;
+}
 Pelle& Pelle::Togli(Vector3 c, Vector3 s, float k, Vector3 g) {
     Prim p{}; p.osso = -1; p.tipo = 0; p.a = c; p.b = s; p.k = k; p.togli = true; Assi(g, p.x, p.y, p.z); forme.push_back(p); return *this;
 }
@@ -46,6 +49,10 @@ static float DistPrim(const Pelle::Prim& f, Vector3 p) {
         float k0 = Lung(u), k1 = Lung(w);
         if (k1 < 1e-6f) return -std::min(f.b.x, std::min(f.b.y, f.b.z));
         return k0 * (k0 - 1) / k1;
+    }
+    if (f.tipo == 3) {
+        float r = f.b.x - std::fabs(f.r2) + f.r2 * LimF(q.y / f.b.y, -1, 1), dx = std::hypot(q.x, q.z) - r + f.r1, dy = std::fabs(q.y) - f.b.y + f.r1;
+        return std::hypot(std::max(dx, 0.0f), std::max(dy, 0.0f)) + std::min(std::max(dx, dy), 0.0f) - f.r1;
     }
     Vector3 e = V3(std::fabs(q.x) - f.b.x + f.r1, std::fabs(q.y) - f.b.y + f.r1, std::fabs(q.z) - f.b.z + f.r1);
     Vector3 m = V3(std::max(e.x, 0.0f), std::max(e.y, 0.0f), std::max(e.z, 0.0f));

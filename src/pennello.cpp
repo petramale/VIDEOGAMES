@@ -343,6 +343,29 @@ void Tela::Pulisci() { std::fill(px.begin(), px.end(), 0.f); }
 
 void Tela::Sfoca(float raggio) { SfocaCanale(px, w, h, w, 4, std::max(1, (int)(raggio * 0.6f))); }
 
+void Tela::Incolla(const Image& im, float x, float y, float l, float a) {
+    if (!im.data || im.format != PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 || l == 0 || a == 0) return;
+    const Matrice& m = matrice; float det = m.a * m.d - m.b * m.c; if (std::fabs(det) < 1e-9f) return;
+    float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
+    for (int i = 0; i < 4; i++) { Vector2 p = m.Applica(x + (i & 1 ? l : 0), y + (i & 2 ? a : 0)); x0 = std::min(x0, p.x); x1 = std::max(x1, p.x); y0 = std::min(y0, p.y); y1 = std::max(y1, p.y); }
+    int ix0 = std::max(0, (int)std::floor(x0)), iy0 = std::max(0, (int)std::floor(y0)), ix1 = std::min(w, (int)std::ceil(x1)), iy1 = std::min(h, (int)std::ceil(y1));
+    const unsigned char* s = (const unsigned char*)im.data;
+    int n = std::max(1, std::min(6, (int)std::ceil(im.width / std::max(1.0f, std::fabs(l) * std::sqrt(std::fabs(det)))))) + 1;      // campioni per lato in ogni pixel
+    for (int py = iy0; py < iy1; py++) for (int px_ = ix0; px_ < ix1; px_++) {
+        float c[4] = { 0, 0, 0, 0 };
+        for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) {
+            float X = px_ + (i + 0.5f) / n - m.e, Y = py + (j + 0.5f) / n - m.f, ux = (m.d * X - m.c * Y) / det, uy = (m.a * Y - m.b * X) / det;
+            float fx = (ux - x) / l * im.width, fy = (uy - y) / a * im.height; if (fx < 0 || fy < 0) continue; int sx = (int)fx, sy = (int)fy; if (sx >= im.width || sy >= im.height) continue;
+            const unsigned char* q = s + ((size_t)sy * im.width + sx) * 4; float al = q[3] / 255.0f; c[0] += q[0] / 255.0f * al; c[1] += q[1] / 255.0f * al; c[2] += q[2] / 255.0f * al; c[3] += al;
+        }
+        float k = alfaGlobale / (n * n), al = c[3] * k; if (al <= 0) continue;
+        if (haRitaglio && !ritaglio.empty()) { float r = ritaglio[(size_t)py * w + px_]; k *= r; al *= r; }
+        float* d = &px[((size_t)py * w + px_) * 4];
+        if (modo == Modo::Somma) { for (int i = 0; i < 3; i++) d[i] = std::min(1.f, d[i] + c[i] * k); d[3] = std::min(1.f, d[3] + al); }
+        else { float q = 1 - al; for (int i = 0; i < 3; i++) d[i] = c[i] * k + d[i] * q; d[3] = al + d[3] * q; }
+    }
+}
+
 void Tela::Disegna(const Tela& o, float fx, float fy) {
     int ox = (int)std::lround(fx), oy = (int)std::lround(fy);
     for (int y = 0; y < o.h; y++) {

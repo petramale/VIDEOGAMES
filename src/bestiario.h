@@ -13,7 +13,7 @@ struct Molla {
     void Segui(float meta, float dt, float k, float c) { int n = 1 + (int)(dt * 240); float h = dt / n; for (int i = 0; i < n; i++) { v += ((meta - x) * k - v * c) * h; x += v * h; } }
 };
 
-enum Azione { FERMO, ATTACCO, CARICA, COLPITO, FESTA, STORDITO, PRESO, SPAVENTO, RUGGITO };
+enum Azione { FERMO, ATTACCO, CARICA, COLPITO, FESTA, STORDITO, PRESO, SPAVENTO, RUGGITO, SALE, SEDUTO };
 
 struct Moto {
     Vector2 pos{ 0, 0 };        // piedi, in pixel dello schermo
@@ -66,6 +66,13 @@ struct Aspetto {
     Color pelle{ 222, 170, 134, 255 }, capelli{ 104, 48, 24, 255 }, iride{ 70, 130, 90, 255 };
     Color camicia{ 206, 192, 160, 255 }, giacca{ 112, 64, 34, 255 }, pantaloni{ 92, 84, 62, 255 }, stivali{ 66, 42, 28, 255 }, sciarpa{ 176, 36, 30, 255 };
     bool donna = true, conGiacca = true, conSciarpa = true, conBorsa = true;
+    // il corredo dei mestieri (vuoto = niente)
+    std::string cappello;       // carta, minatore, coloniale, cavaliere, cappuccio, mago, giullare, lavoro, cilindro, cuoco, fascia, elmetto, visiera, basco, bandana, berretto, postino, gnomo, corona, pilota
+    std::string oggetto;        // rullo, zappa, lanterna, spada, arco, ampolla, chiave, scopino, spargifarina, pala, lancia, ascia, fucile, blaster, coltello, granita, spruzzino, martello, lettera, bastone
+    Color coloreCappello{ 242, 193, 46, 255 }, pennacchio{ 216, 52, 42, 255 }, guanti{ 90, 70, 50, 255 }, cintura{ 90, 60, 34, 255 }, scudo{ 200, 52, 42, 255 };
+    bool conGuanti = false, conCintura = false, conScudo = false, conSalopette = false, gambeNude = false, bracciaNude = false, baffi = false, sporco = false, macchie = false;
+    int taglio = -1;            // capelli: 0 corti, 1 coda, 2 lunghi, 3 spettinati, 4 niente (-1 = secondo 'donna')
+    std::string Firma() const;
 };
 std::unique_ptr<Vivo> CreaUmano(const Aspetto& a, float scala);
 std::unique_ptr<Vivo> CreaPipistrello(Color pelo, Color ali, float scala);
