@@ -7,7 +7,6 @@ namespace {
 // =====================================================================================================
 // LA VOLPE: pelo folto, zampe scure, coda grande; cammina, galoppa, salta raccolta e atterra sulle zampe davanti.
 // =====================================================================================================
-namespace vo { enum { BAC, SCH, TOR, COL, TES, MAN, ORD, ORS, K1, K2, K3, K4, CDX, SDX, PDX, CSX, SSX, PSX, BDX, ADX, HDX, BSX, ASX, HSX, PAL, TOT }; }
 void ModellaVolpe(Modello& M, Color ma) {
     using namespace vo;
     M.ossa.assign(TOT, { -1, { 0, 0, 0 } });
@@ -60,7 +59,8 @@ class Volpe : public Vivo {
 public:
     Volpe(std::shared_ptr<Modello> mo, float s) : M(mo) { scala = s; lunghezzaPasso = 1.25f; giro = 30; pupilla = 0.45f; }
     const Modello& Mod() const override { return *M; }
-    void Riquadro(scu::Attore& a) const override { a.centro = { -0.14f, 0.40f }; a.mezzo = 0.92f; }
+    void Riquadro(scu::Attore& a) const override { a.centro = { cx, cy }; a.mezzo = mz; }
+    void Taglia(float passo_, bool r, float alt, float lun) { lunghezzaPasso = passo_; ritto = r; cx = -0.10f; cy = r ? 0.62f : alt * 0.55f; mz = std::max(lun, r ? 1.05f : alt); kz = alt / 0.80f; }
     // zampa davanti: spalla, gomito (piega indietro), polso
     void Davanti(int b, float ph, float k, float w, float amp, Vector2 volo, float ang) {
         using namespace vo; ph -= std::floor(ph); float px, py, a;
@@ -91,9 +91,17 @@ public:
         if (m.azione == ATTACCO) bocca = 34 * std::sin(Lim(m.tAzione / 0.3f, 0, 1) * PI); if (m.azione == RUGGITO) bocca = 26;
         if (m.azione == FESTA) { float s = std::fabs(std::sin(m.tAzione * 7)); S[BAC].y -= 0.02f; R[K1].y += 28 * std::sin(m.tAzione * 16); R[TES].z += 14 * s; bocca = 16; }
         if (m.azione == PRESO || m.azione == COLPITO) { rolla = 20 * std::sin(m.tAzione * 5); for (int c : { CDX, CSX, BDX, BSX }) R[c].z += 26 * std::sin(m.tAzione * 12 + c); bocca = 20; }
+        if (ritto && (m.azione == RUGGITO || m.azione == ATTACCO || m.azione == CARICA || m.azione == FESTA)) {      // in piedi sulle zampe di dietro
+            float u = Lim(m.tAzione / 0.35f, 0, 1), e = u * u * (3 - 2 * u), q = m.azione == ATTACCO ? std::sin(Lim(m.tAzione / 0.5f, 0, 1) * PI) : 0.5f + 0.5f * std::sin(m.tAzione * 6);
+            R[BAC].z = 58 * e; R[SCH].z = 10 * e; R[TOR].z = (8 - (m.azione == ATTACCO ? 26 * q : 0)) * e; S[BAC] = { 0.02f * e, 0.03f * e + 0.006f * resp, 0 };
+            for (int c : { CDX, CSX }) { Zampa(*M, posa, BAC, c, 0, 0, 0, 0, 0, { 0, 0 }, 0, (c == CDX ? 0.07f : -0.03f)); }
+            R[COL].z = -48 * e; R[TES].z = -20 * e + 6 * q; bocca = m.azione == CARICA ? 8 : 30;
+            for (int l = 0; l < 2; l++) { int b = l ? BSX : BDX; float z = l ? -1.0f : 1.0f; R[b].z = (m.azione == ATTACCO ? 60 - 90 * q : m.azione == CARICA ? 10.0f + 12 * q : 70 + 22 * std::sin(m.tAzione * 7 + l * 1.6f)) * e; R[b].x = -22 * z * e; R[b + 1].z = (24 + 26 * q) * e; R[b + 2].z = -26 * e; }
+        }
         R[MAN].z = -bocca; R[PAL].z = -2 - 58 * chiusi - 14 * m.ira;
     }
 private:
+    bool ritto = false; float cx = -0.14f, cy = 0.40f, mz = 0.92f, kz = 1;
     std::shared_ptr<Modello> M;
 };
 
@@ -264,6 +272,7 @@ private:
 template <class C> std::unique_ptr<Vivo> Fa(const std::string& n, float s, const std::function<void(Modello&)>& f) { return std::unique_ptr<Vivo>(new C(Condiviso(n, f), s)); }
 }  // namespace
 std::unique_ptr<Vivo> CreaVolpe(Color m, float s) { return Fa<Volpe>("volpe" + Chiave(m), s, [&](Modello& M) { ModellaVolpe(M, m); }); }
+std::unique_ptr<Vivo> SuQuattroZampe(std::shared_ptr<Modello> m, float s, float passo_, bool ritto, float alt, float lun) { auto v = new Volpe(m, s); v->Taglia(passo_, ritto, alt, lun); return std::unique_ptr<Vivo>(v); }
 std::unique_ptr<Vivo> CreaMollosso(Color f, Color o, float s) { return Fa<Mollosso>("mollosso" + Chiave(f) + Chiave(o), s, [&](Modello& M) { ModellaMollosso(M, f, o); }); }
 std::unique_ptr<Vivo> CreaUmano(const Aspetto& a, float s) {
     std::string n = "umano"; for (Color c : { a.pelle, a.capelli, a.iride, a.camicia, a.giacca, a.pantaloni, a.stivali, a.sciarpa }) n += Chiave(c); n += std::string(a.donna ? "d" : "u") + (a.conGiacca ? "g" : "") + (a.conSciarpa ? "s" : "") + (a.conBorsa ? "b" : ""); n += a.Firma();

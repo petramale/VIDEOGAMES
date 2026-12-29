@@ -13,6 +13,8 @@ using scu::Pelle;
 constexpr float TAU = 6.2831853f;
 // le ossa delle persone
 namespace um { enum { BAC, ADD, TOR, COL, TES, MAN, CDX, SDX, PDX, CSX, SSX, PSX, BDX, ADX, HDX, BSX, ASX, HSX, Q1, Q2, SC1, SC2, BOR, PAL, TOT }; }
+// le ossa dei quadrupedi (volpe, orso, cane, topo, gatto...)
+namespace vo { enum { BAC, SCH, TOR, COL, TES, MAN, ORD, ORS, K1, K2, K3, K4, CDX, SDX, PDX, CSX, SSX, PSX, BDX, ADX, HDX, BSX, ASX, HSX, PAL, TOT }; }
 void Corredo(Modello& M, const Aspetto& A);     // cappelli, attrezzi, armature, grembiuli (bestiario5.cpp)
 inline float Lim(float v, float a, float b) { return v < a ? a : v > b ? b : v; }
 inline std::string Chiave(Color c) { return "_" + std::to_string(c.r) + "." + std::to_string(c.g) + "." + std::to_string(c.b); }
@@ -22,6 +24,7 @@ inline std::shared_ptr<Modello> Condiviso(const std::string& nome, const std::fu
     auto& a = Archivio(); auto it = a.find(nome); if (it != a.end()) return it->second;
     auto m = std::make_shared<Modello>(); f(*m); m->Costruisci(); a[nome] = m; return m;
 }
+std::unique_ptr<Vivo> SuQuattroZampe(std::shared_ptr<Modello> m, float scala, float passo, bool ritto, float altezza, float lunghezza);
 }  // namespace bestie
 namespace bestie {
 // Un ciclo di passo per una zampa (coscia c, stinco c+1, piede c+2) legata al bacino 'bac', nel piano x-y.

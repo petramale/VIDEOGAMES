@@ -80,6 +80,12 @@ std::unique_ptr<Vivo> CreaScarabeo(Color guscio, float scala);
 std::unique_ptr<Vivo> CreaRiccio(Color aculei, float scala);
 std::unique_ptr<Vivo> CreaGoblin(Color pelle, Color cuoio, float scala);
 std::unique_ptr<Vivo> CreaSpettro(Color manto, float scala);
+// Animali: ORSO si alza sulle zampe di dietro per ruggire e colpire. 'segno' = strisce, calze, maschera (secondo l'animale).
+enum Animale { ORSO, CANE, TOPO, GATTO, LUPO, CINGHIALE, PANTERA, ANIMALI };
+std::unique_ptr<Vivo> CreaAnimale(int quale, Color manto, Color segno, float scala);
+std::unique_ptr<Vivo> CreaUccello(Color piume, Color ali, Color becco, float scala);   // corvo, gabbiano, aquila
+std::unique_ptr<Vivo> CreaRagno(Color corpo, Color segno, float scala);
+std::unique_ptr<Vivo> CreaSerpente(Color dorso, Color pancia, Color segno, float scala);
 void Congeda();      // libera i modelli condivisi (alla chiusura)
 
 }  // namespace bestie

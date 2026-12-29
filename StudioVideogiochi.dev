@@ -28,7 +28,7 @@ Folders=raylib,studio
 IncludeVersionInfo=0
 SupportXPThemes=0
 CompilerSet=0
-UnitCount=204
+UnitCount=205
 
 [Unit1]
 FileName=src\audio.cpp
@@ -2062,6 +2062,16 @@ BuildCmd=
 
 [Unit204]
 FileName=src\materia.cpp
+CompileCpp=1
+Folder=studio
+Compile=1
+Link=1
+Priority=1000
+OverrideBuildCmd=0
+BuildCmd=
+
+[Unit205]
+FileName=src\bestiario6.cpp
 CompileCpp=1
 Folder=studio
 Compile=1
