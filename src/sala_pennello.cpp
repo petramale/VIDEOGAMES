@@ -6,7 +6,7 @@
 // si riempie di colore e di un disegno. I Barattoli dispettosi girano sul graticcio: chi va a zig-zag,
 // chi gira lungo il bordo, chi insegue. Tinto ha pochi SALTI per livello (passa sopra ai barattoli) e,
 // dipinti i quattro riquadri d'angolo, per qualche secondo puo' lavare via i barattoli.
-#include "arcade_sala.h"
+#include "sala_guerra.h"
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
@@ -115,8 +115,9 @@ public:
     float cella = 48, ox = 0, oy = 0;
     int startX = 0, startY = 0;
     Texture2D tCorsa[8]{}, tFermo{}, tSaltoT{}, tColpito{}, tFesta{};
-    Texture2D tBar[5][2]{}, tBarPaura[2]{}, tMotivi[6]{}, tMuro{};
-    std::string firma, firmaMuro;
+    Texture2D tMotivi[6]{};
+    Girevole gBar[5], gPaura; std::vector<Volta> volte;
+    std::string firma;
 
     // ---------------- grafica ----------------
     Persona Tinto() const {
@@ -125,29 +126,6 @@ public:
         p.maglia = Esa(ColoreDi(Gen(), "maglia", Hex(0xf4f4f4))); p.pantaloni = Esa(ColoreDi(Gen(), "pantaloni", Hex(0x5a8ad5)));
         p.macchie = true; p.oggetto = "rullo"; p.baffi = true; p.capelli = "#8a4a20";
         return p;
-    }
-    static void DipingiBarattolo(K& c, const std::string& col, int fot, bool paura) {
-        // un barattolo di vernice con gli occhi, le zampette e la vernice che cola dal coperchio
-        float g1 = fot ? -10.0f : 10.0f;
-        Ovale(c, 128, 236, 64, 14, "rgba(0,0,0,0.3)", 0, false);
-        Arto(c, 100, 200, 92 + g1, 236, 16, "#5a5a66"); Arto(c, 156, 200, 164 - g1, 236, 16, "#5a5a66");
-        Ovale(c, 92 + g1, 238, 18, 10, "#2a2a33"); Ovale(c, 164 - g1, 238, 18, 10, "#2a2a33");
-        // corpo di latta
-        c.beginPath(); c.moveTo(62, 70); c.lineTo(194, 70); c.lineTo(188, 206); c.quadraticCurveTo(128, 224, 68, 206); c.closePath();
-        c.fillStyle(lg(62, 0, 194, 0, { "#7a808c", "#e8ecf2", "#b8bec8", "#6a707c" })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(LW); c.stroke();
-        // etichetta colorata
-        std::string e = paura ? "#a8c8ff" : col;
-        c.beginPath(); c.moveTo(66, 112); c.lineTo(190, 112); c.lineTo(188, 176); c.quadraticCurveTo(128, 190, 68, 176); c.closePath();
-        c.fillStyle(lg(0, 112, 0, 190, { sh(e, 0.25f), e, sh(e, -0.25f) })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(4); c.stroke();
-        // coperchio e vernice che cola
-        Ovale(c, 128, 70, 68, 18, "#c8ced8");
-        Ovale(c, 128, 68, 52, 11, e, 0, false);
-        for (int i = 0; i < 3; i++) { float x = 84.0f + i * 40, h = 26.0f + (i == 1 ? 18 : 0) + (fot ? 6 : 0); Rett(c, x - 7, 72, 14, h, 7, e, false); Tondo(c, x, 72 + h, 8, e, false); }
-        Arto(c, 66, 66, 128, 22, 5, "#5a5a66"); Arto(c, 128, 22, 190, 66, 5, "#5a5a66");   // manico
-        // faccia
-        if (paura) { Occhi(c, 128, 140, 26, 15, 0, 0.3f, "#3a6ad8"); Bocca(c, 128, 172, 30, 3); Tondo(c, 176, 112, 7, "#bfe8ff"); }
-        else { Occhi(c, 128, 140, 26, 15, fot ? 0.6f : -0.6f, 0, "#2a2a2a"); Sopracciglia(c, 128, 118, 26, 20, 0.5f, OL); Bocca(c, 128, 172, 32, 4); }
-        Lucido(c, 88, 100, 10, 34, 0, 0.45f);
     }
     static void DipingiMotivo(K& c, int k, const std::string& col) {
         std::string w = "rgba(255,255,255,0.85)";
@@ -181,31 +159,11 @@ public:
         Libera(tSaltoT); tSaltoT = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, p, 2, 0.5f); });
         Libera(tColpito); tColpito = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, p, 3, 0.5f); });
         Libera(tFesta); tFesta = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, p, 4, 0.5f); });
-        for (int k = 0; k < 5; k++) {
-            std::string col = Esa(ColoreDi(Elem("barattoli", k), "colore", HexS(COL_BAR[k])));
-            for (int fo = 0; fo < 2; fo++) { Libera(tBar[k][fo]); tBar[k][fo] = Dipinto(256, 256, [&](K& c) { DipingiBarattolo(c, col, fo, false); }); }
-        }
-        for (int fo = 0; fo < 2; fo++) { Libera(tBarPaura[fo]); tBarPaura[fo] = Dipinto(256, 256, [&](K& c) { DipingiBarattolo(c, "#a8c8ff", fo, true); }); }
+        for (int k = 0; k < 5; k++) { mezzi::Tinte t; t.corpo = ColoreDi(Elem("barattoli", k), "colore", HexS(COL_BAR[k])); t.ali = Hex(0xf4ead0); gBar[k].Mezzo(mezzi::BARATTOLO, t, 8, 1.05f, 0.62f, 224, 24, 6); }
+        { mezzi::Tinte t; t.corpo = Hex(0xa8c8ff); t.ali = Hex(0xe0ecff); gPaura.Mezzo(mezzi::BARATTOLO, t, 8, 1.05f, 0.62f, 224, 24, 6); }
         for (int k = 0; k < 6; k++) { Libera(tMotivi[k]); tMotivi[k] = Dipinto(128, 128, [&](K& c) { DipingiMotivo(c, k, "#808080"); }); }
     }
     static Color HexS(const char* s) { unsigned v = 0; sscanf(s + 1, "%x", &v); return Hex(v); }
-    void PreparaMuro() {
-        std::string col = Esa(ColoreDi(Liv(), "muro", Hex(0xc8b48a)));
-        if (col == firmaMuro && tMuro.id) return;
-        firmaMuro = col;
-        Libera(tMuro);
-        // intonaco con mattoncini che si vedono sotto
-        tMuro = Dipinto(256, 256, [&](K& c) {
-            c.fillStyle(lg(0, 0, 256, 256, { sh(col, 0.08f), col, sh(col, -0.06f) })); c.fillRect(0, 0, 256, 256);
-            for (int y = 0; y < 8; y++)
-                for (int x = 0; x < 5; x++) {
-                    float bx = x * 64.0f - (y % 2) * 32, by = y * 32.0f;
-                    if (((x * 7 + y * 3) % 5) > 1) continue;
-                    c.fillStyle(V("rgba(120,60,40,0.12)")); c.fillRect(bx + 3, by + 3, 58, 26);
-                }
-            for (int i = 0; i < 18; i++) { float x = (i * 97) % 256, y = (i * 61) % 256; Tondo(c, x, y, 2 + i % 3, "rgba(0,0,0,0.07)", false); }
-        });
-    }
 
     // ---------------- livello ----------------
     bool Graticcio(int x, int y) const { return g.Get(x, y) == 0; }
@@ -418,45 +376,47 @@ public:
 
     // ---------------- disegno ----------------
     void Scena() override {
-        PreparaGrafica(); PreparaMuro();
+        PreparaGrafica();
         if (!SfondoProprio()) {
-            for (int y = 0; y < 1080; y += 256) for (int x = 0; x < 1920; x += 256) DrawTexture(tMuro, x, y, WHITE);
-            DrawRectangleGradientV(0, 0, 1920, 1080, Hex(0x000000, 0), Hex(0x000000, 70));
+            Color mu = ColoreDi(Liv(), "muro", Hex(0xc8b48a));
+            materia::Lastra(materia::MATTONI, { 0, HUD, 1920, 1080 - HUD }, Mescola(mu, Hex(0xb87a5a), 0.25f), { 0, 0 }, 1.0f, 0, 0.1f);
+            DrawRectangleGradientV(0, 0, 1920, 1080, Hex(0x000000, 0), Hex(0x000000, 90)); Bagliore(500, 200, 620, Hex(0xfff0d0, 46));
         }
         Color vern = ColoreDi(Liv(), "vernice", Hex(0xffcf3a));
         float w = cella * 0.42f;
-        // riquadri pieni
+        // riquadri: vuoti = legno grezzo incassato, pieni = vernice fresca e lucida col suo motivo
         for (auto& s : scatole) {
-            if (!s.piena) continue;
             Vector2 a = Schermo((float)s.x0, (float)s.y0), b = Schermo((float)s.x1, (float)s.y1);
-            float k = s.pop;
-            float in = w * 0.5f - k * 6;
-            Rectangle rr = { a.x + in, a.y + in, b.x - a.x - 2 * in, b.y - a.y - 2 * in };
-            DrawRectangleGradientEx(rr, Lerp3(vern, WHITE, 0.25f), Lerp3(vern, BLACK, 0.15f), Lerp3(vern, BLACK, 0.25f), Lerp3(vern, WHITE, 0.1f));
+            float k = s.pop, in = w * 0.5f - k * 6; Rectangle rr = { a.x + in, a.y + in, b.x - a.x - 2 * in, b.y - a.y - 2 * in };
+            if (!s.piena) { DrawRectangleRec(rr, Hex(0x140c08, 70)); DrawRectangleGradientV((int)rr.x, (int)rr.y, (int)rr.width, 16, Hex(0x000000, 110), Hex(0x000000, 0)); DrawRectangleGradientH((int)rr.x, (int)rr.y, 12, (int)rr.height, Hex(0x000000, 90), Hex(0x000000, 0)); continue; }
+            DrawRectangleGradientV((int)rr.x, (int)rr.y, (int)rr.width, (int)rr.height, Mescola(vern, WHITE, 0.22f), Mescola(vern, BLACK, 0.16f));
+            for (float px = 7; px < rr.width - 3; px += 9) DrawLineEx({ rr.x + px, rr.y + 3 }, { rr.x + px + 2 * std::sin(px), rr.y + rr.height - 3 }, 3, Hash01((unsigned)(px + s.x0 * 91 + s.y0 * 37)) > 0.5f ? Hex(0xffffff, 22) : Hex(0x000000, 16));
+            for (int e = 0; e < 7; e++) { DrawRectangleLinesEx({ rr.x + e, rr.y + e, rr.width - 2 * e, rr.height - 2 * e }, 1, Hex(0x000000, 70 - e * 10)); }
+            float m = std::min(rr.width, rr.height) * 0.7f / 128.0f * (1 + k * 0.4f), mx = rr.x + rr.width / 2, my = rr.y + rr.height / 2;
+            arcade::Sprite(tMotivi[s.motivo % 6], mx + 2, my + 3, m, 0, ConAlfa(BLACK, 0.35f)); arcade::Sprite(tMotivi[s.motivo % 6], mx, my, m, 0, ConAlfa(WHITE, 0.75f));
+            BeginScissorMode((int)rr.x, (int)rr.y, (int)rr.width, (int)rr.height); float lu = std::fmod(tempo * 260 + s.x0 * 90 + s.y0 * 50, 2600.0f) - 200; DrawTriangle({ rr.x + lu + 60, rr.y }, { rr.x + lu - 40, rr.y + rr.height }, { rr.x + lu, rr.y + rr.height }, Hex(0xffffff, 60)); DrawTriangle({ rr.x + lu + 60, rr.y }, { rr.x + lu, rr.y + rr.height }, { rr.x + lu + 100, rr.y }, Hex(0xffffff, 60)); EndScissorMode();
             if (k > 0) DrawRectangleRec(rr, ConAlfa(WHITE, k * 0.7f));
-            float m = std::min(rr.width, rr.height) * 0.7f / 128.0f * (1 + k * 0.4f);
-            arcade::Sprite(tMotivi[s.motivo % 6], rr.x + rr.width / 2, rr.y + rr.height / 2, m, 0, ConAlfa(WHITE, 0.55f));
         }
-        // il graticcio: grigio scuro con i puntini se da fare, colorato se dipinto
-        Color grezzo = Hex(0x3a3040), lucido = Lerp3(vern, WHITE, 0.45f);
-        for (int pass = 0; pass < 2; pass++)
-            for (int y = 0; y < g.A; y++)
-                for (int x = 0; x < g.L; x++) {
-                    if (!Graticcio(x, y)) continue;
-                    bool d = dipinta[Idx(x, y)];
-                    Vector2 c = Schermo((float)x, (float)y);
-                    float ww = pass == 0 ? w + 8 : w;
-                    Color col = pass == 0 ? Hex(0x2a1408) : (d ? vern : grezzo);
-                    DrawRectangleV({ c.x - ww / 2, c.y - ww / 2 }, { ww, ww }, col);
-                    if (Graticcio(x + 1, y)) DrawRectangleV({ c.x, c.y - ww / 2 }, { cella / 2, ww }, col);
-                    if (Graticcio(x - 1, y)) DrawRectangleV({ c.x - cella / 2, c.y - ww / 2 }, { cella / 2, ww }, col);
-                    if (Graticcio(x, y + 1)) DrawRectangleV({ c.x - ww / 2, c.y }, { ww, cella / 2 }, col);
-                    if (Graticcio(x, y - 1)) DrawRectangleV({ c.x - ww / 2, c.y - cella / 2 }, { ww, cella / 2 }, col);
-                    if (pass == 1) {
-                        if (d) DrawRectangleV({ c.x - w / 2, c.y - w / 2 }, { w, w * 0.25f }, ConAlfa(lucido, 0.5f));
-                        else DrawCircleV(c, w * 0.16f, Hex(0xe8e0d0, 200));
-                    }
+        // il graticcio: travetti di legno grezzo, coperti di vernice bagnata dove Tinto e' passato
+        Color legno = Hex(0x8a6a50), bagnato = Mescola(vern, WHITE, 0.10f);
+        auto Tratti = [&](int x, int y, const std::function<void(Rectangle)>& fa, float l) {
+            Vector2 c = Schermo((float)x, (float)y); bool dx = Graticcio(x + 1, y), sx = Graticcio(x - 1, y), gi = Graticcio(x, y + 1), su = Graticcio(x, y - 1); float m = l / 2, h = cella / 2;
+            if (dx || sx) fa({ c.x - (sx ? h : m), c.y - m, (sx ? h : m) + (dx ? h : m), l });
+            if (gi || su || !(dx || sx)) { if (!(dx || sx)) fa({ c.x - m, c.y - (su ? h : m), l, (su ? h : m) + (gi ? h : m) }); else { if (su) fa({ c.x - m, c.y - h, l, h - m }); if (gi) fa({ c.x - m, c.y + m, l, h - m }); } }
+        };
+        for (int pass = 0; pass < 3; pass++)
+            for (int y = 0; y < g.A; y++) for (int x = 0; x < g.L; x++) {
+                if (!Graticcio(x, y)) continue;
+                bool d = dipinta[Idx(x, y)];
+                if (pass == 0) Tratti(x, y, [&](Rectangle q) { DrawRectangleRec({ q.x + 3, q.y + 7, q.width + 4, q.height + 4 }, Hex(0x000000, 90)); }, w + 4);
+                else if (pass == 1) Tratti(x, y, [&](Rectangle q) { DrawRectangleRec(q, d ? Mescola(vern, BLACK, 0.55f) : Hex(0x2a1a10)); }, w + 7);
+                else {
+                    Tratti(x, y, [&](Rectangle q) { if (d) DrawRectangleRec(q, bagnato); else materia::Lastra(materia::ASSI, q, legno, { q.x, q.y }, 0.5f, 0, 0); }, w);
+                    Vector2 c = Schermo((float)x, (float)y); bool dx = Graticcio(x + 1, y), sx = Graticcio(x - 1, y);
+                    if (dx || sx) { float x0 = c.x - (sx ? cella / 2 : w / 2), x1 = c.x + (dx ? cella / 2 : w / 2); DrawRectangleV({ x0, c.y - w / 2 + 1 }, { x1 - x0, w * 0.18f }, Hex(0xffffff, d ? 110 : 46)); DrawRectangleV({ x0, c.y + w / 2 - w * 0.2f }, { x1 - x0, w * 0.2f }, Hex(0x000000, 50)); }
+                    if (!d) { DrawCircleV({ c.x + 1, c.y + 2 }, w * 0.17f, Hex(0x000000, 120)); DrawCircleV(c, w * 0.16f, Hex(0xd8dce0)); DrawCircleV({ c.x - 1, c.y - 1 }, w * 0.07f, WHITE); }
                 }
+            }
         // angoli: un piccolo segno
         if (!angoliPresi)
             for (auto& s : scatole) if (s.angolo && !s.piena) {
@@ -468,11 +428,14 @@ public:
             if (b.tRitardo > 0 || b.lavato > 0) continue;
             Vector2 q = PosMob(b.m);
             float hop = tSalto > 0 ? std::fabs(std::sin(tSalto * 9)) * cella * 0.35f : 0;
-            float sc = cella * 1.95f / 256.0f;
-            int fo = ((int)(tempo * 8 + b.el)) % 2;
             bool paura = tPaura > 0 && (tPaura > 2 || ((int)(tempo * 8)) % 2);
             if (!DisegnaGrafica(Elem("barattoli", b.el), { q.x, q.y - cella * 0.3f }, cella * 1.4f, paura ? "colpito" : "corsa|fermo", tempo, b.vista == 2))
-                arcade::Sprite(paura ? tBarPaura[fo] : tBar[b.el % 5][fo], q.x, q.y - cella * 0.62f - hop, sc, 0, WHITE, b.vista == 2);
+{
+                size_t ib = (size_t)(&b - &bar[0]); if (volte.size() < bar.size()) volte.resize(bar.size()); float fa = std::fmod(tempo * 1.7f + b.el * 0.2f, 1.0f), u = cella * 1.55f;
+                float an = b.vista == 1 ? 1.5708f : b.vista == 3 ? -1.5708f : b.vista == 2 ? 2.75f : 0.39f; float trema = paura ? 2.5f * std::sin(tempo * 45 + b.el) : 0;
+                OmbraATerra(q.x, q.y + 2, cella * 0.48f, cella * 0.16f, 0.6f);
+                (paura ? gPaura : gBar[b.el % 5]).Disegna(q.x + trema, q.y - cella * 0.62f - hop - std::fabs(std::sin(fa * TAU)) * 3, u, volte[ib].Verso((int)ib, an, tempo, 9), fa);
+            }
         }
         // Tinto
         Vector2 pe = PosMob(eroe);

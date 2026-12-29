@@ -6,8 +6,10 @@
 // nell'ordine giusto (sempre quello acceso) da' un premio grande a fine livello. I Gufetti di latta camminano
 // sulle piattaforme e, toccato il fondo, diventano Pipistrelli che inseguono; le Trottole rimbalzano.
 // La Stella blu trasforma per un po' tutti i nemici in monete.
-#include "arcade_sala.h"
+#include "sala_guerra.h"
+#include "cose.h"
 #include "raymath.h"
+#include "rlgl.h"
 #include <algorithm>
 #include <cmath>
 
@@ -105,103 +107,52 @@ public:
     Vector2 stella{}, vStella{}; bool stellaFuori = false; int stelleUsate = 0;
     float ex = 960, ey = 1030, vx = 0, vy = 0; bool aTerra = true, plana = false; int vista = 1; float padX = 0;
     static constexpr float YF = 1030, XA = 40, XB = 1880, AE = 104;
-    Texture2D tEroe[5]{}, tNem[3][2]{}, tMonetaT{}, tPet{}, tPetAcc{}, tStellaT{}, tCorvo{};
+    Texture2D tEroe[13]{};      // 0..7 corsa, 8 fermo, 9 salto, 10 plana, 11 colpito, 12 festa
+    Texture2D tPet{}, tPetAcc{}, tStellaT{}, tCase[5]{}, tLamp{}; Girevole gGufo; Moviola mPipi, mTrot;
     std::string firma;
 
     // ---------------- grafica ----------------
-    // 0 fermo, 1-2 corsa, 3 salto, 4 plana
-    static void DipingiFiammiferino(K& c, const std::string& mant, const std::string& testa, int an) {
-        Ovale(c, 128, 246, 50, 8, "rgba(0,0,0,0.25)", 0, false);
-        float z = an == 1 ? 12.0f : an == 2 ? -12.0f : 0.0f;
-        // mantello
-        if (an == 4) { c.beginPath(); c.moveTo(128, 100); c.quadraticCurveTo(10, 90, 6, 170); c.quadraticCurveTo(128, 140, 250, 170); c.quadraticCurveTo(246, 90, 128, 100); c.closePath(); }
-        else { c.beginPath(); c.moveTo(110, 104); c.quadraticCurveTo(60, 160, 70 - z, 220); c.lineTo(150, 214); c.quadraticCurveTo(150, 150, 146, 104); c.closePath(); }
-        c.fillStyle(lg(0, 90, 0, 220, { sh(mant, 0.3f), mant, sh(mant, -0.35f) })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(LW); c.stroke();
-        // gambe di legno
-        if (an == 3 || an == 4) { Arto(c, 116, 170, 100, 226, 18, "#d8a868"); Arto(c, 140, 170, 160, 222, 18, "#d8a868"); }
-        else { Arto(c, 118, 170, 108 + z, 230, 18, "#d8a868"); Arto(c, 138, 170, 148 - z, 230, 18, "#d8a868"); }
-        Ovale(c, an >= 3 ? 98 : 104 + z, 234, 16, 9, "#5a3a2a"); Ovale(c, an >= 3 ? 162 : 152 - z, 232, 16, 9, "#5a3a2a");
-        // corpo-fiammifero
-        Rett(c, 106, 100, 44, 80, 16, "#e8c088");
-        Rett(c, 106, 132, 44, 14, 5, mant, false);
-        // braccia
-        if (an == 3) { Arto(c, 108, 112, 80, 60, 14, "#d8a868"); Arto(c, 148, 112, 176, 60, 14, "#d8a868"); }
-        else if (an == 4) { Arto(c, 108, 112, 50, 120, 14, "#d8a868"); Arto(c, 148, 112, 206, 120, 14, "#d8a868"); }
-        else { Arto(c, 108, 114, 92 - z * 0.5f, 164, 14, "#d8a868"); Arto(c, 148, 114, 164 + z * 0.5f, 164, 14, "#d8a868"); }
-        // testa a capocchia
-        c.beginPath(); c.moveTo(128, 6); c.quadraticCurveTo(190, 10, 184, 62); c.quadraticCurveTo(178, 104, 128, 106); c.quadraticCurveTo(78, 104, 72, 62); c.quadraticCurveTo(66, 10, 128, 6); c.closePath();
-        c.fillStyle(rg(110, 40, 6, 80, { sh(testa, 0.4f), testa, sh(testa, -0.35f) })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(LW); c.stroke();
-        Ovale(c, 128, 68, 40, 30, "#f8d8b0", 0, false);
-        Occhi(c, 128, 60, 18, 9, 0.3f, 0, "#2a5ad8");
-        Bocca(c, 128, 84, 16, 0);
-        Lucido(c, 104, 28, 14, 8, -0.5f, 0.5f);
-        // maschera da eroe
-        Rett(c, 92, 50, 72, 14, 6, mant, false);
-        Occhi(c, 128, 58, 18, 7, 0.3f, 0, "#2a5ad8");
-    }
-    static void DipingiNemico(K& c, int k, const std::string& col, int fo) {
-        if (k == 0) {   // gufetto di latta
-            float z = fo ? 6.0f : -6.0f;
-            Arto(c, 50, 100, 44 - z, 120, 8, "#5a5a6a"); Arto(c, 78, 100, 84 + z, 120, 8, "#5a5a6a");
-            Ovale(c, 64, 72, 36, 40, col);
-            Poli(c, { 34, 40, 30, 14, 52, 34 }, col); Poli(c, { 94, 40, 98, 14, 76, 34 }, col);
-            Tondo(c, 50, 58, 14, "#ffffff"); Tondo(c, 78, 58, 14, "#ffffff");
-            Tondo(c, 50, 58, 7, "#ffb020", false); Tondo(c, 78, 58, 7, "#ffb020", false);
-            Poli(c, { 58, 70, 70, 70, 64, 82 }, "#ffb020");
-            for (int i = 0; i < 4; i++) Tondo(c, 46.0f + i * 12, 96, 3, sh(col, -0.35f), false);
-            Lucido(c, 46, 46, 8, 5);
-        } else if (k == 1) {   // pipistrello
-            float a = fo ? -24.0f : 10.0f;
-            Poli(c, { 60, 64, 10, 40 + a, 20, 72, 6, 84 + a * 0.3f, 50, 80 }, sh(col, -0.2f));
-            Poli(c, { 68, 64, 118, 40 + a, 108, 72, 122, 84 + a * 0.3f, 78, 80 }, sh(col, -0.2f));
-            Ovale(c, 64, 72, 22, 26, col);
-            Poli(c, { 50, 52, 48, 32, 58, 48 }, col); Poli(c, { 78, 52, 80, 32, 70, 48 }, col);
-            Occhi(c, 64, 66, 10, 6, 0, 0, "#e8342a");
-            Bocca(c, 64, 82, 10, 2);
-        } else {   // trottola
-            c.save(); c.translate(64, 64); c.rotate(fo ? 0.4f : -0.4f); c.translate(-64, -64);
-            Poli(c, { 20, 56, 108, 56, 64, 120 }, sh(col, -0.2f));
-            Ovale(c, 64, 56, 46, 18, col);
-            for (int i = 0; i < 3; i++) Curva(c, 26.0f + i * 10, 62, 64, 90 + i * 6, 102.0f - i * 10, 62, 4, "#ffffff");
-            Rett(c, 58, 20, 12, 24, 4, "#8a5a2a");
-            Occhi(c, 64, 52, 14, 6, 0, 0, "#1a1a1a");
-            c.restore();
-        }
-    }
-    static void DipingiPetardo(K& c, bool acceso) {
-        if (acceso) Alone(c, 64, 64, 60, "#ffd040", 0.5f);
-        c.beginPath(); c.arc(64, 76, 38, 0, TAU); c.closePath();
-        c.fillStyle(rg(52, 62, 4, 44, { "#ff8a8a", "#e8342a", "#8a1a1a" })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(5); c.stroke();
-        Rett(c, 26, 70, 76, 10, 3, "#ffd23a", false);
-        Rett(c, 54, 28, 20, 14, 4, "#5a5a6a");
-        Curva(c, 64, 28, 74, 14, 88, 12, 4, "#5a3a1a");
-        if (acceso) { for (int i = 0; i < 6; i++) { float a = i * TAU / 6; Linea(c, 90, 10, 90 + std::cos(a) * 16, 10 + std::sin(a) * 16, 3, i % 2 ? "#ffffff" : "#ffd040"); } Tondo(c, 90, 10, 6, "#ffffff", false); }
-        Lucido(c, 48, 60, 12, 7);
+    // Fiammiferino: un acrobata coi capelli color fiamma e il mantello
+    static Persona Acrobata(const std::string& capelli, const std::string& mantello) {
+        Persona p; p.capelli = capelli; p.stileCapelli = 3; p.maglia = "#f2ead8"; p.pantaloni = "#2c2c3c"; p.scarpe = "#7a3a1c"; p.cintura = "#e8b83a"; p.gilet = "#7a2a24"; p.sciarpa = mantello; p.guanti = "#4a2a1a"; return p;
     }
     void PreparaGrafica() override {
         std::string mant = Esa(ColoreDi(Gen(), "mantello", Hex(0x3a6ad8))), te = Esa(ColoreDi(Gen(), "testa", Hex(0xe8342a)));
-        std::string f = mant + te;
-        for (int k = 0; k < 3; k++) f += Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0xa8b0c8)));
-        if (f == firma && tCorvo.id) return;
+        std::string f = mant + te; Color cn[3];
+        for (int k = 0; k < 3; k++) { cn[k] = ColoreDi(Elem("nemici", k), "colore", Hex(0xa8b0c8)); f += Esa(cn[k]); }
+        if (f == firma && tStellaT.id) return;
         firma = f;
-        for (int a = 0; a < 5; a++) { Libera(tEroe[a]); tEroe[a] = Dipinto(256, 256, [&](K& c) { DipingiFiammiferino(c, mant, te, a); }); }
-        for (int k = 0; k < 3; k++) {
-            std::string col = Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0xa8b0c8)));
-            for (int i = 0; i < 2; i++) { Libera(tNem[k][i]); tNem[k][i] = Dipinto(128, 128, [&](K& c) { DipingiNemico(c, k, col, i); }); }
+        Persona p = Acrobata(te, mant);
+        for (int i = 0; i < 13; i++) { Libera(tEroe[i]); tEroe[i] = Dipinto(256, 256, [&](K& c) { if (i < 8) DipingiPersona(c, p, 1, i / 8.0f); else if (i == 8) DipingiPersona(c, p, 0, 0); else if (i == 9) DipingiPersona(c, p, 2, 0.4f); else if (i == 10) DipingiPersona(c, p, 2, 0.9f); else if (i == 11) DipingiPersona(c, p, 3, 0.5f); else DipingiPersona(c, p, 4, 0.5f); }); }
+        { mezzi::Tinte t; t.corpo = cn[0]; t.ali = Mescola(cn[0], WHITE, 0.6f); gGufo.sbieco = 32; gGufo.Mezzo(mezzi::GUFO, t, 2, 0.98f, 0.16f, 224, 10, 6); }
+        mPipi.Bestia(B_PIPISTRELLO, cn[1], Mescola(cn[1], BLACK, 0.45f), 1, 8);
+        for (auto& t : mTrot.v) Libera(t);
+        mTrot.v.clear();
+        for (int i = 0; i < 8; i++) mTrot.v.push_back(cose::Fotografa([&](scu::Modello& M) {      // la trottola di latta, a spicchi
+            Color c = cn[2]; float fa = i / 8.0f * PI_F / 2; scu::Pelle& p = M.Nuova(scu::METALLO, 0.020f, 0.18f, 0.3f); p.Uovo(0, { 0, 0.10f, 0 }, { 0.52f, 0.24f, 0.52f }, c, 0.04f); p.Arto(0, { 0, 0.02f, 0 }, { 0, -0.52f, 0 }, 0.40f, 0.05f, c, 0.06f); p.Arto(0, { 0, -0.50f, 0 }, { 0, -0.68f, 0 }, 0.045f, 0.012f, { 200, 206, 216, 255 }, 0.01f);
+            p.dipingi = [=](Vector3 q, Vector3, Color b) { if (std::fabs(q.y - 0.10f) < 0.035f) return Color{ 240, 196, 60, 255 }; if (q.y < -0.48f) return b; float a = std::atan2(q.z, q.x) + fa + q.y * 1.6f, u = std::sin(a * 4); return u > 0 ? b : Mescola(b, Hex(0xfff4e0), 0.85f); };
+            scu::Pelle& m = M.Nuova(scu::CUOIO, 0.018f, 0.4f, 0.4f); m.Arto(0, { 0, 0.30f, 0 }, { 0, 0.62f, 0 }, 0.055f, 0.045f, { 130, 78, 40, 255 }, 0.01f); m.Palla(0, { 0, 0.66f, 0 }, 0.085f, { 200, 60, 44, 255 }, 0.02f);
+        }, 0.78f, 0, 16, 192));
+        { mezzi::Tinte t; t.corpo = Hex(0xd8302a); Libera(tPet); tPet = mezzi::Quadro(112, 128, mezzi::PETARDO, t, 20, 16, 0.98f); t.fase = 1; Libera(tPetAcc); tPetAcc = mezzi::Quadro(112, 128, mezzi::PETARDO, t, 20, 16, 0.98f); }
+        Libera(tStellaT); tStellaT = mezzi::Quadro(160, 160, mezzi::STELLA, { Hex(0x5aa8ff) }, 0, 8, 0.96f);
+        const unsigned MU[5] = { 0xd8b890, 0xc8805a, 0xe0d0b0, 0xa8b8c0, 0xd0a0a0 }, TE[5] = { 0x9a3a2a, 0x5a4a4a, 0xa85030, 0x4a4a5a, 0x7a3030 };
+        for (int k = 0; k < 5; k++) { mezzi::Tinte t; t.corpo = Hex(MU[k]); t.ali = Hex(TE[k]); t.vetro = Hex(0xffd88a); t.altro = Hex(k % 2 ? 0x3a6a5a : 0x7a3a2a); Libera(tCase[k]); tCase[k] = mezzi::Quadro(420, 460, mezzi::CASA, t, k % 2 ? 62 : 118, 6, 0.99f); }
+        Libera(tLamp); tLamp = mezzi::Quadro(160, 420, mezzi::LAMPIONE, { Hex(0x2a2e38) }, 30, 6, 0.99f);
+    }
+    // il mantello: un telo che prende il vento della corsa e del volo
+    void Mantello(Color c) const {
+        float vs = vista < 0 ? -1.0f : 1.0f; Vector2 a{ ex - vs * 7, ey - AE * 0.80f }, d = plana ? Vector2{ -vs, 0.30f + 0.12f * std::sin(tempo * 4) } : Vector2{ -vx * 0.0024f - vs * 0.28f, 1.0f - vy * 0.0016f };
+        float l = std::max(0.2f, std::sqrt(d.x * d.x + d.y * d.y)); d = { d.x / l, d.y / l }; Vector2 n{ -d.y, d.x }; float lu = AE * (plana ? 0.72f : 0.58f), fo = std::min(1.0f, (std::fabs(vx) + std::fabs(vy)) / 600);
+        const int U = 10, W = 7; Vector2 q[U + 1][W + 1]; Color k[U + 1][W + 1];
+        for (int i = 0; i <= U; i++) for (int j = 0; j <= W; j++) {
+            float u = (float)i / U, v = (float)j / W - 0.5f, la = AE * (0.15f + 0.42f * std::sin(u * 1.35f)) * (plana ? 1.2f : 1), on = std::sin(u * 5.5f - tempo * (5 + 6 * fo) + v * 2) * AE * 0.055f * u * (0.5f + fo);
+            q[i][j] = { a.x + d.x * lu * u + n.x * (v * la + on), a.y + d.y * lu * u + n.y * (v * la + on) + (plana ? AE * 0.16f * std::sin(u * PI_F) * -1 + AE * 0.10f * u * u : 0) };
+            float s = std::sin(v * 17 + u * 2.5f + std::sin(tempo * 3) * 0.6f) * 0.5f + 0.35f * std::cos(u * 5.5f - tempo * (5 + 6 * fo) + v * 2); k[i][j] = s > 0 ? Mescola(c, WHITE, 0.30f * s) : Mescola(c, BLACK, 0.55f * -s); if (i == U) k[i][j] = Mescola(k[i][j], Hex(0xf0c850), 0.75f);
         }
-        Libera(tPet); tPet = Dipinto(128, 128, [&](K& c) { DipingiPetardo(c, false); });
-        Libera(tPetAcc); tPetAcc = Dipinto(128, 128, [&](K& c) { DipingiPetardo(c, true); });
-        Libera(tMonetaT); tMonetaT = Dipinto(96, 96, [&](K& c) {
-            c.beginPath(); c.arc(48, 48, 36, 0, TAU); c.closePath(); c.fillStyle(rg(36, 34, 4, 44, { "#fff6b0", "#ffd23a", "#c8901a" })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(5); c.stroke();
-            Lucido(c, 36, 32, 8, 5);
-        });
-        Libera(tStellaT); tStellaT = Dipinto(128, 128, [&](K& c) {
-            Alone(c, 64, 64, 62, "#6ab0ff", 0.6f);
-            c.beginPath(); for (int i = 0; i < 10; i++) { float a = -PI_F / 2 + i * PI_F / 5, r = i % 2 ? 22.0f : 50.0f; if (i) c.lineTo(64 + std::cos(a) * r, 66 + std::sin(a) * r); else c.moveTo(64 + std::cos(a) * r, 66 + std::sin(a) * r); } c.closePath();
-            c.fillStyle(rg(56, 54, 4, 50, { "#ffffff", "#8ac8ff", "#2a6ad8" })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(5); c.stroke();
-            Occhi(c, 64, 66, 10, 5, 0, 0, "#1a2a5a");
-        });
-        Libera(tCorvo); tCorvo = Dipinto(128, 128, [&](K& c) { DipingiNemico(c, 1, "#3a3a4a", 0); });
+        rlSetTexture(0); rlDisableBackfaceCulling(); rlBegin(RL_TRIANGLES);
+        auto V = [&](int i, int j) { rlColor4ub(k[i][j].r, k[i][j].g, k[i][j].b, 255); rlVertex2f(q[i][j].x, q[i][j].y); };
+        for (int i = 0; i < U; i++) for (int j = 0; j < W; j++) { V(i, j); V(i + 1, j); V(i + 1, j + 1); V(i, j); V(i + 1, j + 1); V(i, j + 1); }
+        rlEnd(); rlDrawRenderBatchActive(); rlEnableBackfaceCulling();
     }
 
     // ---------------- livello ----------------
@@ -440,34 +391,42 @@ public:
         PreparaGrafica();
         Color cielo = ColoreDi(Liv(), "cielo", Hex(0x1a2a5a));
         if (!SfondoProprio()) {
-            DrawRectangleGradientV(0, 0, 1920, 1080, cielo, Color{ (unsigned char)std::min(255, cielo.r + 60), (unsigned char)std::min(255, cielo.g + 30), (unsigned char)std::min(255, cielo.b + 30), 255 });
-            Caso r; r.Semina(31 + livello);
-            for (int i = 0; i < 80; i++) { float x = r.F() * 1920, y = HUD + r.F() * 600; DrawCircleV({ x, y }, 1.5f + r.F() * 1.5f, Hex(0xffffff, (unsigned char)(120 + 100 * std::sin(tempo * 2 + i)))); }
-            // fuochi d'artificio lontani
-            for (int i = 0; i < 3; i++) {
-                float t = std::fmod(tempo * 0.4f + i * 0.33f, 1.0f);
-                float cx = 300 + i * 650 + std::sin(i * 7.0f) * 100, cy = 260 + i * 40;
-                static const unsigned col[3] = { 0xff6a8a, 0x6ad8ff, 0xffe06a };
-                for (int k = 0; k < 14; k++) { float a = k * TAU / 14; DrawCircleV({ cx + std::cos(a) * t * 140, cy + std::sin(a) * t * 140 + t * t * 40 }, 4 * (1 - t), Hex(col[i], (unsigned char)(200 * (1 - t)))); }
+            DrawRectangleGradientV(0, 0, 1920, 1080, cielo, Mescola(cielo, Hex(0xe8806a), 0.42f)); Stelle(0, 0, tempo, 170, HUD);
+            Bagliore(1560, 210, 210, Hex(0xfff0c8, 80)); Pianeta(1560, 210, 62, Hex(0xf4e8c8), 2, 3);
+            for (int i = 0; i < 6; i++) Nuvola(Avvolgi(i * 390 + tempo * (6 + i * 2), 2400) - 240, 200 + 260 * Hash01(i * 3 + livello), 380 + 160 * Hash01(i), i, 0.34f, Mescola(cielo, Hex(0xe8d0e8), 0.6f));
+            // fuochi d'artificio: scoppiano, si allargano, cadono con la loro scia
+            BeginBlendMode(BLEND_ADDITIVE);
+            for (int i = 0; i < 4; i++) {
+                float t0 = tempo * 0.36f + i * 0.27f, t = t0 - std::floor(t0); unsigned g = (unsigned)std::floor(t0) * 7 + i * 131;
+                float cx = 180 + 1560 * Hash01(g), cy = 200 + 260 * Hash01(g + 1), R = 130 + 110 * Hash01(g + 2); static const unsigned col[5] = { 0xff5a7a, 0x5ac8ff, 0xffd85a, 0x8aff8a, 0xd88aff }; Color c = Hex(col[g % 5]);
+                if (t < 0.18f) { float k = t / 0.18f, y = 1000 + (cy - 1000) * (1 - (1 - k) * (1 - k)); DrawLineEx({ cx, y }, { cx, y + 70 * (1 - k) + 6 }, 3, Hex(0xffe0a0, 200)); continue; }
+                float k = (t - 0.18f) / 0.82f, al = (1 - k) * (1 - k); Bagliore(cx, cy, R * (1.4f + k), ConAlfa(c, 0.45f * std::max(0.0f, 1 - k * 2.4f)));
+                for (int m = 0; m < 56; m++) {
+                    float a = m * 2.39996f, z = std::sqrt((m + 0.5f) / 56), e = 1 - std::pow(1 - k, 3.0f), e2 = 1 - std::pow(1 - std::max(0.0f, k - 0.06f), 3.0f), fx = std::cos(a) * R * z, fy = std::sin(a) * R * z;
+                    Vector2 p{ cx + fx * e, cy + fy * e + 110 * k * k }, q{ cx + fx * e2, cy + fy * e2 + 110 * std::max(0.0f, k - 0.06f) * std::max(0.0f, k - 0.06f) }; DrawLineEx(q, p, 2.6f, ConAlfa(m % 4 ? c : WHITE, al)); DrawCircleV(p, 2.2f, ConAlfa(WHITE, al * (0.5f + 0.5f * std::sin(tempo * 30 + m))));
+                }
             }
-            // il paese
-            for (int i = 0; i < 16; i++) {
-                float w = 110 + r.F() * 60, h = 140 + r.F() * 200, x = i * 124.0f - 20;
-                DrawRectangleRec({ x, YF - h, w, h }, Hex(0x14182a));
-                DrawTriangle({ x - 10, YF - h }, { x + w + 10, YF - h }, { x + w / 2, YF - h - 60 }, Hex(0x1a1e30));
-                for (int k = 0; k < 3; k++) if (r.P(0.6f)) DrawRectangleRec({ x + 16 + k * 30, YF - h + 30 + (k % 2) * 40, 16, 22 }, Hex(0xffd88a, 170));
+            EndBlendMode();
+            // il paese in festa: due file di case con le finestre accese
+            for (int l = 0; l < 2; l++) for (int i = 0; i < 9; i++) {
+                float g = l ? 0.86f : 0.70f, x = i * 236 + (l ? 60 : -40) + 50 * Hash01(i + l * 30 + livello * 7); Color ti = Mescola(Mescola(WHITE, cielo, l ? 0.42f : 0.62f), BLACK, 0.12f);
+                arcade::Sprite(tCase[(i * 2 + l + livello) % 5], x, YF - 26 - 230 * g, g, 0, ti); Bagliore(x, YF - 120 * g, 120, Hex(0xffb850, l ? 34 : 22));
             }
-            // festoni
-            for (int i = 0; i < 4; i++) for (int k = 0; k < 24; k++) { float x = k * 84.0f, y = HUD + 40 + i * 6 + std::sin(k * 0.8f) * 20; DrawCircleV({ x, y + 30 }, 6, Hex(k % 3 == 0 ? 0xff5a5a : k % 3 == 1 ? 0x5ad85a : 0xffe05a, 180)); }
+            materia::Lastra(materia::LASTRICO, { 0, YF - 62, 1920, 64 }, Mescola(Hex(0x8a7a78), cielo, 0.35f), { 0, 40 }, 0.45f, 0, 0.1f); DrawRectangleGradientV(0, (int)YF - 62, 1920, 24, Hex(0x000000, 90), Hex(0x000000, 0));
+            for (float x : { 300.0f, 960.0f, 1620.0f }) { arcade::Sprite(tLamp, x, YF - 150, 0.74f); Bagliore(x, YF - 270, 170, Hex(0xffc860, 90)); }
+            // festoni di lampadine
+            for (int i = 0; i < 3; i++) for (int k = 0; k < 6; k++) {
+                float x0 = k * 384.0f - i * 120, y0 = HUD + 26 + i * 22; Vector2 pr{ x0, y0 };
+                for (int m = 1; m <= 8; m++) { float u = m / 8.0f; Vector2 p{ x0 + 384 * u, y0 + 74 * 4 * u * (1 - u) + 4 * std::sin(tempo * 1.3f + k + u * 3) }; DrawLineEx(pr, p, 2, Hex(0x1a1420, 220)); pr = p; static const unsigned cl[4] = { 0xff5a4a, 0xffd84a, 0x5ae07a, 0x5ab8ff }; Color c = Hex(cl[(m + k + i) % 4]); float lu = 0.65f + 0.35f * std::sin(tempo * 3 + m * 1.7f + k); Bagliore(p.x, p.y + 9, 26, ConAlfa(c, 0.5f * lu)); DrawEllipse((int)p.x, (int)p.y + 9, 5, 8, Mescola(c, WHITE, 0.35f * lu)); }
+            }
         }
         // terreno
-        DrawRectangleRec({ 0, YF, 1920, 1080 - YF }, Hex(0x5a4a3a));
-        DrawRectangleRec({ 0, YF, 1920, 8 }, Hex(0x9a8a6a));
-        // piattaforme
+        materia::Lastra(materia::LASTRICO, { 0, YF, 1920, 1080 - YF }, Hex(0xa89a88), { 0, 0 }, 0.7f, 0, 0.4f); DrawRectangleRec({ 0, YF, 1920, 4 }, Hex(0xfff0d0, 120));
+        // palchetti di legno, con le staffe di ferro e la stoffa della festa
         for (auto& q : piatte) {
-            DrawRectangleRounded({ q.x, q.y, q.w, 22 }, 0.5f, 6, Hex(0x8a6a4a));
-            DrawRectangleRounded({ q.x, q.y, q.w, 7 }, 0.6f, 6, Hex(0xd8b888));
-            for (float x = q.x + 20; x < q.x + q.w - 10; x += 40) DrawCircleV({ x, q.y + 14 }, 3, Hex(0x5a3a2a));
+            materia::Ombra({ q.x, q.y + 6, q.w, 24 }, 0.4f, 18);
+            int nb = std::max(3, (int)(q.w / 44)); for (int k = 0; k < nb; k++) { float x0 = q.x + 6 + k * (q.w - 12) / nb, l = (q.w - 12) / nb, m = 2.5f * std::sin(tempo * 2.4f + k * 0.9f); static const unsigned cb[3] = { 0xd83a3a, 0xf4ead4, 0x3a6ad8 }; Color c = Hex(cb[k % 3]); DrawTriangle({ x0 + 1, q.y + 18 }, { x0 + l / 2 + m, q.y + 48 }, { x0 + l / 2, q.y + 18 }, c); DrawTriangle({ x0 + l / 2, q.y + 18 }, { x0 + l / 2 + m, q.y + 48 }, { x0 + l - 1, q.y + 18 }, Mescola(c, BLACK, 0.22f)); }
+            materia::Lastra(materia::ASSI, { q.x, q.y, q.w, 24 }, Hex(0xc89a68), { q.x, q.y }, 0.55f, 5, 0.25f); for (float x : { q.x + 8, q.x + q.w - 22 }) materia::Lastra(materia::METALLO, { x, q.y - 2, 14, 28 }, Hex(0x6a7080), { x, 0 }, 0.4f, 3, 0.1f);
         }
         // petardi
         int prossimo = acceso >= 0 ? acceso : -1;
@@ -475,25 +434,29 @@ public:
             const Petardo& b = petardi[i];
             if (b.preso) continue;
             bool acc = i == prossimo;
-            arcade::Sprite(acc ? tPetAcc : tPet, b.x, b.y + (acc ? std::sin(tempo * 12) * 2 : 0), 0.52f);
-            if (acc) Bagliore(b.x + 13, b.y - 28, 30, Hex(0xffd040, 180));
+            if (acc) Bagliore(b.x, b.y, 74, Hex(0xffa030, 120)); arcade::Sprite(acc ? tPetAcc : tPet, b.x, b.y + (acc ? std::sin(tempo * 12) * 2 : 0), 0.58f, acc ? 4 * std::sin(tempo * 17) : 8 * std::sin(b.x * 0.7f + b.y));
+            if (acc) { for (int k = 0; k < 9; k++) { float a = Hash01((unsigned)(tempo * 24) * 9 + k) * TAU, l = 8 + 18 * Hash01((unsigned)(tempo * 24) * 9 + k + 40); Vector2 o{ b.x + 5, b.y - 34 }; DrawLineEx(o, { o.x + std::cos(a) * l, o.y + std::sin(a) * l }, 2, Hex(k % 2 ? 0xffffff : 0xffc040)); } }
         }
         // stella
-        if (stellaFuori) arcade::Sprite(tStellaT, stella.x, stella.y, 0.7f, tempo * 90);
+        if (stellaFuori) { Bagliore(stella.x, stella.y, 96, Hex(0x6ab8ff, 170)); arcade::Sprite(tStellaT, stella.x, stella.y, 0.52f + 0.04f * std::sin(tempo * 6), tempo * 90); }
         // nemici
         for (size_t i = 0; i < nemici.size(); i++) {
             const Nemico& n = nemici[i];
             Vector2 q = n.tipo == 0 ? Vector2{ n.p.x, n.p.y - 40 } : n.p;
             float a = n.nasce > 0 ? 0.4f : 1.0f;
-            if (tMonete > 0) { arcade::Sprite(tMonetaT, q.x, q.y, 0.75f, 0, WHITE, ((int)(tempo * 8) + (int)i) % 2 == 0); continue; }
+            if (tMonete > 0) { Bagliore(q.x, q.y, 60, Hex(0xffd040, 90)); cose::Disegna(cose::MONETA, { q.x, q.y + 4 * std::sin(tempo * 7 + i) }, 66); continue; }
             if (DisegnaGrafica(Elem("nemici", n.tipo), q, 80, "corsa|fermo", tempo, n.v.x < 0)) continue;
-            arcade::Sprite(tNem[n.tipo][((int)(tempo * 8) + (int)i) % 2], q.x, q.y, 0.7f, 0, Color{ 255, 255, 255, (unsigned char)(255 * a) }, n.v.x < 0);
+Color ti = ConAlfa(WHITE, a); float fa = std::fmod(tempo * 1.6f + i * 0.31f, 1.0f);
+            if (n.tipo == 0) { OmbraATerra(n.p.x, n.p.y, 34, 8, 0.6f * a); gGufo.Disegna(q.x, q.y - 3 - (std::fabs(n.v.x) > 5 ? 6 * std::fabs(std::sin(fa * TAU)) : 0), 62, n.v.x < 0 ? PI_F : 0, fa, ti); }
+            else if (n.tipo == 1) arcade::Sprite(mPipi.A(tempo + i * 0.21f, 14), q.x, q.y, 0.46f, 0, ti, n.v.x < 0);
+            else arcade::Sprite(mTrot.A(tempo + i * 0.1f, 40), q.x, q.y, 0.52f, 9 * std::sin(tempo * 5 + i * 2.0f), ti);
         }
         // Fiammiferino
         float sc = AE / 236.0f;
         const char* an = InMorte() ? "colpito" : InFesta() ? "festa" : !aTerra ? (plana ? "salto" : "salto") : "corsa|fermo";
         if (!EroeProprio({ ex, ey - AE * 0.5f }, AE, an, vista < 0)) {
-            int a = plana ? 4 : !aTerra ? 3 : std::fabs(vx) > 30 ? 1 + ((int)(tempo * 10)) % 2 : 0;
+            int a = InMorte() ? 11 : InFesta() ? 12 : plana ? 10 : !aTerra ? 9 : std::fabs(vx) > 30 ? ((int)(tempo * 15)) % 8 : 8;
+            if (!InMorte()) { if (aTerra) OmbraATerra(ex, ey, 36, 8, 0.6f); Mantello(ColoreDi(Gen(), "mantello", Hex(0x3a6ad8))); }
             float rot = InMorte() ? tempo * 600 : 0;
             arcade::Sprite(tEroe[a], ex, ey - 118 * sc, sc, rot, WHITE, vista < 0);
         }
@@ -504,7 +467,7 @@ public:
         Scritta("IN ORDINE " + std::to_string(inOrdine), 1270, 46, 28, Hex(0xffe066), -1);
         if (tMonete > 0) Scritta("MONETE " + std::to_string((int)std::ceil(tMonete)), 1520, 46, 28, Hex(0x9ad8ff), -1);
     }
-    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(tEroe[0], x, y - 2, 0.2f * s); }
+    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(tEroe[8], x, y - 2, 0.2f * s); }
 };
 
 }  // namespace

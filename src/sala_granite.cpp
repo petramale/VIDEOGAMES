@@ -320,7 +320,7 @@ public:
         bool notte = cielo.r + cielo.g + cielo.b < 200;
         if (!SfondoProprio()) {
             DrawRectangleGradientV(0, (int)HUD, 1920, 200, cielo, ColorLerp(cielo, WHITE, 0.4f));
-            if (notte) { Stelle(0, 0, tempo, 120, HUD); Bagliore(300, 150, 120, Hex(0xfff0c8, 70)); Pianeta(300, 150, 34, Hex(0xf0e8d0), 1, 3); } else Bagliore(320, 130, 190, Hex(0xfff4c0, 150));
+            if (notte) { Stelle(0, 0, tempo, 120, HUD); Bagliore(300, 150, 120, Hex(0xfff0c8, 70)); Pianeta(300, 150, 34, Hex(0xf0e8d0), 2, 3); } else Bagliore(320, 130, 190, Hex(0xfff4c0, 150));
             for (int i = 0; i < 6; i++) Nuvola(Avvolgi(i * 390 + tempo * (5 + i), 2300) - 200, 135 + 60 * Hash01(i * 3), 300 + 120 * Hash01(i), i, notte ? 0.3f : 0.85f, notte ? Hex(0x6a6a90) : WHITE);
             Color mare = notte ? Hex(0x1a3a6a) : Hex(0x2a8ad8); DrawRectangleGradientV(0, 262, 1920, 62, Mescola(mare, WHITE, 0.25f), Mescola(mare, Hex(0x4ac8c0), 0.5f)); BeginScissorMode(0, 268, 1920, 56); AcquaAlta({ 0, 268, 1920, 56 }, tempo * 10, 0, tempo, mare, 0.30f, 0.55f); EndScissorMode();
             for (int i = 0; i < 3; i++) { float x = Avvolgi(i * 700 + tempo * (8 + i * 4), 2200) - 140, y = 276 + i * 9; DrawTriangle({ x, y - 44 }, { x, y - 6 }, { x + 26, y - 6 }, Hex(0xf8f8f8)); DrawTriangle({ x - 4, y - 38 }, { x - 24, y - 6 }, { x - 4, y - 6 }, Hex(i ? 0xe85a4a : 0x3a7ac8)); materia::Asta({ x - 30, y - 1 }, { x + 32, y - 1 }, 7, Hex(0x8a5a3a)); }

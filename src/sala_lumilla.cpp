@@ -107,7 +107,7 @@ public:
         return true;
     }
     void SfondoV() override {
-        Nebulosa(Hex(0x0a0f2e), Hex(0x141a3e), Hex(0x2a3a7a), tempo * 4, tempo); Stelle(0, 0, tempo, 150, HUD); Bagliore(1770, 200, 150, Hex(0xfff0c8, 60)); Pianeta(1770, 200, 58, Hex(0xf8ecc8), 1, 3);
+        Nebulosa(Hex(0x0a0f2e), Hex(0x141a3e), Hex(0x2a3a7a), tempo * 4, tempo); Stelle(0, 0, tempo, 150, HUD); Bagliore(1770, 200, 150, Hex(0xfff0c8, 60)); Pianeta(1770, 200, 58, Hex(0xf8ecc8), 2, 3);
     }
 
     // ---------------- luce ----------------

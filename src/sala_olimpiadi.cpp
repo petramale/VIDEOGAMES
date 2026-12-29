@@ -1,12 +1,13 @@
 // OLIMPIADI DEL BOSCO - sei gare di atletica a colpi di tasti (genere delle olimpiadi da sala giochi, 1983).
 // Gioco originale di Mario Petramale - Elvantis.
 //
-// Lampo, una lepre velocissima, gareggia contro la volpe, il tasso, il cervo e il cinghiale nello stadio del
+// Lampo, il velocista del paese, gareggia contro Tazio, Bruno, Cesare e Vito nello stadio fra gli alberi del
 // bosco. Si corre premendo a ritmo sinistra e destra (o due pulsanti alternati): piu' veloce e regolare, piu'
 // si corre. Nei salti e nei lanci si preme il pulsante al momento giusto e lo si tiene per scegliere l'angolo.
 // Gare: 100 metri, salto in lungo, giavellotto, 110 ostacoli, lancio del martello e salto in alto. Per passare
 // alla gara dopo bisogna fare almeno il risultato di qualificazione.
-#include "sala_spazio.h"
+#include "sala_guerra.h"
+#include "cose.h"
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
@@ -19,9 +20,9 @@ using namespace arte;
 
 enum { CENTO, LUNGO, GIAVELLOTTO, OSTACOLI, MARTELLO, ALTO, NGARE };
 const char* NOMI_GARE[NGARE] = { "100 metri", "Salto in lungo", "Giavellotto", "110 ostacoli", "Lancio del martello", "Salto in alto" };
-enum { VOLPE, TASSO, CERVO, CINGHIALE, NTIPI };
-const char* NOMI_N[NTIPI] = { "Volpe", "Tasso", "Cervo", "Cinghiale" };
-const char* COL_N[NTIPI] = { "#e86a2a", "#8a8a9a", "#b8783a", "#5a4a3a" };
+constexpr int NTIPI = 4;
+const char* NOMI_N[NTIPI] = { "Tazio", "Bruno", "Cesare", "Vito" };
+const char* COL_N[NTIPI] = { "#a8481c", "#1c1a1e", "#d8b060", "#4a3020" };
 const char* MAGLIE_N[NTIPI] = { "#2a8ae8", "#e8c82a", "#3ab86a", "#d83a5a" };
 constexpr float PXM = 64;   // pixel per metro
 constexpr float G = 9.8f;
@@ -42,10 +43,10 @@ public:
                  "Nei salti e nei lanci hai tre prove: conta la migliore" };
     }
     json GeneralePredefinito() const override {
-        return { { "pelo", "#c8a878" }, { "maglia", "#e83a2a" }, { "pantaloncini", "#2a2a3a" }, { "spinta", 0.85 }, { "prove", 3 } };
+        return { { "pelo", "#6a4020" }, { "maglia", "#e83a2a" }, { "pantaloncini", "#2a2a3a" }, { "spinta", 0.85 }, { "prove", 3 } };
     }
     json CampiGenerale() const override {
-        return json::array({ Cn("pelo", "Pelo di Lampo"), Cn("maglia", "Canottiera"), Cn("pantaloncini", "Pantaloncini"),
+        return json::array({ Cn("pelo", "Capelli di Lampo"), Cn("maglia", "Canottiera"), Cn("pantaloncini", "Pantaloncini"),
                              N("spinta", "Velocita' guadagnata a ogni passo (m/s)", 0.2, 3, 0.05, "%.2f"), N("prove", "Prove nei salti e nei lanci", 1, 9, 1) });
     }
     json LivelliPredefiniti() const override {
@@ -64,8 +65,8 @@ public:
                              Cn("cielo", "Colore del cielo") });
     }
     void AltreCategorie(json& schema, json& pred) const override {
-        schema.push_back(Categoria("nemici", "Rivali", true, "Gli altri atleti del bosco.",
-                                   json::array({ Tx("nome", "Nome"), Gr(), Cn("colore", "Colore del pelo"), Cn("maglia", "Canottiera"), N("velocita", "Bravura (%)", 50, 150, 1) }), NTIPI, NTIPI, "Atleta"));
+        schema.push_back(Categoria("nemici", "Rivali", true, "Gli altri atleti.",
+                                   json::array({ Tx("nome", "Nome"), Gr(), Cn("colore", "Colore dei capelli"), Cn("maglia", "Canottiera"), N("velocita", "Bravura (%)", 50, 150, 1) }), NTIPI, NTIPI, "Atleta"));
         json s = json::array();
         for (int k = 0; k < NTIPI; k++) s.push_back({ { "nome", NOMI_N[k] }, { "colore", COL_N[k] }, { "maglia", MAGLIE_N[k] }, { "velocita", 96 + k * 2 } });
         pred["nemici"] = s;
@@ -105,94 +106,45 @@ public:
     bool nullo = false, tieni = false, caduto = false;
     std::vector<Rivale> riv;
     std::vector<float> ostacoli; std::vector<bool> abbattuto;
-    Texture2D tLampo[9]{}, tRiv[NTIPI][9]{}, tGiav{}, tPalla{}, tOst{}, tAlbero{}, tTribuna{};
+    enum { SALTO = 8, LANCIO = 9, FESTA = 10, FERMO = 14, POSE };      // 0..7 corsa, 10..13 festa
+    static constexpr int TIFOSI = 9;
+    Texture2D tLampo[POSE]{}, tRiv[NTIPI][POSE]{}, tPalla{}, tOst[2]{}, tAlbero[3]{}, tTifo[TIFOSI][4]{};
     std::string firma;
 
     // ---------------- grafica ----------------
-    // atleta del bosco di lato, rivolto a destra: 256x256, piedi in y = 248. specie: -1 lepre, 0.. NTIPI
-    static void DipingiAtleta(K& c, int specie, const std::string& pelo, const std::string& maglia, const std::string& calzoni, int anim, float f) {
-        std::string scuro = sh(pelo, -0.25f);
-        float a = f * PI_F * 2;
-        float g1 = 0, g2 = 0, b1 = 0, b2 = 0, chino = 0, sal = 0;
-        if (anim == 1) { g1 = std::sin(a) * 0.9f; g2 = -g1; b1 = -std::sin(a) * 0.9f; b2 = -b1; chino = 0.15f; sal = std::fabs(std::sin(a)) * 8; }
-        if (anim == 2) { g1 = 0.9f; g2 = -0.3f; b1 = -1.2f; b2 = 1.0f; chino = 0.05f; }
-        if (anim == 3) { g1 = 0.4f; g2 = -0.4f; b1 = -2.2f; b2 = 0.6f; chino = -0.1f; }
-        if (anim == 4) { b1 = -2.6f; b2 = -2.6f; }
-        float yA = 150 - sal;   // anca
-        auto Gamba = [&](float q, const std::string& col) {
-            float kx = 128 + std::sin(q) * 40, ky = yA + 46 + std::cos(q) * 4;
-            float px = kx + std::sin(q - 0.6f) * 34 - (q < 0 ? 10 : 0), py = std::min(248.0f, ky + 46 - std::max(0.0f, q) * 10);
-            Arto3(c, 128, yA, kx, ky, px, py, 14, col);
-            Ovale(c, px + 8, py - 2, 16, 7, "#f0f0f0");
-        };
-        if (anim == 5) {   // caduto a terra
-            Ovale(c, 128, 226, 70, 24, maglia); Tondo(c, 200, 220, 30, pelo); Occhi(c, 206, 214, 0, 6, 0, 0, "#2a2a2a", 1);
-            return;
-        }
-        Gamba(g2, scuro);
-        c.save(); c.translate(128, yA); c.rotate(chino); c.translate(-128, -yA);
-        Arto(c, 128, yA - 70, 128 + std::sin(b2) * 50, yA - 70 + std::cos(b2) * 50, 12, scuro);
-        Rett(c, 100, yA - 20, 56, 34, 12, calzoni);
-        Ovale(c, 128, yA - 50, 32, 44, maglia);
-        Rett(c, 112, yA - 64, 34, 26, 4, "#ffffff", false);   // pettorale
-        Linea(c, 124, yA - 58, 132, yA - 58, 3, "#2a2a3a"); Linea(c, 128, yA - 58, 128, yA - 44, 3, "#2a2a3a");
-        // testa
-        float hx = 142, hy = yA - 112;
-        if (specie < 0) { Ovale(c, hx - 18, hy - 58, 11, 40, pelo, -0.3f); Ovale(c, hx - 4, hy - 62, 11, 40, pelo, 0.1f); Ovale(c, hx - 4, hy - 62, 5, 30, "#f0b0b0", 0.1f, false); }
-        else if (specie == VOLPE) { Poli(c, { hx - 26, hy - 20, hx - 20, hy - 58, hx - 4, hy - 26 }, pelo); Poli(c, { hx - 4, hy - 24, hx + 6, hy - 60, hx + 16, hy - 22 }, pelo); }
-        else if (specie == CERVO) { Arto3(c, hx - 10, hy - 26, hx - 24, hy - 60, hx - 40, hy - 70, 6, "#8a6a3a"); Arto3(c, hx + 2, hy - 26, hx + 10, hy - 64, hx + 28, hy - 76, 6, "#8a6a3a"); Linea(c, hx - 22, hy - 52, hx - 8, hy - 66, 5, "#8a6a3a"); }
-        else { Tondo(c, hx - 18, hy - 24, 10, scuro); Tondo(c, hx + 8, hy - 26, 10, scuro); }
-        Tondo(c, hx, hy, 32, pelo);
-        if (specie == TASSO) { Poli(c, { hx - 6, hy - 32, hx + 6, hy - 32, hx + 34, hy + 4, hx + 22, hy + 6 }, "#f8f8f8", false); }
-        Ovale(c, hx + 28, hy + 10, 18, 13, specie == CINGHIALE ? sh(pelo, 0.15f) : "#fff4e0");
-        Tondo(c, hx + 44, hy + 6, specie == CINGHIALE ? 9 : 6, specie == CINGHIALE ? "#e8a0a0" : "#3a2a2a");
-        if (specie == CINGHIALE) Poli(c, { hx + 30, hy + 18, hx + 40, hy + 2, hx + 38, hy + 22 }, "#ffffff");
-        if (specie < 0) { Linea(c, hx + 36, hy + 14, hx + 62, hy + 10, 2, "#3a2a2a"); Linea(c, hx + 36, hy + 18, hx + 60, hy + 22, 2, "#3a2a2a"); }
-        Occhi(c, hx + 12, hy - 6, 0, 8, 0.4f, 0, "#2a2a2a", anim == 4 ? 0.6f : 0);
-        if (anim == 4) Bocca(c, hx + 24, hy + 18, 14, 0);
-        Arto(c, 128, yA - 70, 128 + std::sin(b1) * 50, yA - 70 + std::cos(b1) * 50, 12, pelo);
-        c.restore();
-        Gamba(g1, pelo);
-        if (specie == VOLPE) Curva(c, 100, yA - 10, 50, yA - 20, 40, yA + 20, 18, pelo);
-        if (specie < 0) Tondo(c, 98, yA - 12, 14, "#ffffff");
+    // un atleta vero: canottiera, pantaloncini, gambe e braccia nude
+    static Persona Corridore(int k, const std::string& capelli, const std::string& maglia, const std::string& calzoni) {
+        static const char* PE[5] = { "#e8b48c", "#f0c4a0", "#6a4028", "#d89a6c", "#8a5a38" }; static const int ST[5] = { 0, 3, 0, 1, 4 };
+        Persona p; p.pelle = PE[(k + 1) % 5]; p.capelli = capelli; p.stileCapelli = ST[(k + 1) % 5]; p.maglia = maglia; p.pantaloni = calzoni; p.scarpe = "#f4f4f4";
+        p.gambeNude = p.braccia_nude = true; p.grosso = k == 3 ? 1.12f : k == 1 ? 1.06f : 1; if (k == 0) { p.cappello = "fascia"; p.coloreCappello = maglia; } if (k == 3) p.baffi = true;
+        return p;
     }
     void PreparaGrafica() override {
-        std::string pe = Esa(ColoreDi(Gen(), "pelo", Hex(0xc8a878))), ma = Esa(ColoreDi(Gen(), "maglia", Hex(0xe83a2a))), ca = Esa(ColoreDi(Gen(), "pantaloncini", Hex(0x2a2a3a)));
+        std::string pe = Esa(ColoreDi(Gen(), "pelo", Hex(0x6a4020))), ma = Esa(ColoreDi(Gen(), "maglia", Hex(0xe83a2a))), ca = Esa(ColoreDi(Gen(), "pantaloncini", Hex(0x2a2a3a)));
         std::string f = pe + ma + ca;
         for (int k = 0; k < NTIPI; k++) f += Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0xffffff))) + Esa(ColoreDi(Elem("nemici", k), "maglia", Hex(0xffffff)));
-        if (f == firma && tTribuna.id) return;
+        if (f == firma && tPalla.id) return;
         firma = f;
-        // 0..5 corsa, 6 salto, 7 lancio, 8 festa (+ caduto disegnato a parte nell'indice 0 dei rivali? no: usa il salto)
-        auto Fai = [&](Texture2D* arr, int specie, const std::string& p, const std::string& m, const std::string& cz) {
-            for (int i = 0; i < 6; i++) { Libera(arr[i]); arr[i] = Dipinto(256, 256, [&](K& c) { DipingiAtleta(c, specie, p, m, cz, 1, i / 6.0f); }); }
-            Libera(arr[6]); arr[6] = Dipinto(256, 256, [&](K& c) { DipingiAtleta(c, specie, p, m, cz, 2, 0); });
-            Libera(arr[7]); arr[7] = Dipinto(256, 256, [&](K& c) { DipingiAtleta(c, specie, p, m, cz, 3, 0); });
-            Libera(arr[8]); arr[8] = Dipinto(256, 256, [&](K& c) { DipingiAtleta(c, specie, p, m, cz, 4, 0); });
-        };
-        Fai(tLampo, -1, pe, ma, ca);
-        for (int k = 0; k < NTIPI; k++) Fai(tRiv[k], k, Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0xffffff))), Esa(ColoreDi(Elem("nemici", k), "maglia", Hex(0xffffff))), "#2a2a3a");
-        Libera(tGiav); tGiav = Dipinto(320, 32, [&](K& c) { Linea(c, 10, 16, 300, 16, 6, "#e8e0c8"); Poli(c, { 296, 10, 318, 16, 296, 22 }, "#8a8a9a"); Rett(c, 140, 10, 40, 12, 4, "#e83a2a", false); });
-        Libera(tPalla); tPalla = Dipinto(64, 64, [&](K& c) { Tondo(c, 32, 32, 26, "#4a4a52"); Lucido(c, 24, 22, 8, 5); });
-        Libera(tOst); tOst = Dipinto(128, 160, [&](K& c) {
-            Rett(c, 14, 20, 100, 22, 4, "#ffffff"); for (int i = 0; i < 4; i++) Rett(c, 14 + i * 25.0f, 20, 12, 22, 0, "#e83a2a", false);
-            Rett(c, 20, 40, 8, 116, 3, "#c8c8d0"); Rett(c, 100, 40, 8, 116, 3, "#c8c8d0"); Rett(c, 10, 148, 36, 10, 3, "#8a8a9a"); Rett(c, 82, 148, 36, 10, 3, "#8a8a9a");
-        });
-        Libera(tAlbero); tAlbero = Dipinto(256, 384, [&](K& c) {
-            Rett(c, 112, 230, 32, 150, 8, "#6a4a2a");
-            Tondo(c, 128, 150, 90, "#3a8a4a"); Tondo(c, 80, 190, 60, "#358040"); Tondo(c, 176, 190, 60, "#358040"); Tondo(c, 128, 110, 70, "#4aa058");
-            Lucido(c, 100, 100, 24, 14);
-        });
-        Libera(tTribuna); tTribuna = Dipinto(960, 260, [&](K& c) {
-            for (int r = 0; r < 5; r++) Rett(c, 0, 40 + r * 44.0f, 960, 44, 0, r % 2 ? "#a8784a" : "#b8885a", false);
-            for (int r = 0; r < 5; r++) for (int i = 0; i < 24; i++) {
-                float hx = 20 + i * 40.0f + (r % 2) * 20, hy = 30 + r * 44.0f;
-                const char* cc[6] = { "#e86a2a", "#8a8a9a", "#b8783a", "#5a4a3a", "#c8a878", "#f0f0f0" };
-                std::string col = cc[(int)(Hash01(r * 31 + i) * 6)];
-                Tondo(c, hx, hy, 15, col, false); Tondo(c, hx - 8, hy - 12, 6, col, false); Tondo(c, hx + 8, hy - 12, 6, col, false);
-                Tondo(c, hx - 4, hy - 2, 2.5f, "#1a1a1a", false); Tondo(c, hx + 4, hy - 2, 2.5f, "#1a1a1a", false);
+        auto Fai = [&](Texture2D* arr, const Persona& p) {
+            for (int i = 0; i < POSE; i++) {
+                Libera(arr[i]);
+                arr[i] = Dipinto(256, 256, [&](K& c) { if (i < SALTO) DipingiPersona(c, p, 1, i / 8.0f); else if (i == SALTO) DipingiPersona(c, p, 2, 0.5f); else if (i == LANCIO) DipingiPersona(c, p, 6, 0.4f); else if (i < FERMO) DipingiPersona(c, p, 4, (i - FESTA) / 4.0f); else DipingiPersona(c, p, 0, 0); });
             }
-            Rett(c, 0, 250, 960, 10, 0, "#5a3a1a", false);
-        });
+        };
+        Fai(tLampo, Corridore(-1, pe, ma, ca));
+        for (int k = 0; k < NTIPI; k++) Fai(tRiv[k], Corridore(k, Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0xffffff))), Esa(ColoreDi(Elem("nemici", k), "maglia", Hex(0xffffff))), "#2a2a3a"));
+        // il pubblico: gente diversa, seduta o in piedi a fare il tifo
+        const char* CA[TIFOSI] = { "#3a2010", "#c89040", "#1a1a1e", "#8a4a20", "#b8b0a8", "#5a3010", "#d8b870", "#2a1810", "#a8501c" };
+        const char* MG[TIFOSI] = { "#d83a3a", "#3a7ad8", "#f0c030", "#38a860", "#e8e8e8", "#8a4ab8", "#e87a2a", "#2aa8b8", "#d85a90" };
+        const char* PL[4] = { "#f0c4a0", "#d89a6c", "#8a5a38", "#e8b48c" }; const char* CP[TIFOSI] = { "", "", "berretto", "", "basco", "", "visiera", "", "" };
+        for (int k = 0; k < TIFOSI; k++) {
+            Persona p; p.capelli = CA[k]; p.maglia = MG[k]; p.pelle = PL[k % 4]; p.stileCapelli = (k * 7) % 4; p.ciglia = k % 2; p.braccia_nude = k % 3 == 0; p.cappello = CP[k]; p.coloreCappello = MG[(k + 4) % TIFOSI];
+            for (int i = 0; i < 4; i++) { Libera(tTifo[k][i]); tTifo[k][i] = Dipinto(256, 256, [&](K& c) { if (i == 0) DipingiPersona(c, p, 0, 0.2f); else DipingiPersona(c, p, 4, (i - 1) / 3.0f); }); }
+        }
+        Libera(tPalla); tPalla = cose::Fotografa([](scu::Modello& M) { M.Nuova(scu::METALLO, 0.02f, 0.25f, 0.4f).Palla(0, { 0, 0, 0 }, 0.6f, { 92, 92, 104, 255 }, 0.03f); }, 0.62f, 0, 20, 64);
+        for (int k = 0; k < 2; k++) { Libera(tOst[k]); tOst[k] = mezzi::Quadro(200, 200, mezzi::OSTACOLO, { Hex(0xe83a2a) }, k ? 65 : 38, k ? 60 : 14, 0.99f); }
+        const int AL[3] = { mezzi::QUERCIA, mezzi::PINO, mezzi::QUERCIA }; const unsigned VE[3] = { 0x4a8a3a, 0x2a6a3a, 0x6a9a3a };
+        for (int k = 0; k < 3; k++) { Libera(tAlbero[k]); tAlbero[k] = mezzi::Quadro(320, 420, AL[k], { Hex(VE[k]) }, 40.0f * k, 8, 0.99f); }
     }
 
     // ---------------- livello ----------------
@@ -414,18 +366,43 @@ public:
 
     // ---------------- disegno ----------------
     float SX(float m) const { return m * PXM - camX; }
-    void Atleta(Texture2D* arr, float sx, float yy, int fr, float sc = 0.8f) { arcade::Sprite(arr[fr], sx, yy - 128 * sc + 8 * sc, sc); }
+    void Atleta(Texture2D* arr, float sx, float yy, int fr, float sc = 0.8f, float terra = 0) {
+        OmbraATerra(sx, terra > 0 ? terra : yy, 62 * sc, 13 * sc, 0.6f); arcade::Sprite(arr[fr], sx, yy - 128 * sc + 8 * sc, sc);
+    }
+    int Gioia() const { return FESTA + ((int)(tempo * 7)) % 4; }
+    // il giavellotto: centro, angolo (gradi in su) e lunghezza
+    static void Giavellotto(float cx, float cy, float gradi, float l = 250) {
+        float a = -gradi * DEG2RAD; Vector2 d{ std::cos(a), std::sin(a) }, p{ cx - d.x * l * 0.5f, cy - d.y * l * 0.5f }, q{ cx + d.x * l * 0.5f, cy + d.y * l * 0.5f };
+        materia::Asta(p, q, 6, Hex(0xe8dcc0)); materia::Asta({ cx - d.x * 24, cy - d.y * 24 }, { cx + d.x * 24, cy + d.y * 24 }, 9, Hex(0xc83a2a)); materia::Asta({ q.x - d.x * 26, q.y - d.y * 26 }, { q.x + d.x * 8, q.y + d.y * 8 }, 5, Hex(0xb8c0cc));
+    }
+    void Stadio(Color cielo) {
+        DrawRectangleGradientV(0, (int)HUD, 1920, 400, cielo, ColorLerp(cielo, WHITE, 0.55f)); Bagliore(1500, 190, 240, Hex(0xfff0c0, 120));
+        for (int i = 0; i < 7; i++) Nuvola(Avvolgi(i * 340 + tempo * (6 + i) - camX * 0.06f, 2400) - 240, 150 + 90 * Hash01(i * 3), 320 + 160 * Hash01(i), i, 0.85f);
+        for (int l = 0; l < 2; l++) for (int i = 0; i < 16; i++) { float xx = Avvolgi(i * 170 + 60 * Hash01(i + l * 40) - camX * (0.14f + 0.08f * l), 2720) - 300; float g = 0.72f + 0.25f * Hash01(i * 5 + l); arcade::Sprite(tAlbero[(i + l) % 3], xx, 372 + 26 * l - 150 * g + 60, g, 0.6f * std::sin(tempo + i), l ? WHITE : Mescola(WHITE, cielo, 0.35f)); }
+        // la tribuna: gradoni di cemento e gente vera, che si alza quando c'e' da applaudire
+        float cx = camX * 0.5f; bool festa = fase >= 4 || InFesta();
+                for (int r = 0; r < 5; r++) {
+            float y = 440 + r * 46.0f; materia::Lastra(materia::CEMENTO, { 0, y - 6, 1920, 54 }, Mescola(Hex(0xc8c0b4), BLACK, 0.06f * (r % 2)), { cx, r * 90.0f }, 0.7f, 0, 0.35f); DrawRectangle(0, (int)y - 6, 1920, 4, Hex(0xffffff, 90));
+            int k0 = (int)std::floor((cx - 60) / 46);
+            for (int k = k0; k < k0 + 46; k++) {
+                float h = Hash01(k * 13 + r * 977 + 5000); if (h < 0.10f) continue;
+                int chi = (int)(Hash01(k * 31 + r * 331 + 7000) * TIFOSI) % TIFOSI; float ritmo = std::sin(tempo * (5 + 3 * h) + k * 1.7f); bool su = festa || std::sin(tempo * 0.6f + k * 0.35f + r) > 0.93f;
+                arcade::Sprite(tTifo[chi][su ? 1 + ((int)(tempo * 6 + h * 9)) % 3 : 0], k * 46 - cx + 12 * h + (r % 2) * 20, y + 8 - 40 - (su ? std::max(0.0f, ritmo) * 8 : 0), 0.36f, 0, Mescola(WHITE, Hex(0x50586a), 0.30f - 0.06f * r), h > 0.55f);
+            }
+        }
+        // cartelloni a bordo pista
+        const char* CT[6] = { "ELVANTIS", "OLIMPIADI DEL BOSCO", "FORZA LAMPO!", "PASTIFICIO TIGLI", "ELVANTIS", "GELATERIA DEL PONTE" }; const unsigned CO[6] = { 0x1a4a9a, 0x2a7a3a, 0xc8342a, 0xe8b020, 0x1a4a9a, 0xd85a90 };
+        for (int k = (int)std::floor(cx / 380); k * 380 - cx < 1920; k++) { int q = ((k % 6) + 6) % 6; float xx = k * 380 - cx; materia::Lastra(materia::METALLO, { xx + 3, 640, 374, 50 }, Hex(CO[q]), { 0, k * 60.0f }, 0.8f, 5, 0.15f); Scritta(CT[q], xx + 190, 666, 26, WHITE, 0); }
+        for (int k = (int)std::floor(cx / 760); k * 760 - cx < 2000; k++) materia::Bandiera(k * 760 - cx + 40, 640, 250, Hex(CO[((k * 5 + 60) % 6)]), tempo + k);
+        materia::Lastra(materia::PRATO, { 0, 688, 1920, 392 }, Hex(0x6ab84a), { camX, 0 }, 0.8f, 0, 0.15f);
+        for (int k = (int)std::floor(camX / 640); k * 640 - camX < 1920; k++) DrawRectangle((int)(k * 640 - camX), 944, 320, 136, Hex(0xffffff, 16));
+    }
     void Scena() override {
         PreparaGrafica();
         Color cielo = ColoreDi(Liv(), "cielo", Hex(0x8ad0f8));
-        if (!SfondoProprio()) {
-            DrawRectangleGradientV(0, (int)HUD, 1920, 400, cielo, ColorLerp(cielo, WHITE, 0.5f));
-            for (int i = 0; i < 12; i++) { float xx = Avvolgi(i * 260 - camX * 0.2f, 2400) - 240; arcade::Sprite(tAlbero, xx, 330, 0.9f + 0.2f * Hash01(i)); }
-            for (int i = 0; i < 4; i++) { float xx = Avvolgi(i * 960 - camX * 0.5f, 3840) - 960; DrawTexture(tTribuna, (int)xx, 420, WHITE); }
-            DrawRectangle(0, 680, 1920, 400, Hex(0x5ab84a));
-        }
+        if (!SfondoProprio()) Stadio(cielo);
         // pista a corsie
-        DrawRectangle(0, 700, 1920, 240, Hex(0xc8543a));
+        materia::Lastra(materia::ASFALTO, { 0, 700, 1920, 240 }, Hex(0xe06a4a), { camX, 0 }, 0.6f, 0, 0.08f); for (int i = 0; i < 4; i++) DrawRectangleGradientV(0, 700 + i * 60, 1920, 16, Hex(0x000000, 40), Hex(0x000000, 0));
         for (int i = 0; i < 5; i++) DrawRectangle(0, 700 + i * 60, 1920, 3, Hex(0xf0f0f0, 200));
         for (int m = (int)std::floor(camX / PXM / 10) * 10; m < camX / PXM + 40; m += 10) { float sx = SX((float)m); DrawRectangle((int)sx, 700, 4, 240, Hex(0xf0f0f0, 120)); if (m >= 0) Scritta(std::to_string(m), sx + 8, 950, 22, WHITE, -1); }
         if (Corsa()) {
@@ -433,58 +410,60 @@ public:
             for (int i = 0; i < 4; i++) for (int k = 0; k < 6; k++) DrawRectangle((int)SX(fine) + (k % 2) * 12, 702 + i * 60 + (k / 2) * 20, 12, 20, (k + i) % 2 ? WHITE : BLACK);
             DrawRectangle((int)SX(0), 700, 6, 240, WHITE);
         }
-        if (gara == LUNGO) { DrawRectangle((int)SX(0) - 10, 880, 20, 30, WHITE); DrawRectangle((int)SX(1), 870, (int)(10 * PXM), 50, Hex(0xe8d8a0)); for (int m = 5; m <= 9; m++) DrawRectangle((int)SX((float)m), 870, 3, 50, Hex(0x8a7a5a)); }
+        if (gara == LUNGO) { DrawRectangle((int)SX(0) - 10, 880, 20, 30, WHITE); materia::Lastra(materia::SABBIA, { SX(1), 862, 10 * PXM, 66 }, Hex(0xf0dca0), { 0, 0 }, 0.6f, 6, 0.1f); for (int m = 5; m <= 9; m++) DrawRectangle((int)SX((float)m), 870, 3, 50, Hex(0x8a7a5a)); }
         if (gara == GIAVELLOTTO || gara == MARTELLO) { DrawRectangle((int)SX(gara == MARTELLO ? 1.2f : 0), 700, 8, 240, WHITE); for (int m = 20; m <= 100; m += 10) { DrawRectangle((int)SX((float)m), 860, 4, 60, Hex(0xffffff, 200)); } }
-        if (gara == MARTELLO) DrawEllipse((int)SX(0), 905, 90, 18, Hex(0xd8d8d8));
+        if (gara == MARTELLO) { DrawEllipse((int)SX(0), 905, 98, 22, Hex(0xf4f4f4)); DrawEllipse((int)SX(0), 905, 90, 18, Hex(0xb8b0a8)); for (int i = 0; i < 7; i++) materia::Asta({ SX(0) - 190 + i * 22, 900.0f - i * 6 }, { SX(0) - 190 + i * 22, 640.0f - i * 6 }, 7, Hex(0xb8c0c8)); for (int i = 0; i < 11; i++) { DrawLineEx({ SX(0) - 190, 660.0f + i * 22 }, { SX(0) - 58, 624.0f + i * 22 }, 1.5f, Hex(0xf0f0f0, 150)); DrawLineEx({ SX(0) - 190 + i * 13.2f, 656 - i * 3.6f }, { SX(0) - 190 + i * 13.2f, 896 - i * 3.6f }, 1.5f, Hex(0xf0f0f0, 150)); } }
         if (gara == ALTO) {
             float bx = SX(0);
-            DrawRectangle((int)bx - 6, (int)(SUOLO - 2.6f * PXM), 10, (int)(2.6f * PXM), Hex(0xd8d8e0)); DrawRectangle((int)bx + 90, (int)(SUOLO - 2.6f * PXM), 10, (int)(2.6f * PXM), Hex(0xd8d8e0));
+            OmbraATerra(bx + 190, SUOLO + 14, 200, 22, 0.6f); materia::Lastra(materia::PIASTRELLE, { bx + 24, SUOLO - 62, 320, 74 }, Hex(0x3a6ae8), { 0, 0 }, 1.6f, 12, 0.3f); materia::Lastra(materia::CEMENTO, { bx + 18, SUOLO - 72, 332, 18 }, Hex(0x7aa0f8), { 0, 0 }, 0.6f, 8, 0.05f);
+            for (float d : { -1.0f, 94.0f }) { materia::Asta({ bx + d, SUOLO + 6 }, { bx + d, SUOLO - 2.7f * PXM }, 10, Hex(0xd8dce4)); materia::Asta({ bx + d - 24, SUOLO + 6 }, { bx + d + 24, SUOLO + 6 }, 10, Hex(0x8a929c)); }
             float by = SUOLO - altezza * PXM;
-            if (!(caduto && fase >= 3)) DrawRectangle((int)bx - 6, (int)by, 106, 8, Hex(0xffd23a));
-            else DrawLineEx({ bx - 6, by }, { bx + 100, SUOLO - 10 }, 8, Hex(0xffd23a));
-            DrawRectangleRounded({ bx + 20, SUOLO - 50, 300, 60 }, 0.3f, 6, Hex(0x3a6ae8));
+            if (!(caduto && fase >= 3)) { materia::Asta({ bx - 8, by + 4 }, { bx + 102, by + 4 }, 8, Hex(0xffd23a)); for (int i = 0; i < 3; i++) materia::Asta({ bx + 6 + i * 34, by + 4 }, { bx + 20 + i * 34, by + 4 }, 8, Hex(0x2a2a30)); }
+            else materia::Asta({ bx - 6, by }, { bx + 100, SUOLO - 10 }, 8, Hex(0xffd23a));
         }
         // ostacoli e rivali (corsie piu' lontane prima)
         for (int k = (int)riv.size() - 1; k >= 0; k--) {
             float y = SUOLO - 60 * (k + 1);
-            if (gara == OSTACOLI) for (size_t i = 0; i < ostacoli.size(); i++) arcade::Sprite(tOst, SX(ostacoli[i]) + (k + 1) * 6, y - 22, 0.3f, 0, ConAlfa(WHITE, 0.9f));
+            if (gara == OSTACOLI) for (size_t i = 0; i < ostacoli.size(); i++) { OmbraATerra(SX(ostacoli[i]) + 4, y, 30, 7, 0.6f); arcade::Sprite(tOst[0], SX(ostacoli[i]), y - 27, 0.30f); }
             const Rivale& r = riv[k];
-            int fr = r.v > 0.5f ? ((int)(r.fase * 6)) % 6 : 0;
-            if (r.arrivato && r.v < 1) fr = 8;
+            int fr = r.v > 0.5f ? ((int)(r.fase * 8)) % 8 : FERMO;
+            if (r.arrivato && r.v < 1) fr = Gioia();
             bool sopra = gara == OSTACOLI && [&] { for (float o : ostacoli) if (std::fabs(r.x - o) < 0.8f) return true; return false; }();
-            if (!DisegnaGrafica(Elem("nemici", r.tipo), { SX(r.x), y - 70 }, 150, "corsa", tempo, false)) Atleta(tRiv[r.tipo], SX(r.x), y - (sopra ? 40 : 0), sopra ? 6 : fr, 0.62f);
+            if (!DisegnaGrafica(Elem("nemici", r.tipo), { SX(r.x), y - 70 }, 150, "corsa", tempo, false)) Atleta(tRiv[r.tipo], SX(r.x), y - (sopra ? 40 : 0), sopra ? SALTO : fr, 0.72f, y);
         }
         if (gara == OSTACOLI) for (size_t i = 0; i < ostacoli.size(); i++) {
             float sx = SX(ostacoli[i]);
-            if (abbattuto[i]) DrawTexturePro(tOst, { 0, 0, 128, 160 }, { sx, SUOLO - 20, 64, 80 }, { 32, 40 }, 80, WHITE);
-            else arcade::Sprite(tOst, sx, SUOLO - 26, 0.36f);
+            OmbraATerra(sx + 4, SUOLO, 40, 9, 0.6f);
+            if (abbattuto[i]) arcade::Sprite(tOst[1], sx + 14, SUOLO - 18, 0.36f, 84);
+            else arcade::Sprite(tOst[0], sx, SUOLO - 34, 0.38f);
         }
         // Lampo
         if (!InMorte() || true) {
             float lx = SX(x), ly = SUOLO;
-            int fr = 0;
+            int fr = FERMO;
             bool corre = v > 0.4f;
-            if (fase == 1 || fase == 2) fr = corre ? ((int)(fasePasso * 6)) % 6 : 0;
-            if (gara == OSTACOLI && tSalto > 0) { ly -= std::sin((0.5f - tSalto) / 0.5f * PI_F) * 70; fr = 6; }
-            if (fase == 2 && gara != ALTO) fr = gara == LUNGO ? 6 : 7;
+            if (fase == 1 || fase == 2) fr = corre ? ((int)(fasePasso * 8)) % 8 : FERMO;
+            if (gara == OSTACOLI && tSalto > 0) { ly -= std::sin((0.5f - tSalto) / 0.5f * PI_F) * 70; fr = SALTO; }
+            if (fase == 2 && gara != ALTO) fr = gara == LUNGO ? SALTO : LANCIO;
             if (gara == MARTELLO && fase <= 2) {
-                fr = 7; lx = SX(0);
+                fr = LANCIO; lx = SX(0);
                 float a = giro;
                 float hx = lx + std::cos(a) * 110, hy = SUOLO - 110 - std::sin(a) * 40;
                 DrawLineEx({ lx + 10, SUOLO - 120 }, { hx, hy }, 4, Hex(0x8a8a9a));
                 arcade::Sprite(tPalla, hx, hy, 0.7f);
             }
-            if (fase >= 3 && (gara == LUNGO || gara == ALTO)) { lx = SX(ox); ly = SUOLO - oy * PXM; fr = fase == 3 ? 6 : (gara == ALTO && caduto ? 6 : 8); }
-            if (fase >= 3 && (gara == GIAVELLOTTO || gara == MARTELLO)) fr = (fase == 4 && misura >= Q()) ? 8 : 7;
-            if (fase >= 4 && Corsa()) fr = 8;
-            if (InFesta()) fr = 8;
+            if (fase >= 3 && (gara == LUNGO || gara == ALTO)) { lx = SX(ox); ly = SUOLO - oy * PXM; fr = fase == 3 ? (int)SALTO : (gara == ALTO && caduto ? (int)FERMO : Gioia()); }
+            if (fase >= 3 && (gara == GIAVELLOTTO || gara == MARTELLO)) fr = (fase == 4 && misura >= Q()) ? Gioia() : fase == 4 ? (int)FERMO : (int)LANCIO;
+            if (fase >= 4 && Corsa()) fr = Gioia();
+            if (InFesta()) fr = Gioia();
             if (gara == ALTO && fase == 3) {   // salto dorsale: ruotato
-                DrawTexturePro(tLampo[6], { 0, 0, 256, 256 }, { lx, ly - 60, 205, 205 }, { 102, 140 }, -70 - (1 - Clamp(oy / std::max(0.5f, altezza), 0.0f, 1.0f)) * 40, WHITE);
-            } else if (!EroeProprio({ lx, ly - 70 }, 160, fr < 6 ? "corsa" : fr == 8 ? "festa" : "salto")) Atleta(tLampo, lx, ly, fr, 0.8f);
+                DrawTexturePro(tLampo[SALTO], { 0, 0, 256, 256 }, { lx, ly - 60, 205, 205 }, { 102, 140 }, -70 - (1 - Clamp(oy / std::max(0.5f, altezza), 0.0f, 1.0f)) * 40, WHITE);
+            } else if (!EroeProprio({ lx, ly - 70 }, 160, fr < SALTO ? "corsa" : fr == FERMO ? "fermo" : fr >= FESTA ? "festa" : "salto")) Atleta(tLampo, lx, ly, fr, 0.88f, SUOLO);
             // l'attrezzo in volo
-            if (fase == 2 && gara == GIAVELLOTTO) DrawTexturePro(tGiav, { 0, 0, 320, 32 }, { lx + 10, ly - 150, 260, 26 }, { 130, 13 }, -ang, WHITE);
-            if (fase >= 3 && gara == GIAVELLOTTO) DrawTexturePro(tGiav, { 0, 0, 320, 32 }, { SX(ox), SUOLO - oy * PXM, 260, 26 }, { 216, 13 }, -std::atan2(ovy, ovx) * RAD2DEG * (fase == 3), WHITE);
-            if (fase >= 3 && gara == MARTELLO) arcade::Sprite(tPalla, SX(ox), SUOLO - oy * PXM - 16, 0.7f);
+            if (fase == 2 && gara == GIAVELLOTTO) Giavellotto(lx + 10, ly - 150, ang);
+            if (fase == 1 && gara == GIAVELLOTTO) Giavellotto(lx + 4, ly - 146 + 4 * std::sin(fasePasso * TAU * 2), 8);
+            if (fase >= 3 && gara == GIAVELLOTTO) { float g = fase == 3 ? std::atan2(ovy, ovx) : -0.6f; Giavellotto(SX(ox) - std::cos(g) * 90, SUOLO - oy * PXM + std::sin(g) * 90, g * RAD2DEG); OmbraATerra(SX(ox) - 40, SUOLO + 4, 60, 6, 0.4f); }
+            if (fase >= 3 && gara == MARTELLO) arcade::Sprite(tPalla, SX(ox), SUOLO - oy * PXM - 16, 0.7f, oy * 200);
         }
         // misuratore della velocita' e dell'angolo
         DrawRectangleRounded({ 60, 990, 420, 30 }, 0.5f, 6, Hex(0x1a1a2a, 200));
@@ -505,7 +484,7 @@ public:
         if (!Corsa() && gara != ALTO) Scritta("prova " + std::to_string(std::min(prova + 1, IntDi(Gen(), "prove", 3))) + " di " + std::to_string(IntDi(Gen(), "prove", 3)), 1260, 64, 22, WHITE, -1);
         if (gara == ALTO) Scritta("errori " + std::to_string(sbagli) + " di 3", 1260, 64, 22, WHITE, -1);
     }
-    void DisegnaVita(float x0, float y0, float s) override { arcade::Sprite(tLampo[0], x0, y0, 0.15f * s); }
+    void DisegnaVita(float x0, float y0, float s) override { arcade::Sprite(tLampo[FERMO], x0, y0, 0.19f * s); }
 };
 
 }  // namespace

@@ -7,7 +7,8 @@
 // se', lo sgherro ci cade dentro e resta incastrato (e lascia la moneta che aveva preso). Se la buca si
 // richiude con lo sgherro dentro, lo sgherro torna in cima alla miniera. Ma attento: anche Ugo, se resta
 // in una buca, viene sepolto!
-#include "arcade_sala.h"
+#include "sala_guerra.h"
+#include "cose.h"
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
@@ -112,9 +113,8 @@ public:
     bool uscita = false;
     int moneteTot = 0;
     float tLuce = 0;
-    Texture2D tCorsa[4]{}, tFermo{}, tSale[2]{}, tCade{}, tScavaT{}, tColpito{}, tFesta{};
-    Texture2D tG[2][7]{};   // 0-3 corsa, 4 fermo, 5 sale, 6 in buca
-    Texture2D tMatt{}, tPietra{}, tScala{}, tCorda{}, tScalaOro{}, tMoneta{};
+    Texture2D tCorsa[8]{}, tFermo{}, tSale[4]{}, tCade{}, tScavaT{}, tColpito{}, tFesta{};
+    Texture2D tG[2][14]{};   // 0-7 corsa, 8 fermo, 9-12 sale, 13 in buca
     std::string firma;
 
     // ---------------- grafica ----------------
@@ -134,61 +134,24 @@ public:
     }
     void PreparaGrafica() override {
         Persona u = Ugo();
-        std::string f = u.maglia + u.coloreCappello + Esa(ColoreDi(Liv(), "mattone", Hex(0xc0603a)));
+        std::string f = u.maglia + u.coloreCappello;
         for (int k = 0; k < 2; k++) f += Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0x7a3aa8)));
-        if (f == firma && tMoneta.id) return;
+        if (f == firma && tFesta.id) return;
         firma = f;
-        for (int i = 0; i < 4; i++) { Libera(tCorsa[i]); tCorsa[i] = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, u, 1, i / 4.0f); }); }
+        for (int i = 0; i < 8; i++) { Libera(tCorsa[i]); tCorsa[i] = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, u, 1, i / 8.0f); }); }
         Libera(tFermo); tFermo = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, u, 0, 0); });
-        for (int i = 0; i < 2; i++) { Libera(tSale[i]); tSale[i] = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, u, 5, i * 0.5f); }); }
+        for (int i = 0; i < 4; i++) { Libera(tSale[i]); tSale[i] = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, u, 5, i * 0.25f); }); }
         Libera(tCade); tCade = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, u, 2, 0.5f); });
         Libera(tScavaT); tScavaT = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, u, 6, 0.6f); });
         Libera(tColpito); tColpito = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, u, 3, 0.5f); });
         Libera(tFesta); tFesta = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, u, 4, 0.5f); });
         for (int k = 0; k < 2; k++) {
             Persona s = Sgh(k);
-            for (int i = 0; i < 4; i++) { Libera(tG[k][i]); tG[k][i] = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, s, 1, i / 4.0f); }); }
-            Libera(tG[k][4]); tG[k][4] = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, s, 0, 0); });
-            Libera(tG[k][5]); tG[k][5] = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, s, 5, 0.25f); });
-            Libera(tG[k][6]); tG[k][6] = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, s, 3, 0.5f); });
+            for (int i = 0; i < 8; i++) { Libera(tG[k][i]); tG[k][i] = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, s, 1, i / 8.0f); }); }
+            Libera(tG[k][8]); tG[k][8] = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, s, 0, 0); });
+            for (int i = 0; i < 4; i++) { Libera(tG[k][9 + i]); tG[k][9 + i] = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, s, 5, i * 0.25f); }); }
+            Libera(tG[k][13]); tG[k][13] = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, s, 3, 0.5f); });
         }
-        std::string mc = Esa(ColoreDi(Liv(), "mattone", Hex(0xc0603a)));
-        Libera(tMatt); tMatt = Dipinto(60, 60, [&](K& c) {
-            c.fillStyle(V(sh(mc, -0.45f))); c.fillRect(0, 0, 60, 60);
-            for (int r = 0; r < 3; r++) {
-                float y = r * 20.0f, off = (r % 2) ? -15.0f : 0.0f;
-                for (int k = 0; k < 3; k++) {
-                    float x = off + k * 30.0f + 1.5f;
-                    c.fillStyle(lg(0, y, 0, y + 20, { sh(mc, 0.2f), mc, sh(mc, -0.15f) })); c.fillRect(x, y + 1.5f, 27, 17);
-                    c.fillStyle(V("rgba(255,255,255,0.25)")); c.fillRect(x + 2, y + 3, 23, 3);
-                }
-            }
-        });
-        Libera(tPietra); tPietra = Dipinto(60, 60, [&](K& c) {
-            c.fillStyle(V("#3a3e4a")); c.fillRect(0, 0, 60, 60);
-            c.fillStyle(lg(0, 0, 60, 60, { "#a8b0c0", "#7a8294", "#5a6274" })); c.fillRect(3, 3, 54, 54);
-            c.fillStyle(V("rgba(255,255,255,0.35)")); c.fillRect(6, 6, 48, 5); c.fillRect(6, 6, 5, 48);
-            c.fillStyle(V("rgba(0,0,0,0.25)")); c.fillRect(8, 50, 46, 4); c.fillRect(50, 8, 4, 46);
-            Tondo(c, 22, 30, 3, "#5a6274", false); Tondo(c, 38, 22, 2, "#5a6274", false); Tondo(c, 36, 40, 2.5f, "#5a6274", false);
-        });
-        auto scala = [&](K& c, const std::string& legno, const std::string& chiaro) {
-            c.fillStyle(V(sh(legno, -0.4f))); c.fillRect(8, 0, 9, 60); c.fillRect(43, 0, 9, 60);
-            c.fillStyle(V(legno)); c.fillRect(10, 0, 5, 60); c.fillRect(45, 0, 5, 60);
-            for (int k = 0; k < 3; k++) { float y = 8 + k * 20.0f; c.fillStyle(V(sh(legno, -0.4f))); c.fillRect(12, y, 36, 8); c.fillStyle(V(chiaro)); c.fillRect(14, y + 1.5f, 32, 4); }
-        };
-        Libera(tScala); tScala = Dipinto(60, 60, [&](K& c) { scala(c, "#a8743a", "#d8a060"); });
-        Libera(tScalaOro); tScalaOro = Dipinto(60, 60, [&](K& c) { scala(c, "#e8b020", "#fff0a0"); });
-        Libera(tCorda); tCorda = Dipinto(60, 60, [&](K& c) {
-            c.fillStyle(V("#4a3018")); c.fillRect(0, 6, 60, 13);
-            c.fillStyle(V("#d8b070")); c.fillRect(0, 8, 60, 6);
-            for (int k = 0; k < 8; k++) { c.fillStyle(V("#8a6a3a")); c.fillRect(k * 7.5f + 1, 8, 3.5f, 9); }
-        });
-        Libera(tMoneta); tMoneta = Dipinto(64, 64, [&](K& c) {
-            // un mucchietto di monete d'oro
-            const float m[6][2] = { { 16, 50 }, { 32, 52 }, { 48, 50 }, { 24, 40 }, { 40, 40 }, { 32, 29 } };
-            for (auto& q : m) { Ovale(c, q[0], q[1], 13, 8, "#e8a820"); Ovale(c, q[0], q[1] - 2, 10, 5, "#ffd84a", 0, false); }
-            Lucido(c, 28, 26, 4, 2, -0.3f, 0.8f);
-        });
     }
 
     // ---------------- caselle ----------------
@@ -635,11 +598,19 @@ public:
     }
 
     // ---------------- disegno ----------------
-    void Cella(const Texture2D& t, int x, int y, float da = 0, float a = 1, Color col = WHITE) {
-        // da = parte nascosta dall'alto (0..1): per le buche che si aprono e si richiudono
-        float h = 60 * (1 - da);
-        if (h <= 0) return;
-        DrawTexturePro(t, { 0, 60 * da, 60, h }, { OX + x * C, OY + y * C + C * da, C, C * (1 - da) }, { 0, 0 }, 0, Fade(col, a));
+    // il mattone: 'da' = quanto manca dall'alto (0 intero, 1 scavato del tutto)
+    void Mattone(int x, int y, float da, Color c) {
+        if (da >= 0.98f) return; Rectangle q{ OX + x * C, OY + (y + da) * C, C, C * (1 - da) };
+        materia::Lastra(materia::MATTONI, q, c, { q.x, q.y }, 0.42f, 0, 0.12f); if (da > 0) DrawRectangleRec({ q.x, q.y, q.width, 5 }, Hex(0x2a1810, 160));
+    }
+    void ScalaV(int x, int y, Color c, float a) {
+        float px = OX + x * C, py = OY + y * C; Color k = ConAlfa(c, a);
+        for (int i = 0; i < 3; i++) materia::Asta({ px + 11, py + C * (i + 0.5f) / 3 }, { px + C - 11, py + C * (i + 0.5f) / 3 }, 6.5f, k);
+        for (float d : { 12.0f, C - 12.0f }) materia::Asta({ px + d, py }, { px + d, py + C }, 9, k);
+    }
+    void MucchioOro(float px, float py, float g) {
+        const float m[7][2] = { { -15, 9 }, { 0, 11 }, { 15, 9 }, { -8, 1 }, { 8, 1 }, { 0, -8 }, { 3, 6 } };
+        OmbraATerra(px, py + 20 * g, 30 * g, 7 * g, 0.7f); for (int i = 0; i < 7; i++) cose::Disegna(cose::MONETA, { px + m[i][0] * g, py + m[i][1] * g }, 27 * g);
     }
     void DisegnaPersona(const Texture2D& tx, float fx, float fy, bool flip, float rot = 0, float alt = 74) {
         float sc = alt / 236.0f;
@@ -652,29 +623,33 @@ public:
         PreparaGrafica();
         Color fondo = ColoreDi(Liv(), "fondo", Hex(0x2a2440));
         if (!SfondoProprio()) {
-            DrawRectangleGradientV(0, 0, 1920, 1080, Color{ (unsigned char)(fondo.r * 0.6f), (unsigned char)(fondo.g * 0.6f), (unsigned char)(fondo.b * 0.6f), 255 }, fondo);
-            // travi e lanterne della miniera
+            materia::Lastra(materia::ROCCIA, { 0, HUD, 1920, 1080 - HUD }, Mescola(fondo, WHITE, 0.10f), { 0, 0 }, 1.5f, 0, 0.3f);
+            for (int i = 0; i < 60; i++) { float x = 1920 * Hash01(i * 5 + livello * 91), y = HUD + 1000 * Hash01(i * 5 + 1); float l = 0.5f + 0.5f * std::sin(tLuce * (1 + Hash01(i)) + i * 2.0f); DrawCircleV({ x, y }, 1.5f + 1.5f * Hash01(i + 9), Hex(i % 3 ? 0xffe08a : 0x9ad8ff, (unsigned char)(170 * l))); }
+            // l'armatura della miniera, con le lanterne accese
+            Color le = Mescola(Hex(0x6a4a30), fondo, 0.35f);
+            for (float y : { HUD + 26.0f, 620.0f }) { materia::Lastra(materia::ASSI, { 0, y, 1920, 26 }, le, { 0, y }, 0.6f, 5, 0.3f); DrawRectangleGradientV(0, (int)y + 26, 1920, 26, Hex(0x000000, 110), Hex(0x000000, 0)); }
             for (int i = 0; i < 6; i++) {
-                float x = 160 + i * 330.0f;
-                DrawRectangleRec({ x, HUD, 22, 1080 - HUD }, Color{ (unsigned char)(fondo.r + 20), (unsigned char)(fondo.g + 14), (unsigned char)(fondo.b + 6), 120 });
-                float fl = 0.8f + 0.2f * std::sin(tLuce * 7 + i * 2.1f);
-                DrawCircleGradient((int)x + 11, 300 + (i % 2) * 360, 90 * fl, Fade(Hex(0xffc060), 0.16f), Fade(Hex(0xffc060), 0));
-                DrawCircleV({ x + 11, 300.0f + (i % 2) * 360 }, 8, Hex(0xffd890));
+                float x = 160 + i * 330.0f, y = 300 + (i % 2) * 360, fl = 0.85f + 0.15f * std::sin(tLuce * 7 + i * 2.1f);
+                materia::Lastra(materia::ASSI, { x - 4, HUD, 30, 1080 - HUD }, le, { x, 0 }, 0.6f, 6, 0.1f); materia::Striscia(materia::ASSI, { x - 70, HUD + 130 }, { x + 11, HUD + 52 }, 16, le, 0.6f); materia::Striscia(materia::ASSI, { x + 11, HUD + 52 }, { x + 92, HUD + 130 }, 16, le, 0.6f);
+                Bagliore(x + 11, y, 230 * fl, Hex(0xffb050, 120)); Bagliore(x + 11, y, 80 * fl, Hex(0xffe0a0, 150)); cose::Disegna(cose::TORCIA, { x + 11, y + 26 }, 74); Fiammata({ x + 11, y + 2 }, 24, 50, tLuce + i, 1, 0, false);
             }
         }
-        DrawRectangleRec({ OX - 6, OY - 6, L * C + 12, A * C + 12 }, Fade(BLACK, 0.18f));
-        float durata = NumDi(Liv(), "buche", 6);
+        DrawRectangleRec({ OX - 6, OY - 6, L * C + 12, A * C + 12 }, Fade(BLACK, 0.30f));
+        float durata = NumDi(Liv(), "buche", 6); Color matt = ColoreDi(Liv(), "mattone", Hex(0xc0603a));
         for (int y = 0; y < A; y++)
             for (int x = 0; x < L; x++) {
                 int t = g.At(x, y);
-                if (t == 2) Cella(tPietra, x, y);
-                else if (t == 3) Cella(tScala, x, y);
-                else if (t == 4) Cella(tCorda, x, y);
-                else if (t == 5 && uscita) Cella(tScalaOro, x, y, 0, 0.75f + 0.25f * std::sin(tLuce * 6));
-                else if (t == 1) {
-                    const Buco* b = BucoA(x, y);
-                    if (b) Cella(tMatt, x, y, 0, 1 - b->t / 0.25f);
-                    else Cella(tMatt, x, y);
+                float px = OX + x * C, py = OY + y * C;
+                if (t == 2) materia::Lastra(materia::PIETRA, { px, py, C, C }, Hex(0x9aa2b4), { px, py }, 0.45f, 5, 0.15f);
+                else if (t == 3) ScalaV(x, y, Hex(0xb07a42), 1);
+                else if (t == 4) { float s = 3 * std::sin(tLuce * 1.6f + x * 0.5f); materia::Asta({ px, py + 10 + s * 0.3f }, { px + C, py + 10 + s * 0.3f }, 8, Hex(0xc8a468)); for (int k = 0; k < 6; k++) DrawLineEx({ px + k * C / 6, py + 13 }, { px + (k + 0.7f) * C / 6, py + 7 }, 1.8f, Hex(0x5a3a18, 170)); }
+                else if (t == 5 && uscita) { Bagliore(px + C / 2, py + C / 2, C, Hex(0xffd040, 80)); ScalaV(x, y, Hex(0xf0c038), 0.8f + 0.2f * std::sin(tLuce * 6)); }
+                else if (t == 1) { const Buco* b = BucoA(x, y); Mattone(x, y, b ? std::min(1.0f, b->t / 0.25f) : 0, matt); }
+                if (t == 1 || t == 2) {      // luce sull'orlo di sopra, ombra sotto e di lato
+                    auto Pieno = [&](int a, int b) { int q = T(a, b); return q == 1 || q == 2; };
+                    if (!Pieno(x, y - 1) && !BucoA(x, y)) { DrawRectangleRec({ px, py, C, 3 }, Hex(0xffe8c0, 120)); DrawRectangleRec({ px, py + 3, C, 3 }, Hex(0xffe8c0, 40)); }
+                    if (!Pieno(x, y + 1) && y + 1 < A) DrawRectangleGradientV((int)px, (int)(py + C), (int)C, 18, Hex(0x000000, 130), Hex(0x000000, 0));
+                    if (!Pieno(x + 1, y) && x + 1 < L) DrawRectangleGradientH((int)(px + C), (int)py, 10, (int)C, Hex(0x000000, 90), Hex(0x000000, 0));
                 }
             }
         // le buche: buio dentro, e il mattone che ricresce dal basso
@@ -682,7 +657,7 @@ public:
             if (b.t < 0.25f) continue;
             DrawRectangleGradientV((int)(OX + b.x * C + 4), (int)(OY + b.y * C), (int)C - 8, (int)C, Fade(BLACK, 0.15f), Fade(BLACK, 0.55f));
             float rest = durata - b.t;
-            if (rest < 0.6f) Cella(tMatt, b.x, b.y, std::max(0.0f, rest / 0.6f));
+            if (rest < 0.6f) Mattone(b.x, b.y, std::max(0.0f, rest / 0.6f), matt);
         }
         // monete
         for (int i = 0; i < L * A; i++)
@@ -690,37 +665,37 @@ public:
                 int x = i % L, y = i / L;
                 float px = OX + (x + 0.5f) * C, py = OY + (y + 0.62f) * C;
                 DrawCircleGradient((int)px, (int)py, 34, Fade(Hex(0xffe060), 0.25f + 0.1f * std::sin(tLuce * 4 + i)), Fade(Hex(0xffe060), 0));
-                arcade::Sprite(tMoneta, px, py, 0.78f);
+                MucchioOro(px, py, 0.95f);
             }
         // sgherri
         for (size_t i = 0; i < sgherri.size(); i++) {
             const Sgherro& s = sgherri[i];
             if (s.tRinasce > 0) continue;
             bool flip = s.c.d == 2 || (s.c.d < 0 && e.x < s.c.x);
-            int fr = 4;
-            if (s.trappola > 0) fr = 6;
-            else if (s.c.cade) fr = 6;
-            else if (s.c.d == 1 || s.c.d == 3 || (ScalaA(s.c.x, s.c.y) && !Solido(s.c.x, s.c.y + 1) && s.c.d < 0)) fr = 5;
-            else if (s.c.d == 0 || s.c.d == 2) fr = ((int)(s.c.passi * 2.2f)) % 4;
+            int fr = 8;
+            if (s.trappola > 0) fr = 13;
+            else if (s.c.cade) fr = 13;
+            else if (s.c.d == 1 || s.c.d == 3 || (ScalaA(s.c.x, s.c.y) && !Solido(s.c.x, s.c.y + 1) && s.c.d < 0)) fr = 9 + ((int)((FY(s.c) + FX(s.c)) * 5)) % 4;
+            else if (s.c.d == 0 || s.c.d == 2) fr = ((int)(s.c.passi * 4.4f)) % 8;
             float fx = FX(s.c), fy = FY(s.c);
             if (T(s.c.x, s.c.y) == 4 && s.c.d != 1) fy += 0.3f;
             float tr = s.trappola > 0 ? std::sin(tLuce * 30) * 6 : 0;
             if (DisegnaGrafica(Elem("nemici", s.tipo), { OX + (fx + 0.5f) * C, OY + (fy + 0.5f) * C }, 74, "corsa|fermo", tempo, flip)) continue;
-            DisegnaPersona(tG[s.tipo][fr], fx, fy, flip, tr);
-            if (s.oro) arcade::Sprite(tMoneta, OX + (fx + 0.5f) * C, OY + (fy - 0.25f) * C, 0.5f);
+            Bagliore(OX + (fx + 0.5f) * C, OY + (fy + 0.5f) * C, 78, ConAlfa(Mescola(ColoreDi(Elem("nemici", s.tipo), "colore", Hex(0x7a3aa8)), WHITE, 0.4f), 0.30f)); DisegnaPersona(tG[s.tipo][fr], fx, fy, flip, tr);
+            if (s.oro) MucchioOro(OX + (fx + 0.5f) * C, OY + (fy - 0.25f) * C, 0.55f);
         }
         // Ugo
         float fx = FX(e), fy = FY(e);
         bool suCorda = T(e.x, e.y) == 4 && e.d != 1 && !e.cade;
         const char* an = InMorte() ? "colpito" : InFesta() ? "festa" : tScava > 0 ? "attacco" : e.cade ? "salto" : (e.d == 1 || e.d == 3) ? "sale" : e.d >= 0 ? "corsa" : "fermo";
         if (!EroeProprio({ OX + (fx + 0.5f) * C, OY + (fy + 0.5f) * C }, 74, an, vista < 0)) {
-            const Texture2D* tx = &tFermo;
+            Bagliore(OX + (fx + 0.5f) * C, OY + (fy + 0.45f) * C, 130, Hex(0xffd890, 90)); const Texture2D* tx = &tFermo;
             if (InMorte()) tx = &tColpito;
             else if (InFesta()) tx = &tFesta;
             else if (tScava > 0) tx = &tScavaT;
             else if (e.cade) tx = &tCade;
-            else if (e.d == 1 || e.d == 3 || suCorda || (ScalaA(e.x, e.y) && !Solido(e.x, e.y + 1) && e.d < 0)) tx = &tSale[((int)((fy + fx) * 3)) % 2];
-            else if (e.d == 0 || e.d == 2) tx = &tCorsa[((int)(e.passi * 2.2f)) % 4];
+            else if (e.d == 1 || e.d == 3 || suCorda || (ScalaA(e.x, e.y) && !Solido(e.x, e.y + 1) && e.d < 0)) tx = &tSale[((int)((fy + fx) * 5)) % 4];
+            else if (e.d == 0 || e.d == 2) tx = &tCorsa[((int)(e.passi * 4.4f)) % 8];
             float rot = InMorte() ? std::sin(tempo * 20) * 20 : 0;
             DisegnaPersona(*tx, fx, fy + (suCorda ? 0.3f : 0), vista < 0, rot);
         }
