@@ -726,6 +726,7 @@ void Officina::FinestraSalvaLibreria(Rectangle r) {
         std::string errore, nome = nomeLibreria;
         if (AggiungiAllaLibreria(nome, rac, progetto.stile, errore)) {
             raccoltaScelta = std::max(0, IndiceRaccolta(nome));
+            scorriRaccolte = (raccoltaScelta / 2) * 34 * s;
             finestra = 0;
             Ui::TogliFuoco();
             Avvisa("Salvato nella libreria " + nome);
