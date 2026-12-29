@@ -28,7 +28,7 @@ struct Cosa { int piano; float x; int tipo; bool presa = false; };
 struct OndaLuce { int piano; float x; int dir; int prese = 0; };
 
 const char* NOMI_V[3] = { "Volpe Ladra", "Volpe Furbetta", "Volpone il Capobanda" };
-const char* COL_V[3] = { "#f08a2a", "#e85a2a", "#8a4ad8" };
+const char* COL_V[3] = { "#d8762a", "#b04a22", "#7a7f8c" };
 static Color HexS(const std::string& s) { unsigned v = 0; if (s.size() > 1) sscanf(s.c_str() + 1, "%x", &v); return Hex(v); }
 
 class Ricciolo : public Sala {
@@ -70,8 +70,8 @@ public:
     }
     void AltreCategorie(json& schema, json& pred) const override {
         schema.push_back(Categoria("volpi", "Volpi", true,
-                                   "Le Volpi Ladre: nome, colore della giacca e velocita'. L'ultima della lista e' il capobanda (piu' grande, arriva dopo un po').",
-                                   json::array({ Tx("nome", "Nome"), Gr(), Cn("colore", "Colore della giacca"), N("velocita", "Velocita' (% di Ricciolo)", 30, 200, 5) }),
+                                   "Le Volpi Ladre: nome, colore del pelo e velocita'. L'ultima della lista e' il capobanda (piu' grande, arriva dopo un po').",
+                                   json::array({ Tx("nome", "Nome"), Gr(), Cn("colore", "Colore del pelo"), N("velocita", "Velocita' (% di Ricciolo)", 30, 200, 5) }),
                                    1, 6, "Volpe"));
         json s = json::array();
         for (int k = 0; k < 3; k++) s.push_back({ { "nome", NOMI_V[k] }, { "colore", COL_V[k] }, { "velocita", k == 2 ? 70 : 80 + k * 6 } });
@@ -117,65 +117,11 @@ public:
     float tPorta = 0, tLiv = 0, tVolpone = 0, tCaduta = 0;
     bool volponeFuori = false;
     float u = 56, x0 = 0, yTop = 0, hPiano = 170;
-    Texture2D tRiccio[2]{}, tPalla{}, tVolpe[3][2]{}, tCose[6]{}, tPortaT{}, tPortaM{};
+    Moviola riccio, salta, colpito, festa, volpe[3], stordita[3];
+    Texture2D tCose[6]{}, tPortaT{}, tPortaM{};
     std::string firma;
 
     // ---------------- grafica ----------------
-    static void DipingiRiccio(K& c, const std::string& col, const std::string& cap, int fo, bool palla) {
-        float z = fo ? 7.0f : -7.0f;
-        Ovale(c, 128, 238, 70, 12, "rgba(0,0,0,0.3)", 0, false);
-        if (palla) {
-            for (int i = 0; i < 18; i++) { float a = i * TAU / 18; Poli(c, { 128 + std::cos(a - 0.2f) * 70, 140 + std::sin(a - 0.2f) * 70, 128 + std::cos(a) * 104, 140 + std::sin(a) * 104, 128 + std::cos(a + 0.2f) * 70, 140 + std::sin(a + 0.2f) * 70 }, sh(col, -0.2f)); }
-            Tondo(c, 128, 140, 76, col);
-            Ovale(c, 160, 150, 34, 30, "#f4dcb8");
-            Occhi(c, 162, 140, 0, 12, 0.6f, 0, "#1a1a1a", 0.6f);
-            Tondo(c, 190, 152, 8, "#2a1a1a");
-            return;
-        }
-        // zampette
-        Ovale(c, 104 - z, 226, 20, 10, "#5a3a2a"); Ovale(c, 156 + z, 226, 20, 10, "#5a3a2a");
-        // aculei sulla schiena
-        for (int i = 0; i < 9; i++) { float a = PI_F * 0.55f + i * 0.17f; float bx = 118 + std::cos(a) * 62, by = 156 + std::sin(a) * 62; Poli(c, { bx - 14, by + 6, 118 + std::cos(a) * 112, 156 + std::sin(a) * 104, bx + 10, by - 10 }, sh(col, -0.25f)); }
-        Ovale(c, 118, 160, 72, 66, col);
-        for (int i = 0; i < 8; i++) Linea(c, 70.0f + i * 10, 120.0f + (i % 3) * 18, 60.0f + i * 10, 108.0f + (i % 3) * 18, 3, sh(col, -0.35f));
-        // muso chiaro
-        c.beginPath(); c.moveTo(130, 110); c.quadraticCurveTo(222, 120, 224, 170); c.quadraticCurveTo(200, 210, 130, 212); c.closePath();
-        c.fillStyle(lg(130, 110, 224, 212, { "#fff0d8", "#f4dcb8", "#d8b890" })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(LW); c.stroke();
-        Tondo(c, 226, 168, 10, "#2a1a1a");
-        Occhi(c, 176, 140, 0, 15, 0.7f, 0, "#3a2a1a");
-        Bocca(c, 200, 190, 22, 0);
-        Arto(c, 160, 196, 176, 212 - z, 12, "#f4dcb8");
-        // berretto da guardiano col distintivo
-        Ovale(c, 150, 92, 50, 22, cap); Rett(c, 150, 92, 62, 12, 6, sh(cap, -0.3f));
-        Poli(c, { 150, 76, 158, 84, 150, 92, 142, 84 }, "#ffd23a");
-        Lucido(c, 90, 130, 18, 8, -0.5f, 0.35f);
-    }
-    static void DipingiVolpe(K& c, const std::string& giacca, int fo, bool grande) {
-        float z = fo ? 10.0f : -10.0f;
-        std::string pelo = "#f08a3a";
-        Ovale(c, 128, 240, 64, 10, "rgba(0,0,0,0.3)", 0, false);
-        // coda
-        c.beginPath(); c.moveTo(86, 170); c.quadraticCurveTo(10, 150 + z, 24, 90 + z); c.quadraticCurveTo(70, 120, 96, 150); c.closePath();
-        c.fillStyle(V(pelo)); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(LW); c.stroke();
-        Ovale(c, 30, 98 + z, 14, 12, "#ffffff");
-        // gambe
-        Arto(c, 110, 190, 100 + z, 236, 16, "#3a2a3a"); Arto(c, 146, 190, 156 - z, 236, 16, "#3a2a3a");
-        Ovale(c, 104 + z, 238, 16, 8, "#1a1a1a"); Ovale(c, 160 - z, 238, 16, 8, "#1a1a1a");
-        // giacca a righe
-        Rett(c, 92, 120, 76, 80, 24, giacca);
-        for (int i = 0; i < 3; i++) Rett(c, 94, 132.0f + i * 22, 72, 8, 3, sh(giacca, -0.35f), false);
-        Arto(c, 160, 136, 196, 160 - z * 0.5f, 14, giacca);
-        // sacco del ladro
-        Ovale(c, 204, 168, 24, 22, "#d8c8a0"); Linea(c, 196, 150, 212, 150, 4, OL);
-        // testa
-        Ovale(c, 140, 86, 44, 38, pelo);
-        Poli(c, { 112, 62, 108, 18, 134, 52 }, pelo); Poli(c, { 152, 54, 164, 14, 172, 60 }, pelo);
-        c.beginPath(); c.moveTo(160, 84); c.quadraticCurveTo(214, 92, 218, 106); c.quadraticCurveTo(190, 120, 150, 116); c.closePath(); c.fillStyle(V("#ffffff")); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(4); c.stroke();
-        Tondo(c, 218, 104, 7, "#1a1a1a");
-        Rett(c, 116, 70, 70, 20, 9, "#1a1a2a");   // mascherina
-        Occhi(c, 150, 80, 22, 8, 0.6f, 0, "#ffd000");
-        if (grande) { Rett(c, 110, 18, 60, 40, 6, "#1a1a2a"); Rett(c, 98, 52, 84, 10, 5, "#1a1a2a"); Rett(c, 110, 44, 60, 8, 2, "#d8342a", false); }
-    }
     static void DipingiCosa(K& c, int k) {
         Ovale(c, 64, 118, 40, 8, "rgba(0,0,0,0.3)", 0, false);
         switch (k) {
@@ -195,11 +141,11 @@ public:
         for (int k = 0; k < 3; k++) f += Esa(ColoreDi(Elem("volpi", k), "colore", HexS(COL_V[k])));
         if (f == firma && tPortaM.id) return;
         firma = f;
-        for (int fo = 0; fo < 2; fo++) { Libera(tRiccio[fo]); tRiccio[fo] = Dipinto(256, 256, [&](K& c) { DipingiRiccio(c, col, cap, fo, false); }); }
-        Libera(tPalla); tPalla = Dipinto(256, 256, [&](K& c) { DipingiRiccio(c, col, cap, 0, true); });
+        { Color a = HexS(col.c_str()); riccio.Bestia(B_RICCIO, a, WHITE, 1); salta.Bestia(B_RICCIO, a, WHITE, 2, 1); colpito.Bestia(B_RICCIO, a, WHITE, 8); festa.Bestia(B_RICCIO, a, WHITE, 4); }
+
         for (int k = 0; k < 3; k++) {
             std::string gc = Esa(ColoreDi(Elem("volpi", k), "colore", HexS(COL_V[k])));
-            for (int fo = 0; fo < 2; fo++) { Libera(tVolpe[k][fo]); tVolpe[k][fo] = Dipinto(256, 256, [&](K& c) { DipingiVolpe(c, gc, fo, k == 2); }); }
+            Color a = HexS(gc.c_str()); volpe[k].Bestia(B_VOLPE, a, WHITE, 1); stordita[k].Bestia(B_VOLPE, a, WHITE, 8, 6);
         }
         for (int k = 0; k < 6; k++) { Libera(tCose[k]); tCose[k] = Dipinto(128, 128, [&](K& c) { DipingiCosa(c, k); }); }
         auto Porta_ = [](K& c, bool magica) {
@@ -415,7 +361,7 @@ public:
                     int best = -1; float bd = 1e9f;
                     for (size_t i = 0; i < pozzi.size(); i++) { float d = std::fabs(pozzi[i] - c.x); if (!PortaFra(c.piano, c.x, (float)pozzi[i]) && d < bd) { bd = d; best = (int)i; } }
                     if (best < 0) Gira(v, vv * dt);
-                    else { int s = pozzi[best] > c.x ? 1 : -1; c.vista = s; if (Cammina(c, s * std::min(bd, vv * dt))) v.meta = eroe.pozzo >= 0 ? caso.I(0, P - 1) : eroe.piano; }
+                    else { int s = pozzi[best] > c.x ? 1 : -1; c.vista = s; if (Cammina(c, s * std::min(bd, vv * dt))) v.meta = eroe.pozzo < 0 ? eroe.piano : caso.P(0.45f * regista.sfida) ? std::max(0, std::min(P - 1, (int)std::lround(eroe.y))) : caso.I(0, P - 1); }
                 }
             } else {
                 Rimbalza(c, dt, 4.0f * vel);
@@ -581,10 +527,9 @@ public:
             if (v.attesa > 0) continue;
             Vector2 q = PosCorpo(v.c);
             float sc = u * (v.grande ? 2.5f : 2.0f) / 256.0f;
-            int fo = ((int)(tempo * 8) + (int)i) % 2;
             Color t = v.stordita > 0 ? Hex(0xb0c8ff) : WHITE;
             if (!DisegnaGrafica(Elem("volpi", v.el), { q.x, q.y - u * 0.9f }, u * 1.8f, v.stordita > 0 ? "colpito" : "corsa|fermo", tempo, v.c.vista < 0))
-                arcade::Sprite(tVolpe[v.grande ? 2 : v.el % 2][v.stordita > 0 ? 0 : fo], q.x, q.y - 118 * sc, sc, 0, t, v.c.vista < 0);
+                arcade::Sprite(v.stordita > 0 ? stordita[v.grande ? 2 : v.el % 2].A(tempo, 8) : volpe[v.grande ? 2 : v.el % 2].A(tempo + i * 0.17f, 14), q.x, q.y - 118 * sc, sc, 0, t, v.c.vista < 0);
             if (v.stordita > 0) for (int k = 0; k < 3; k++) { float a = tempo * 5 + k * 2.1f; DrawCircleV({ q.x + std::cos(a) * u * 0.5f, q.y - u * 1.9f + std::sin(a) * 6 }, 6, Hex(0xffe14a)); }
         }
         // Ricciolo
@@ -592,15 +537,15 @@ public:
         float sc = u * 2.1f / 256.0f;
         const char* an = InMorte() ? "colpito" : InFesta() ? "festa" : eroe.pozzo >= 0 ? "salto" : "corsa";
         if (!EroeProprio({ pe.x, pe.y - u * 0.8f }, u * 1.6f, an, eroe.vista < 0)) {
-            if (eroe.pozzo >= 0 || tCaduta > 0) arcade::Sprite(tPalla, pe.x, pe.y - 118 * sc, sc, tempo * 400 * (eroe.vy), WHITE, eroe.vista < 0);
-            else arcade::Sprite(tRiccio[((int)(tempo * 10)) % 2], pe.x, pe.y - 118 * sc, sc, 0, WHITE, eroe.vista < 0);
+            if (eroe.pozzo >= 0 || tCaduta > 0) arcade::Sprite(salta.A(0), pe.x, pe.y - 118 * sc, sc, eroe.vy < 0 ? -10.0f : 10.0f, WHITE, eroe.vista < 0);
+            else arcade::Sprite(InMorte() ? colpito.A(tempo, 9) : InFesta() ? festa.A(tempo, 11) : riccio.A(tempo, 14), pe.x, pe.y - 118 * sc, sc, 0, WHITE, eroe.vista < 0);
         }
     }
     void HudExtra() override {
         int tot = (int)cose.size();
         Scritta("OGGETTI " + std::to_string(prese) + " / " + std::to_string(tot), 1300, 46, 28, Hex(0xffe066), -1);
     }
-    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(tRiccio[0], x, y - 2, 0.22f * s); }
+    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(riccio.A(0), x, y - 2, 0.22f * s); }
 };
 
 }  // namespace

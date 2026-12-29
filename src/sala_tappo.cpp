@@ -7,6 +7,7 @@
 // alla strada vanno evitati. La bandierina con la stella fa valere doppio le bandierine dopo.
 // Il radar a destra mostra bandierine e inseguitori.
 #include "arcade_sala.h"
+#include "materia.h"
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
@@ -172,6 +173,10 @@ public:
                     if (v && !o) c.fillRect(x * (float)CT + CT / 2 - 2, y * (float)CT + 8, 4, CT / 2 - 6);
                 }
         });
+        {   // l'asfalto: grana, chiazze e crepe
+            ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8); Color* px = (Color*)img.data; const Color* t = materia::Punti(materia::CEMENTO);
+            for (int y = 0; y < img.height; y++) for (int x = 0; x < img.width; x++) { Color& p = px[y * img.width + x]; float l = t[((y * 3 / 2) & 511) * 512 + ((x * 3 / 2) & 511)].g / 255.0f * 1.55f; p.r = (unsigned char)std::min(255.0f, p.r * l); p.g = (unsigned char)std::min(255.0f, p.g * l); p.b = (unsigned char)std::min(255.0f, p.b * l); }
+        }
         Texture2D m = DipingiMuri(g, CT, IntDi(Liv(), "stile", 0), Esa(ColoreDi(Liv(), "giardino", Hex(0x3fae4a))), "", (unsigned)(livello * 17 + 3));
         // unisce: strade sotto, giardini sopra
         Image im2 = LoadImageFromTexture(m);

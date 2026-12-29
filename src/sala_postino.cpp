@@ -29,6 +29,7 @@ constexpr float UMIN = -372, UMAX = 250;
 constexpr float AX = 0.94f, AY = -0.34f, BX = 0.25f, BY = 0.6f;   // direzioni sullo schermo di s e di u
 constexpr float X0 = 420, Y0 = 760, UP = -300;                    // Pietro (s = cam, u = UP) sta qui
 
+static Color HexS(const std::string& s) { unsigned v = 0; if (s.size() > 1) sscanf(s.c_str() + 1, "%x", &v); return Hex(v); }
 struct Casa { float s0; bool abbonata, servita; int colore, tetto; };
 struct Ostacolo { int tipo; float s, u, vs, vu, t; bool vivo, scappa; float u0; };
 struct Lettera { float s, u, h, vs, vu, vh; bool viva; };
@@ -123,7 +124,8 @@ public:
     int viaCorrente = -1, nLettere = 10, perfette = 0;
     float s = 0, u = UP, v = 280, lung = 5000, tLancio = 0, tInv = 0, tPedale = 0, lancio = 0, tCampanello = 0, tFine = 0;
     bool finito = false;
-    Texture2D tPietro[4]{}, tCane[2]{}, tSkater[2]{}, tTosa{}, tBidone{}, tPacco{}, tLettera{}, tAlbero{}, tCespuglio{}, tUfficio{};
+    Moviola cane, caneFermo;
+    Texture2D tPietro[4]{}, tSkater[2]{}, tTosa{}, tBidone{}, tPacco{}, tLettera{}, tAlbero{}, tCespuglio{}, tUfficio{};
     std::string firma;
 
     // ---------------- proiezione ----------------
@@ -178,18 +180,7 @@ public:
             });
         }
         std::string cc = Esa(ColoreDi(Elem("nemici", CANE), "colore", Hex(0xc88a4a)));
-        for (int i = 0; i < 2; i++) {
-            Libera(tCane[i]); tCane[i] = Dipinto(200, 160, [&](K& c) {
-                float g = i ? 14 : -14;
-                Arto(c, 60, 100, 50 - g, 146, 13, sh(cc, -0.2f)); Arto(c, 130, 100, 140 + g, 146, 13, sh(cc, -0.2f));
-                Ovale(c, 96, 96, 56, 30, cc); Ovale(c, 92, 108, 36, 14, sh(cc, 0.3f), 0, false);
-                Arto(c, 70, 104, 64 + g, 148, 13, cc); Arto(c, 120, 104, 126 - g, 148, 13, cc);
-                Curva(c, 42, 86, 20, 60, 14 + g, 50, 9, cc);
-                Ovale(c, 152, 66, 32, 28, cc); Ovale(c, 178, 76, 18, 13, sh(cc, 0.25f)); Tondo(c, 192, 72, 7, "#2a1a1a", false);
-                Ovale(c, 134, 50, 12, 24, sh(cc, -0.35f), -0.5f); Occhi(c, 162, 58, 0, 7, 0.4f, 0, "#2a1a0a");
-                Bocca(c, 180, 86, 10, 1); Rett(c, 128, 84, 40, 8, 4, "#e83a3a", false);
-            });
-        }
+        cane.Bestia(B_CANE, HexS(cc.c_str()), Hex(0xe8d8c0), 1); caneFermo.Bestia(B_CANE, HexS(cc.c_str()), Hex(0xe8d8c0), 6);
         std::string sk = Esa(ColoreDi(Elem("nemici", SKATER), "colore", Hex(0xe83a5a)));
         for (int i = 0; i < 2; i++) {
             Libera(tSkater[i]); tSkater[i] = Dipinto(256, 290, [&](K& c) {
@@ -560,7 +551,7 @@ public:
         const char* an = o.scappa ? "scappa" : "corsa";
         if (o.tipo != AUTO && DisegnaGrafica(Elem("nemici", o.tipo), c, 110, an, tempo, false)) return;
         switch (o.tipo) {
-        case CANE: arcade::Sprite(tCane[((int)(tempo * 10)) % 2 * (o.vu > 0 ? 1 : 0)], c.x, c.y - 40, 0.55f, 0, WHITE, o.scappa); break;
+        case CANE: arcade::Sprite(o.vu > 0 || o.scappa ? cane.A(tempo, 16) : caneFermo.A(tempo, 9), c.x, c.y - 54, 0.50f, 0, WHITE, o.scappa); break;
         case SKATER: arcade::Sprite(tSkater[o.scappa ? 1 : 0], c.x, c.y - 74, 0.55f, std::sin(o.t * 1.7f) * 6, WHITE, true); break;
         case TOSAERBA: arcade::Sprite(tTosa, c.x, c.y - 30, 0.55f, std::sin(tempo * 30) * 2, WHITE, std::cos(o.t * 1.3f) < 0); break;
         case BIDONE: arcade::Sprite(tBidone, c.x, c.y - 40, 0.55f); break;

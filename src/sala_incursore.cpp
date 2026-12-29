@@ -23,6 +23,7 @@ const int PUNTI_N[NTIPI] = { 100, 200, 200, 150, 500, 800, 5000, 0 };
 constexpr float SUOLO = 990, ALTO = 990 - 300;
 enum { NESSUNA, FIAMME, RAZZO, GRANATE };
 
+static Color HexS(const std::string& s) { unsigned v = 0; if (s.size() > 1) sscanf(s.c_str() + 1, "%x", &v); return Hex(v); }
 struct Nem { int tipo; float x, y, vx = 0, vy = 0, t = 0, tiro = 2; int dir = -1, stato = 0, vita = 1, arma = 0; bool aTerra = true, via = false; };
 struct Passa { float x0, x1; };   // passerella in alto (y = ALTO), con una scala al capo sinistro
 struct Colpo { float x, y, vx, vy; int tipo; bool nemico; float vita = 2; bool via = false; };   // tipo 0 proiettile, 1 fiamma, 2 razzo, 3 granata, 4 granata di mortaio
@@ -105,7 +106,8 @@ public:
     float camX = 0, hx = 300, hy = SUOLO, hvy = 0, tColt = 0, tAttacco = 0, tSold = 2, lung = 9000, passo = 0;
     int dir = 1, arma = NESSUNA, munizioni = 0, squadra = 0, prossimoUff = 0, prossimoMort = 0;
     bool aTerra = true, inScala = false, camion = false, liberi = false, corre = false;
-    Texture2D tCorsa[8]{}, tFermo{}, tSalto{}, tColpo[2]{}, tNem[5][4]{}, tCane[2]{}, tMortaio{}, tCamion{}, tArmi[4]{};
+    Moviola cane;
+    Texture2D tCorsa[8]{}, tFermo{}, tSalto{}, tColpo[2]{}, tNem[5][4]{}, tMortaio{}, tCamion{}, tArmi[4]{};
     std::string firma;
 
     Persona Sparviero(bool coltello) const {
@@ -143,19 +145,7 @@ public:
             Persona p = Nemico(k);
             for (int i = 0; i < 4; i++) { Libera(tNem[k][i]); tNem[k][i] = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, p, k == SALTATORE && i == 3 ? 2 : k == TIRATORE && i == 3 ? 6 : 1, i / 4.0f); }); }
         }
-        for (int fr = 0; fr < 2; fr++) {
-            Libera(tCane[fr]); tCane[fr] = Dipinto(192, 128, [&](K& c) {   // cane da guardia di profilo, verso destra
-                std::string b = C(CANE);
-                float g = fr ? 14.0f : -14.0f;
-                Arto(c, 60, 80, 50 + g, 118, 9, sh(b, -0.2f)); Arto(c, 128, 80, 138 - g, 118, 9, sh(b, -0.2f));
-                Ovale(c, 94, 74, 50, 24, b);
-                Curva(c, 46, 66, 24, 50, 18, 34 + g * 0.5f, 8, b);
-                Ovale(c, 150, 54, 24, 20, b); Ovale(c, 172, 62, 16, 10, sh(b, 0.1f)); Tondo(c, 186, 60, 5, "#1a1a1a", false);
-                Poli(c, { 136, 40, 140, 18, 152, 38 }, sh(b, -0.3f));
-                Tondo(c, 156, 48, 4, "#ffffff", false); Tondo(c, 157, 48, 2, "#1a1a1a", false);
-                Rett(c, 128, 66, 22, 8, 3, "#d8342a", false);
-            });
-        }
+        cane.Bestia(B_CANE, HexS(C(CANE).c_str()), Hex(0xb89060), 1);
         Libera(tMortaio); tMortaio = Dipinto(192, 160, [&](K& c) {
             Rett(c, 30, 120, 132, 30, 8, "#6a6a5a");
             for (int i = 0; i < 4; i++) Ovale(c, 44 + i * 34.0f, 116, 18, 10, "#c8b07a");
@@ -472,7 +462,7 @@ public:
             int fr = ((int)(n.t * 10)) % 4;
             if (DisegnaGrafica(Elem("nemici", n.tipo), { x, n.y - 80 }, n.tipo == CAMION ? 260 : 160, "corsa", tempo, n.dir < 0)) continue;
             switch (n.tipo) {
-            case CANE: arcade::Sprite(tCane[fr % 2], x, n.y - 54, 0.7f, 0, WHITE, n.dir < 0); break;
+            case CANE: arcade::Sprite(cane.A(n.t, 18), x, n.y - 74, 0.62f, 0, WHITE, n.dir < 0); break;
             case MORTAIO: arcade::Sprite(tMortaio, x, n.y - 70, 0.9f); break;
             case CAMION: arcade::Sprite(tCamion, x, n.y - 136, 0.95f); break;
             case ARMA: { Color c = ColoreDi(Elem("nemici", ARMA), "colore", Hex(0xffd23a)); Bagliore(x, n.y - 40, 50 + 8 * std::sin(tempo * 8), ConAlfa(c, 0.5f)); arcade::Sprite(tArmi[n.arma], x, n.y - 46, 0.8f); break; }

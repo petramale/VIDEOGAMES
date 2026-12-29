@@ -7,10 +7,11 @@
 
 namespace materia {
 
-enum Tipo { ASSI, TRONCHI, PIETRA, ROCCIA, TERRA, SABBIA, METALLO, MATTONI, CEMENTO, PIASTRELLE, LASTRICO, TIPI };
+enum Tipo { ASSI, TRONCHI, PIETRA, ROCCIA, TERRA, SABBIA, METALLO, MATTONI, CEMENTO, PIASTRELLE, LASTRICO, FOGLIE, GHIACCIO, TIPI };
 enum Orlo { ERBA, FRANGIA_SABBIA, NEVE, MUSCHIO, ORLI };
 
 const Texture2D& Di(int tipo);
+const Color* Punti(int tipo);      // lo stesso quadro come 512 x 512 punti, per chi compone immagini
 
 // Un rettangolo di materia. 'mondo' = quanto e' scorsa la scena (cosi' la materia si muove col terreno); 'scala' ingrandisce
 // il disegno; 'smusso' = larghezza dei bordi illuminati (0 = nessun bordo); 'fondo' scurisce verso il basso (0..1).

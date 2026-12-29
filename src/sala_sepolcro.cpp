@@ -3,7 +3,7 @@
 //
 // Sabina, l'esploratrice, attraversa le lunghe gallerie del Sepolcro di Sabbiadoro. Deve trovare la chiave
 // d'oro e arrivare alla porta in fondo a destra. Dai nidi nelle pareti escono cobra, pipistrelli,
-// scorpioni e mummiette. La sua lanterna spara raggi di luce solo a destra o a sinistra; il LAMPO
+// scarabei e mummie. La sua lanterna spara raggi di luce solo a destra o a sinistra; il LAMPO
 // (uno per vita) fa sparire tutte le creature che si vedono. L'olio della lanterna finisce col tempo.
 #include "arcade_sala.h"
 #include "raymath.h"
@@ -19,7 +19,7 @@ struct Creatura { Mobile m; int el = 0, forma = 0; int vista = 0; float nascita 
 struct Raggio { float x; int y; int dir; };
 struct Oggetto { int x, y, tipo; };   // tipo: 0 chiave, 1.. tesori
 
-const char* NOMI_C[4] = { "Cobra di Sabbia", "Pipistrello Dorato", "Scorpione Rosso", "Mummietta" };
+const char* NOMI_C[4] = { "Cobra di Sabbia", "Pipistrello Dorato", "Scarabeo Rosso", "Mummia" };
 const char* COL_C[4] = { "#5ab83a", "#8a5ad8", "#d8402a", "#e8dcc0" };
 static Color HexS(const std::string& s) { unsigned v = 0; if (s.size() > 1) sscanf(s.c_str() + 1, "%x", &v); return Hex(v); }
 
@@ -47,7 +47,7 @@ public:
     json LivelliPredefiniti() const override {
         json a = json::array();
         const char* nomi[8] = { "L'Ingresso delle Sfingi", "La Galleria dei Vasi", "La Sala degli Scarabei", "Il Corridoio delle Mummie",
-                                "La Cripta dei Pipistrelli", "Il Pozzo degli Scorpioni", "La Camera del Tesoro", "Il Cuore della Piramide" };
+                                "La Cripta dei Pipistrelli", "Il Pozzo dei Serpenti", "La Camera del Tesoro", "Il Cuore della Piramide" };
         const char* pietre[8] = { "#c8a060", "#b8905a", "#a8885a", "#9a7a5a", "#8a7a6a", "#b87a4a", "#d8b060", "#7a6a5a" };
         const char* pav[8] = { "#3a2a1a", "#3a2418", "#2a2014", "#30241a", "#1a1a22", "#3a1a14", "#3a3018", "#1a1410" };
         for (int k = 0; k < 8; k++)
@@ -65,7 +65,7 @@ public:
     void AltreCategorie(json& schema, json& pred) const override {
         schema.push_back(Categoria("creature", "Creature", true,
                                    "Le creature che escono dai nidi: nome, aspetto, colore, velocita', furbizia e punti. Escono a turno.",
-                                   json::array({ Tx("nome", "Nome"), Gr(), Sc("forma", "Aspetto", { "Cobra", "Pipistrello", "Scorpione", "Mummietta" }), Cn("colore", "Colore"),
+                                   json::array({ Tx("nome", "Nome"), Gr(), Sc("forma", "Aspetto", { "Cobra", "Pipistrello", "Scarabeo", "Mummia" }), Cn("colore", "Colore"),
                                                  N("velocita", "Velocita' (% di Sabina)", 30, 200, 5), N("furbizia", "Furbizia (0..1)", 0, 1, 0.05, "%.2f"), N("punti", "Punti", 0, 5000, 10) }),
                                    1, 8, "Creatura"));
         json s = json::array();
@@ -113,7 +113,8 @@ public:
     float olio = 120, tSparo = 0, tLampo = 0, tPausa = 0, tAvviso = 0;
     float cella = 72, camX = 0;
     float oy = 0;
-    Texture2D tMuri{}, tCorsa[8]{}, tFermo{}, tSpara{}, tColpita{}, tFesta{}, tCre[4][2]{}, tChiave{}, tTesori[4]{}, tPorta[2]{}, tNido{};
+    Moviola belva[4];
+    Texture2D tMuri{}, tCorsa[8]{}, tFermo{}, tSpara{}, tColpita{}, tFesta{}, tChiave{}, tTesori[4]{}, tPorta[2]{}, tNido{};
     std::string firma, firmaMuri;
 
     // ---------------- grafica ----------------
@@ -123,43 +124,6 @@ public:
         p.maglia = Esa(ColoreDi(Gen(), "maglia", Hex(0xc8b078))); p.pantaloni = Esa(ColoreDi(Gen(), "pantaloni", Hex(0x7a6040)));
         p.capelli = Esa(ColoreDi(Gen(), "capelli", Hex(0x6b3a1a))); p.stileCapelli = 1; p.ciglia = true; p.cintura = "#6b4423"; p.oggetto = "lanterna";
         return p;
-    }
-    static void DipingiCreatura(K& c, int forma, const std::string& col, int fo) {
-        float z = fo ? 1.0f : -1.0f;
-        Ovale(c, 128, 236, 70, 12, "rgba(0,0,0,0.3)", 0, false);
-        if (forma == 0) {   // cobra: corpo a esse e cappuccio
-            Curva(c, 40, 226, 90 + z * 20, 180, 130, 220, 34, OL); Curva(c, 40, 226, 90 + z * 20, 180, 130, 220, 26, col);
-            Curva(c, 130, 220, 170, 230, 160, 150, 32, OL); Curva(c, 130, 220, 170, 230, 160, 150, 24, col);
-            Ovale(c, 160, 120, 46, 54, col);
-            Ovale(c, 160, 130, 26, 40, sh(col, 0.4f), 0, false);
-            Ovale(c, 168, 82, 30, 24, sh(col, -0.1f));
-            Occhi(c, 168, 76, 22, 9, 0.5f, 0, "#ffd000");
-            Linea(c, 190, 92, 214, 96 + z * 6, 3, "#d8342a"); Linea(c, 214, 96 + z * 6, 222, 90 + z * 6, 3, "#d8342a"); Linea(c, 214, 96 + z * 6, 222, 102 + z * 6, 3, "#d8342a");
-        } else if (forma == 1) {   // pipistrello
-            for (int s = -1; s <= 1; s += 2) {
-                c.beginPath(); c.moveTo(128, 130); c.quadraticCurveTo(128 + s * 60.0f, 70 + z * 40, 128 + s * 118.0f, 100 + z * 30);
-                c.lineTo(128 + s * 96.0f, 130); c.lineTo(128 + s * 80.0f, 120); c.lineTo(128 + s * 64.0f, 140); c.closePath();
-                c.fillStyle(V(sh(col, -0.15f))); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(5); c.stroke();
-            }
-            Ovale(c, 128, 140, 36, 44, col);
-            Poli(c, { 104, 108, 100, 76, 120, 100 }, col); Poli(c, { 152, 108, 156, 76, 136, 100 }, col);
-            Occhi(c, 128, 130, 18, 10, 0, 0.3f, "#ff3a2a");
-            Poli(c, { 118, 160, 122, 172, 126, 160 }, "#ffffff", false); Poli(c, { 130, 160, 134, 172, 138, 160 }, "#ffffff", false);
-        } else if (forma == 2) {   // scorpione
-            for (int i = 0; i < 3; i++) for (int s = -1; s <= 1; s += 2) Arto3(c, 100.0f + i * 22, 200, 96.0f + i * 22 + z * 6, 220, 90.0f + i * 22, 236, 7, sh(col, -0.3f));
-            Ovale(c, 120, 196, 54, 28, col);
-            Curva(c, 70, 190, 20, 120, 80, 70, 22, OL); Curva(c, 70, 190, 20, 120, 80, 70, 15, col);
-            Poli(c, { 80, 70, 100, 50, 96, 84 }, "#2a1a1a");
-            Arto(c, 166, 196, 206, 170, 12, col); Ovale(c, 214, 160, 18, 12, col); Linea(c, 214, 152, 232, 146 + z * 6, 6, OL);
-            Occhi(c, 156, 186, 14, 7, 0.6f, 0, "#1a1a1a");
-        } else {   // mummietta
-            Rett(c, 84, 90, 88, 140, 40, col);
-            for (int i = 0; i < 7; i++) Linea(c, 86, 104.0f + i * 18, 170, 98.0f + i * 18 + (i % 2) * 8, 3, sh(col, -0.25f));
-            Arto(c, 166, 130, 214, 128 + z * 6, 18, col); Arto(c, 90, 130, 136, 134 - z * 6, 18, sh(col, -0.1f));
-            Rett(c, 100, 112, 60, 22, 10, "#2a1a1a");
-            Tondo(c, 116, 123, 7, "#ffe04a", false); Tondo(c, 144, 123, 7, "#ffe04a", false);
-            Poli(c, { 160, 226, 196, 220 + z * 6, 176, 236 }, col);
-        }
     }
     void PreparaGrafica() override {
         Persona p = Sab();
@@ -175,7 +139,11 @@ public:
         for (int k = 0; k < 4; k++) {
             std::string col = Esa(ColoreDi(Elem("creature", k), "colore", HexS(COL_C[k])));
             int forma = std::max(0, std::min(3, IntDi(Elem("creature", k), "forma", k)));
-            for (int fo = 0; fo < 2; fo++) { Libera(tCre[k][fo]); tCre[k][fo] = Dipinto(256, 256, [&](K& c) { DipingiCreatura(c, forma, col, fo); }); }
+            Color a = HexS(col.c_str());
+            if (forma == 0) belva[k].Bestia(B_SERPENTE, a, Hex(0xf0c040), 1);
+            else if (forma == 1) belva[k].Bestia(B_PIPISTRELLO, a, Hex(0x3a2030), 1);
+            else if (forma == 2) belva[k].Bestia(B_SCARABEO, a, WHITE, 1);
+            else { Persona m; m.pelle = col; m.maglia = sh(col, -0.08f); m.pantaloni = sh(col, -0.16f); m.scarpe = sh(col, -0.3f); m.guanti = sh(col, -0.12f); m.sciarpa = sh(col, -0.2f); m.cintura = sh(col, -0.35f); m.cappello = "cappuccio"; m.coloreCappello = sh(col, -0.05f); m.occhi = "#ffb020"; belva[k].Gente(m, 1); }
         }
         Libera(tChiave); tChiave = Dipinto(128, 128, [](K& c) { Alone(c, 64, 64, 56, "#fff0a0", 0.5f); Tondo(c, 40, 64, 22, "#ffd23a"); Tondo(c, 40, 64, 9, "#5a3a10", false);
             Rett(c, 58, 58, 56, 12, 5, "#ffd23a"); Rett(c, 96, 68, 8, 18, 3, "#ffd23a"); Rett(c, 82, 68, 8, 14, 3, "#ffd23a"); Lucido(c, 34, 52, 8, 5); });
@@ -365,7 +333,11 @@ public:
             float furbo = NumDi(cj, "furbizia", 0.55f);
             AvanzaMobile(g, c.m, dt, Lib, [&](Mobile& m) {
                 int vietata = m.d >= 0 ? Opposta(m.d) : -1;
-                if (caso.P(furbo) && std::abs(m.x - ex) < 20) { int d = VersoCasella(g, m.x, m.y, ex, ey, Lib, vietata); if (d >= 0) return d; }
+                if (caso.P(furbo) && std::abs(m.x - ex) < 20) {
+                    // una su due ti taglia la strada: punta qualche casella avanti a te
+                    int tx = ex, ty = ey;
+                    if ((c.el & 1) && eroe.d >= 0 && std::abs(m.x - ex) + std::abs(m.y - ey) > 5) for (int q = 0; q < 4 && Lib(tx + DX[eroe.d], ty + DY[eroe.d]); q++) { tx += DX[eroe.d]; ty += DY[eroe.d]; }
+                    int d = VersoCasella(g, m.x, m.y, tx, ty, Lib, vietata); if (d >= 0) return d; }
                 std::vector<int> ok; for (int d = 0; d < 4; d++) if (d != vietata && Lib(m.x + DX[d], m.y + DY[d])) ok.push_back(d);
                 if (ok.empty()) return vietata;
                 return ok[caso.I(0, (int)ok.size() - 1)];
@@ -459,10 +431,9 @@ public:
             const Creatura& c = cre[i];
             Vector2 q = Schermo(PosM(c.m));
             float sc = cella / 256.0f * 1.25f * (c.nascita > 0 ? 1 - c.nascita : 1);
-            int fo = ((int)(tempo * 8) + (int)i) % 2;
             bool sx = c.vista == 2;
             if (!DisegnaGrafica(Elem("creature", c.el), q, cella * 0.95f, "corsa|fermo", tempo, sx))
-                arcade::Sprite(tCre[c.el % 4][fo], q.x, q.y - cella * 0.08f, sc, 0, WHITE, sx);
+                arcade::Sprite(belva[c.el % 4].A(tempo + i * 0.13f, 14), q.x, q.y - cella * 0.08f, sc, 0, WHITE, sx);
         }
         // Sabina e la luce della lanterna
         Vector2 pe = Schermo(PosM(eroe));
@@ -475,12 +446,8 @@ public:
         }
         // buio: piu' scuro lontano da Sabina, quasi nero senza olio
         float r0 = olio > 0 ? 520.0f : 300.0f;
-        for (int k = 0; k < 24; k++) {
-            float rr = r0 + k * 30;
-            unsigned char a = (unsigned char)std::min(205, 8 + k * 9);
-            DrawRing(pe, rr, rr + 31, 0, 360, 64, Hex(0x000000, a));
-        }
-        DrawRing(pe, r0 + 24 * 30, 2600, 0, 360, 64, Hex(0x000000, 205));
+        r0 += std::sin(tempo * 7) * 5 + std::sin(tempo * 17) * 3;      // la fiamma trema
+        Buio({ pe.x, pe.y }, r0 * 0.7f, r0 + 560, 0.88f, olio > 0 ? Hex(0xffb050, 46) : Hex(0x6080c0, 20));
         DrawRectangle(0, 0, 1920, (int)oy, Hex(0x000000));
         if (tLampo > 0) DrawRectangle(0, 0, 1920, 1080, Hex(0xffffff, (unsigned char)(255 * tLampo / 0.8f)));
     }

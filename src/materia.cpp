@@ -8,7 +8,7 @@
 namespace materia {
 namespace {
 const int N = 512;
-Texture2D gT[TIPI], gO[ORLI]; bool gFatti[TIPI], gOrliFatti[ORLI];
+Texture2D gT[TIPI], gO[ORLI]; bool gFatti[TIPI], gOrliFatti[ORLI]; std::vector<Color> gPunti[TIPI];
 float Lim(float x, float a = 0, float b = 1) { return x < a ? a : x > b ? b : x; }
 float Liscia(float a, float b, float x) { float t = Lim((x - a) / (b - a)); return t * t * (3 - 2 * t); }
 float Misto(float a, float b, float t) { return a + (b - a) * t; }
@@ -79,6 +79,18 @@ P Punto(int tipo, float u, float v) {
         float y = v * 4; int k = (int)y; float x = u * 3 + 0.5f * (k % 2) + 0.12f * H(k, 1, 7); int c = Giro((int)std::floor(x), 3); float fx = x - std::floor(x), fy = y - k;
         float d = std::min(std::min(fx, 1 - fx) * 170, std::min(fy, 1 - fy) * 128) + (gr - 0.5f) * 6; float s = Liscia(2, 9, d), id = H(c, k, 111);
         p.h = s * 1.2f + gr * 0.4f; p.l = Misto(0.26f, (0.60f + 0.26f * id) * (0.74f + 0.45f * gr), s); break; }
+    case FOGLIE: {      // tre strati di foglie, le piu' alte coprono le altre
+        p.h = 0; p.l = 0.16f + 0.12f * gr; for (int st = 0; st < 3; st++) {
+            int n = 17 + st * 3; float x = u * n, y = v * n; int i = (int)std::floor(x), j = (int)std::floor(y);
+            for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) {
+                int ci = Giro(i + a, n), cj = Giro(j + b, n), se = 121 + st * 7; float an = H(ci, cj, se) * 6.28318f, qx = x - (i + a + 0.2f + 0.6f * H(ci, cj, se + 1)), qy = y - (j + b + 0.2f + 0.6f * H(ci, cj, se + 2));
+                float lu = qx * std::cos(an) + qy * std::sin(an), la = -qx * std::sin(an) + qy * std::cos(an), w = 0.34f * (1 - lu * lu / 0.42f); if (w <= 0 || std::fabs(la) > w) continue;
+                float k = std::fabs(la) / w, h = 0.5f + st * 0.7f + 0.5f * H(ci, cj, se + 3) + 0.45f * (1 - k * k) - 0.18f * Liscia(0.10f, 0, k); if (h < p.h) continue;
+                p.h = h; float id = H(ci, cj, se + 4); p.l = (0.34f + 0.17f * st + 0.24f * id) * (0.8f + 0.4f * mac) * (k < 0.09f ? 1.18f : 1); p.r = 0.86f + 0.36f * id; p.b = 0.9f - 0.2f * id; } }
+        p.h *= 0.8f; break; }
+    case GHIACCIO: {
+        float b, id, b2, id2; Celle(u + 0.05f * mac, v + 0.05f * gr, 4, 4, 141, b, id); Celle(u + 0.03f * gr, v + 0.04f * mac, 9, 9, 147, b2, id2); float cre = id > 0.35f ? 0 : 1 - Liscia(0, 0.035f, b), fi = id2 > 0.3f ? 0 : 1 - Liscia(0, 0.03f, b2);
+        float bo = Liscia(0.70f, 0.74f, Fb(u, v, 40, 40, 149, 2)), ne = Liscia(0.50f, 0.68f, mac); p.h = 0.25f * mac + 0.12f * gr - 0.12f * cre; p.l = 0.66f + 0.16f * mac + 0.20f * cre + 0.12f * fi + 0.16f * bo + 0.14f * ne; p.r = 0.90f + 0.10f * ne; p.luc = 0.8f; break; }
     }
     return p;
 }
@@ -93,6 +105,7 @@ void Crea(int tipo) {
         float ve = (0.36f + 1.02f * di) * p.l * 0.94f; auto B = [&](float t) { return (unsigned char)(255 * Lim(ve * t + ri * 0.4f)); };
         c[y * N + x] = { B(p.r), B(p.g), B(p.b), 255 };
     }
+    gPunti[tipo] = c;
     Image im{ c.data(), N, N, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 };
     gT[tipo] = LoadTextureFromImage(im); GenTextureMipmaps(&gT[tipo]); SetTextureFilter(gT[tipo], TEXTURE_FILTER_TRILINEAR); SetTextureWrap(gT[tipo], TEXTURE_WRAP_REPEAT);
 }
@@ -130,6 +143,8 @@ void Pieno(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color ca, Color cb, Color
 }  // namespace
 
 const Texture2D& Di(int t) { t = t < 0 ? 0 : t >= TIPI ? TIPI - 1 : t; if (!gFatti[t]) Crea(t); return gT[t]; }
+
+const Color* Punti(int t) { Di(t); return gPunti[t < 0 ? 0 : t >= TIPI ? TIPI - 1 : t].data(); }
 
 void Lastra(int tipo, Rectangle r, Color tinta, Vector2 m, float scala, float s, float fondo) {
     if (r.width <= 0 || r.height <= 0) return;

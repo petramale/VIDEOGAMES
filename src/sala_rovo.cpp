@@ -3,8 +3,8 @@
 //
 // Lo gnomo Spruzzino difende l'orto col suo spruzzino. Il Bruco di Rovo, tutto spine, scende riga dopo riga e gira
 // quando trova un fungo o il bordo: ogni pezzo colpito diventa un fungo e il bruco si spezza in due, con una testa
-// nuova. Il Ragnetto saltella vicino allo gnomo e mangia i funghi, la Pulce cade a piombo seminando funghi, lo
-// Scorpione avvelena i funghi e chi li tocca si tuffa giu' dritto. Si gioca col mouse o con le frecce.
+// nuova. Il Ragnetto saltella vicino allo gnomo e mangia i funghi, lo Scarabeo cade a piombo seminando funghi, lo
+// Rospo Velenoso avvelena i funghi e chi li tocca si tuffa giu' dritto. Si gioca col mouse o con le frecce.
 #include "sala_spazio.h"
 #include "raymath.h"
 #include <algorithm>
@@ -16,8 +16,8 @@ namespace {
 using namespace arte;
 
 enum { BRUCO, RAGNO, PULCE, SCORPIONE, NTIPI };
-const char* NOMI_N[NTIPI] = { "Bruco di Rovo", "Ragnetto", "Pulce", "Scorpione" };
-const char* COL_N[NTIPI] = { "#5cc04a", "#8a3ad8", "#b8703a", "#ff8a2a" };
+const char* NOMI_N[NTIPI] = { "Bruco di Rovo", "Ragnetto", "Scarabeo", "Rospo Velenoso" };
+const char* COL_N[NTIPI] = { "#5cc04a", "#5a3a4a", "#b8863a", "#b8702a" };
 const int PUNTI_N[NTIPI] = { 10, 300, 200, 1000 };
 constexpr int GC = 30, GR = 15;
 constexpr float CE = 64, OX = 0, OY = HUD + 4;
@@ -60,11 +60,11 @@ public:
     json CampiLivello() const override {
         return json::array({ N("segmenti", "Pezzi del bruco", 2, 30, 1), N("velBruco", "Velocita' del bruco (caselle al secondo)", 2, 20, 0.5, "%.1f"),
                              N("funghi", "Funghi all'inizio", 0, 200, 1), N("ragni", "Secondi fra un Ragnetto e l'altro", 1, 60, 0.5, "%.1f"),
-                             N("pulci", "La Pulce arriva se nella zona ci sono meno funghi di", 0, 40, 1), N("scorpioni", "Scorpioni (0 = no, 1 = si')", 0, 1, 1),
+                             N("pulci", "Lo Scarabeo arriva se nella zona ci sono meno funghi di", 0, 40, 1), N("scorpioni", "Rospi velenosi (0 = no, 1 = si')", 0, 1, 1),
                              N("teste", "Teste in piu' che arrivano dai lati", 0, 10, 1), Cn("terra", "Colore della terra"), Cn("fungo", "Colore dei funghi") });
     }
     void AltreCategorie(json& schema, json& pred) const override {
-        schema.push_back(Categoria("nemici", "Bestiole", true, "Il Bruco di Rovo, il Ragnetto, la Pulce e lo Scorpione.",
+        schema.push_back(Categoria("nemici", "Bestiole", true, "Il Bruco di Rovo, il Ragnetto, lo Scarabeo e il Rospo Velenoso.",
                                    json::array({ Tx("nome", "Nome"), Gr(), Cn("colore", "Colore"), N("velocita", "Velocita' (%)", 30, 250, 5), N("punti", "Punti", 0, 5000, 5) }), NTIPI, NTIPI, "Bestiola"));
         json s = json::array();
         for (int k = 0; k < NTIPI; k++) s.push_back({ { "nome", NOMI_N[k] }, { "colore", COL_N[k] }, { "velocita", 100 }, { "punti", PUNTI_N[k] } });
@@ -72,7 +72,7 @@ public:
     }
     std::vector<std::pair<std::string, std::string>> NomiSuoni() const override {
         return { { "ro_spruzzo", "Spruzzo" }, { "ro_pezzo", "Pezzo del bruco" }, { "ro_fungo", "Fungo colpito" }, { "ro_ragno", "Ragnetto" },
-                 { "ro_pulce", "Pulce che cade" }, { "ro_scorpione", "Scorpione" }, { "ro_passi", "Passi del bruco" } };
+                 { "ro_pulce", "Scarabeo che cade" }, { "ro_scorpione", "Rospo velenoso" }, { "ro_passi", "Passi del bruco" } };
     }
     void CreaSuoni() override {
         CreaSuono("ro_spruzzo", 0.08f, [](float t) { return 0.12f * Rumore() * Inviluppo(t, 0, 0.08f, 2); });
@@ -104,7 +104,8 @@ public:
     float ex = 960, ey = 1020, tRagno = 5, tPulce = 3, tScorp = 12, tTeste = 0, tPassi = 0;
     bool goccia = false; float gx = 0, gy = 0;
     int rimastiSeg = 0, testeExtra = 0;
-    Texture2D tGnomo[3]{}, tTesta[2]{}, tCorpo{}, tFungo[2]{}, tRagno0[2]{}, tPulce0{}, tScorp0[2]{}, tGoccia{};
+    Moviola ragno, scarabeo, rospo;
+    Texture2D tGnomo[3]{}, tTesta[2]{}, tCorpo{}, tFungo[2]{}, tGoccia{};
     std::string firma;
 
     static float CX(float c) { return OX + c * CE + CE / 2; }
@@ -148,37 +149,9 @@ public:
                 if (v) { Tondo(c, 40, 72, 3, "#2a1a1a", false); Tondo(c, 56, 72, 3, "#2a1a1a", false); }
             });
         }
-        std::string cr = Esa(ColoreDi(Elem("nemici", RAGNO), "colore", Hex(0x8a3ad8)));
-        for (int i = 0; i < 2; i++) {
-            Libera(tRagno0[i]); tRagno0[i] = Dipinto(160, 128, [&](K& c) {
-                for (int s = -1; s <= 1; s += 2) for (int k = 0; k < 4; k++) { float y = 50 + k * 12, b = (k + i) % 2 ? 10.0f : -10.0f; Arto3(c, 80 + s * 20, y, 80 + s * 56, y - 30 + b, 80 + s * 72, y + 24 + b, 6, sh(cr, -0.3f)); }
-                Ovale(c, 80, 72, 34, 28, cr);
-                Tondo(c, 80, 48, 22, sh(cr, 0.2f));
-                Occhi(c, 80, 46, 18, 7, 0, 0.4f, "#ff3a3a");
-                Sopracciglia(c, 80, 36, 18, 10, 0.6f, "#1a0a2a");
-                Lucido(c, 68, 60, 10, 6);
-            });
-        }
-        std::string cp = Esa(ColoreDi(Elem("nemici", PULCE), "colore", Hex(0xb8703a)));
-        Libera(tPulce0); tPulce0 = Dipinto(96, 96, [&](K& c) {
-            Arto3(c, 40, 60, 20, 40, 16, 84, 5, sh(cp, -0.3f)); Arto3(c, 56, 60, 76, 40, 80, 84, 5, sh(cp, -0.3f));
-            Ovale(c, 48, 52, 26, 30, cp);
-            Tondo(c, 48, 76, 14, sh(cp, 0.2f));
-            Occhi(c, 48, 76, 12, 5, 0, 0.6f, "#2a1a0a");
-            Lucido(c, 40, 36, 8, 10);
-        });
-        std::string cs = Esa(ColoreDi(Elem("nemici", SCORPIONE), "colore", Hex(0xff8a2a)));
-        for (int i = 0; i < 2; i++) {
-            Libera(tScorp0[i]); tScorp0[i] = Dipinto(192, 128, [&](K& c) {
-                Curva(c, 60, 70, 20, 20, 60, 10, 14, cs); Poli(c, { 60, 2, 76, 12, 58, 22 }, "#2a1a1a");
-                for (int k = 0; k < 3; k++) Arto(c, 80.0f + k * 22, 84, 76.0f + k * 22 + (i ? 8 : -8), 108, 5, sh(cs, -0.3f));
-                Ovale(c, 100, 76, 50, 22, cs);
-                Arto(c, 140, 70, 170, 50, 10, cs); Ovale(c, 176, 46, 14, 9, sh(cs, 0.2f));
-                Arto(c, 140, 84, 172, 96, 10, cs); Ovale(c, 178, 98, 14, 9, sh(cs, 0.2f));
-                Occhi(c, 134, 66, 14, 6, 0.5f, 0, "#2a1a0a");
-                Lucido(c, 86, 64, 18, 5, 0);
-            });
-        }
+        ragno.Bestia(B_RAGNO, ColoreDi(Elem("nemici", RAGNO), "colore", Hex(0x5a3a4a)), Hex(0xd84a3a), 1);
+        scarabeo.Bestia(B_SCARABEO, ColoreDi(Elem("nemici", PULCE), "colore", Hex(0xb8863a)), WHITE, 1);
+        rospo.Bestia(B_ROSPO, ColoreDi(Elem("nemici", SCORPIONE), "colore", Hex(0xb8702a)), WHITE, 1);
         Libera(tGoccia); tGoccia = Dipinto(32, 48, [&](K& c) { c.beginPath(); c.moveTo(16, 2); c.quadraticCurveTo(30, 30, 16, 44); c.quadraticCurveTo(2, 30, 16, 2); c.fillStyle(V("#7ad8ff")); c.fill(); c.strokeStyle(V("#1a4a8a")); c.lineWidth(3); c.stroke(); Lucido(c, 12, 26, 3, 6, 0); });
     }
 
@@ -305,7 +278,7 @@ public:
             if (b.tipo == RAGNO) {
                 b.x += b.vx * vv * dt; b.y += b.vy * vv * dt;
                 if (b.y < CY(ZONA - 1) || b.y > CY(GR - 1)) { b.vy = -b.vy; b.y = Clamp(b.y, CY(ZONA - 1), CY(GR - 1)); }
-                if (caso.P(dt * 1.2f)) b.vy = -b.vy;
+                if (caso.P(dt * 1.2f)) b.vy = caso.P(0.35f * regista.sfida) ? std::fabs(b.vy) * (ey > b.y ? 1.0f : -1.0f) : -b.vy;      // a volte ti salta addosso
                 int c = (int)((b.x - OX) / CE), r = (int)((b.y - OY) / CE);
                 if (Fungo(c, r) && caso.P(dt * 3)) fungo[r][c] = 0;
                 if (b.x < -100 || b.x > 2020) b.via = true;
@@ -418,10 +391,9 @@ public:
         }
         for (auto& b : bestie) {
             if (DisegnaGrafica(Elem("nemici", b.tipo), { b.x, b.y }, b.tipo == SCORPIONE ? 70.0f : 60.0f, "corsa|fermo", tempo, b.vx < 0)) continue;
-            int f = ((int)(tempo * 10)) % 2;
-            if (b.tipo == RAGNO) arcade::Sprite(tRagno0[f], b.x, b.y, 0.8f);
-            else if (b.tipo == PULCE) arcade::Sprite(tPulce0, b.x, b.y, 0.8f, std::sin(tempo * 20) * 10);
-            else arcade::Sprite(tScorp0[f], b.x, b.y, 0.72f, 0, WHITE, b.vx < 0);
+            if (b.tipo == RAGNO) arcade::Sprite(ragno.A(b.t, 16), b.x, b.y, 0.56f, 0, WHITE, b.vx < 0);
+            else if (b.tipo == PULCE) arcade::Sprite(scarabeo.A(b.t, 18), b.x, b.y, 0.36f, 90 + std::sin(tempo * 20) * 6);
+            else arcade::Sprite(rospo.A(b.t, 12), b.x, b.y, 0.46f, 0, WHITE, b.vx < 0);
         }
         if (goccia) arcade::Sprite(tGoccia, gx, gy, 1.0f);
         if (!InMorte()) {

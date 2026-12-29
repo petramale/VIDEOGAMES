@@ -89,6 +89,8 @@ struct Moviola {
 // Un'immagine disegnata col Pennello in una texture (sprite) di l x a pixel.
 Texture2D Dipinto(int l, int a, const std::function<void(K&)>& f);
 void Libera(Texture2D& t);
+// Il buio intorno a una luce: chiaro fino a r0, poi sempre piu' scuro fino a r1 (forza 0..1); la luce scalda un poco il centro.
+void Buio(Vector2 luce, float r0, float r1, float forza, Color calore = { 255, 190, 110, 40 });
 // Un fuoco vero, che arde: 'base' e' il punto da cui nasce, fuso = sfasamento (fuochi vicini non si muovono uguali).
 void Fiammata(Vector2 base, float larga, float alta, float tempo, float forza = 1, float fuso = 0, bool fumo = true);
 

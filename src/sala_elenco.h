@@ -98,7 +98,7 @@ SALA_INFO("cupole", "Cupole di Vetro", "Sparatutto: difendi le citta'",
 
 SALA_GIOCO(CreaRovo)
 SALA_INFO("rovo", "Il Bruco di Rovo", "Sparatutto: il bruco nell'orto",
-          "Lo gnomo Spruzzino difende l'orto dal Bruco di Rovo, che scende fra i funghi e si spezza in due a ogni colpo. Ragnetti che mangiano i funghi, la Pulce che li semina e lo Scorpione che li avvelena. Si gioca col mouse.", 3, CreaRovo)
+          "Lo gnomo Spruzzino difende l'orto dal Bruco di Rovo, che scende fra i funghi e si spezza in due a ogni colpo. Ragnetti che mangiano i funghi, lo Scarabeo che li semina e il Rospo Velenoso che li avvelena. Si gioca col mouse.", 3, CreaRovo)
 
 SALA_GIOCO(CreaPozzo)
 SALA_INFO("pozzo", "Il Pozzo dei Cristalli", "Sparatutto: il pozzo al neon",

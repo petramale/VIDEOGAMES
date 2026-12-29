@@ -1,5 +1,6 @@
 // La Sala giochi: kit di disegno a fumetto, labirinto a caselle e ossatura comune dei 50 giochi arcade.
 #include "arcade_sala.h"
+#include "materia.h"
 #include "bestiario.h"
 #include "raymath.h"
 #include "rlgl.h"
@@ -547,64 +548,80 @@ void GeneraLabirinto(Griglia& g, Caso& r, const OpzioniLabirinto& o) {
     }
 }
 
+void Buio(Vector2 p, float r0, float r1, float forza, Color calore) {
+    const int G = 96, A = 24; Color z = calore; z.a = 0; if (calore.a) DrawCircleGradient((int)p.x, (int)p.y, r0 * 0.95f, calore, z);
+    auto F = [&](int k) { float t = k / (float)A; t = t * t * (3 - 2 * t); return (unsigned char)(255 * forza * t); };
+    rlSetTexture(0); rlBegin(RL_TRIANGLES);
+    auto Anello = [&](float a, float b, unsigned char ca, unsigned char cb) {
+        for (int i = 0; i < G; i++) { float u = i * 2 * PI / G, v = (i + 1) * 2 * PI / G; Vector2 p0{ p.x + std::cos(u) * a, p.y + std::sin(u) * a }, p1{ p.x + std::cos(v) * a, p.y + std::sin(v) * a }, p2{ p.x + std::cos(v) * b, p.y + std::sin(v) * b }, p3{ p.x + std::cos(u) * b, p.y + std::sin(u) * b };
+            auto V2 = [&](Vector2 q, unsigned char c) { rlColor4ub(0, 0, 0, c); rlVertex2f(q.x, q.y); }; V2(p0, ca); V2(p1, ca); V2(p2, cb); V2(p0, ca); V2(p2, cb); V2(p3, cb); }
+    };
+    for (int k = 0; k < A; k++) Anello(r0 + (r1 - r0) * k / A, r0 + (r1 - r0) * (k + 1) / A, F(k), F(k + 1));
+    Anello(r1, r1 + 2600, F(A), F(A)); rlEnd();
+}
+// I muri hanno spessore: il piano di sopra con lo smusso, la faccia davanti, l'ombra a terra; siepe, mattoni, neon, pietra, ghiaccio o legno.
 Texture2D DipingiMuri(const Griglia& g, int cella, int stile, const std::string& muro, const std::string& pav, unsigned seme) {
-    int W = g.L * cella, H = g.A * cella;
-    return Dipingi(W, H, [&](K& c) {
-        float q = (float)cella;
-        arte::Caso rr(seme ? seme : 7);
-        // pavimento dei corridoi
-        if (!pav.empty()) {
-            for (int y = 0; y < g.A; y++) for (int x = 0; x < g.L; x++) {
-                unsigned char v = g.c[(size_t)y * g.L + x];
-                if (v == 1) continue;
-                c.fillStyle(V(v == 3 ? sh(pav, -0.25f) : pav)); c.fillRect(x * q, y * q, q, q);
-                if (stile == 0 && rr() < 0.25f) { c.fillStyle(V(rgba(sh(pav, 0.25f), 0.5f))); c.fillRect(x * q + rr() * q * 0.7f, y * q + rr() * q * 0.7f, 4, 4); }
+    stile = std::max(0, std::min(5, stile));
+    int C = cella; while (C < 72 && (long long)g.L * g.A * (C + 8) * (C + 8) < 7000000LL && g.L * (C + 8) <= 8000) C += 8;
+    const int W = g.L * C, H = g.A * C; const float q = (float)C;
+    const int MA[6] = { materia::FOGLIE, materia::MATTONI, materia::METALLO, materia::LASTRICO, materia::GHIACCIO, materia::ASSI };
+    const int FA[6] = { materia::FOGLIE, materia::MATTONI, materia::METALLO, materia::PIETRA, materia::GHIACCIO, materia::TRONCHI };
+    const int PA[6] = { materia::TERRA, materia::LASTRICO, materia::CEMENTO, materia::TERRA, materia::GHIACCIO, materia::ASSI };
+    const Color *mSu = materia::Punti(MA[stile]), *mDav = materia::Punti(FA[stile]), *mTer = materia::Punti(PA[stile]);
+    auto Colore3 = [](const std::string& s, float minimo, float* o) { pennello::Colore c = arte::Col(s); float l = 0.30f * c.r + 0.59f * c.g + 0.11f * c.b, k = l < minimo ? (minimo + 0.01f) / (l + 0.01f) : 1; o[0] = std::min(1.0f, c.r * k); o[1] = std::min(1.0f, c.g * k); o[2] = std::min(1.0f, c.b * k); };
+    float cm[3], cp[3]; Colore3(muro, stile == 2 ? 0.30f : 0.40f, cm); Colore3(pav.empty() ? "#000000" : pav, 0.24f, cp);
+    if (stile == 0) { float l = 0.30f * cm[0] + 0.59f * cm[1] + 0.11f * cm[2]; for (float& v : cm) v = l + (v - l) * 0.72f; }      // verde di foglie, non di plastica
+    // dove c'e' muro (con gli angoli tondi) e quanto si e' lontani dal bordo
+    std::vector<unsigned char> m((size_t)W * H);
+    auto M = [&](int x, int y) { return g.Get(x, y, 0) == 1; };
+    float in = q * 0.14f, ra = q * 0.16f;
+    for (int cy = 0; cy < g.A; cy++) for (int cx = 0; cx < g.L; cx++) if (M(cx, cy)) {
+        bool sx = M(cx - 1, cy), dx = M(cx + 1, cy), su = M(cx, cy - 1), giu = M(cx, cy + 1);
+        float a = sx ? 0 : in, b = dx ? q : q - in, c = su ? 0 : in, d = giu ? q : q - in;
+        for (int y = 0; y < C; y++) for (int x = 0; x < C; x++) {
+            float fx = x + 0.5f, fy = y + 0.5f; if (fx < a || fx > b || fy < c || fy > d) continue;
+            float ex = !sx && fx < a + ra ? a + ra - fx : !dx && fx > b - ra ? fx - b + ra : 0, ey = !su && fy < c + ra ? c + ra - fy : !giu && fy > d - ra ? fy - d + ra : 0;
+            if (ex > 0 && ey > 0 && ex * ex + ey * ey > ra * ra) continue;
+            m[(size_t)(cy * C + y) * W + cx * C + x] = 1;
+        }
+    }
+    auto Lontano = [&](unsigned char chi) {      // distanza (in punti) dalla cosa piu' vicina che vale 'chi'
+        std::vector<float> d((size_t)W * H); const float G = 1.4142f; for (size_t i = 0; i < d.size(); i++) d[i] = m[i] == chi ? 0.0f : 999.0f;
+        for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { float& v = d[(size_t)y * W + x]; if (x) v = std::min(v, d[(size_t)y * W + x - 1] + 1); if (y) { v = std::min(v, d[(size_t)(y - 1) * W + x] + 1); if (x) v = std::min(v, d[(size_t)(y - 1) * W + x - 1] + G); if (x < W - 1) v = std::min(v, d[(size_t)(y - 1) * W + x + 1] + G); } }
+        for (int y = H - 1; y >= 0; y--) for (int x = W - 1; x >= 0; x--) { float& v = d[(size_t)y * W + x]; if (x < W - 1) v = std::min(v, d[(size_t)y * W + x + 1] + 1); if (y < H - 1) { v = std::min(v, d[(size_t)(y + 1) * W + x] + 1); if (x) v = std::min(v, d[(size_t)(y + 1) * W + x - 1] + G); if (x < W - 1) v = std::min(v, d[(size_t)(y + 1) * W + x + 1] + G); } }
+        return d;
+    };
+    std::vector<float> dentro = Lontano(0), fuori = Lontano(1);
+    std::vector<Color> o((size_t)W * H, Color{ 0, 0, 0, 0 });
+    const int alto = (int)(q * 0.24f), sper = (int)(seme % 97) * 5; const float sm = q * (stile == 0 ? 0.20f : 0.10f), om = q * 0.30f, sc = 512.0f / (q * (stile == 0 ? 2.6f : stile == 3 ? 4.4f : 3.6f));
+    auto Leggi = [&](const Color* t, float x, float y) { int a = (int)(x * sc + sper) & 511, b = (int)(y * sc + sper) & 511; return t[b * 512 + a]; };
+    for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) {
+        size_t k = (size_t)y * W + x; float r = 0, gg = 0, b = 0, al = 1; auto Tinta = [&](Color t, const float* c, float l) { r = t.r / 255.0f * c[0] * l; gg = t.g / 255.0f * c[1] * l; b = t.b / 255.0f * c[2] * l; };
+        if (m[k]) {
+            float d = dentro[k], l = 1.42f; auto D = [&](int a, int e) { a = std::max(0, std::min(W - 1, a)); e = std::max(0, std::min(H - 1, e)); return std::min(sm, dentro[(size_t)e * W + a]); };
+            if (d < sm + 2) { float nx = D(x - 2, y) - D(x + 2, y), ny = D(x, y - 2) - D(x, y + 2); l *= 1 + (-nx * 0.07f - ny * 0.10f) * (stile == 0 ? 1.2f : 1); }
+            l *= 0.80f + 0.20f * std::min(1.0f, d / (sm * 0.6f)); Tinta(Leggi(mSu, (float)x, (float)y), cm, l);
+            if (stile == 2) { float f = std::max(0.0f, 1 - std::fabs(d - 4) / 3.0f), al2 = std::max(0.0f, 1 - d / (q * 0.4f)); r = r * 0.35f + cm[0] * (f * 1.3f + al2 * 0.35f) + f * 0.35f; gg = gg * 0.35f + cm[1] * (f * 1.3f + al2 * 0.35f) + f * 0.35f; b = b * 0.35f + cm[2] * (f * 1.3f + al2 * 0.35f) + f * 0.35f; }
+            if (stile == 4 && d < sm) { float f = 1 - d / sm; r += 0.22f * f; gg += 0.26f * f; b += 0.28f * f; }
+        } else {
+            int su = 0; for (int e = 1; e <= alto; e++) if (y - e >= 0 && m[k - (size_t)e * W]) { su = e; break; }
+            if (su) {      // la faccia davanti del muro
+                float t = su / (float)alto; Tinta(Leggi(mDav, (float)x, y * 1.0f + q * 1.7f), cm, (stile == 0 ? 0.80f : 0.92f) - 0.42f * t);
+                if (stile == 2) { r = r * 0.4f + cm[0] * 0.25f * (1 - t); gg = gg * 0.4f + cm[1] * 0.25f * (1 - t); b = b * 0.4f + cm[2] * 0.25f * (1 - t); }
+                if (stile == 4) { b += 0.06f; }
+            } else {
+                // ombra: vicino ai muri, e lunga verso il basso a destra
+                float vic = std::min(1.0f, fuori[k] / om), l = 0.62f + 0.38f * vic; int tot = 0, n = 0; for (int e = alto; e <= alto + (int)(q * 0.34f); e += 4) { n++; int a = x - (e - alto) / 2 - 2, c = y - e; if (a >= 0 && c >= 0 && m[(size_t)c * W + a]) tot++; } l *= 1 - 0.55f * tot / std::max(1, n);
+                if (pav.empty()) { al = 1 - l; r = gg = b = 0; if (g.Get(x / C, y / C, 0) == 3) al = std::min(1.0f, al + 0.2f); }
+                else { if (g.Get(x / C, y / C, 0) == 3) l *= 0.75f; Tinta(Leggi(mTer, (float)x, (float)y), cp, l * (stile == 3 ? 1.12f : 1.45f)); }
             }
         }
-        auto M = [&](int x, int y) { return g.Get(x, y, 0) == 1; };
-        float in = q * 0.14f;
-        // ombra sotto i muri
-        for (int y = 0; y < g.A; y++) for (int x = 0; x < g.L; x++) if (M(x, y)) { c.fillStyle(V("rgba(0,0,0,0.35)")); c.fillRect(x * q + in + 5, y * q + in + 7, q - 2 * in, q - 2 * in); }
-        for (int pass = 0; pass < 2; pass++)
-            for (int y = 0; y < g.A; y++)
-                for (int x = 0; x < g.L; x++) {
-                    if (!M(x, y)) continue;
-                    float x0 = x * q + in, y0 = y * q + in, x1 = (x + 1) * q - in, y1 = (y + 1) * q - in;
-                    if (M(x - 1, y)) x0 = x * q; if (M(x + 1, y)) x1 = (x + 1) * q;
-                    if (M(x, y - 1)) y0 = y * q; if (M(x, y + 1)) y1 = (y + 1) * q;
-                    std::string base = muro;
-                    if (pass == 0) {   // bordo scuro
-                        c.fillStyle(V(sh(base, -0.55f)));
-                        c.fillRect(x0 - 3, y0 - 3, x1 - x0 + 6, y1 - y0 + 6);
-                    } else {
-                        c.fillStyle(lg(0, y0, 0, y1, { sh(base, 0.25f), base, sh(base, -0.2f) }));
-                        c.fillRect(x0, y0, x1 - x0, y1 - y0);
-                        if (stile == 0) {   // foglie
-                            for (int k = 0; k < 3; k++) {
-                                float lx = x0 + rr() * (x1 - x0), ly = y0 + rr() * (y1 - y0);
-                                c.beginPath(); c.ellipse(lx, ly, q * 0.12f, q * 0.06f, rr() * 3, 0, 6.3f); c.fillStyle(V(rgba(sh(base, rr() < 0.5f ? 0.35f : -0.25f), 0.8f))); c.fill();
-                            }
-                        } else if (stile == 1) {   // mattoni
-                            c.strokeStyle(V(rgba(sh(base, -0.5f), 0.6f))); c.lineWidth(2);
-                            for (float yy = y * q; yy < (y + 1) * q; yy += q / 3) { c.beginPath(); c.moveTo(x0, yy); c.lineTo(x1, yy); c.stroke(); }
-                        } else if (stile == 2) {   // neon: solo il bordo luminoso
-                            c.fillStyle(V(sh(base, -0.7f))); c.fillRect(x0 + 4, y0 + 4, x1 - x0 - 8, y1 - y0 - 8);
-                        } else if (stile == 3) {
-                            if (rr() < 0.5f) { c.beginPath(); c.arc(x0 + rr() * (x1 - x0), y0 + rr() * (y1 - y0), q * 0.1f, 0, 6.3f); c.fillStyle(V(rgba(sh(base, -0.3f), 0.6f))); c.fill(); }
-                        } else if (stile == 4) {
-                            c.fillStyle(V("rgba(255,255,255,0.35)")); c.fillRect(x0 + 3, y0 + 3, (x1 - x0) * 0.3f, 4);
-                        } else if (stile == 5) {
-                            c.strokeStyle(V(rgba(sh(base, -0.45f), 0.5f))); c.lineWidth(2);
-                            for (float yy = y0 + 6; yy < y1; yy += 9) { c.beginPath(); c.moveTo(x0, yy); c.lineTo(x1, yy + 2); c.stroke(); }
-                        }
-                        // luce sul bordo in alto
-                        if (!M(x, y - 1)) { c.fillStyle(V(rgba("#ffffff", stile == 2 ? 0.6f : 0.28f))); c.fillRect(x0, y0, x1 - x0, 3); }
-                    }
-                }
-        // porta della casetta
-        for (int y = 0; y < g.A; y++) for (int x = 0; x < g.L; x++)
-            if (g.c[(size_t)y * g.L + x] == 4) { c.fillStyle(V("#ffd8f0")); c.fillRect(x * q, y * q + q * 0.42f, q, q * 0.16f); }
-    });
+        auto Z = [](float v) { return (unsigned char)(255 * std::max(0.0f, std::min(1.0f, v))); }; o[k] = { Z(r), Z(gg), Z(b), Z(al) };
+    }
+    // porta della casetta
+    for (int cy = 0; cy < g.A; cy++) for (int cx = 0; cx < g.L; cx++) if (g.Get(cx, cy, 0) == 4)
+        for (int y = (int)(q * 0.40f); y < (int)(q * 0.60f); y++) for (int x = 0; x < C; x++) { float t = (y - q * 0.40f) / (q * 0.20f), l = 0.55f + 0.45f * std::sin(t * PI); o[(size_t)(cy * C + y) * W + cx * C + x] = { (unsigned char)(255 * l), (unsigned char)(200 * l), (unsigned char)(226 * l), 255 }; }
+    Image im{ o.data(), W, H, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 }; Texture2D t = LoadTextureFromImage(im); GenTextureMipmaps(&t); SetTextureFilter(t, TEXTURE_FILTER_TRILINEAR); SetTextureWrap(t, TEXTURE_WRAP_CLAMP); return t;
 }
 
 }  // namespace sala

@@ -23,7 +23,7 @@ struct Colpo { Vector2 p, v; float vita; };
 struct Cosa { int x, y, tipo; };
 
 const char* CLASSI[4] = { "Cavaliera", "Cacciatore", "Alchimista", "Giullare" };
-const char* NOMI_M[3] = { "Spettro", "Gnomaccio", "Diavoletto" };
+const char* NOMI_M[3] = { "Spettro", "Goblin", "Draghetto di Fuoco" };
 const char* COL_M[3] = { "#d8e0f0", "#6aa83a", "#e83a2a" };
 static Color HexS(const std::string& s) { unsigned v = 0; if (s.size() > 1) sscanf(s.c_str() + 1, "%x", &v); return Hex(v); }
 
@@ -51,8 +51,8 @@ public:
     }
     json LivelliPredefiniti() const override {
         json a = json::array();
-        const char* nomi[10] = { "Le Cantine", "La Prigione", "Il Pozzo dei Gnomacci", "La Sala delle Armi", "Le Catacombe",
-                                 "La Fucina", "Il Labirinto di Spettri", "La Biblioteca Maledetta", "Il Covo dei Diavoletti", "La Sala del Trono Buio" };
+        const char* nomi[10] = { "Le Cantine", "La Prigione", "Il Pozzo dei Goblin", "La Sala delle Armi", "Le Catacombe",
+                                 "La Fucina", "Il Labirinto di Spettri", "La Biblioteca Maledetta", "Il Covo dei Draghetti", "La Sala del Trono Buio" };
         const char* pietre[10] = { "#8a7a6a", "#6a6a7a", "#7a6a4a", "#8a8a9a", "#6a5a5a", "#9a5a3a", "#5a6a7a", "#7a5a7a", "#8a3a2a", "#4a4a6a" };
         for (int k = 0; k < 10; k++)
             a.push_back({ { "nome", nomi[k] }, { "pianta", 0 }, { "stanze", 10 + k }, { "covi", 4 + k }, { "porte", 1 + k / 3 }, { "cibi", 4 + k / 3 },
@@ -64,7 +64,7 @@ public:
         return json::array({ N("pianta", "Pianta del sotterraneo (0 = nuova ogni partita)", 0, 99999, 1), N("stanze", "Stanze", 4, 30, 1),
                              N("covi", "Covi di mostri", 0, 30, 1), N("porte", "Porte chiuse", 0, 8, 1), N("cibi", "Cibi", 0, 20, 1), N("pozioni", "Pozioni", 0, 10, 1),
                              N("tesori", "Forzieri", 0, 30, 1), N("mostri", "Mostri insieme (al massimo)", 1, 60, 1),
-                             Sc("tipo", "Mostri piu' frequenti", { "Spettri", "Gnomacci", "Diavoletti" }), Cn("pietra", "Colore dei muri"), Cn("pavimento", "Colore del pavimento") });
+                             Sc("tipo", "Mostri piu' frequenti", { "Spettri", "Goblin", "Draghetti" }), Cn("pietra", "Colore dei muri"), Cn("pavimento", "Colore del pavimento") });
     }
     void AltreCategorie(json& schema, json& pred) const override {
         schema.push_back(Categoria("mostri", "Mostri", true,
@@ -119,7 +119,8 @@ public:
     std::vector<int> flusso;           // distanze dei mostri verso l'eroe
     float cella = 72;
     Vector2 cam{ 0, 0 };
-    Texture2D tMuri{}, tCorsa[8]{}, tFermo{}, tLancia{}, tKO{}, tFesta{}, tMostro[3][2]{}, tCovo[3]{}, tCose[7]{}, tArma{}, tPorta{};
+    Moviola belva[3];
+    Texture2D tMuri{}, tCorsa[8]{}, tFermo{}, tLancia{}, tKO{}, tFesta{}, tCovo[3]{}, tCose[7]{}, tArma{}, tPorta{};
     std::string firma, firmaMuri;
     int classeDipinta = -1;
 
@@ -131,33 +132,6 @@ public:
         else if (k == 2) { p.cappello = "mago"; p.coloreCappello = "#5a3ab0"; p.maglia = "#6a4ac8"; p.pantaloni = "#3a2a6a"; p.oggetto = "ampolla"; p.ciglia = true; p.stileCapelli = 1; p.capelli = "#c8c8d0"; }
         else { p.cappello = "giullare"; p.coloreCappello = "#e8342a"; p.maglia = "#ffd23a"; p.pantaloni = "#3a6ad8"; p.oggetto = "bastone"; }
         return p;
-    }
-    static void DipingiMostro(K& c, int k, const std::string& col, int fo) {
-        float z = fo ? 6.0f : -6.0f;
-        Ovale(c, 128, 238, 60, 12, "rgba(0,0,0,0.3)", 0, false);
-        if (k == 0) {   // spettro: lenzuolo che svolazza
-            c.beginPath(); c.moveTo(60, 220); c.lineTo(60, 120); c.quadraticCurveTo(64, 40, 128, 40); c.quadraticCurveTo(192, 40, 196, 120); c.lineTo(196, 220);
-            for (int i = 0; i < 4; i++) c.quadraticCurveTo(180.0f - i * 34, 200 + (i % 2 ? z : -z) * 2, 162.0f - i * 34, 220);
-            c.closePath(); c.fillStyle(lg(60, 40, 196, 220, { "#ffffff", col, sh(col, -0.25f) })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(LW); c.stroke();
-            Ovale(c, 108, 110, 14, 22, "#1a1a2a"); Ovale(c, 150, 110, 14, 22, "#1a1a2a"); Ovale(c, 128, 160, 16, 12, "#1a1a2a");
-            Arto(c, 70, 140, 30, 120 + z, 18, col);
-        } else if (k == 1) {   // gnomaccio con la clava
-            Arto(c, 104, 190, 96 + z, 234, 18, sh(col, -0.2f)); Arto(c, 150, 190, 158 - z, 234, 18, sh(col, -0.2f));
-            Rett(c, 86, 120, 84, 84, 26, "#7a5a3a");
-            Tondo(c, 128, 96, 48, col);
-            Poli(c, { 84, 84, 40, 70, 86, 104 }, col); Poli(c, { 172, 84, 216, 70, 170, 104 }, col);
-            Occhi(c, 128, 90, 20, 10, 0.4f, 0, "#ffd000"); Sopracciglia(c, 128, 74, 20, 18, 0.6f, OL); Bocca(c, 128, 120, 30, 4);
-            Arto(c, 168, 140, 204, 110 + z, 14, col); Arto(c, 204, 110 + z, 226, 60 + z, 18, "#8a5a2a"); Tondo(c, 228, 54 + z, 16, "#8a5a2a");
-        } else {   // diavoletto col forcone
-            Poli(c, { 60, 200, 20, 220, 40, 200 }, col);
-            Curva(c, 80, 190, 30, 200 + z, 28, 160, 6, OL);
-            Arto(c, 108, 190, 100 + z, 234, 16, sh(col, -0.2f)); Arto(c, 148, 190, 156 - z, 234, 16, sh(col, -0.2f));
-            Ovale(c, 128, 160, 46, 50, col);
-            Tondo(c, 128, 96, 44, col);
-            Poli(c, { 96, 70, 84, 30, 108, 60 }, "#f4e8d0"); Poli(c, { 160, 70, 172, 30, 148, 60 }, "#f4e8d0");
-            Occhi(c, 128, 92, 18, 10, 0.5f, 0, "#ffe000"); Sopracciglia(c, 128, 76, 18, 18, 0.6f, OL); Bocca(c, 128, 118, 28, 2);
-            Linea(c, 186, 220, 206, 40, 6, "#5a5a6a"); Poli(c, { 194, 50, 206, 14, 218, 50 }, "#8a8a9a"); Poli(c, { 184, 54, 190, 26, 198, 54 }, "#8a8a9a"); Poli(c, { 214, 54, 222, 26, 228, 54 }, "#8a8a9a");
-        }
     }
     void PreparaGrafica() override {
         int k = Classe();
@@ -173,7 +147,7 @@ public:
         Libera(tFesta); tFesta = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, p, 4, 0.5f); });
         for (int m = 0; m < 3; m++) {
             std::string col = Esa(ColoreDi(Elem("mostri", m), "colore", HexS(COL_M[m])));
-            for (int fo = 0; fo < 2; fo++) { Libera(tMostro[m][fo]); tMostro[m][fo] = Dipinto(256, 256, [&](K& c) { DipingiMostro(c, m, col, fo); }); }
+            { Color a = HexS(col.c_str()); if (m == 0) belva[m].Bestia(B_SPETTRO, a, WHITE, 1); else if (m == 1) belva[m].Bestia(B_GOBLIN, a, Hex(0x6a4a2a), 1); else belva[m].Bestia(B_DRAGO, a, Hex(0xffb030), 1); }
             Libera(tCovo[m]); tCovo[m] = Dipinto(128, 128, [&](K& c) {
                 Poli(c, { 10, 118, 20, 40, 64, 10, 108, 40, 118, 118 }, "#6a5a4a");
                 for (int i = 0; i < 4; i++) Linea(c, 20, 50.0f + i * 18, 108, 50.0f + i * 18, 3, "#4a3a2a");
@@ -419,6 +393,13 @@ public:
                 for (int d = 0; d < 4; d++) { int nx = mx + DX[d], ny = my + DY[d]; if (!g.Dentro(nx, ny)) continue; int q = flusso[Idx(nx, ny)]; if (q >= 0 && q < bv) { bv = q; best = d; } }
                 if (best >= 0) meta = { mx + DX[best] + 0.5f, my + DY[best] + 0.5f };
             }
+            float vicino = Vector2Distance(m.p, eroe);
+            if (m.tipo == 2 && vicino > 1.2f && vicino < 4.5f && std::sin(tempo * 1.7f + m.p.x) > 0.55f) v *= 1.0f + 0.5f * std::min(1.2f, regista.sfida);      // il draghetto si lancia
+            if (m.tipo == 1) for (auto& cp : colpi) {      // il goblin schiva i colpi che gli arrivano addosso
+                Vector2 q = Vector2Subtract(m.p, cp.p); float vl = Vector2Length(cp.v); if (vl < 0.01f) continue;
+                Vector2 dir = Vector2Scale(cp.v, 1 / vl); float avanti = q.x * dir.x + q.y * dir.y, lato = q.x * -dir.y + q.y * dir.x;
+                if (avanti > 0.6f && avanti < 3.0f && std::fabs(lato) < 0.45f) { float s = (lato >= 0 ? 1.0f : -1.0f) * v * 0.55f * std::min(1.2f, regista.sfida) * dt; Muovi(m.p, { -dir.y * s, dir.x * s }, 0.28f); }
+            }
             Vector2 d = Vector2Subtract(meta, m.p);
             float dl = Vector2Length(d);
             if (dl > 0.05f) { Muovi(m.p, Vector2Scale(d, v * dt / dl), 0.28f); if (std::fabs(d.x) > 0.1f) m.vista = d.x > 0 ? 1 : -1; }
@@ -544,9 +525,8 @@ public:
             const Mostro& m = mostri[i];
             Vector2 q = Schermo(m.p);
             if (q.x < -100 || q.x > 2020 || q.y < -100 || q.y > 1180) continue;
-            int fo = ((int)(tempo * 8) + (int)i) % 2;
             if (!DisegnaGrafica(Elem("mostri", m.tipo), q, cella * 0.95f, "corsa|fermo", tempo, m.vista < 0))
-                arcade::Sprite(tMostro[m.tipo][fo], q.x, q.y - cella * 0.1f, cella / 256.0f * 1.15f, 0, m.tipo == 0 ? Hex(0xffffff, 220) : WHITE, m.vista < 0);
+                arcade::Sprite(belva[m.tipo].A(tempo + i * 0.13f, 14), q.x, q.y - cella * 0.1f, cella / 256.0f * 1.15f, 0, m.tipo == 0 ? Hex(0xffffff, 220) : WHITE, m.vista < 0);
         }
         for (auto& c : colpi) { Vector2 q = Schermo(c.p); arcade::Sprite(tArma, q.x, q.y, cella / 64.0f * 0.6f, Classe() == 3 ? tempo * 900 : std::atan2(c.v.y, c.v.x) * RAD2DEG); }
         // eroe
@@ -559,8 +539,7 @@ public:
             arcade::Sprite(t, pe.x, pe.y + cella * 0.42f - (246 - 128) * sc, sc, 0, tinta, sinistra);
         }
         // luce intorno all'eroe
-        for (int k = 0; k < 16; k++) { float rr = 560 + k * 40; DrawRing(pe, rr, rr + 41, 0, 360, 64, Hex(0x000000, (unsigned char)std::min(190, 6 + k * 12))); }
-        DrawRing(pe, 560 + 16 * 40, 2800, 0, 360, 64, Hex(0x000000, 190));
+        Buio(pe, 380 + std::sin(tempo * 6) * 6, 1150, 0.80f, Hex(0xffa850, 34));
         if (tPozione > 0) DrawCircleV(pe, (0.8f - tPozione) * 1400, Hex(0xb89aff, (unsigned char)(200 * tPozione)));
     }
     void HudExtra() override {
