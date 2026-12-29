@@ -73,8 +73,8 @@ SALA_INFO("scavatesori", "Scavatesori", "Piattaforme: monete e buche",
           "Ugo lo scavatesori raccoglie le monete del Barone Taccagno nelle gallerie: corre, sale le scale, si appende alle corde e scava buche nei mattoni dove cadono gli sgherri. Prese tutte le monete appare la scala d'oro.", 2, CreaScavatesori)
 
 SALA_GIOCO(CreaSchiuma)
-SALA_INFO("schiuma", "Gemelli Schiuma", "Piattaforme: bolle di sapone",
-          "Le lontre gemelle Bolla e Spuma soffiano bolle di sapone: chiudono dentro i giocattoli dispettosi e, scoppiando, li fanno diventare frutta. Piu' bolle insieme valgono di piu'. Si rimbalza sulle bolle; se ci si mette troppo arriva lo Spugnone.", 2, CreaSchiuma)
+SALA_INFO("schiuma", "Gemelli Schiuma", "Piattaforme: draghetti e bolle",
+          "I draghetti gemelli Favilla e Brezza soffiano bolle: chiudono dentro le creature e, scoppiando, le fanno diventare frutta che cade e rotola. Cento livelli in dieci mondi, un mostro ogni dieci livelli, creature che inseguono, aggirano, schivano e liberano i compagni, bolle di fulmine, fuoco e acqua.", 2, CreaSchiuma)
 
 SALA_GIOCO(CreaCavaliere)
 SALA_INFO("cavaliere", "Il Cavaliere di Latta e la Notte delle Streghe", "Piattaforme: cavaliere a scorrimento",

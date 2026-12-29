@@ -252,7 +252,7 @@ json Sala::Schema() const {
     campiL.push_back(json{ { "chiave", "effetti" }, { "nome", "Effetti speciali" }, { "tipo", "scelta" }, { "voci", VociEffettiArcade() } });
     voci.push_back(Categoria("livelli", "Livelli", true,
                              "Ogni livello del gioco: nome, sfondo, i suoi numeri (nemici, velocita', tempo...), il bonus, la musica e gli effetti speciali. "
-                             "Con + Nuovo ne aggiungi altri: il gioco finisce dopo l'ultimo.", campiL, 1, 40, "Livello"));
+                             "Con + Nuovo ne aggiungi altri: il gioco finisce dopo l'ultimo.", campiL, 1, 120, "Livello"));
     json pred = json::object();
     AltreCategorie(voci, pred);
     json campiG = json::array({ Gr(), Tx("nome", "Nome dell'eroe") });

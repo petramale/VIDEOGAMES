@@ -526,6 +526,12 @@ void Palco::Posa_(int i, Vector2 p, float alfa, float scala, float rot) const {
     DrawTexturePro(tela.texture, { c.x, c.y, c.width, -c.height }, { p.x, p.y, d, d }, { d / 2, d / 2 }, rot, Color{ k, k, k, k });
     EndBlendMode();
 }
+Image Palco::Foto(int i) const {
+    const Rectangle& c = celle[i]; Image t = LoadImageFromTexture(tela.texture); ImageFormat(&t, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+    Image o = ImageFromImage(t, c); UnloadImage(t); ImageFlipVertical(&o);
+    unsigned char* q = (unsigned char*)o.data; for (int k = 0; k < o.width * o.height; k++, q += 4) if (q[3] > 0 && q[3] < 255) for (int j = 0; j < 3; j++) q[j] = (unsigned char)std::min(255, q[j] * 255 / q[3]);
+    return o;
+}
 void Palco::Ombra(int i, Vector2 p, float alfa) const {
     if (i < 0 || i >= (int)celle.size() || celle[i].width < 2) return;
     const Rectangle& c = celle[i]; float d = attori[i].unita * attori[i].mezzo * 2;

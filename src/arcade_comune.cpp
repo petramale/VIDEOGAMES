@@ -1,5 +1,6 @@
 // Pezzi comuni dei giochi arcade: disegno, scritte, particelle, suoni sintetizzati, regista adattivo.
 #include "arcade.h"
+#include "ambiente.h"
 #include "audio.h"
 #include "ui.h"
 #include "sfondo.h"
@@ -254,7 +255,11 @@ void Particelle::Disegna() const {
             float r = p.r * (0.4f + 0.6f * k);
             if (p.forma == 1) DrawRectangle((int)(p.p.x - r), (int)(p.p.y - r), (int)std::max(1.0f, r * 2), (int)std::max(1.0f, r * 2), c);
             else if (p.forma == 2) DrawLineEx(p.p, { p.p.x - p.v.x * 0.03f, p.p.y - p.v.y * 0.03f }, std::max(1.0f, r), c);
-            else DrawCircleV(p.p, r, c);
+            else if (p.forma == 3) amb::Macchia(2, p.p, r, c, std::atan2(p.v.y, p.v.x) * RAD2DEG, 1 + std::min(1.0f, std::hypot(p.v.x, p.v.y) / 700));      // goccia
+            else if (p.forma == 4) amb::Macchia(3, p.p, p.r * (1.5f - 0.9f * k), c);                                  // anello che si allarga
+            else if (p.forma == 5) amb::Macchia(4, p.p, r * 1.6f, c, k * 200);                                       // scintilla
+            else if (p.forma == 6) amb::Macchia(1, p.p, p.r * (1.9f - 1.1f * k), c, p.r * 20 + k * 40);              // fumo che si gonfia
+            else amb::Macchia(p.additiva ? 0 : 2, p.p, p.additiva ? r * 2.1f : r, c);                                // luce morbida o goccia
         }
         if (fase == 1) EndBlendMode();
     }
