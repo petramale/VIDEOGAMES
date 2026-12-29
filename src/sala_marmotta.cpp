@@ -233,7 +233,7 @@ public:
             else if (g.stato == 1) {
                 if (g.t > NumDi(Liv(), "tiri", 2) * (0.7f + 0.3f * caso.F()) / (0.85f + 0.3f * regista.sfida)) {
                     g.t = 0; g.tiri++;
-                    Pigna pg; pg.x = g.x; bool alta = caso.P(0.5f); pg.y = yF[g.f] - (alta ? 100.0f : 26.0f); pg.vx = (g.lato ? -1.0f : 1.0f) * vp; pg.vy = 0;
+                    Pigna pg; pg.x = g.x; bool alta = caso.P(g.f == fE && hSalto > 40 ? 0.8f : abbassata ? 0.2f : 0.5f);      // guarda che cosa sta facendo Marta pg.y = yF[g.f] - (alta ? 100.0f : 26.0f); pg.vx = (g.lato ? -1.0f : 1.0f) * vp; pg.vy = 0;
                     pigne.push_back(pg); Suona("ma_tiro");
                     if (g.tiri >= 2) {
                         if (caso.F() * 100 < NumDi(Liv(), "atterra", 30)) { g.stato = 2; g.y = yF[g.f]; g.x = g.lato ? 1800.0f : 120.0f; g.dir = g.lato ? -1 : 1; }
@@ -242,7 +242,8 @@ public:
                     }
                 }
             } else if (g.stato == 2) {   // cammina sul piano verso la mamma
-                g.x += g.dir * v * 0.6f * dt;
+                if (scalaE < 0 && g.f == fE && std::fabs(g.x - ex) < 900 && (ex - g.x) * g.dir < -60 && caso.P(dt * 1.2f * regista.sfida)) g.dir = -g.dir;
+                g.x += g.dir * v * (scalaE < 0 && g.f == fE && std::fabs(g.x - ex) < 260 ? 0.85f : 0.6f) * dt;
                 if (g.x < 60 || g.x > 1860) g.via = true;
             } else if (g.stato == 4) {   // sale a un piano piu' in alto
                 g.y -= v * dt; if (g.y <= yF[g.f] - 150) { g.y = yF[g.f] - 150; g.stato = 1; g.t = 0; }
@@ -253,7 +254,7 @@ public:
         // ---- il Gazzone lascia cadere le pigne ----
         if (IntDi(Liv(), "gazzone", 1)) {
             tGazzone -= dt; tGazzoneAnim = std::max(0.0f, tGazzoneAnim - dt);
-            xGazzone += (ex - xGazzone) * std::min(1.0f, dt * 0.6f);
+            xGazzone += (ex + (scalaE < 0 ? padX * 130 : 0) - xGazzone) * std::min(1.0f, dt * 0.6f);
             if (tGazzone <= 0) { tGazzone = 4.5f / (0.85f + 0.3f * regista.sfida); tGazzoneAnim = 0.4f; Pigna pg; pg.x = xGazzone; pg.y = HUD + 80; pg.vx = 0; pg.vy = 100; pg.cade = true; pigne.push_back(pg); }
         }
         // ---- pigne ----

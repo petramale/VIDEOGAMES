@@ -424,7 +424,8 @@ public:
             case 0:   // zombi: esce dalla terra, cammina, poi ritorna sotto
                 if (m.stato == 0) { if (m.t > 0.8f) { m.stato = 1; m.t = 0; } break; }
                 if (m.stato == 1) {
-                    float nx2 = m.x + m.dir * 110 * v * dt;
+                    if (caso.P(dt * 1.6f * regista.sfida) && std::fabs(ex - m.x) > 40) m.dir = ex < m.x ? -1 : 1;      // ti cerca, e se sei vicino allunga il passo
+                    float nx2 = m.x + m.dir * (std::fabs(ex - m.x) < 300 ? 150 : 110) * v * dt;
                     if (std::fabs(SuoloA(nx2) - m.y) > 1) m.dir = -m.dir; else m.x = nx2;
                     if (m.t > 7) { m.stato = 2; m.t = 0; }
                 } else if (m.t > 0.8f) m.via = true;
@@ -437,12 +438,13 @@ public:
                 m.tSparo -= dt;
                 if (m.tSparo <= 0 && std::fabs(m.x - ex) < 1000) {
                     m.tSparo = 2.6f / (0.85f + 0.3f * regista.sfida);
-                    Vector2 d{ eC.x - m.x, eC.y - (m.y - 70) }; float l = std::max(1.0f, Vector2Length(d));
+                    Vector2 d{ eC.x + evx * 0.45f * std::min(1.0f, regista.sfida) - m.x, eC.y - (m.y - 70) };      // mira dove stai andando
+                    float l = std::max(1.0f, Vector2Length(d));
                     palle.push_back({ m.x, m.y - 70, d.x / l * 360 * v, d.y / l * 360 * v, false }); Suona("ca_fuoco");
                 }
                 break;
             case 3:   // fantasma: ondeggia verso sinistra
-                m.x -= 190 * v * dt; m.y = m.base + std::sin(m.t * 3) * 90;
+                m.x -= 190 * v * dt; m.base += std::max(-60.0f, std::min(60.0f, eC.y - 30 - m.base)) * dt * 0.9f * regista.sfida; m.y = m.base + std::sin(m.t * 3) * 90;
                 break;
             case 4: {  // Ghignetto: resta sospeso, schiva le armi, poi si tuffa
                 if (m.stato == 0) {
@@ -467,11 +469,11 @@ public:
                     m.dir = dist > 0 ? 1 : -1;
                     if (m.tSparo <= 0) {
                         m.tSparo = 2.0f / (0.85f + 0.3f * regista.sfida);
-                        if (caso.P(0.3f)) { m.vy = -900; m.aTerra = false; }
-                        else { float T = 1.1f; palle.push_back({ m.x + m.dir * 60, m.y - 220, (ex - m.x) / T, -0.5f * 1600 * T, true }); }
+                        if (caso.P(0.3f)) { m.vy = -900; m.aTerra = false; m.vx = std::max(-260.0f, std::min(260.0f, dist * 0.7f)); }
+                        else { float T = 1.1f; palle.push_back({ m.x + m.dir * 60, m.y - 220, (ex + evx * 0.4f - m.x) / T, -0.5f * 1600 * T, true }); }
                     }
                 } else {
-                    m.vy += 2400 * dt; m.y += m.vy * dt;
+                    m.vy += 2400 * dt; m.y += m.vy * dt; m.x = std::max(xArena + 300, std::min(lung - 120, m.x + m.vx * dt));
                     float gy = SuoloA(m.x); if (gy > 2000) gy = 900;
                     if (m.y >= gy) { m.y = gy; m.aTerra = true; Scuoti(0.5f); if (aTerra) { evy = -380; aTerra = false; } }
                 }

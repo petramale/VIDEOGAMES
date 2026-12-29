@@ -408,14 +408,18 @@ public:
             if (b.x < camX - 200) { b.via = true; continue; }
             b.t += dt;
             float v = VelN(b.tipo);
-            if (b.tipo == 0) { float nx2 = b.x + b.dir * 50 * v * dt; if (Piatto(nx2, 20)) b.x = nx2; else b.dir = -b.dir; }
+            if (b.tipo == 0) {      // il riccio: se ti vede vicino si ferma un attimo, poi carica dalla tua parte
+                if (b.stato == 0 && std::fabs(b.x - ex) < 340 && std::fabs(ey - b.y) < 90 && caso.P(dt * 2.2f * regista.sfida)) { b.stato = 1; b.vx = 0.35f; b.dir = ex < b.x ? -1 : 1; }
+                else if (b.stato == 1) { b.vx -= dt; if (b.vx <= 0) { b.stato = 2; b.vx = 0.9f; } }
+                else if (b.stato == 2) { b.vx -= dt; if (b.vx <= 0) b.stato = 0; }
+                float nx2 = b.x + b.dir * (b.stato == 1 ? 0.0f : b.stato == 2 ? 170.0f : 50.0f) * v * dt; if (Piatto(nx2, 20)) b.x = nx2; else b.dir = -b.dir; }
             else if (b.tipo == 1) {
-                if (b.aTerra) { b.tSparo -= dt; if (b.tSparo <= 0 && std::fabs(b.x - ex) < 900 && std::fabs(b.x - ex) > 160) { b.tSparo = caso.F(1.8f, 2.8f); b.vy = -700; b.vx = (ex < b.x ? -1 : 1) * 140 * v; b.dir = ex < b.x ? -1 : 1; b.aTerra = false; } }
+                if (b.aTerra) { b.tSparo -= dt; if (b.tSparo <= 0 && std::fabs(b.x - ex) < 900 && std::fabs(b.x - ex) > 160) { b.tSparo = caso.F(1.8f, 2.8f); b.vy = -700; float meta = ex + evx * 0.5f * std::min(1.0f, regista.sfida); b.vx = std::max(-230.0f, std::min(230.0f, (meta - b.x) / 0.64f)) * v; if (std::fabs(b.vx) < 90) b.vx = b.vx < 0 ? -90.0f : 90.0f; b.dir = b.vx < 0 ? -1 : 1; b.aTerra = false; } }
                 else { b.vy += 2200 * dt; float nx2 = b.x + b.vx * dt; if (SuoloA(nx2) < 2000) b.x = nx2; float ny = b.y + b.vy * dt, yAt; if (b.vy > 0 && Atterra(b.x, b.y, ny, yAt)) { b.y = yAt; b.aTerra = true; } else b.y = ny; if (b.y > SUOLO + 60) b.via = true; }
-            } else if (b.tipo == 2) { b.x -= 170 * v * dt; float gy = SuoloA(b.x); if (gy < 2000) b.vy += (gy - b.vy) * std::min(1.0f, dt * 3); b.y = b.vy - b.base + std::sin(b.t * 3) * 40; }   // l'ape vola sempre alta sul terreno
+            } else if (b.tipo == 2) { b.x -= 170 * v * dt; float gy = SuoloA(b.x); if (gy < 2000) b.vy += (gy - b.vy) * std::min(1.0f, dt * 3); if (b.stato == 0 && b.x > ex && b.x - ex < 420 && caso.P(dt * 0.9f * regista.sfida)) { b.stato = 1; b.vx = 0; } if (b.stato == 1) { b.vx += dt; if (b.vx > 1.3f) b.stato = 2; } b.y = b.vy - b.base + std::sin(b.t * 3) * 40 + (b.stato == 1 ? std::sin(b.vx / 1.3f * PI_F) * 95 : 0.0f); }   // l'ape vola sempre alta sul terreno
             else if (b.tipo == 3) {
                 b.tSparo -= dt;
-                if (b.tSparo <= 0 && std::fabs(b.x - ex) < 800 && ex < b.x) { b.tSparo = 2.4f / (0.85f + 0.3f * regista.sfida); palle.push_back({ b.x - 50, b.y - 60, -340 * v, 0 }); }
+                if (b.tSparo <= 0 && std::fabs(b.x - ex) < 800 && ex < b.x) { b.tSparo = 2.4f / (0.85f + 0.3f * regista.sfida); { float su = !aTerra || caso.P(0.35f) ? -70.0f : 0.0f; palle.push_back({ b.x - 50, b.y - 60, -340 * v, su }); } }
             } else {   // il Grande Orso: ondeggia in aria e sputa fuoco a ventaglio
                 b.y = b.base + std::sin(b.t * 1.6f) * 140;
                 b.x = lung - 700 + std::sin(b.t * 0.7f) * 180;

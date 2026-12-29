@@ -272,7 +272,13 @@ public:
             if (n.rov > 0) {
                 n.rov -= dt;
                 if (n.rov <= 0) { n.rabbia = std::min(2, n.rabbia + 1); n.colpi = 0; Suona("sp_rialza"); }
-            } else n.x = Avvolgi(n.x + n.dir * v * dt);
+            } else {
+                // furbizia: sullo stesso piano ti vengono incontro; se sei proprio sotto (pronto a colpire il piano) scappano via
+                float dx = ex - n.x, dy = ey - n.y;
+                if (n.aTerra && std::fabs(dy) < 40 && std::fabs(dx) > 90 && std::fabs(dx) < 700 && dx * n.dir < 0 && caso.P(dt * (0.25f + 0.35f * n.rabbia) * regista.sfida)) n.dir = -n.dir;
+                float fretta = n.aTerra && dy > 60 && dy < 260 && std::fabs(dx) < 110 ? 1.0f + 0.45f * std::min(1.2f, regista.sfida) : 1.0f;
+                n.x = Avvolgi(n.x + n.dir * v * fretta * dt);
+            }
             // gravita' (e saltelli del moscone)
             float prima = n.y;
             if (forma == 2 && n.aTerra && n.rov <= 0) { n.salto -= dt; if (n.salto <= 0) { n.vy = -520; n.aTerra = false; n.salto = 0.25f; } }
