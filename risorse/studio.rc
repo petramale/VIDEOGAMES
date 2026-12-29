@@ -1,0 +1,7 @@
+// Icona dell'eseguibile (usata anche dai giochi creati dallo studio, che usano lo stesso motore).
+// I percorsi partono dalla cartella del progetto: vale sia per il Makefile sia per Dev-C++
+// (che include questo file nel suo StudioVideogiochi_private.rc).
+// - 1 / MAINICON: l'icona che Esplora risorse mostra per il file .exe e i collegamenti
+// - GLFW_ICON: l'icona che la finestra prende appena si apre (barra del titolo e delle applicazioni)
+MAINICON  ICON "risorse/elvantis.ico"
+GLFW_ICON ICON "risorse/elvantis.ico"

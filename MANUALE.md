@@ -3,6 +3,11 @@
 Studio Videogiochi di **Mario Petramale - Elvantis**. Questo manuale spiega come creare un gioco 2D
 dall'inizio alla fine: dal primo disegno all'eseguibile da regalare o vendere.
 
+> **Versione completa (16/12/2026)**: in un solo programma ci sono tutte le novità -
+> il quinto gioco arcade *Agente Lince* (cap. 15), la **fisica avanzata** (cap. 5c),
+> **Prova e migliora** con sensazioni, controllo dei livelli e robot collaudatore (cap. 7d)
+> e le **Frasi**, il mini linguaggio delle interazioni (cap. 8b), che ora conosce anche le parole della fisica.
+
 ## 1. Primo avvio
 
 1. Avvia `bin\StudioVideogiochi.exe` (non serve installare niente), oppure compila con Dev-C++ (vedi sotto).
@@ -361,6 +366,84 @@ alcuni (es. Stellaria ondata 7, Polvere da Sparo missione 4: temporale).
 sott'acqua negli Abissi di Corallo, calore e cenere nel Cuore del Vulcano, sabbia in Egitto e nel Far West,
 temporali con fulmini su alcuni guardiani.
 
+## 7d. Prova e migliora (sensazioni, controllo dei livelli, robot collaudatore)
+
+La scheda **Prova e migliora** (l'ultima in alto, icona della lente) aiuta a rendere il gioco più bello da giocare.
+Ha quattro schede. Tutto quello che cambia si annulla con **Gioco → Annulla**.
+
+### Sensazioni
+
+Come "si sente" il gioco quando si salta, si atterra, si colpisce e si viene colpiti. A sinistra le manopole
+(si trascina il pallino o si usa la rotella sopra la manopola), a destra l'**anteprima dal vivo**: il robot gioca
+una mappa e si vede subito l'effetto. Spegni **Gioca il robot** e porta il mouse sull'anteprima per giocare tu.
+
+| Manopola | Cosa fa |
+|---|---|
+| Tempo di grazia dal bordo | si può ancora saltare un attimo dopo aver lasciato il bordo |
+| Memoria del tasto salto | un salto premuto appena prima di atterrare viene fatto lo stesso |
+| Caduta più pesante | l'eroe scende più in fretta di come sale: salti più secchi |
+| Salto corto lasciando il tasto | lasciando subito il tasto il salto si accorcia |
+| Fermo-immagine sui colpi | il gioco si ferma un istante quando un colpo va a segno |
+| Contraccolpo | quanto vengono spinti indietro eroe e nemici colpiti |
+| Tremolio dello schermo | forza dello scossone (colpi, atterraggi pesanti, terremoti) |
+| Lampo bianco | il nemico colpito diventa bianco per un attimo |
+| Schiaccia e allunga | l'eroe si allunga nel salto e si schiaccia all'atterraggio |
+| Polvere, scia | polvere nei passi e all'atterraggio, scia nella corsa |
+
+I **modelli pronti** (Classico, Morbido, Scattante, Pesante, Arcade esagerato, Sobrio) cambiano tutte le manopole
+insieme; **Valori di serie** torna al Classico. Le sensazioni sono salvate nel `.gioco` e valgono anche nell'exe.
+Anche l'IA può sceglierle ("salti precisi e colpi che si sentono").
+
+### Controlla i livelli
+
+Lo Studio prova **tutti i salti possibili** da ogni appoggio, con la stessa fisica dell'eroe del gioco
+(gravità, salto, velocità, doppio salto, molle), e segnala:
+
+- piattaforme dove l'eroe non arriva mai;
+- uscite (bandiera, porte) che non si raggiungono, mappe senza uscita;
+- una chiave chiusa dietro la porta che apre (o una chiave che non c'è);
+- monete, gemme e cuori irraggiungibili; buche da cui non si esce;
+- porte verso mappe che non esistono, oggetti dentro i muri.
+
+I problemi rossi sono **gravi** (il livello non si finisce), quelli arancioni da guardare, quelli gialli consigli.
+**Mostra** apre la mappa nella sezione Mondi e porta la vista sul punto. **Chiedi all'IA** manda tutti i problemi
+all'IA scelta, che li spiega e li corregge.
+
+Anche nell'editor dei Mondi ci sono due pulsanti in alto a destra sulla mappa:
+**Mostra i salti (J)** disegna, fermando il mouse su un appoggio, tutti i salti possibili da lì (verde atterra,
+azzurro atterra con il doppio salto, rosso cade nel vuoto, arancio finisce sulle spine) e colora le caselle dove non si arriva;
+**Controlla il livello (K)** apre l'elenco dei problemi della mappa, che si aggiorna da solo mentre la modifichi.
+
+Con la **fisica avanzata** il controllo vede gli oggetti fisici fermi dove li hai posati e non sa usarli come
+gradini (per esempio il cassone da spingere contro il muro in *Torri in Bilico*): se l'uscita non si raggiunge
+con i soli salti, la segnala in arancione ("Forse non si arriva all'uscita") invece che in rosso. Anche il robot
+collaudatore non spinge le casse: in quelle mappe si ferma e lo dice. Provale giocando (F5).
+
+### Prova e migliora (il robot collaudatore)
+
+1. Scegli l'**impegno**: Rapido (3 partite), Normale (8), Approfondito (16), e i minuti massimi.
+2. Premi **Avvia la prova**. Il robot gioca come tre giocatori diversi, a turno: esperto, medio (a volte
+   reagisce tardi) e principiante (sbaglia spesso). Si vede la partita dal vivo; puoi intanto lavorare in altre sezioni.
+3. Alla fine c'è la tabella di ogni mappa (partite, finite, morti, cadute nel vuoto, colpi presi, blocchi, tempo medio)
+   e l'elenco delle **proposte**: per esempio una lanterna (punto di controllo) prima del punto dove si muore,
+   una piattaforma in una buca troppo larga, nemici un po' più lenti, un cuore in più, più tempo di grazia.
+4. Per ogni proposta: **Applica**, **No, grazie** o **Mostra** (apre il punto nella mappa).
+   Le proposte "Da guardare tu" sono avvisi senza modifica automatica.
+5. **Chiedi all'IA altri ritocchi** manda i numeri della prova all'IA scelta (Claude o una IA gratuita):
+   le sue proposte (segnate [IA]) si accettano o si scartano allo stesso modo.
+
+Al primo ritocco applicato lo Studio salva accanto al gioco una copia **"(prima dei ritocchi).gioco"**.
+Il robot non sa ancora usare le piattaforme mobili: dove cade vicino a una di esse lo dice, e conviene provare tu (F5).
+Nei giochi arcade il robot gioca le tappe con il pilota automatico del gioco.
+
+### Diario delle prove
+
+Ogni prova lascia una pagina con data, impegno, partite vinte, i numeri delle mappe e i ritocchi accettati:
+così si vede se il gioco migliora da una prova all'altra.
+
+Da riga di comando: `StudioVideogiochi.exe --controlla-livelli gioco.gioco` stampa i problemi di tutte le mappe;
+`StudioVideogiochi.exe --prova-e-migliora gioco.gioco 8` fa giocare il robot 8 partite e stampa numeri e proposte.
+
 ## 8. Logica
 
 Le **regole** si leggono come frasi: **QUANDO** *chi* *evento* (con chi) **SE** *variabile confronto valore* **ALLORA** *azioni*.
@@ -376,6 +459,157 @@ accendi/spegni l'effetto della mappa (capitolo 7c), lancia, onda d'urto, gravit�
 Eventi della fisica: urta forte e si rompe (capitolo 5c).
 
 A destra le **variabili** del gioco con il loro valore iniziale.
+
+In alto ci sono due schede: **Regole con i menu** (quello descritto qui sopra) e **Scrivi con le Frasi**
+(il mini linguaggio del capitolo 8b). Le regole scritte con le Frasi compaiono anche nell'elenco, con **[Frasi]** davanti:
+si leggono ma si cambiano nel foglio (il pulsante "Apri nel foglio delle Frasi" porta alla riga giusta).
+
+### Esempio passo passo con i menu
+
+"Quando l'eroe tocca la cassa, suona Colpo e dai 10 punti":
+
+1. Scheda **Logica**, pulsante **+ Nuovo** (in basso a sinistra).
+2. **QUANDO**: Chi = *eroe*, Evento = *tocca*; nella casella "Con chi / che cosa" scegli **Cassa**.
+3. **SE**: lascia *(sempre)*.
+4. **ALLORA**: prima riga *suona l'effetto* - **Colpo**; poi **+ Aggiungi un'azione**, *dai punti*, **10**.
+5. **Prova (F5)** e fai camminare l'eroe contro la cassa.
+
+Le **funzioni degli oggetti** (sezione Oggetti: cassa, interruttore, porta, molla, pericolo...) fanno gia' da sole il
+comportamento di base; le **interazioni degli effetti speciali** (capitolo 7c) sono regole come queste, legate a un effetto posato.
+
+## 8b. Le Frasi: scrivere le interazioni con un mini linguaggio
+
+Quando le regole sono tante, o quando due **oggetti** devono interagire fra loro (la cassa spinta sopra l'interruttore,
+il nemico che finisce nella trappola), e' piu' comodo **scriverle**. Le Frasi sono un piccolo linguaggio fatto apposta:
+le **parole** sono in inglese (corte e sempre uguali), i **nomi** sono quelli che dai tu nello Studio, e gli **errori sono
+spiegati in italiano**. Si apre con **Logica > Scrivi con le Frasi** (oppure menu **Frasi > Scrivi con le Frasi**).
+
+```
+# La cassa fa rumore e da' punti
+when hero touches Cassa:
+    play Colpo
+    score +10
+
+# Un oggetto che tocca un altro oggetto
+when Cassa touches Interruttore:
+    open Porta Rossa
+    play Clic
+    say "Si e' aperto un passaggio!"
+```
+
+### Le 5 regole di scrittura
+
+1. Una regola comincia con **when** (quando), dice *chi fa cosa* e finisce con **:** (due punti).
+2. Sotto, **una riga per ogni azione**, spostata a destra (il foglio lo fa da solo dopo i due punti).
+   Si puo' anche scrivere tutto su una riga: `when hero touches Cassa: play Colpo, score +10`.
+3. Prima dei due punti si puo' aggiungere una condizione con **if** (se): `when hero touches Porta Blu if chiavi >= 1:`.
+4. I **nomi** (Cassa, Porta Rossa, Fuoco 1, Grotta Blu...) si scrivono come li hai chiamati, anche con gli spazi.
+   Le scritte da mostrare vanno **tra virgolette**: `say "Ciao!"`.
+5. **it** vuol dire "lui": chi ha fatto scattare la regola (o la cosa toccata dall'eroe). **other** e' l'altro del tocco.
+   Una riga che comincia con **#** e' un appunto: il gioco la ignora.
+
+Maiuscole e minuscole non contano (`WHEN Hero Touches` va bene lo stesso).
+
+### Quando (gli inizi di regola)
+
+| Scrivi | Significa |
+| --- | --- |
+| `when game starts:` | all'inizio del gioco (di ogni mappa) |
+| `when map Grotta Blu starts:` | quando si entra in quella mappa |
+| `when hero touches Cassa:` | l'eroe tocca la cassa (anche `touches an enemy`, `touches anything`) |
+| `when Cassa touches Interruttore:` | **un oggetto tocca un altro oggetto** (o un personaggio) |
+| `when an enemy touches Trappola:` | **un nemico qualsiasi** tocca un oggetto (`a character` = qualsiasi personaggio) |
+| `when hero picks up Moneta:` | l'eroe raccoglie un oggetto |
+| `when hero hits Drago:` | l'eroe colpisce un nemico |
+| `when Drago is defeated:` | il nemico e' sconfitto |
+| `when hero is hurt:` / `when hero jumps:` | l'eroe e' ferito / salta |
+| `when hero is near Mercante:` | l'eroe si avvicina |
+| `when hero has energy below 2:` | l'energia scende sotto 2 (scatta di nuovo dopo essere risalita) |
+| `when Lupo becomes friend:` / `calls for help:` / `flees:` | la mente delle creature (capitolo 11) |
+| `when an enemy enters Fuoco 1:` / `leaves Fuoco 1:` | entra / esce da un effetto speciale posato con quel nome |
+| `when Fuoco 1 turns on:` / `turns off:` / `while Fuoco 1 is on:` | l'effetto si accende / si spegne / mentre e' acceso |
+| `when key E is pressed:` | un tasto (A-Z, 0-9, SPACE, ENTER, UP, DOWN, LEFT, RIGHT, CTRL, SHIFT, TAB) |
+| `when mouse is clicked:` / `when button 1 is pressed:` | clic del mouse / pulsante del joypad |
+| `when monete >= 10:` | quando la variabile arriva a 10 |
+| `every 5 seconds:` | ogni 5 secondi |
+| `when Masso crashes:` / `crashes into the ground:` / `crashes into Cassa:` | **fisica avanzata**: l'oggetto urta forte (qualsiasi cosa / il terreno / quell'oggetto) |
+| `when Lastra di vetro breaks:` | **fisica avanzata**: l'oggetto si rompe |
+
+Condizione facoltativa: `if monete >= 10` (confronti: `>=` `<=` `=` `!=` `>` `<`). Variabili speciali: `score` (punti),
+`hearts` (cuori), `coins`, `gems`, `lives`, `time`; le altre sono quelle della Logica (si creano anche da sole, partono da 0).
+
+### Allora (le azioni)
+
+| Scrivi | Fa |
+| --- | --- |
+| `play Colpo` | suona un effetto sonoro |
+| `music Tema della Grotta` / `stop music` / `music back` / `music volume 0.4` | musica |
+| `say "Ciao!"` | mostra un messaggio |
+| `score +10` / `hearts -1` | punti / cuori dell'eroe |
+| `monete +1` / `monete = 0` / `set monete to 5` | cambia una variabile |
+| `open Porta Rossa` / `open all doors` | apre le porte |
+| `remove it` / `remove Cassa` | toglie di mezzo |
+| `spawn Pipistrello 2` | crea personaggi o oggetti |
+| `push it right 300` | spinge (left, right, up, down, away; la forza e' facoltativa) - **anche gli oggetti** |
+| `go to map Grotta Blu` | cambia mappa |
+| `win` / `game over` | fine del gioco |
+| `shake 0.3` / `flash white 0.3` / `slow motion 2` / `darkness 0.6` | schermo |
+| `effect explosion` | effetto (sparks, explosion, big explosion, smoke, stars, hearts, magic, fireworks, bubbles, dust, lightning, teleport, ring, gold rain) |
+| `fx fuoco` / `fx pioggia:temporale 10` | effetto realistico (capitolo 7c) |
+| `turn on Fuoco 1` / `turn off all` | accende / spegne gli effetti posati |
+| `light hero yellow 140` / `light it off` | luci (capitolo 7b) |
+| `color it red` | colora (red, green, blue, yellow, white, black, orange, purple, pink, cyan, gray o #rrggbb) |
+| `animate it attacco` / `speed it 2` / `jump it 300` / `shoot Palla di fuoco 3` | personaggi |
+| `freeze it for 2 seconds` / `slow it for 2 seconds` / `flee it for 3 seconds` | gelo, rallenta, fa scappare |
+| `behave it chase for 5 seconds` | comportamento (flee, still, patrol, chase, fly, shoot, normal) |
+| `energy it -1` / `trust it +0.3` / `fear it +0.3` | energia, fiducia, paura (capitolo 11) |
+| `burn 3` / `melt 3` | brucia / scioglie le caselle dell'effetto |
+| `launch it up 400` | **fisica avanzata**: lancia l'oggetto (up, down, left, right, away; forza facoltativa) |
+| `blast 500` / `blast it 500` | **fisica avanzata**: onda d'urto (attorno all'eroe o a chi ha fatto scattare la regola) |
+| `gravity 0.3` | **fisica avanzata**: gravità degli oggetti fisici (1 normale, 0 fluttuano, -1 cadono in su) |
+| `break it` / `break Anfora` | **fisica avanzata**: rompe l'oggetto in pezzi |
+
+Esempio con la fisica (nel gioco *Torri in Bilico*):
+
+```
+when Lastra di vetro breaks:
+    score +50
+when Masso rotolante crashes into the ground:
+    shake 0.15
+when hero touches Leva della dinamite:
+    blast 520
+    say "BOOM! La torre crolla"
+```
+
+Quasi tutte le azioni sui personaggi accettano **a chi**: `it`, `hero`, `other`, `enemies`, oppure un nome
+(`push hero away`, `color other red`, `remove Cassa`).
+
+### Il foglio
+
+- **Parole colorate**: azzurro = parole del linguaggio, verde = azioni, giallo = numeri, arancio = messaggi, grigio = appunti.
+- Mentre scrivi compaiono le **proposte** (parole e nomi del tuo gioco): **Tab** le scrive, le frecce scelgono.
+- **Errori** (pallino rosso): la regola non vale finche' non la correggi; le altre continuano a funzionare.
+  **Avvisi** (pallino giallo): la regola vale, ma qualcosa non torna (per esempio un nome che non c'e' nel gioco).
+  Sotto il foglio l'elenco spiega ogni errore in italiano; dove la correzione e' sicura c'e' il pulsante **Correggi**.
+  Esempi: *"Riga 2: non conosco l'azione "plai". Forse volevi "play"?"*, *"Manca il ":" alla fine"*, *"Le parole delle Frasi
+  sono in inglese: "quando" si scrive "when""*.
+- **Esempi pronti** (12) e **Modelli** a destra: un clic li scrive nel foglio.
+- **Regole dei menu**: mostra le regole fatte con i menu scritte come Frasi; **Sposta tutte nel foglio** le porta nel foglio
+  (cosi' si cambiano scrivendo). Quelle degli effetti speciali restano nella loro sezione.
+- Le regole valgono **subito**: **F5** prova il gioco anche mentre scrivi, **Ctrl+S** salva, **Ctrl+Z** annulla nel foglio
+  (Gioco > Annulla riporta indietro tutto il foglio). Le Frasi si salvano nel file .gioco e funzionano negli .exe creati.
+
+### L'IA accanto al foglio
+
+L'IA scelta (Claude o una gratuita, capitolo 12) e' sempre a portata di mano:
+
+- **Correggi gli errori**: corregge solo le righe sbagliate e spiega cosa non andava.
+- **Spiega la regola qui**: spiega in italiano la regola dove sta il cursore.
+- **Chiedi all'IA di scrivere**: scrivi in italiano cosa vuoi ("la leva accende il fuoco per 10 secondi") e l'IA lo
+  aggiunge in fondo al foglio, con i nomi del tuo gioco.
+- **Aiuto automatico sugli errori** (acceso di serie): se ti fermi qualche secondo su un errore, l'IA te lo spiega da sola
+  nella chat e ti scrive la riga giusta, senza cambiare il foglio. Si spegne con l'interruttore.
+- Nella chat a destra puoi chiedere qualsiasi cosa sul foglio; ogni modifica dell'IA si annulla con Gioco > Annulla.
 
 ## 9. Librerie
 
@@ -569,7 +803,7 @@ Gli stessi giochi si possono creare anche da riga di comando:
 1. Premi **Giochi arcade** nella Home (o la scheda **Gioco arcade** in alto), poi **+ Crea un gioco arcade nuovo**.
    (È la stessa finestra di **Gioco → Nuovo gioco** con il genere **Arcade**.)
 2. Scrivi il **titolo**, scegli il **tipo**: *Sparatutto a ondate*, *Sparatutto a formazioni*,
-   *Corri e spara (run-and-gun)*, *Avventura isometrica* o *Infiltrazione a stanze*; lascia "Gioco nuovo (1 livello da riempire)"
+   *Corri e spara (run-and-gun)*, *Avventura isometrica*, *Infiltrazione a stanze* o *Salti sulla piramide*; lascia "Gioco nuovo (1 livello da riempire)"
    e premi **Crea il gioco**. Nasce un gioco tuo con un livello già giocabile e tutto il materiale del tipo
    (nemici, boss, armi, sfondi, musiche, suoni).
 3. Nella scheda **Gioco arcade**: a sinistra scegli la parte (Ondate/Livelli/Missioni, Nemici, Boss, Armi, Colori,
@@ -581,7 +815,7 @@ Gli stessi giochi si possono creare anche da riga di comando:
    MP3/WAV/OGG/MIDI tuo; tutte le musiche e gli effetti anche nella scheda **Audio**. Puoi anche chiedere a Claude nella chat:
    *"aggiungi tre ondate sempre più difficili"*.
 
-Con "Esempio completo da cambiare" (o "Apri e modifica" su un esempio) parti invece da uno dei cinque giochi pronti.
+Con "Esempio completo da cambiare" (o "Apri e modifica" su un esempio) parti invece da uno dei sei giochi pronti.
 
 ### Mettere i tuoi personaggi, paesaggi, suoni e musiche
 
@@ -589,8 +823,8 @@ Tutto si fa nella scheda **Gioco arcade**, scegliendo a sinistra la parte e al c
 
 | Cosa | Dove | Campo |
 |---|---|---|
-| L'eroe / la navicella | **Eroi e regole** (o Caccia/Cannone e regole, Eroe e regole, Agente e regole) | **Grafica** |
-| I nemici | **Nemici** (Insetti, Alieni, Robot) | **Grafica** |
+| L'eroe / la navicella | **Eroi e regole** (o Caccia/Cannone e regole, Eroe e regole, Agente e regole, Gocciolo e regole) | **Grafica** |
+| I nemici | **Nemici** (Insetti, Alieni, Robot; in Gocciolo anche la forma: brace, riccio, fiocco, lucciola, talpa) | **Grafica** |
 | I mobili da perquisire (Agente Lince) | **Mobili** | **Grafica** |
 | I boss | **Boss** | **Grafica** |
 | Le persone e le cose delle scene (avventura) | **Elementi delle scene** | **Grafica** |
@@ -609,9 +843,9 @@ Tutto si fa nella scheda **Gioco arcade**, scegliendo a sinistra la parte e al c
   scheda **Scenari** (strati, cielo, movimento). Puoi anche scegliere uno scenario disegnato da te.
 - I colori, i numeri e i comportamenti restano validi: la grafica cambia solo l'aspetto.
 
-### I cinque esempi
+### I sei esempi
 
-Sono cinque giochi completi, scritti per lo Studio e modificabili in ogni parte. Si aprono dalla scheda
+Sono sei giochi completi, scritti per lo Studio e modificabili in ogni parte. Si aprono dalla scheda
 **Gioco arcade** ("Apri e modifica") o da **Gioco → Apri** (elenco **Giochi arcade**). Hanno lo stesso flusso dei giochi creati: intro Elvantis, menu con 1 o 2 giocatori (a turni),
 opzioni, crediti, salvataggi; si giocano con tastiera, mouse o joypad.
 
@@ -622,6 +856,7 @@ opzioni, crediti, salvataggi; si giocano con tastiera, mouse o joypad.
 | **Polvere da Sparo: Commando del West** | run-and-gun in pixel art fine | 10 missioni con boss, due pistoleri (giocatore 2), ostaggi che danno armi, carro corazzato "Bisonte", dinamite |
 | **Il Regno di Querciaverde** | avventura isometrica dipinta | 12 capitoli e 60 località, missioni "!", mercato, ricette, combattimenti, zaino, mappa |
 | **Agente Lince: la Torre di Cobalto** | infiltrazione a stanze, disegnato HD | 6 settori di una torre, stanze con ascensori, 5 robot di guardia, 10 mobili da perquisire, frammenti del codice da ricomporre a tempo |
+| **Gocciolo e la Piramide Arcobaleno** | salti su una piramide di cubi, disegnato HD | 16 livelli in 4 mondi (giardino, dune, ghiacciaio, vulcano), cubi che cambiano colore con 4 regole, 5 nemici, nuvolette di fuga |
 
 **Come si gioca a Querciaverde.** Tutto si fa con un clic: sugli alberi, le rocce, i campi e i pesci per
 raccogliere (serve l'attrezzo giusto e costa energia), sulle persone con il **!** per avere una missione e con
@@ -654,6 +889,32 @@ stanza, colori, musica, effetti; **Pianta fissa** 0 = le stanze cambiano a ogni 
 pianta), **Robot** (comportamento, velocità, vista), **Mobili** (forma, colore, secondi per perquisire), **Agente e
 regole** (corsa, capriola, secondi persi, impulsi, cosa c'è nei mobili) ed **Effetti sonori**.
 
+**Come si gioca a Gocciolo e la Piramide Arcobaleno.** Gocciolo, una gocciolina d'acqua con un germoglio in testa,
+deve ridare i colori alle piramidi del Regno Arcobaleno. Salta **in diagonale** da un cubo all'altro e ogni cubo su cui
+atterra cambia colore; in alto, accanto a **COLORA**, vedi il colore di partenza e quello da raggiungere. Quando tutti i
+cubi hanno il colore giusto il livello è finito (bonus, più un bonus per ogni nuvoletta non usata).
+**Comandi:** con le frecce **Su** = in alto a destra, **Destra** = in basso a destra, **Giù** = in basso a sinistra,
+**Sinistra** = in alto a sinistra; oppure **due frecce insieme** (o W/A/S/D), la **levetta del joypad in diagonale**,
+o un **clic** dalla parte del cubo dove vuoi saltare. Se salti fuori dalla piramide cadi e perdi una vita.
+**Le regole dei colori** (una per livello): *Un salto basta*; *Due salti* (prima il colore di mezzo, poi quello
+giusto); *Avanti e indietro* (se ripassi su un cubo già fatto torna al colore di partenza); *Il colore torna indietro*
+(due salti, ma ripassando torna al colore di mezzo).
+**La dimostrazione.** Prima di ogni livello un riquadro mostra una piccola piramide: Gocciolo salta avanti e indietro
+su due cubi e si vede, salto per salto, come cambiano i colori con la regola di quel livello ("colore di mezzo",
+"colore giusto!", "attento: torna indietro!"). Dura 5 secondi; un tasto o un clic la salta. In **Gocciolo e regole**
+il campo **Dimostrazione prima del livello** ne cambia la durata (0 = niente dimostrazione).
+**I nemici:** la **Brace** rotola giù a caso fino in fondo; la **Ghianda** scende come la brace, in fondo si schiude ed
+esce **Spinello** il riccio, che ti insegue; la **Brinella** ricopre di brina i cubi (tornano al colore di partenza): se
+la prendi fai punti; la **Lucciola d'oro** se la prendi ferma tutti i nemici per qualche secondo (e non fanno male); il
+**Talpone** sbuca dai cubi in basso e sale scavando di lato: quando è fuori non toccarlo.
+**Le nuvolette** ai bordi: salta su una nuvoletta (fuori dal bordo, alla sua altezza) e ti riporta in cima; se Spinello
+ti stava inseguendo salta dietro di te e cade giù (500 punti). Si salva in automatico all'inizio di ogni livello.
+Nello Studio si cambiano **Livelli** (file di cubi da 3 a 9, regola dei colori, i tre colori dei cubi, i lati, il cielo,
+il paesaggio, quante nuvolette, quanti nemici di ogni tipo in campo insieme, secondi fra un arrivo e l'altro, velocità,
+bonus, musica, effetti speciali, sfondo tuo), **Nemici** (forma, colori, comportamento, velocità, punti, grafica tua),
+**Gocciolo e regole** (colori, durata del salto, vite, vite extra, punti, secondi della Lucciola, scritte, musiche) ed
+**Effetti sonori**. Con **Gioco nuovo (1 livello da riempire)** parti da una sola piramide e aggiungi i livelli con **+ Nuovo**.
+
 **Ogni partita è diversa.** Il seme della partita cambia le formazioni, i nemici, le capsule, i prezzi del
 mercato e le borse di monete perse. Il **regista** (IA adattiva) osserva come giochi (precisione, vite perse,
 tempo) e regola la sfida fra facile e difficile; in Querciaverde cambia quanta vita costano i combattimenti e i prezzi.
@@ -666,8 +927,89 @@ La musica dei giochi è nella sezione **Audio** (si riscrive nota per nota) e si
 gli effetti sonori si sostituiscono con quelli creati in Audio. Anche **Claude** può cambiare i dati
 ("aggiungi un capitolo nel deserto", "rendi i boss più forti").
 
-Da riga di comando: `StudioVideogiochi --crea-arcade stellaria|sciame|polvere|querciaverde|lince Gioco.exe [base.exe [progetto.gioco]]`;
+Da riga di comando: `StudioVideogiochi --crea-arcade stellaria|sciame|polvere|querciaverde|lince|piramide Gioco.exe [base.exe [progetto.gioco]]`;
 `--prova-arcade nome secondi` fa giocare il pilota automatico e controlla i salvataggi.
+
+### La Sala giochi: 50 giochi nei generi delle sale giochi 1980-1986
+
+Nella scelta dei giochi arcade (scheda **Gioco arcade → Altri giochi arcade**, oppure **Gioco → Nuovo gioco → Arcade**)
+i giochi sono divisi in schede: **Giochi di Elvantis** (i sei di prima), **Labirinti e inseguimenti**, **Piattaforme e
+scalate**, **Sparatutto spaziali**, **Guerra e azione**, **Corse, sport e varie**. Sono giochi **originali** (nomi,
+personaggi, livelli e musiche nuovi) nei generi più famosi delle sale giochi, disegnati in alta risoluzione.
+Ognuno si apre, si cambia (livelli, nemici, colori, velocità, musiche, effetti, grafica e sfondi tuoi) e diventa un .exe,
+e con **Gioco nuovo (1 livello da riempire)** ne fai uno tuo dello stesso tipo. Ogni gioco ha da 8 a 10 livelli, il regista
+(IA adattiva), il salvataggio a ogni livello e partite sempre diverse.
+
+**Comandi comuni:** frecce, WASD o levetta per muoversi; **Spazio / J / clic sinistro / A del joypad** = azione;
+**Z / X / K / Ctrl / B del joypad** = azione speciale (dove c'è); **Esc / P / Start** = pausa.
+
+**Categoria 1 – Labirinti e inseguimenti (10 giochi)**
+
+| Gioco | Cosa fai | Azione / speciale |
+|---|---|---|
+| **Bocconcino nel Giardino dei Semi** | La castagna mangia tutti i semi fra le siepi; quattro spiritelli del vento la inseguono, le bacche d'oro li fanno scappare. | – |
+| **Lumilla e i Quartieri della Notte** | La lucciola accende i lumini di quattro quartieri al buio; le falene la inseguono, le lanterne magiche le fanno scappare. | – |
+| **Tappo Rally** | La macchinina raccoglie le bandierine in una città grande con il radar, prima che finisca la benzina; massi da evitare. | Azione = nuvola di fumo che ferma gli inseguitori |
+| **Il Pennello di Tinta** | Tinto ridipinge il graticcio: ogni riquadro chiuso si riempie di colore. Dipingi i quattro angoli e i barattoli si lavano via. | Azione = salto sopra i barattoli (pochi per livello) |
+| **Grillo Ventaglio e i Cancelletti Rotanti** | Raccogli il polline; spingendo i cancelletti li giri e chiudi la strada agli insetti. Cuori blu = punti doppi, tripli, ×5; lettere F-I-O-R-E = una vita; funghetti velenosi; l'ortaggio al centro congela gli insetti. | – |
+| **Zappetta e il Sottosuolo Gommoso** | Scava gallerie e gonfia di schiuma Muffoli e Lucertoli (quattro spruzzi). I massi cadono e schiacciano; i mostri diventano fantasmi e passano nella terra; ortaggio bonus dopo due massi. | Azione = schiuma (tenendola premuta giri senza muoverti) |
+| **Foca Brezza e i Blocchi di Ghiaccio** | Spingi i blocchi: scivolano e schiacciano i Fiocchetti. Un blocco bloccato si rompe (con l'uovo dentro); spingendo il muro del bordo stordisci chi lo tocca; tre cristalli in fila = bonus. | Azione = spingi / rompi |
+| **Il Sepolcro di Sabbiadoro** | Sabina attraversa una tomba lunga che scorre: chiave d'oro, porta in fondo, tesori, nidi di cobra, pipistrelli, scorpioni e mummiette. L'olio della lanterna finisce. | Azione = raggio a destra/sinistra; speciale = lampo che pulisce lo schermo |
+| **Ricciolo il Riccio Guardiano** | Nel museo a piani recuperi gli oggetti rubati dalle Volpi Ladre, saltando sui tappeti elastici (si consumano). Le porte aperte stordiscono le volpi, le porte magiche le spazzano via; dopo 40 secondi arriva il Volpone. | Azione = apri/chiudi la porta |
+| **Quattro Lame per Rocca Buia** | Sotterraneo visto dall'alto: distruggi i covi dei mostri, prendi chiavi per le porte, cibo per la salute (scende da sola), tesori, e scendi dalla botola. Quattro eroi: Cavaliera, Cacciatore, Alchimista, Giullare (in 2 giocatori uno diverso per giocatore). | Azione = colpo; speciale = pozione che colpisce tutti i mostri vicini |
+
+Da riga di comando: `--crea-arcade bocconcino|lumilla|tappo|pennello|grillo|zappetta|foca|sepolcro|ricciolo|rocca Gioco.exe [base.exe]`.
+
+**Categoria 2 – Piattaforme e scalate (10 giochi)**
+
+| Gioco | Cosa fai | Azione / speciale |
+|---|---|---|
+| **Scalata al Cantiere Ventoso** | Rita la carpentiera sale le travi inclinate del cantiere e le scale fino a Micio; l'orso Brontolo fa rotolare i tubi, quelli che finiscono nel bidone diventano scintille. Il bonus scende col tempo. | Azione = salto; la chiave inglese spacca tubi e scintille per qualche secondo |
+| **Cucciolo Liana** | Il koala sale e scende le liane (con due liane va più veloce) e cammina sui rami per arrivare alla chiave in alto; granchi e uccelli scendono lungo le liane, i frutti toccati cadono e li spazzano via. | Azione = salto di lato |
+| **Due Spazzacamini** | Tizzo (e Cenere, giocatore 2) colpiscono il piano da sotto per rovesciare i nemici e poi li spingono giù; il soffietto al centro rovescia tutti; monete e fiammelle. | Azione = salto |
+| **Chef Pepita e la Torre del Tramezzino** | La cuoca cammina sugli strati del tramezzino e li fa cadere fino ai piatti; olive, cetrioli e peperoncini la inseguono. Uno strato che cade li schiaccia. | Azione = spolverata di farina che stordisce |
+| **Fiammiferino e le Micce** | Salti altissimi e planate col mantello per spegnere i petardi: quello con la miccia accesa, preso in ordine, vale il doppio. Gufetti di latta, pipistrelli, trottole; la Stella blu trasforma i nemici in monete. | Azione = salto (tenuto = planata) |
+| **Mamma Marmotta sulla Rupe** | La mamma coi guantoni sale i piani della rupe per riprendere il piccolo Pallino: le gazze tirano pigne alte e basse, il Gazzone le lascia cadere dall'alto. Bacche e campanella. | Azione = pugno; speciale (o Su) = salto; Giù = abbassati |
+| **Scavatesori** | Ugo raccoglie le monete nelle gallerie del Barone Taccagno: corre sui mattoni, sale le scale, si appende alle corde. Prese tutte le monete appare la scala d'oro. | Azione = scava una buca davanti; speciale = scava dietro. Gli sgherri cadono nelle buche; se la buca si chiude tornano in cima |
+| **Gemelli Schiuma** | Le lontre Bolla (e Spuma, giocatore 2) chiudono i giocattoli dispettosi nelle bolle di sapone e scoppiandole li trasformano in frutta; più bolle insieme valgono il doppio, il quadruplo... Se ci metti troppo arriva lo Spugnone. | Azione = bolla; speciale (o Su) = salto, tenuto per rimbalzare sulle bolle |
+| **Il Cavaliere di Latta e la Notte delle Streghe** | Ser Stagno corre verso destra fra zombi, corvi, piante sputafuoco, fantasmi e il Ghignetto; al primo colpo perde l'armatura e resta in mutande. Vasi con armi, armature e monete; bandiera a metà; un guardiano in fondo a ogni livello. 8 livelli. | Azione = lancia (o pugnale, torcia, ascia); speciale (o Su) = salto |
+| **Ciottolo dell'Isola** | Il ragazzo dell'età della pietra corre sull'isola: l'energia cala sempre e si mangia la frutta. Nelle uova: ascia di pietra, skateboard, fatina... o il fungo amaro. Sassi, falò, lumache, rane, api, serpenti e il Re Testone. 8 livelli. | Azione = ascia; speciale (o Su) = salto |
+
+Da riga di comando: `--crea-arcade cantiere|liana|spazzacamini|pepita|fiammiferino|marmotta|scavatesori|schiuma|cavaliere|ciottolo Gioco.exe [base.exe]`.
+
+**Categoria 3 – Sparatutto spaziali (10 giochi)**
+
+| Gioco | Cosa fai | Azione / speciale |
+|---|---|---|
+| **Guardiano delle Colonie** | La navetta vola sopra un pianeta che gira tutto intorno (radar nella barra in alto): difendi i coloni dai Rapitori, riprendi quelli che cadono e posali a terra. Se i coloni finiscono, i nemici diventano Mutanti. Bombardieri, Baccelli, Sciamini, Cacciatori. | Azione = laser; speciale = bomba a tutto schermo; C / Y = iperspazio |
+| **Ali di Brace** | Lo Scudo Celeste spara alle Scintille e alle Fenici (le ali si spaccano e ricrescono, va colpito il corpo); in fondo la Nave Madre: buca il nastro e lo scafo e colpisci il Re Brace. | Azione = due colpi alla volta; speciale = scudo (la nave sta ferma) |
+| **Cupole di Vetro** | Difendi sei città sotto le cupole dalle meteore che cadono e dai Bombardieri: il mirino si muove col mouse, tre batterie con i colpi contati, le esplosioni fanno catena. | Clic = batteria più vicina; Z/X = sinistra; C = destra |
+| **Il Bruco di Rovo** | Lo gnomo Spruzzino difende l'orto dal bruco che scende fra i funghi; ogni pezzo colpito diventa un fungo. Ragnetto, Pulce e Scorpione. | Azione = spruzzo continuo |
+| **Il Pozzo dei Cristalli** | Giri sul bordo di un pozzo a 16 corsie (8 forme) e spari giù: Pinze, Cisterne, Punte, Pulsar, Frizzi. Alla fine ti tuffi evitando le spine. | Azione = sparo; speciale = Lampo (2 per pozzo) |
+| **Incursione Carburante** | Il jet Rondone attraversa sei sezioni (montagne, grotta dei dischi, meteore, città, labirinto, base): la benzina cala, si fa il pieno colpendo i serbatoi; in fondo bombarda la base. | Azione = sparo; speciale = bomba |
+| **Stazioni di Nebbia** | La Stella Bianca vola in otto direzioni in uno spazio che si avvolge: distruggi le stazioni (sei cannoni o il nucleo aperto) guardando il radar. Asteroidi, mine, Caccia, Siluri; la Spia fa scattare l'allarme rosso. | Azione = spara davanti e dietro |
+| **Fortezza Obliqua** | Il caccia Cuneo vola in una fortezza vista di sbieco: altimetro e ombra per la quota, varchi, muretti, barriere elettriche, cannoni, razzi, serbatoi; fra le fortezze la battaglia nello spazio, in fondo il Colosso. | Azione = sparo |
+| **Spirale verso il Sole** | La nave Girasole gira attorno allo schermo e spara verso il centro; le squadriglie entrano a spirale. Il satellite di mezzo dà il colpo doppio; ogni ondata è un balzo verso il prossimo pianeta, fino al Sole. | Azione = sparo |
+| **Rotta Prismatica** | La nave Prisma attraversa i mondi di cristallo: le capsule accendono la barra in basso (Velocità, Missile, Doppio, Laser, Ombra, Scudo). Montagne e giardini di cristalli, basi coi portelli, in fondo la Corazza: abbatti gli scudi e colpisci il nucleo. | Azione = sparo; speciale = prendi il potenziamento acceso |
+
+Da riga di comando: `--crea-arcade guardiano|brace|cupole|rovo|pozzo|incursione|nebbia|obliqua|spirale|prismatica Gioco.exe [base.exe]`.
+
+**Categoria 4 – Guerra e azione (10 giochi)**
+
+| Gioco | Cosa fai | Azione / speciale |
+|---|---|---|
+| **Radar Verde: Duello di Carri** | Guidi un carro in un campo di battaglia in 3D a linee verdi: piramidi e blocchi per ripararsi, il radar mostra Rospi, Calabroni, Saette e il Disco. | Azione = cannone |
+| **Fante e Cingolo** | Il fante Tenace sale la valle verso il Fortino: spara dove punta, lancia bombe a mano oltre i sacchetti e sale sui carri Cingolo vuoti (se prendono fuoco, scendi!). | Azione = sparo; speciale = bomba a mano; C / Y = sali o scendi dal carro |
+| **Cieli di Ieri** | La Lancetta resta al centro e il cielo gira intorno: otto epoche (biplani, caccia a elica, jet, elicotteri, dischi volanti); abbattuti abbastanza aerei arriva la Nave Madre dell'epoca. | Azione = sparo |
+| **Freccia d'Argento** | Sparatutto verticale con due armi: il laser per chi vola e le bombe sul mirino per torrette, carri e cupole. Obelischi nascosti e in fondo la Fortezza Ottagonale. | Azione = laser; speciale = bomba sul mirino |
+| **Rover delle Dune Lunari** | Il rover Ciottolino corre sulle dune: salta i crateri, spacca i sassi col cannone davanti e abbatte col cannone in alto i dischi che sganciano bombe. Il percorso è segnato da lettere. | Azione = due cannoni; Su / speciale = salto; Destra / Sinistra = più veloce / più piano |
+| **Arena dei Mille Robot** | Nova affronta ondate di robot in un'arena chiusa: Bulloni, Colossi indistruttibili, Piloni elettrici, Uova che sfornano Ronzini. Salva la famiglia Sereni: ogni persona vale di più. | Frecce = muovi; mouse = dove sparare; Z = tieni ferma la mira |
+| **Rotta dei Gabbiani** | L'idrovolante Gabbiano vola sull'oceano: squadriglie di Passeri, Rondini e Falchi, Bombardieri e navi. Le squadriglie rosse lasciano premi; in fondo a ogni rotta l'Albatro a sei motori. | Azione = sparo; speciale = giro della morte |
+| **Sergente Roccia** | Il Sergente risale da solo il Canyon del Sole: soldati, lanciatori, trincee, baracche, moto, fiumi da passare sui ponti, prigionieri da liberare e la squadra che esce dal Cancello. | Azione = mitra; speciale = bomba a mano (contate) |
+| **L'Incursore Silenzioso** | Sparviero attraversa la Base del Faro col coltello: soldati, saltatori, tiratori, cani e mortai. Gli Ufficiali lasciano Lanciafiamme, Razzo o Granate; in fondo la squadra del camion. | Azione = coltello; speciale = arma raccolta; Su = salto o scala |
+| **Due Cuori di Giungla** | Ruggine e la compagna Corallo (che spara da sola) risalgono la giungla: fiumi da guadare, casematte, carri Cobra. I carri Tigre vuoti si guidano finché c'è benzina. In fondo il Tempio di Cobra. | Azione = mitra; speciale = granata; C / Y = sali o scendi dal carro |
+
+Da riga di comando: `--crea-arcade radar|fante|cieli|freccia|rover|arena|gabbiani|roccia|incursore|giungla Gioco.exe [base.exe]`.
 
 ### Il collaudo con 50 giochi
 
