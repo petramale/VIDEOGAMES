@@ -16,6 +16,7 @@ const float VISTA = 48;      // di quanto si guarda dall'alto, in gradi (0 = di 
 struct Girevole {
     std::vector<Texture2D> v;
     int dir = 1, pose = 1; float mezzo = 1, alto = 0;      // meta' riquadro e altezza (in unita') del centro sopra al punto a terra
+    float sbieco = 0;       // con due direzioni: di quanto si gira verso chi guarda (gradi), da scegliere prima di crearla
     std::string firma;      // com'e' fatta: se non cambia non si rifa'
     void Butta();
     bool Uguale(const std::string& f) { if (f == firma && !v.empty()) return true; firma = f; return false; }

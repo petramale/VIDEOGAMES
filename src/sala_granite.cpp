@@ -6,7 +6,7 @@
 // di qualche passo, la beve e rimanda il bicchiere vuoto, che va preso prima che cada. Una granita che arriva
 // in fondo senza nessuno si rompe, e un bagnante che arriva fino a Tina la fa arrabbiare: una vita persa.
 // Le mance sul bancone fanno partire lo spettacolo della banda, e i bagnanti si fermano a guardare.
-#include "sala_spazio.h"
+#include "sala_guerra.h"
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
@@ -103,7 +103,7 @@ public:
     std::vector<Mancia> mance;
     int banco = 0, daArrivare[NB]{}, nBanchi = 4, guarda = 0;
     float tx = XTINA, tLancio = 0, tCambio = 0, tArrivo[NB]{}, tBanda = 0, tCorsa = 0;
-    Texture2D tTina[5]{}, tCli[NTIPI][4]{}, tPieno{}, tVuoto{}, tMoneta{}, tBanda2[2]{}, tOmbrellone{}, tMacchina{};
+    Texture2D tTina[9]{}, tCli[NTIPI][8]{}, tPieno{}, tVuoto{}, tBanda2[2]{}, tOmbrellone[3]{}, tMacchina{}, tPalma{}, tConchiglia[2]{};
     std::string firma;
 
     // ---------------- grafica ----------------
@@ -128,56 +128,40 @@ public:
         if (f == firma && tMacchina.id) return;
         firma = f;
         Persona t; t.maglia = ma; t.salopette = gr; t.capelli = ca; t.stileCapelli = 1; t.ciglia = true; t.pantaloni = "#3a6ab8"; t.cappello = "visiera"; t.coloreCappello = gr; t.braccia_nude = true;
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 9; i++) {
             Libera(tTina[i]);
             tTina[i] = Dipinto(256, 256, [&](K& c) {
                 Persona q = t;
                 if (i == 3) { q.oggetto = "granita"; DipingiPersona(c, q, 6, 0.6f); }
                 else if (i == 4) DipingiPersona(c, q, 3, 0.5f);
                 else if (i == 0) DipingiPersona(c, q, 0, 0);
-                else DipingiPersona(c, q, 1, i == 1 ? 0.1f : 0.6f);
+                else DipingiPersona(c, q, 1, (i <= 2 ? i - 1 : i - 3) / 6.0f);
             });
         }
         for (int k = 0; k < NTIPI; k++) {
             Persona p = Tipo(k);
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < 8; i++) {
                 Libera(tCli[k][i]);
                 tCli[k][i] = Dipinto(256, 256, [&](K& c) {
                     Persona q = p;
                     if (i == 2) { q.oggetto = "granita"; DipingiPersona(c, q, 0, 0); }
                     else if (i == 3) DipingiPersona(c, q, 4, 0.5f);
-                    else DipingiPersona(c, q, 1, i == 0 ? 0.1f : 0.6f);
+                    else DipingiPersona(c, q, 1, (i <= 1 ? i : i - 2) / 6.0f);
                 });
             }
         }
-        Libera(tPieno); tPieno = Dipinto(96, 128, [&](K& c) {
-            Poli(c, { 22, 40, 74, 40, 66, 120, 30, 120 }, "rgba(220,240,255,0.85)");
-            Poli(c, { 25, 52, 71, 52, 66, 116, 30, 116 }, "#ff5a7a", false);
-            Ovale(c, 48, 42, 30, 16, "#ff8aa8"); Ovale(c, 40, 34, 14, 8, "#ffd0e0", 0, false);
-            Linea(c, 56, 40, 70, 4, 5, "#3ad8a8"); Tondo(c, 34, 30, 6, "#e83a2a", false);
-        });
-        Libera(tVuoto); tVuoto = Dipinto(96, 128, [&](K& c) {
-            Poli(c, { 22, 40, 74, 40, 66, 120, 30, 120 }, "rgba(220,240,255,0.6)");
-            Poli(c, { 30, 104, 66, 104, 66, 116, 30, 116 }, "rgba(255,120,150,0.6)", false);
-            Lucido(c, 34, 70, 4, 20, 0);
-        });
-        Libera(tMoneta); tMoneta = Dipinto(64, 64, [&](K& c) { Tondo(c, 32, 32, 24, "#ffd23a"); Tondo(c, 32, 32, 16, "#ffe880", false); Linea(c, 32, 22, 32, 42, 4, "#c8a020"); Lucido(c, 24, 22, 8, 5); });
+        { mezzi::Tinte t; t.corpo = Hex(0xf0305a); t.ali = Hex(0x3ad8a8); Libera(tPieno); tPieno = mezzi::Quadro(96, 128, mezzi::GRANITA, t, 0, 14, 0.99f); t.fase = 1; Libera(tVuoto); tVuoto = mezzi::Quadro(96, 128, mezzi::GRANITA, t, 0, 14, 0.99f); }
         for (int i = 0; i < 2; i++) {
             Libera(tBanda2[i]); tBanda2[i] = Dipinto(256, 256, [&](K& c) {
                 Persona b; b.maglia = i ? "#3a8ae8" : "#e8c040"; b.cappello = i ? "cilindro" : "basco"; b.coloreCappello = "#2a2a3a"; b.pantaloni = "#2a2a3a"; b.baffi = i == 1;
                 DipingiPersona(c, b, 4, 0.5f);
             });
         }
-        Libera(tOmbrellone); tOmbrellone = Dipinto(256, 300, [&](K& c) {
-            Linea(c, 128, 60, 128, 296, 8, "#d8d8d8");
-            for (int i = 0; i < 6; i++) { float a0 = PI_F + i * PI_F / 6, a1 = a0 + PI_F / 6; Poli(c, { 128, 30, 128 + std::cos(a0) * 120, 30 - std::sin(a0) * 60 + 50, 128 + std::cos(a1) * 120, 30 - std::sin(a1) * 60 + 50 }, i % 2 ? "#ffffff" : "#e83a5a"); }
-        });
-        Libera(tMacchina); tMacchina = Dipinto(160, 220, [&](K& c) {
-            Rett(c, 20, 20, 120, 190, 16, "#e8e8f0");
-            for (int i = 0; i < 3; i++) { const char* g[3] = { "#ff5a7a", "#ffd23a", "#5ad8a8" }; Rett(c, 34 + i * 32.0f, 40, 26, 70, 8, g[i]); Lucido(c, 40 + i * 32.0f, 56, 5, 14, 0); }
-            Rett(c, 40, 130, 80, 20, 6, "#8a8a9a"); for (int i = 0; i < 3; i++) Rett(c, 50 + i * 24.0f, 150, 10, 24, 3, "#5a5a6a");
-            Rett(c, 30, 186, 100, 14, 6, "#c8c8d8");
-        });
+        const unsigned OC[3] = { 0xd8342a, 0x2a7ad8, 0x2aa86a };
+        for (int k = 0; k < 3; k++) { Libera(tOmbrellone[k]); tOmbrellone[k] = mezzi::Quadro(300, 330, mezzi::OMBRELLONE, { Hex(OC[k]), Hex(0xf8f4e8) }, 20, 14, 0.99f); }
+        Libera(tMacchina); tMacchina = mezzi::Quadro(260, 230, mezzi::SPILLATRICE, { Hex(0xe8e4e0) }, -14, 14, 0.99f);
+        Libera(tPalma); tPalma = mezzi::Quadro(360, 460, mezzi::PALMA, { Hex(0x5a9a3a) }, 40, 8, 0.99f);
+        for (int k = 0; k < 2; k++) { Libera(tConchiglia[k]); tConchiglia[k] = cose::Fotografa([&](scu::Modello& M) { scu::Pelle& p = M.Nuova(scu::GUSCIO, 0.020f, 0.3f, 0.5f); if (k) for (int i = 0; i < 5; i++) { float a = 1.571f + i * 1.2566f; p.Arto(0, { 0, 0, 0 }, { 0.6f * std::cos(a), 0.6f * std::sin(a), 0 }, 0.17f, 0.05f, Hex(0xe87a3a), 0.08f); } else for (int i = -4; i <= 4; i++) p.Arto(0, { 0, -0.42f, 0 }, { 0.62f * std::sin(i * 0.26f), -0.42f + 0.92f * std::cos(i * 0.26f), 0.05f }, 0.05f, 0.10f, i % 2 ? Hex(0xf8d8c8) : Hex(0xe8a898), 0.03f); }, 0.75f, 0, 35, 96); }
     }
 
     // ---------------- livello ----------------
@@ -329,16 +313,21 @@ public:
     // ---------------- disegno ----------------
     int LuogoSala() const override { return amb::SPIAGGIA; }
     float VeloSala() const override { return 0.10f; }
+    static int Corsa8(float p) { int k = ((int)p) % 6; return k < 2 ? k : k + 2; }      // la posa di corsa: 0, 1, 4, 5, 6, 7
     void Scena() override {
         PreparaGrafica();
         Color cielo = ColoreDi(Liv(), "cielo", Hex(0x8ad0f8));
         bool notte = cielo.r + cielo.g + cielo.b < 200;
         if (!SfondoProprio()) {
             DrawRectangleGradientV(0, (int)HUD, 1920, 200, cielo, ColorLerp(cielo, WHITE, 0.4f));
-            if (notte) Stelle(0, 0, tempo, 120, HUD);
-            DrawRectangle(0, 270, 1920, 50, notte ? Hex(0x1a3a6a) : Hex(0x2a8ad8));
-            for (int i = 0; i < 20; i++) DrawEllipse((int)Avvolgi(i * 120 + tempo * 20, 1920), 285 + (i % 3) * 10, 30, 3, Hex(0xffffff, 120));
-            DrawRectangleGradientV(0, 315, 1920, 765, notte ? Hex(0x8a7a5a) : Hex(0xf0dca0), notte ? Hex(0x6a5a40) : Hex(0xe0c080));
+            if (notte) { Stelle(0, 0, tempo, 120, HUD); Bagliore(300, 150, 120, Hex(0xfff0c8, 70)); Pianeta(300, 150, 34, Hex(0xf0e8d0), 1, 3); } else Bagliore(320, 130, 190, Hex(0xfff4c0, 150));
+            for (int i = 0; i < 6; i++) Nuvola(Avvolgi(i * 390 + tempo * (5 + i), 2300) - 200, 135 + 60 * Hash01(i * 3), 300 + 120 * Hash01(i), i, notte ? 0.3f : 0.85f, notte ? Hex(0x6a6a90) : WHITE);
+            Color mare = notte ? Hex(0x1a3a6a) : Hex(0x2a8ad8); DrawRectangleGradientV(0, 262, 1920, 62, Mescola(mare, WHITE, 0.25f), Mescola(mare, Hex(0x4ac8c0), 0.5f)); BeginScissorMode(0, 268, 1920, 56); AcquaAlta({ 0, 268, 1920, 56 }, tempo * 10, 0, tempo, mare, 0.30f, 0.55f); EndScissorMode();
+            for (int i = 0; i < 3; i++) { float x = Avvolgi(i * 700 + tempo * (8 + i * 4), 2200) - 140, y = 276 + i * 9; DrawTriangle({ x, y - 44 }, { x, y - 6 }, { x + 26, y - 6 }, Hex(0xf8f8f8)); DrawTriangle({ x - 4, y - 38 }, { x - 24, y - 6 }, { x - 4, y - 6 }, Hex(i ? 0xe85a4a : 0x3a7ac8)); materia::Asta({ x - 30, y - 1 }, { x + 32, y - 1 }, 7, Hex(0x8a5a3a)); }
+            materia::Lastra(materia::SABBIA, { 0, 318, 1920, 762 }, notte ? Hex(0x8a7a5a) : Hex(0xf0d8a0), { 0, 0 }, 0.9f, 0, 0.12f);
+            for (int k = 0; k < 2; k++) for (float x = 0; x < 1920; x += 16) { float y = 322 + k * 9 + 5 * std::sin(x * 0.011f + k) + 5 * std::sin(tempo * 0.8f + k * 1.4f); DrawLineEx({ x, y }, { x + 16, 322 + k * 9 + 5 * std::sin((x + 16) * 0.011f + k) + 5 * std::sin(tempo * 0.8f + k * 1.4f) }, 5 - k * 2, Hex(0xffffff, k ? 90 : 190)); }
+            for (float x : { 90.0f, 470.0f, 1130.0f, 1480.0f }) { OmbraATerra(x + 40, 356, 90, 14, 0.4f); arcade::Sprite(tPalma, x, 268, 0.42f + 0.06f * Hash01((unsigned)x), std::sin(tempo * 0.9f + x) * 1.5f, notte ? Hex(0x9a9ac0) : WHITE, x > 600); }
+            for (int i = 0; i < 26; i++) { float x = 40 + 1500 * Hash01(i * 7 + 1), y = 380 + 660 * Hash01(i * 7 + 2), g = 0.16f + 0.14f * Hash01(i); OmbraATerra(x + 2, y + 6, 60 * g, 26 * g, 0.5f); arcade::Sprite(tConchiglia[i % 3 == 0], x, y, g, 360 * Hash01(i + 5), notte ? Hex(0xa0a0b8) : WHITE); }
         }
         // tetto del chiosco
         materia::Ombra({ 1600, HUD, 320, 988 }, 0.35f, 40);
@@ -347,13 +336,13 @@ public:
             float y = YBanco(b);
             bool attivo = b < nBanchi;
             // l'ombrellone all'ingresso
-            arcade::Sprite(tOmbrellone, XPORTA - 120, y - 110, 0.6f);
+            OmbraATerra(XPORTA - 92, y + 6, 120, 26, 0.55f); arcade::Sprite(tOmbrellone[b % 3], XPORTA - 120, y - 100, 0.68f, std::sin(tempo * 0.9f + b) * 1.2f);
             // i bagnanti di questo bancone (dietro al bancone)
             for (auto& c : clienti) {
                 if (c.banco != b) continue;
-                int fr = c.contento ? 3 : c.beve > 0 ? 2 : (std::fmod(c.passo, 1.0f) < 0.55f && tBanda <= 0 ? (((int)(c.passo * 6)) % 2) : 0);
+                int fr = c.contento ? 3 : c.beve > 0 ? 2 : (std::fmod(c.passo, 1.0f) < 0.55f && tBanda <= 0 ? Corsa8(c.passo * 6) : 0);
                 if (!DisegnaGrafica(Elem("nemici", c.tipo), { c.x, y + 10 }, 170, c.contento ? "festa" : "corsa", tempo, c.contento))
-                    arcade::Sprite(tCli[c.tipo][fr], c.x, y - 58, 0.78f, 0, WHITE, c.contento);
+                    { OmbraATerra(c.x, y + 34, 50, 12, 0.7f); arcade::Sprite(tCli[c.tipo][fr], c.x, y - 58, 0.78f, 0, WHITE, c.contento); }
             }
             // il bancone
             Color legno = attivo ? Hex(0x3ab8c8) : Hex(0x8a8a8a);
@@ -361,12 +350,12 @@ public:
             materia::Lastra(materia::ASSI, { XPORTA - 20, y + 18, XFINE - XPORTA + 70, 70 }, ColorLerp(legno, Hex(0x8a6a48), 0.35f), { b * 170.0f, b * 60.0f }, 0.45f, 5, 0.35f);
             materia::Ombra({ XPORTA - 24, y + 16, XFINE - XPORTA + 78, 4 }, 0.4f, 10);
             materia::Lastra(materia::ASSI, { XPORTA - 30, y - 8, XFINE - XPORTA + 90, 28 }, attivo ? Hex(0xd8a468) : Hex(0x9a9288), { b * 90.0f, 14 }, 0.55f, 6);
-            arcade::Sprite(tMacchina, XFINE + 90, y - 20, 0.55f);
-            for (auto& m : mance) if (m.banco == b) arcade::Sprite(tMoneta, m.x, y - 12 + std::sin(tempo * 4) * 2, 0.6f);
-            for (auto& g : bicchieri) if (g.banco == b) arcade::Sprite(g.pieno ? tPieno : tVuoto, g.x, y - 34, 0.55f);
+            OmbraATerra(XFINE + 98, y + 40, 90, 16, 0.6f); arcade::Sprite(tMacchina, XFINE + 96, y - 26, 0.62f);
+            for (auto& m : mance) if (m.banco == b) cose::Disegna(cose::MONETA, { m.x, y - 16 + std::sin(tempo * 4) * 2 }, 42);
+            for (auto& g : bicchieri) if (g.banco == b) { OmbraATerra(g.x, y - 4, 24, 6, 0.7f); arcade::Sprite(g.pieno ? tPieno : tVuoto, g.x, y - 38, 0.62f); }
             // Tina
             if (b == banco && !InMorte()) {
-                int fr = InFesta() ? 0 : guarda ? 3 : tCorsa > 0 ? 1 + ((int)(tCorsa * 8)) % 2 : 0;
+                int fr = InFesta() ? 0 : guarda ? 3 : tCorsa > 0 ? (int)(tCorsa * 14) % 6 : 0; if (!InFesta() && !guarda && tCorsa > 0) fr = fr < 2 ? 1 + fr : 3 + fr;
                 if (!EroeProprio({ tx + 20, y + 10 }, 170, tCorsa > 0 ? "corsa" : "fermo", true)) arcade::Sprite(tTina[fr], tx + 20, y - 24, 0.78f, 0, WHITE, true);
             }
             if (b == banco && InMorte()) arcade::Sprite(tTina[4], tx + 20, y - 24, 0.78f, 0, WHITE, true);

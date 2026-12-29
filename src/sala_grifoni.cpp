@@ -6,7 +6,7 @@
 // cavaliere battuto lascia un uovo: prendilo prima che si schiuda, o ne uscira' un cavaliere piu' forte. In
 // basso c'e' il lago di fuoco con la Mano del Lago; se la sfida dura troppo arriva il Falco di Fuoco, che si
 // batte solo colpendolo dritto sul becco.
-#include "sala_spazio.h"
+#include "sala_guerra.h"
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
@@ -107,7 +107,7 @@ public:
     bool aTerra = false, destra = true, manoSu = false;
     int catena = 0, daNascere = 0;
     std::vector<int> coda;   // tipi dei cavalieri che devono ancora arrivare
-    Texture2D tEroe[4]{}, tCav[3][4]{}, tUovo[3]{}, tPiedi[3][2]{}, tFalco[2]{}, tMano[2]{};
+    Texture2D tVivaG{}, tUovo[3]{}, tMano[2]{}; Girevole gEroe, gCav[3], gFalco; Moviola aPiedi[3];
     std::string firma;
 
     // ---------------- grafica ----------------
@@ -167,43 +167,16 @@ public:
         for (int k = 0; k < NTIPI; k++) f += Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0xffffff)));
         if (f == firma && tMano[1].id) return;
         firma = f;
-        for (int a = 0; a < 4; a++) { Libera(tEroe[a]); tEroe[a] = Dipinto(256, 256, [&](K& c) { DipingiCavalcatura(c, true, g, al, ar, ma, a, 0.25f); }); }
+        auto Cavalca = [](Girevole& q, Color corpo, Color penne, Color arma, Color manto) { mezzi::Tinte t; t.corpo = corpo; t.ali = penne; t.vetro = arma; t.altro = manto; q.sbieco = 30; q.Mezzo(mezzi::GRIFONE, t, 2, 1.36f, 0.78f, 384, 14, 6); };
+        Cavalca(gEroe, HexS(g), HexS(al), HexS(ar), HexS(ma)); { mezzi::Tinte t; t.corpo = HexS(g); t.ali = HexS(al); t.vetro = HexS(ar); t.altro = HexS(ma); t.fase = 0.2f; Libera(tVivaG); tVivaG = mezzi::Quadro(256, 256, mezzi::GRIFONE, t, 24, 12); }
         for (int k = 0; k < 3; k++) {
-            std::string col = Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0xd84a3a)));
-            for (int a = 0; a < 4; a++) { Libera(tCav[k][a]); tCav[k][a] = Dipinto(256, 256, [&](K& c) { DipingiCavalcatura(c, false, "#2a2a3a", "#3a3a4a", col, sh(col, -0.3f), a, 0.25f); }); }
-            Libera(tUovo[k]); tUovo[k] = Dipinto(96, 96, [&](K& c) { Ovale(c, 48, 52, 30, 38, "#f8f0e0"); for (int i = 0; i < 5; i++) Tondo(c, 34 + (i * 13) % 30, 34 + i * 9.0f, 5, col, false); Lucido(c, 38, 34, 8, 12); });
-            for (int p = 0; p < 2; p++) {
-                Libera(tPiedi[k][p]); tPiedi[k][p] = Dipinto(128, 160, [&](K& c) {
-                    float s = p ? 1 : -1;
-                    Arto(c, 56, 110, 50 + s * 10, 156, 12, "#3a3a4a"); Arto(c, 72, 110, 78 - s * 10, 156, 12, "#3a3a4a");
-                    Rett(c, 44, 56, 40, 60, 12, col);
-                    Tondo(c, 64, 42, 20, col); Rett(c, 52, 38, 26, 8, 3, "#2a2a3a", false);
-                    Arto(c, 80, 70, 104, 60 + s * 8, 9, col);
-                });
-            }
+            Color col = ColoreDi(Elem("nemici", k), "colore", Hex(0xd84a3a)); Cavalca(gCav[k], Hex(0x5a5260), Hex(0x2c2a36), col, Mescola(col, BLACK, 0.35f));
+            Libera(tUovo[k]); tUovo[k] = cose::Fotografa([&](scu::Modello& M) { scu::Pelle& p = M.Nuova(scu::GUSCIO, 0.022f, 0.35f, 0.5f); p.Uovo(0, { 0, -0.05f, 0 }, { 0.36f, 0.40f, 0.36f }, Hex(0xf0e6d0), 0.02f); p.Uovo(0, { 0, 0.10f, 0 }, { 0.29f, 0.42f, 0.29f }, Hex(0xf0e6d0), 0.10f); p.dipingi = [=](Vector3 q, Vector3, Color b) { float m = std::sin(q.x * 17 + 2 * std::sin(q.y * 13)) * std::sin(q.z * 15 + q.y * 9); return m > 0.35f ? Mescola(col, b, 0.25f) : Mescola(b, Hex(0xb09a78), 0.3f * std::max(0.0f, std::sin(q.y * 40 + q.x * 30))); }; }, 0.62f, 20, 10, 128);
+            Persona p; p.maglia = Esa(col); p.pantaloni = "#3a3a46"; p.cappello = "cavaliere"; p.coloreCappello = Esa(col); p.pennacchio = Esa(Mescola(col, BLACK, 0.4f)); p.scarpe = "#2a2a32"; p.guanti = "#3a3a46"; p.cintura = "#c8a040"; aPiedi[k].Gente(p, 1, 6);
         }
         std::string fc = Esa(ColoreDi(Elem("nemici", FALCO), "colore", Hex(0xff7a2a)));
-        for (int a = 0; a < 2; a++) {
-            Libera(tFalco[a]); tFalco[a] = Dipinto(320, 200, [&](K& c) {
-                c.glow(20, fc);
-                Poli(c, { 40, 100, 0, 80, 10, 110, 0, 130, 50, 116 }, sh(fc, -0.2f));
-                Ovale(c, 140, 106, 90, 26, fc);
-                float k = a ? 1 : -1;
-                Poli(c, { 110, 100, 140, 100 + k * 96, 200, 100 + k * 80, 180, 100 }, sh(fc, 0.2f));
-                Tondo(c, 236, 96, 26, fc);
-                Poli(c, { 254, 84, 318, 92, 256, 104 }, "#ffe080"); Poli(c, { 256, 106, 310, 104, 254, 116 }, "#ffe080");
-                c.noGlow();
-                Occhi(c, 242, 88, 0, 6, 0.3f, 0, "#ffffff");
-            });
-            Libera(tMano[a]); tMano[a] = Dipinto(200, 320, [&](K& c) {
-                std::string m = Esa(ColoreDi(Elem("nemici", MANO), "colore", Hex(0xc8541a)));
-                Rett(c, 70, 160, 60, 160, 20, sh(m, -0.2f));
-                Ovale(c, 100, 150, 56, 50, m);
-                for (int i = 0; i < 4; i++) { float x = 56 + i * 28.0f; Arto3(c, x, 130, x - 10 + (a ? 10 : -6), 70, x + (a ? 20 : -10), a ? 40 : 20, 16, m); }
-                Arto(c, 46, 160, 14, 120 - a * 20, 16, m);
-                Lucido(c, 80, 130, 14, 8);
-            });
-        }
+        gFalco.sbieco = 28; gFalco.Mezzo(mezzi::FALCO, { HexS(fc), Mescola(HexS(fc), Hex(0xffe070), 0.7f) }, 2, 1.2f, 0, 288, 16, 6);
+        for (int a = 0; a < 2; a++) { Libera(tMano[a]); mezzi::Tinte t; t.corpo = ColoreDi(Elem("nemici", MANO), "colore", Hex(0xc8541a)); t.fase = a ? 0.9f : 0.15f; tMano[a] = mezzi::Quadro(220, 340, mezzi::MANO, t, 12, 8, 0.99f); }
     }
 
     // ---------------- livello ----------------
@@ -418,60 +391,66 @@ public:
     }
 
     // ---------------- disegno ----------------
+    static float Batte(float ali, bool terra) { return terra ? 3.0f : ali > 0 ? std::min(5.9f, (0.18f - ali) / 0.18f * 6) : 1.0f; }      // la posa delle ali
     void Scena() override {
         PreparaGrafica();
         Color cielo = ColoreDi(Liv(), "cielo", Hex(0x1a1438)), lago = ColoreDi(Liv(), "lago", Hex(0xf07a1a));
         if (!SfondoProprio()) {
-            DrawRectangleGradientV(0, 0, 1920, 1080, cielo, ColorLerp(cielo, lago, 0.35f));
-            Stelle(0, 0, tempo, 160, HUD);
-            DrawCircle(1560, 230, 70, Hex(0xf8ecc8)); Bagliore(1560, 230, 200, Hex(0xf8ecc8, 50));
-            // montagne lontane
-            for (int i = 0; i < 9; i++) { float x = i * 240.0f; DrawTriangle({ x - 200, 1000 }, { x + 320, 1000 }, { x + 60, 640 + 80 * Hash01(i * 3) }, ColorLerp(cielo, BLACK, 0.3f)); }
+            Nebulosa(cielo, ColorLerp(cielo, lago, 0.40f), Mescola(cielo, lago, 0.45f), tempo * 6, tempo);
+            Stelle(0, 0, tempo, 160, HUD); Bagliore(1560, 230, 230, Hex(0xf8ecc8, 60)); Pianeta(1560, 230, 76, Hex(0xf0e4c0), 0, 5);
+            for (int i = 0; i < 5; i++) Nuvola(Avvolgi(i * 470 + tempo * (6 + i * 2), 2500) - 290, 210 + 130 * Hash01(i * 7), 420 + 200 * Hash01(i), i, 0.30f, Mescola(cielo, lago, 0.45f));
+            for (int l = 0; l < 2; l++) {      // montagne: le creste prendono la luce del lago
+                std::vector<Vector2> m; for (int i = 0; i <= 96; i++) { float x = i * 20.0f, u = x * (l ? 0.0062f : 0.0041f) + l * 2.3f; float h = std::fabs(std::sin(u)) * 190 + std::fabs(std::sin(u * 2.3f + 1)) * 90 + 26 * std::sin(u * 9) + 12 * std::sin(u * 23); m.push_back({ x, 900 + l * 60.0f - h }); }
+                Terreno(m, 1080, Mescola(Mescola(cielo, Hex(0x5a4a68), 0.30f), BLACK, 0.30f + 0.2f * l), Mescola(Mescola(cielo, lago, 0.55f), BLACK, 0.2f), materia::ROCCIA, l * 340.0f, 0.8f - 0.2f * l);
+            }
         }
-        // il lago di fuoco
-        for (int y = (int)LAGO; y < 1080; y += 4) {
-            float u = (y - LAGO) / 80.0f;
-            DrawRectangle(0, y, 1920, 4, ColorLerp(lago, Hex(0x8a1a0a), u));
-        }
-        for (int i = 0; i < 24; i++) { float x = Avvolgi(i * 97 + tempo * 30 * (i % 2 ? 1 : -1), 1920), y = LAGO + 10 + (i % 5) * 14; DrawEllipse((int)x, (int)y, 30, 5, Hex(0xffd04a, 160)); }
-        Bagliore(960, LAGO, 900, ConAlfa(lago, 0.25f));
-        // rocce
+        // il lago di fuoco: crosta scura che si apre sulla lava
+        Bagliore(960, LAGO + 20, 1100, ConAlfa(lago, 0.30f));
+        DrawRectangleGradientV(0, (int)LAGO, 1920, 1080 - (int)LAGO, Mescola(lago, Hex(0xffe080), 0.55f), Mescola(lago, Hex(0x9a1808), 0.45f));
+        AcquaAlta({ 0, LAGO, 1920, 1080 - LAGO }, 0, 0, tempo * 1.4f, Mescola(lago, Hex(0xffc050), 0.5f), 0.55f, 0.30f);
+        for (int i = 0; i < 26; i++) { float x = Avvolgi(i * 83 + tempo * (i % 2 ? 16 : -12), 2000) - 40, y = LAGO + 14 + (i * 37) % 62, w = 26 + 34 * Hash01(i); DrawEllipse((int)x, (int)y, w, 5 + 4 * Hash01(i + 9), Hex(0x2a100c, 190)); DrawEllipse((int)x - 4, (int)y - 1, w * 0.7f, 2.5f, Hex(0x5a2418, 200)); }
+        for (int i = 0; i < 48; i++) { float x = i * 41.0f; DrawEllipse((int)x, (int)(LAGO + 2 + 3 * std::sin(tempo * 2 + i)), 26, 4, Hex(0xffe890, 170)); }
+        for (int i = 0; i < 7; i++) { float q = std::fmod(tempo * 0.45f + i * 0.31f, 1.0f), x = 1920 * Hash01((unsigned)(i * 13 + (int)(tempo * 0.45f + i * 0.31f) * 7)); if (q < 0.5f) Fiammata({ x, LAGO + 8 }, 34, 60 * std::sin(q * 2 * PI_F), tempo + i, 0.8f, 0, false); }
+        for (int i = 0; i < 40; i++) { float q = std::fmod(tempo * (0.10f + 0.08f * Hash01(i)) + Hash01(i * 3), 1.0f), x = 1920 * Hash01(i * 5 + 1) + 40 * std::sin(tempo + i); DrawCircleV({ x, LAGO - 620 * q }, 2.4f * (1 - q) + 0.6f, Hex(0xffb050, (unsigned char)(220 * (1 - q)))); }
+        // rocce sospese: sotto stalattiti, sopra muschio
         for (auto& r : rocce) {
             if (r.w <= 0) continue;
             for (int k = -1; k <= 1; k++) {
                 float x = r.x + k * 1920;
                 if (x > 1920 || x + r.w < 0) continue;
-                for (int i = 0; i < (int)(r.w / 40); i++) { float a = x + 20 + i * 40, h = 30 + 40 * Hash01((unsigned)(r.x + i * 7)); DrawTriangle({ a - 22, r.y + 26 }, { a, r.y + 26 + h }, { a + 22, r.y + 26 }, Hex(0x4a3a4a)); }
-                DrawRectangleRounded({ x, r.y, r.w, 30 }, 0.5f, 8, Hex(0x6a5a6a));
-                DrawRectangleRounded({ x, r.y, r.w, 12 }, 0.6f, 8, Hex(0x8a7a8a));
-                DrawRectangleRoundedLinesEx({ x, r.y, r.w, 30 }, 0.5f, 8, 3, Hex(0x2a1a2a));
+                std::vector<Vector2> m; int n = std::max(6, (int)(r.w / 12)); for (int i = 0; i <= n; i++) { float u = i / (float)n, e = std::min(1.0f, std::min(u, 1 - u) * r.w / 46), z = std::fabs(std::fmod((r.x + u * r.w) / 43 + 100, 1.0f) * 2 - 1); m.push_back({ x + u * r.w, r.y + 8 + e * (22 + 44 * z * Hash01((unsigned)(int)((r.x + u * r.w) / 43 + 100)) + 6 * std::sin(u * 40)) }); }
+                Terreno(m, r.y, Hex(0x6a5468), Hex(0xa89098), materia::ROCCIA, r.x, 0.6f);
+                materia::Lastra(materia::ROCCIA, { x, r.y, r.w, 18 }, Hex(0xa8949c), { r.x, 0 }, 0.6f, 5);
+                materia::Ciglio(materia::MUSCHIO, x + 4, x + r.w - 4, r.y + 2, r.x, Hex(0x7a9a54), 22);
+                for (int i = 0; i < (int)(r.w / 90); i++) Bagliore(x + 40 + i * 90, r.y + 40, 40, ConAlfa(lago, 0.10f + 0.12f * r.y / 1080));
             }
         }
         for (auto& n : nidi) DrawEllipse((int)n.x, (int)n.y + 4, 50, 8, Hex(0xa86aff, (unsigned char)(60 + 40 * std::sin(tempo * 4))));
         // uova
         for (auto& u : uova) {
-            if (u.fase == 0) arcade::Sprite(tUovo[u.tipo], u.x, u.y - 30, 0.6f, std::sin(u.t * (u.t > NumDi(Liv(), "schiusa", 7) - 2 ? 20 : 0)) * 12);
-            else arcade::Sprite(tPiedi[u.tipo][((int)(u.t * 6)) % 2], u.x, u.y - 70, 0.85f, 0, WHITE, u.px < 0);
+            OmbraATerra(u.x, u.y + 2, 30, 8, 0.8f);
+            if (u.fase == 0) arcade::Sprite(tUovo[u.tipo], u.x, u.y - 28, 0.52f, std::sin(u.t * (u.t > NumDi(Liv(), "schiusa", 7) - 2 ? 20 : 0)) * 12);
+            else arcade::Sprite(aPiedi[u.tipo].A(u.t, 11), u.x, u.y - 60, 0.51f, 0, WHITE, u.px < 0);
         }
         // cavalieri
         for (auto& c : cav) {
-            int a = c.aTerra ? 3 : c.ali > 0.09f ? 2 : c.ali > 0 ? 0 : 1;
+            float a = Batte(c.ali, c.aTerra);
             float x = c.x;
             for (int k = -1; k <= 1; k++) {
                 float xx = x + k * 1920; if (xx < -200 || xx > 2120) continue;
-                if (c.stato == 0) { float s = std::min(1.0f, c.t / 1.2f); Bagliore(xx, c.y - 60, 120 * s, Hex(0xa86aff, 140)); arcade::Sprite(tCav[c.tipo][1], xx, c.y - 110, 0.6f * s, 0, ConAlfa(WHITE, s), !c.destra); continue; }
+                if (c.stato == 0) { float s = std::min(1.0f, c.t / 1.2f); Bagliore(xx, c.y - 60, 120 * s, Hex(0xa86aff, 140)); gCav[c.tipo].Disegna(xx, c.y, gCav[c.tipo].Lato(276 * s), c.destra ? 0 : PI_F, 1, ConAlfa(WHITE, s)); continue; }
                 if (!DisegnaGrafica(Elem("nemici", c.tipo), { xx, c.y - 70 }, 150, c.aTerra ? "corsa" : "volo", tempo, !c.destra))
-                    arcade::Sprite(tCav[c.tipo][a], xx, c.y - 110, 0.6f, 0, WHITE, !c.destra);
+                    { if (c.aTerra) OmbraATerra(xx, c.y + 2, 70, 11, 0.8f); gCav[c.tipo].Disegna(xx, c.y, gCav[c.tipo].Lato(276), c.destra ? 0 : PI_F, a, WHITE, (c.destra ? 1 : -1) * Clamp(c.vy * 0.02f, -9.0f, 9.0f)); }
             }
         }
-        for (auto& f : falchi) if (f.vivo) arcade::Sprite(tFalco[((int)(f.t * 8)) % 2], f.x, f.y, 0.7f, 0, WHITE, f.vx < 0);
-        if (manoSu) { arcade::Sprite(tMano[manoY < py ? 1 : 0], manoX, manoY + 160, 0.8f); Bagliore(manoX, LAGO, 120, Hex(0xff8a3a, 120)); }
+        for (auto& f : falchi) if (f.vivo) { Bagliore(f.x, f.y, 110, Hex(0xff8a2a, 110)); gFalco.Disegna(f.x, f.y, gFalco.Lato(260), f.vx < 0 ? PI_F : 0, f.t * 18); for (int k = 0; k < 5; k++) { float q = std::fmod(f.t * 3 + k * 0.2f, 1.0f); DrawCircleV({ f.x - (f.vx < 0 ? -1 : 1) * (60 + 90 * q), f.y + 10 * std::sin(k * 2 + f.t * 6) }, 5 * (1 - q), Hex(0xffc050, (unsigned char)(220 * (1 - q)))); } }
+        if (manoSu) { BeginScissorMode(0, 0, 1920, (int)LAGO + 14); arcade::Sprite(tMano[manoY < py ? 1 : 0], manoX, manoY + 150, 0.92f, std::sin(tempo * 3) * 4); EndScissorMode(); Bagliore(manoX, LAGO, 130, Hex(0xff8a3a, 130)); DrawEllipse((int)manoX, (int)LAGO + 12, 60, 8, Hex(0xffe890, 200)); }
         // Ginevra
         if (!InMorte() && (tInv <= 0 || ((int)(tempo * 10)) % 2)) {
-            int a = aTerra ? 3 : ali > 0.09f ? 2 : ali > 0 ? 0 : 1;
+            float a = Batte(ali, aTerra);
             for (int k = -1; k <= 1; k++) {
                 float xx = px + k * 1920; if (xx < -200 || xx > 2120) continue;
-                if (!EroeProprio({ xx, py - 70 }, 150, aTerra ? "corsa" : "volo", !destra)) arcade::Sprite(tEroe[a], xx, py - 110, 0.6f, 0, WHITE, !destra);
+                if (!EroeProprio({ xx, py - 70 }, 150, aTerra ? "corsa" : "volo", !destra)) { if (aTerra) OmbraATerra(xx, py + 2, 70, 11, 0.8f); gEroe.Disegna(xx, py, gEroe.Lato(276), destra ? 0 : PI_F, a, WHITE, (destra ? 1 : -1) * Clamp(vy * 0.02f, -9.0f, 9.0f)); }
             }
         }
     }
@@ -485,7 +464,7 @@ public:
         Scritta("FALCO", 1260, 24, 22, Hex(0xff8a3a), -1);
         Scritta(tf > 0 ? std::to_string((int)tf) + " s" : "IN VOLO!", 1260, 60, 30, tf > 0 ? WHITE : Hex(0xff8a3a), -1);
     }
-    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(tEroe[1], x, y, 0.16f * s); }
+    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(tVivaG, x, y, 0.22f * s); }
 };
 
 }  // namespace

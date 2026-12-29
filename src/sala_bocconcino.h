@@ -1,6 +1,6 @@
 // Bocconcino: il gioco del labirinto con quattro inseguitori. Anche Lumilla parte da qui.
 #pragma once
-#include "arcade_sala.h"
+#include "sala_guerra.h"
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
@@ -11,7 +11,7 @@ using namespace arte;
 
 static const char* NOMI_SPIRITI[4] = { "Raffica", "Brezza", "Mulinello", "Zefiro" };
 static const char* COLORI_SPIRITI[4] = { "#ff6a8a", "#5ad8ff", "#c88aff", "#ffb04a" };
-static const char* NOMI_FRUTTI[6] = { "Ciliegie", "Fragola", "Pera", "Uva", "Melone", "Ananas" };
+static const char* NOMI_FRUTTI[6] = { "Ciliegie", "Fragola", "Pera", "Uva", "Anguria", "Banana" };
 static const int PUNTI_FRUTTI[6] = { 100, 300, 500, 700, 1000, 2000 };
 
 struct Spirito {
@@ -65,7 +65,7 @@ public:
                              N("anelli", "Passaggi in piu' (0..1)", 0, 0.6, 0.01, "%.2f"), N("spiriti", "Spiritelli in gioco", 0, 4, 1),
                              N("paura", "Secondi di paura dopo la bacca", 0, 15, 0.5, "%.1f"),
                              Sc("stile", "Stile delle siepi", { "Siepe", "Mattoni", "Neon", "Pietra", "Ghiaccio", "Legno" }), Cn("siepe", "Colore delle siepi"),
-                             Cn("prato", "Colore dei sentieri"), Sc("frutto", "Frutto bonus", { "Ciliegie", "Fragola", "Pera", "Uva", "Melone", "Ananas" }) });
+                             Cn("prato", "Colore dei sentieri"), Sc("frutto", "Frutto bonus", { "Ciliegie", "Fragola", "Pera", "Uva", "Anguria", "Banana" }) });
     }
     void AltreCategorie(json& schema, json& pred) const override {
         schema.push_back(Categoria("spiriti", "Spiritelli", true,
@@ -217,11 +217,11 @@ public:
         }
         c.restore();
     }
-    virtual void DipingiEroeV(K& c, int vista, int aperta, const std::string& a, const std::string& b, const std::string& d) { DipingiBocconcino(c, vista, aperta, a, b, d); }
-    virtual void DipingiNemicoV(K& c, int k, const std::string& col, int fo, bool paura, bool bianco) { (void)k; DipingiSpirito(c, col, fo, paura, bianco); }
+    virtual void DipingiEroeV(K& c, int vista, int aperta, const std::string& a, const std::string& b, const std::string& d) { PosaMezzo(c, mezzi::BOCCONCINO, a, b, d, 128, 128, 236, vista == 0 ? 28.0f : vista == 1 ? 90.0f : 270.0f, 16, 0, aperta * 0.5f); }
+    virtual void DipingiNemicoV(K& c, int k, const std::string& col, int fo, bool paura, bool bianco) { (void)k; Color a = paura ? (bianco ? Hex(0xf4f8ff) : Hex(0x3a5ad8)) : HexS(col); Alone(c, 128, 128, 112, Esa(a), 0.55f); for (int q = 0; q < 2; q++) DipingiBestia(c, B_SPETTRO, a, Mescola(a, WHITE, 0.6f), paura ? 10 : 1, fo * 0.5f); }
     virtual bool DipingiSemeV(K& c) { (void)c; return false; }
     virtual bool DipingiBaccaV(K& c) { (void)c; return false; }
-    virtual void SfondoV() { DrawRectangleGradientV(0, 0, 1920, 1080, Hex(0x0b1236), Hex(0x05081a)); }
+    virtual void SfondoV() { Color p = Mescola(ColoreDi(Liv(), "prato", Hex(0x1d3a22)), Hex(0x4a7a3a), 0.35f); Suolo(materia::PRATO, p, 0, 0, 0.9f, 9 + livello, 1); materia::Ombra({ orig.x - 6, orig.y - 6, g.L * cella + 12, g.A * cella + 12 }, 0.6f, 34); }
     virtual void SopraV() {}                 // dopo il labirinto e i personaggi (buio, luci...)
     virtual void SemeMangiatoV(int x, int y, bool bacca) { (void)x; (void)y; (void)bacca; }
     virtual bool FruttoMobile() const { return false; }
@@ -240,7 +240,8 @@ public:
         for (int d = 0; d < 4; d++) { Libera(tOcchi[d]); tOcchi[d] = Dipinto(256, 256, [&](K& c) { DipingiOcchi(c, d); }); }
         Libera(tSeme2); tSeme2 = Dipinto(64, 64, [&](K& c) { if (DipingiSemeV(c)) return;  Alone(c, 32, 32, 30, "#ffe9a0", 0.45f); c.save(); c.translate(32, 32); c.rotate(0.5f); Ovale(c, 0, 0, 8, 11, "#ffcf4a", 0, false); Lucido(c, -2, -4, 3, 4, -0.6f, 0.8f); c.restore(); });
         Libera(tBacca); tBacca = Dipinto(128, 128, [&](K& c) { if (DipingiBaccaV(c)) return;  Alone(c, 64, 64, 62, "#ffd23a", 0.7f); Tondo(c, 64, 70, 30, "#ffb81a"); Lucido(c, 54, 58, 10, 7); Ovale(c, 76, 34, 14, 7, "#5ed04a", -0.5f); });
-        for (int k = 0; k < 6; k++) { Libera(tFrutti[k]); tFrutti[k] = Dipinto(256, 256, [&](K& c) { DipingiFrutto(c, k); }); }
+        const int FR[6] = { cose::CILIEGIE, cose::FRAGOLA, cose::PERA, cose::UVA, cose::ANGURIA, cose::BANANA };
+        for (int k = 0; k < 6; k++) { Libera(tFrutti[k]); Image im = LoadImageFromTexture(cose::Figura(FR[k])); tFrutti[k] = LoadTextureFromImage(im); UnloadImage(im); GenTextureMipmaps(&tFrutti[k]); SetTextureFilter(tFrutti[k], TEXTURE_FILTER_TRILINEAR); }
     }
     void PreparaMuri() {
         std::string f = Liv().dump() + std::to_string(g.L) + std::to_string(semiTotali) + std::to_string(seme);
@@ -553,7 +554,7 @@ public:
             Vector2 c = PosDi(s.m);
             if (s.stato == 0) c.y += std::sin(tempo * 5 + i) * cella * 0.2f;
             if (s.stato == 1) c.y = orig.y + (casaY + 0.5f - std::min(2.0f, s.m.t)) * cella;
-            float sc = cella / 256.0f * 2.0f;
+            float sc = cella / 256.0f * 2.5f;
             int fo = ((int)(tempo * 8) + (int)i) % 2;
             bool flip = s.m.d == 2;
             if (s.stato == 3) arcade::Sprite(tOcchi[std::max(0, s.m.d)], c.x, c.y, sc * 0.8f);

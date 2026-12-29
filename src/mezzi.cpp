@@ -211,7 +211,7 @@ const char* NomeMezzo(int m) {
                                "Navetta", "Caccia stellare", "Cuneo", "Disco volante", "Razzo", "Stazione spaziale", "Anello", "Sonda", "Cannone", "Incrociatore", "Quercia", "Pino", "Palma", "Cespuglio", "Rocce", "Sacchi di sabbia",
                                "Satellite", "Cristallo", "Asteroide", "Mina", "Cisterna", "Cassa", "Fortezza", "Antenna", "Portello", "Girandola", "Camminatore", "Sciame", "Prisma", "Citta'", "Rovine", "Fenice", "Fenice senza ali", "Ala di fuoco", "Ape", "Farfalla", "Coccinella", "Casamatta", "Forte", "Baracca", "Tempio", "Fusto", "Obelisco", "Dirigibile", "Robot", "Colosso", "Ruota",
                                "Tartaruga", "Tronco", "Ninfea", "Luccio", "Girino", "Casa", "Bicicletta", "Faro", "Lampione", "Ombrellone", "Spillatrice", "Granita", "Ostacolo", "Grifone con cavaliere", "Mano di lava", "Gufo", "Petardo",
-                               "Grillo", "Zanzara", "Cuore", "Fungo", "Fiore", "Pacco", "Barattolo", "Carota", "Melanzana", "Zucca", "Peperone", "Bocconcino", "Portale", "Stella", "Falco di fuoco", "Pomodoro" };
+                               "Grillo", "Zanzara", "Cuore", "Fungo", "Fiore", "Pacco", "Barattolo", "Carota", "Melanzana", "Zucca", "Peperone", "Bocconcino", "Portale", "Stella", "Falco di fuoco", "Pomodoro", "Lucciola" };
     return m >= 0 && m < MEZZI ? n[m] : ""; }
 Image Ritratto(int k, Tinte t, float giro, float inclina, int lato, float rolla) {
     const bool albero = k >= QUERCIA && k <= PALMA;

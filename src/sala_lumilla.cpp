@@ -88,59 +88,10 @@ public:
 
     // ---------------- grafica ----------------
     void DipingiEroeV(K& c, int vista, int ali, const std::string& corpo, const std::string& luce, const std::string& fiocco) override {
-        c.save(); c.translate(128, 136);
-        Alone(c, 0, 40, 110, luce, 0.55f);
-        float ap = ali == 0 ? 0.35f : ali == 1 ? 0.15f : -0.1f;
-        for (int s = -1; s <= 1; s += 2) {   // ali trasparenti
-            c.save(); c.translate(s * 30.0f, -30); c.rotate(s * (-0.7f + ap));
-            c.beginPath(); c.ellipse(s * 40.0f, 0, 48, 20, 0, 0, TAU); c.fillStyle(V("rgba(210,235,255,0.55)")); c.fill(); c.strokeStyle(V("rgba(90,120,170,0.9)")); c.lineWidth(4); c.stroke();
-            Curva(c, s * 6.0f, 0, s * 40.0f, -6, s * 80.0f, 0, 2.5f, "rgba(120,150,200,0.8)");
-            c.restore();
-        }
-        Ovale(c, 0, 46, 36, 42, luce);   // coda luminosa
-        Lucido(c, -12, 30, 10, 14, -0.3f, 0.7f);
-        Arto(c, -14, 0, -30, 40, 7, sh(corpo, -0.3f)); Arto(c, 14, 0, 30, 40, 7, sh(corpo, -0.3f));
-        Ovale(c, 0, -2, 30, 26, sh(corpo, -0.1f));
-        Tondo(c, 0, -50, 42, corpo);
-        Lucido(c, -16, -70, 14, 8);
-        for (int s = -1; s <= 1; s += 2) { Curva(c, s * 14.0f, -86, s * 24.0f, -120, s * 44.0f, -124, 5, OL); Tondo(c, s * 44.0f, -124, 9, luce); }
-        float lx = vista == 0 ? 0.6f : 0, ly = vista == 1 ? 0.8f : vista == 2 ? -0.9f : 0;
-        Occhi(c, 4, -52, 40, 17, lx, ly, "#3a8a4a");
-        for (int s = -1; s <= 1; s += 2) Linea(c, 4 + s * 20.0f + s * 10, -64, 4 + s * 20.0f + s * 18, -72, 3, OL);
-        Guance(c, 4, -30, 54, 8);
-        Bocca(c, 6, -28, 16, ali == 2 ? 3 : 0);
-        Poli(c, { -36, -86, -14, -78, -36, -64 }, fiocco); Poli(c, { 8, -86, -14, -78, 8, -64 }, fiocco); Tondo(c, -14, -77, 6, sh(fiocco, -0.2f));
-        c.restore();
+        Alone(c, vista == 0 ? 84 : 128, 140, 100, luce, 0.6f); PosaMezzo(c, mezzi::LUCCIOLA, corpo, luce, fiocco, 128, 128, 238, vista == 0 ? 12.0f : vista == 1 ? 90.0f : 270.0f, vista == 0 ? 24.0f : 40.0f, 0, ali * 0.5f);
     }
     void DipingiNemicoV(K& c, int k, const std::string& col, int fo, bool paura, bool bianco) override {
-        (void)k;
-        c.save(); c.translate(128, 132);
-        std::string cc = paura ? (bianco ? "#f4f8ff" : "#5a7ae8") : col;
-        float bat = fo ? 0.25f : -0.15f;
-        for (int s = -1; s <= 1; s += 2) {   // ali con l'occhio finto
-            c.save(); c.rotate(s * bat);
-            c.beginPath(); c.moveTo(0, -10); c.bezierCurveTo(s * 70.0f, -110, s * 128.0f, -60, s * 112.0f, 0); c.bezierCurveTo(s * 120.0f, 40, s * 60.0f, 70, 0, 20); c.closePath();
-            c.fillStyle(rg(s * 60.0f, -30, 5, 110, { sh(cc, 0.35f), cc, sh(cc, -0.45f) })); c.fill(); c.strokeStyle(V(sh(cc, -0.7f))); c.lineWidth(6); c.stroke();
-            Tondo(c, s * 66.0f, -24, 16, paura ? "#ffffff" : "#f0c040"); Tondo(c, s * 66.0f, -24, 7, paura ? "#8ab0ff" : "#3a2a1a", false);
-            c.restore();
-        }
-        Ovale(c, 0, 26, 22, 44, sh(cc, -0.2f));
-        for (int i = 0; i < 4; i++) Curva(c, -18, 10.0f + i * 14, 0, 16.0f + i * 14, 18, 10.0f + i * 14, 3, sh(cc, -0.55f));
-        Tondo(c, 0, -26, 32, sh(cc, 0.1f));
-        for (int s = -1; s <= 1; s += 2) {   // antenne piumate
-            Curva(c, s * 10.0f, -52, s * 30.0f, -96, s * 56.0f, -100, 5, OL);
-            for (int i = 1; i < 5; i++) { float t = i / 5.0f; float x = s * (10 + 46 * t), y = -52 - 48 * t; Linea(c, x, y, x + s * 10, y + 8, 3, OL); }
-        }
-        if (paura) {
-            std::string f = bianco ? "#d8304a" : "#ffffff";
-            Tondo(c, -12, -30, 7, f, false); Tondo(c, 12, -30, 7, f, false);
-            c.beginPath(); c.moveTo(-18, -10); for (int i = 0; i <= 6; i++) c.lineTo(-18 + i * 6, -10 + ((i % 2) ? -5 : 5)); c.strokeStyle(V(f)); c.lineWidth(4); c.stroke();
-        } else {
-            Occhi(c, 0, -30, 30, 14, 0.3f, 0.3f, "#c02a2a", 0.35f);
-            Sopracciglia(c, 0, -46, 30, 18, -0.6f, OL);
-            Bocca(c, 0, -8, 18, 2);
-        }
-        c.restore();
+        (void)k; std::string cc = paura ? (bianco ? "#f4f8ff" : "#5a7ae8") : col; PosaMezzo(c, mezzi::FARFALLA, cc, sh(cc, 0.45f), "#3a2a1a", 128, 128, 240, 60, 52, 0, fo ? 0.75f : 0.15f);
     }
     bool DipingiSemeV(K& c) override {
         Alone(c, 32, 32, 28, "#ffd890", 0.25f);
@@ -156,14 +107,7 @@ public:
         return true;
     }
     void SfondoV() override {
-        DrawRectangleGradientV(0, 0, 1920, 1080, Hex(0x0a0f2e), Hex(0x02040e));
-        for (int i = 0; i < 90; i++) {
-            float x = (float)((i * 397) % 1920), y = (float)((i * 211) % 1080);
-            float a = 0.4f + 0.4f * std::sin(tempo * 1.5f + i);
-            DrawCircleV({ x, y }, (i % 3) ? 1.5f : 2.5f, ConAlfa(WHITE, a));
-        }
-        DrawCircleV({ 1760, 190 }, 60, Hex(0xfff6d8));
-        DrawCircleV({ 1784, 176 }, 56, Hex(0x0a0f2e));
+        Nebulosa(Hex(0x0a0f2e), Hex(0x141a3e), Hex(0x2a3a7a), tempo * 4, tempo); Stelle(0, 0, tempo, 150, HUD); Bagliore(1770, 200, 150, Hex(0xfff0c8, 60)); Pianeta(1770, 200, 58, Hex(0xf8ecc8), 1, 3);
     }
 
     // ---------------- luce ----------------

@@ -26,12 +26,12 @@ void Girevole::Scolpito(const std::function<void(scu::Modello&)>& f, int d, floa
     Scatta(at, v, lato); M.Libera();
 }
 void Girevole::Mezzo(int m, mezzi::Tinte t, int d, float meta, float yC, int lato, float inclina, int np) {
-    if (Uguale(TextFormat("%d %d %.2f %.2f %d %.1f %d %d %d %.2f %d ", m, d, meta, yC, lato, inclina, ColorToInt(t.corpo), ColorToInt(t.ali), ColorToInt(t.vetro), t.fase, np) + std::to_string(ColorToInt(t.altro)))) return;
+    if (Uguale(TextFormat("%d %d %.2f %.2f %d %.1f %d %d %d %.2f %d ", m, d, meta, yC, lato, inclina, ColorToInt(t.corpo), ColorToInt(t.ali), ColorToInt(t.vetro), t.fase, np) + std::to_string(ColorToInt(t.altro)) + std::to_string(sbieco))) return;
     if (np <= 1) { Scolpito([&](scu::Modello& M) { mezzi::Scolpisci(M, m, t); }, d, meta, yC, lato, inclina); return; }
     Butta(); if (!IsWindowReady()) return;
     dir = std::max(1, d); pose = np; mezzo = meta; alto = yC * std::cos(inclina * DEG2RAD); std::vector<std::unique_ptr<scu::Modello>> M; std::vector<scu::Attore> at;
     for (int i = 0; i < np; i++) { M.emplace_back(new scu::Modello()); M.back()->ossa.push_back({ -1, { 0, 0, 0 } }); t.fase = i / (float)np; mezzi::Scolpisci(*M.back(), m, t); M.back()->Costruisci(); }
-    for (int k = 0; k < dir; k++) for (int i = 0; i < np; i++) { scu::Attore a; a.modello = M[i].get(); a.posa.Azzera(1); a.giro = k * 360.0f / dir; a.inclina = inclina; a.unita = lato * 0.5f / meta; a.centro = { 0, yC }; a.mezzo = meta; at.push_back(a); }
+    for (int k = 0; k < dir; k++) for (int i = 0; i < np; i++) { scu::Attore a; a.modello = M[i].get(); a.posa.Azzera(1); a.giro = k * 360.0f / dir + (dir == 2 ? (k ? -sbieco : sbieco) : 0); a.inclina = inclina; a.unita = lato * 0.5f / meta; a.centro = { 0, yC }; a.mezzo = meta; at.push_back(a); }
     Scatta(at, v, lato); for (auto& x : M) x->Libera();
 }
 void Girevole::Bestia(int sp, Color a, Color b, int d, int n, int lato, float inclina) {
