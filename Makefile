@@ -72,7 +72,16 @@ $(BIN_DIR)/crea_librerie: strumenti/crea_librerie.cpp $(RAYLIB_OBJ) $(STUDIO_OBJ
 librerie: $(BIN_DIR)/crea_librerie
 	$(BIN_DIR)/crea_librerie risorse/librerie
 
+# I personaggi realistici in 3D fotografati in una libreria (serve una scheda grafica, o Xvfb).
+$(BIN_DIR)/crea_personaggi: strumenti/crea_personaggi.cpp $(RAYLIB_OBJ) $(STUDIO_OBJ)
+	@mkdir -p $(BIN_DIR)
+	$(CXX) $(CXXFLAGS) -Dmain=main_studio -c src/main.cpp -o $(OBJ_DIR)/main_studio.obj
+	$(CXX) $(CXXFLAGS) -o $@ $< $(OBJ_DIR)/main_studio.obj $(RAYLIB_OBJ) $(filter-out $(OBJ_DIR)/main.o,$(STUDIO_OBJ)) $(filter-out -mwindows,$(LDFLAGS))
+
+personaggi: $(BIN_DIR)/crea_personaggi
+	$(BIN_DIR)/crea_personaggi risorse/librerie/25-PersonaggiRealistici.libreria
+
 clean:
 	rm -rf build bin
 
-.PHONY: all librerie clean
+.PHONY: all librerie personaggi clean

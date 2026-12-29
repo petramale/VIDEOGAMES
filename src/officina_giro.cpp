@@ -74,6 +74,7 @@ bool Officina::PassoGiro(int i, std::string& nome) {
         for (int k = 0; k < (int)progetto.regole.size(); k++) if (progetto.regole[k].gruppo == "frasi") { selRegola = k; break; }
     });
     Sez("librerie", Sezione::Librerie);
+    Sez("librerie-realistici", Sezione::Librerie, [this]() { raccoltaScelta = std::max(0, IndiceRaccolta("Personaggi realistici")); });
     Sez("librerie-salva", Sezione::Librerie, [this]() { ApriSalvaLibreria(0, 0); });
     Sez("librerie-salva-gioco", Sezione::Librerie, [this]() { ApriSalvaLibreria(-1, 0); });
     Sez("comandi", Sezione::Comandi);

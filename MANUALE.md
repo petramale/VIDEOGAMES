@@ -616,6 +616,10 @@ L'IA scelta (Claude o una gratuita, capitolo 12) e' sempre a portata di mano:
 A sinistra la **libreria del gioco** (tutto quello che il gioco contiene, per categoria). A destra le **librerie pronte**:
 aggiungi un singolo elemento con un clic o tutta la libreria con **Aggiungi tutto**.
 
+La libreria **Personaggi realistici** contiene le creature e le persone scolpite in 3D dei nuovi giochi, con tutte le
+animazioni: Favilla, Brezza, Barrito, Esploratrice, Volpe, Raganella, Rospo, Pipistrello, Scarabeo, Riccio, Goblin,
+Spettro, Mollosso (il mastino a molla), Viverna e Re Cenere; in più frutta, gemme e ampolle realistiche.
+
 Le librerie pronte **non sono dentro il programma**: sono file `.libreria` nella cartella **Librerie** accanto a
 `StudioVideogiochi.exe`. Di serie sono 24 e se ne possono aggiungere quante se ne vuole, senza ricompilare nulla.
 
