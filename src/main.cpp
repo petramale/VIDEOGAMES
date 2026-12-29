@@ -875,7 +875,7 @@ int VerificaProgetti() {
     for (int st = 0; st < 2; st++) {
         StileGrafico stile = (StileGrafico)st;
         ProgettoGioco p = NuovoProgetto(Genere::Platform, stile, "Tutto");
-        const Raccolta& r = CreaRaccolta(0, stile);
+        const Raccolta& r = CreaRaccolta(IndiceRaccolta("Base"), stile);
         Mappa& m = p.mondo.mappe[0];
         { Mappa b = m; b.nome = "Seconda"; p.mondo.mappe.push_back(b); }
         Mappa& m0 = p.mondo.mappe[0];

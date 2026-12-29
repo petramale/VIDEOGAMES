@@ -1,0 +1,125 @@
+ELVANTIS-SALVATAGGIO 1
+CRC32 1849745f BYTE 1956
+{
+ "destino": {
+  "evento": "nebbia",
+  "rng": "4cee5e06c3a33f10",
+  "seme": "00005eed1234abcd"
+ },
+ "entita": [],
+ "formato": "elvantis-salvataggio",
+ "gioco": {
+  "data": "29/12/2026 18:47",
+  "impronta": "dd24366b7f66ff81",
+  "mappa": "",
+  "Punteggio": 0,
+  "tempo": 10.0,
+  "titolo": "Sparatutto"
+ },
+ "mappe": {},
+ "multi": {
+  "giocatori": 1,
+  "punti": [
+   0,
+   0
+  ],
+  "turno": 0
+ },
+ "oggettiBase": [],
+ "partita": {
+  "appoggio": -1,
+  "checkpoint": [
+   48.0,
+   112.0
+  ],
+  "creati": 0,
+  "dialogo": -1,
+  "energia": 3,
+  "energiaMax": 3,
+  "eroe": {
+   "dir": 1,
+   "vx": 149.49996948242188,
+   "vy": 149.29656982421875,
+   "x": 863.3334350585938,
+   "y": 103.78927612304688
+  },
+  "finito": false,
+  "gemme": 0,
+  "inventario": {},
+  "mappa": 0,
+  "mappaNome": "Inizio",
+  "monete": 0,
+  "mosse": 0,
+  "moto": {
+   "aTerra": false,
+   "aTerraPrima": false,
+   "bufferSalto": 0.0,
+   "camX": 400.0001220703125,
+   "camY": 0.0,
+   "coyote": 0.0,
+   "fineScorrimento": false,
+   "lampeggio": 0.0,
+   "portaBloccata": false,
+   "saltiFatti": 0,
+   "saltoTagliato": false,
+   "stato": 0,
+   "tFineScorrimento": 0.0,
+   "tPassoPuzzle": 0.0,
+   "tSparo": 0.04333333671092987,
+   "tStato": 0.0,
+   "zoom": 1.0
+  },
+  "notificate": [],
+  "ora": 0.3499999940395355,
+  "pieta": 0.0,
+  "pioggia": 0,
+  "proiettili": [
+   [
+    1283.997314453125,
+    126.11767578125,
+    340.0,
+    0.0,
+    true,
+    0.23333419859409332,
+    "9ff6ffff",
+    -1,
+    1
+   ],
+   [
+    1098.999267578125,
+    33.98889923095703,
+    340.0,
+    0.0,
+    true,
+    0.8500007390975952,
+    "9ff6ffff",
+    -1,
+    1
+   ],
+   [
+    914.0001220703125,
+    81.39140319824219,
+    340.0,
+    0.0,
+    true,
+    1.4666668176651,
+    "9ff6ffff",
+    -1,
+    1
+   ]
+  ],
+  "punteggio": 0,
+  "regole": {
+   "condizioni": [],
+   "timer": []
+  },
+  "tempo": 10.000019073486328,
+  "variabili": {
+   "monete": 0.0
+  },
+  "vinto": false,
+  "vite": 3
+ },
+ "sapere": {},
+ "versione": 1
+}

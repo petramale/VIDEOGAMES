@@ -4,6 +4,7 @@
 #include "audio.h"
 #include "periferiche.h"
 #include "raccolte.h"
+#include "sistema.h"
 #include "ui.h"
 #include <algorithm>
 
@@ -136,8 +137,20 @@ void Officina::AzioneLogica(const std::string& c) {
         for (auto& x : r.brani) if (!progetto.TrovaBrano(x.nome)) { progetto.brani.push_back(x); n++; }
         for (auto& x : r.effetti) if (!progetto.TrovaEffetto(x.nome)) { progetto.effetti.push_back(x); n++; }
         LibreriaCambiata();
-        Avvisa(TextFormat("Raccolta %s: %d elementi aggiunti al gioco", r.nome.c_str(), n));
+        Avvisa(TextFormat("Libreria %s: %d elementi aggiunti al gioco", r.nome.c_str(), n));
         gAudio.Suona(Effetto::Gemma);
+    } else if (c == "l:carica") ScegliLibrerie();
+    else if (c == "l:rileggi") { RicaricaLibrerie(); Avvisa(TextFormat("%d librerie nella cartella", NumeroRaccolte())); }
+    else if (c == "l:cartella") {
+        std::string dir = CartellaLibrerie();
+        MakeDirectory(dir.c_str());
+#ifdef _WIN32
+        std::replace(dir.begin(), dir.end(), '/', '\\');
+#endif
+        OpenURL(dir.c_str());
+    } else if (c.rfind("l:salva:", 0) == 0) {
+        int cat = std::atoi(c.c_str() + 8);
+        ApriSalvaLibreria(cat, cat == 0 ? selPersonaggio : cat == 1 ? selOggetto : cat == 2 ? selScenario : cat == 4 ? selBrano : selEffetto);
     } else if (c == "k:predefiniti") {
         gInput.m = Mappatura::Predefinita();
         gInput.Salva();
@@ -484,7 +497,7 @@ void Officina::Librerie(Rectangle r, float dt) {
     if (Ui::MouseSu(griglia)) scorriLib -= GetMouseWheelMove() * 80 * s;
     scorriLib = Limita(scorriLib, 0, std::max(0.0f, ((n + col - 1) / col) * (ch + gap) - griglia.height));
     Ui::Ritaglia((int)griglia.x, (int)griglia.y, (int)griglia.width, (int)griglia.height);
-    int apri = -1, duplica = -1, elimina = -1;
+    int apri = -1, duplica = -1, elimina = -1, inLibreria = -1;
     for (int i = 0; i < n; i++) {
         Rectangle c = { x + (i % col) * (cw + gap), griglia.y + (i / col) * (ch + gap) - scorriLib, cw, ch };
         if (c.y + c.height < griglia.y || c.y > griglia.y + griglia.height) continue;
@@ -522,6 +535,7 @@ void Officina::Librerie(Rectangle r, float dt) {
         Ui::Testo(sotto, c.x + 8 * s, ic.y + ic.height + 24 * s, Ui::TestoSpento(), (int)(12 * s));
         if (sopra) {
             float pw = (c.width - 24 * s) / 3, py = ic.y + ic.height - 28 * s;
+            if (categoriaLib < 6 && Ui::Pulsante({ c.x + 8 * s, py - 28 * s, c.width - 16 * s, 24 * s }, "In libreria...")) inLibreria = i;
             if (Ui::Pulsante({ c.x + 8 * s, py, pw, 24 * s }, "Apri", true)) apri = i;
             if (Ui::Pulsante({ c.x + 12 * s + pw, py, pw, 24 * s }, "Copia")) duplica = i;
             if (Ui::Pulsante({ c.x + 16 * s + 2 * pw, py, pw, 24 * s }, "Togli")) elimina = i;
@@ -539,7 +553,8 @@ void Officina::Librerie(Rectangle r, float dt) {
             default: selRegola = i; Vai(Sezione::Logica); break;
         }
     };
-    if (apri >= 0) Vai2(apri);
+    if (inLibreria >= 0) ApriSalvaLibreria(categoriaLib, inLibreria);
+    else if (apri >= 0) Vai2(apri);
     else if (duplica >= 0 || elimina >= 0) {
         int i = duplica >= 0 ? duplica : elimina;
         const char* codici[] = { "p", "o", "s", "c", "b", "e", "r" };
@@ -553,11 +568,31 @@ void Officina::Librerie(Rectangle r, float dt) {
         else AzioneSezione(c);
     }
 
-    // Le raccolte pronte.
+    // Le librerie pronte: file esterni nella cartella Librerie.
     x = dx.x + 20 * s; y = dx.y + 14 * s; w = dx.width - 40 * s;
-    Titolo({ x, y, w, 30 * s }, "Raccolte pronte", TextFormat("%d raccolte, tutte in %s", NumeroRaccolte(), NomeStile(progetto.stile)));
+    Titolo({ x, y, w, 30 * s }, "Librerie pronte", TextFormat("%d nella cartella Librerie", NumeroRaccolte()));
     y += 40 * s;
-    float hLista = std::min(dx.height * 0.42f, 330 * s);
+    {
+        const char* voci[] = { "Carica...", "Salva il gioco...", "Rileggi", "Cartella" };
+        const char* codici[] = { "l:carica", "l:salva:-1", "l:rileggi", "l:cartella" };
+        const char* aiuti[] = { "Sceglie dal disco file .libreria e li aggiunge allo Studio. Puoi anche trascinarli sulla finestra.",
+                                "Fa una libreria con tutti i personaggi, oggetti, scenari, musiche ed effetti di questo gioco, da usare negli altri.",
+                                "Rilegge la cartella Librerie, se hai aggiunto o tolto dei file.",
+                                "Apre la cartella Librerie: qui puoi copiare, togliere o prendere i file .libreria." };
+        float bw = (w - 18 * s) / 4;
+        for (int i = 0; i < 4; i++) {
+            Ui::Aiuto(aiuti[i]);
+            if (Ui::Pulsante({ x + i * (bw + 6 * s), y, bw, 32 * s }, voci[i], i == 0)) AzioneLogica(codici[i]);
+        }
+        y += 42 * s;
+    }
+    if (!NumeroRaccolte()) {
+        Ui::TestoACapo("Nessuna libreria: la cartella Librerie accanto allo Studio non c'e' o e' vuota. Estrai tutto lo zip dello Studio oppure premi Carica.",
+                       x, y, w, Ui::TestoChiaro(), Ui::TP());
+        return;
+    }
+    raccoltaScelta = std::max(0, std::min(raccoltaScelta, NumeroRaccolte() - 1));
+    float hLista = std::min(dx.height * 0.36f, 330 * s);
     Rectangle lista = { x, y, w, hLista };
     float rh = 30 * s;
     int colR = 2;
@@ -573,9 +608,11 @@ void Officina::Librerie(Rectangle r, float dt) {
     Ui::FineRitaglio();
     y += hLista + 12 * s;
     const Raccolta& rac = CreaRaccolta(raccoltaScelta, progetto.stile);
-    Ui::Testo(rac.nome, x, y, Ui::Accento(), Ui::T());
+    Ui::TestoAdattato(rac.nome.empty() ? NomeRaccolta(raccoltaScelta) : rac.nome, x, y, w - 230 * s, Ui::Accento(), Ui::T());
     if (Ui::Pulsante({ x + w - 220 * s, y - 4 * s, 220 * s, 32 * s }, TextFormat("Aggiungi tutto (%d)", rac.Totale()), true)) AzioneLogica("l:raccolta");
     y += 30 * s;
+    if (!InfoRaccolta(raccoltaScelta).errore.empty())
+        y += Ui::TestoACapo("Attenzione: " + InfoRaccolta(raccoltaScelta).errore, x, y, w, Hex(0xff8a8a), Ui::TP()) + 4 * s;
     y += Ui::TestoACapo(rac.descrizione, x, y, w, Ui::TestoSpento(), Ui::TP()) + 8 * s;
     // Anteprima degli elementi: clic per aggiungerne uno solo.
     float lato = 76 * s;
@@ -609,6 +646,93 @@ void Officina::Librerie(Rectangle r, float dt) {
                                       [&]() { progetto.brani.push_back(b); }, progetto.TrovaBrano(b.nome) != nullptr);
     for (auto& e : rac.effetti) Casella(e.nome, [&](Rectangle q) { Ui::TestoCentrato("suono", q, Hex(0xffd23f), (int)(12 * s)); },
                                         [&]() { progetto.effetti.push_back(e); }, progetto.TrovaEffetto(e.nome) != nullptr);
+}
+
+// --- Caricare e salvare le librerie ------------------------------------------------------------------------
+
+void Officina::ScegliLibrerie() {
+    std::vector<std::string> f = ScegliFile("Scegli le librerie da caricare", "Librerie dello Studio", { ESTENSIONE_LIBRERIA }, true);
+    if (!f.empty()) CaricaLibrerie(f);
+}
+
+void Officina::CaricaLibrerie(const std::vector<std::string>& file) {
+    int fatte = 0;
+    std::string ultima, problema;
+    for (auto& f : file) {
+        std::string nome, errore;
+        if (InstallaLibreria(f, nome, errore)) { fatte++; ultima = nome; }
+        else problema = std::string(GetFileName(f.c_str())) + ": " + errore;
+    }
+    if (fatte) {
+        raccoltaScelta = std::max(0, IndiceRaccolta(ultima));
+        scorriRaccolte = (raccoltaScelta / 2) * 34 * Ui::S();
+        if (finestra == 0) Vai(Sezione::Librerie);
+    }
+    if (!problema.empty()) Avvisa("Non caricata " + problema);
+    else if (fatte) Avvisa(fatte == 1 ? "Libreria " + ultima + " caricata: ora e' nello Studio" : std::string(TextFormat("%d librerie caricate nello Studio", fatte)));
+}
+
+void Officina::ApriSalvaLibreria(int cat, int i) {
+    daSalvare = Raccolta();
+    auto Prendi = [i](auto& da, auto& a) { if (i >= 0 && i < (int)da.size()) a.push_back(da[i]); };
+    switch (cat) {
+        case 0: Prendi(progetto.personaggi, daSalvare.personaggi); break;
+        case 1: Prendi(progetto.oggetti, daSalvare.oggetti); break;
+        case 2: Prendi(progetto.scenari, daSalvare.scenari); break;
+        case 3: Prendi(progetto.caselle, daSalvare.caselle); break;
+        case 4: Prendi(progetto.brani, daSalvare.brani); break;
+        case 5: Prendi(progetto.effetti, daSalvare.effetti); break;
+        default: break;
+    }
+    salvaTuttoLib = cat < 0;
+    if (!salvaTuttoLib && !daSalvare.Totale()) { Avvisa("Scegli prima un elemento"); return; }
+    if (salvaTuttoLib) nomeLibreria = progetto.mondo.titolo;
+    scorriSceltaLib = 0;
+    finestra = 7;
+}
+
+void Officina::FinestraSalvaLibreria(Rectangle r) {
+    float s = Ui::S(), x = r.x, y = r.y, w = r.width;
+    Raccolta tutto;
+    if (salvaTuttoLib) {
+        tutto.personaggi = progetto.personaggi; tutto.oggetti = progetto.oggetti; tutto.scenari = progetto.scenari;
+        tutto.caselle = progetto.caselle; tutto.brani = progetto.brani; tutto.effetti = progetto.effetti;
+        tutto.descrizione = "Dal gioco " + progetto.mondo.titolo;
+    }
+    Raccolta& rac = salvaTuttoLib ? tutto : daSalvare;
+    std::string cosa = salvaTuttoLib ? std::string(TextFormat("tutto il gioco (%d elementi)", rac.Totale()))
+                     : !rac.personaggi.empty() ? rac.personaggi[0].nome : !rac.oggetti.empty() ? rac.oggetti[0].nome : !rac.scenari.empty() ? rac.scenari[0].nome
+                     : !rac.caselle.empty() ? rac.caselle[0].nome : !rac.brani.empty() ? rac.brani[0].nome : !rac.effetti.empty() ? rac.effetti[0].nome : "";
+    Ui::TestoAdattato("Salva in una libreria: " + cosa, x, y, w - 60 * s, Ui::Accento(), (int)(26 * s));
+    y += 46 * s;
+    y += Ui::TestoACapo("La libreria e' un file nella cartella Librerie: la ritrovi in tutti i tuoi giochi e puoi copiarla su un altro computer.",
+                        x, y, w, Ui::TestoChiaro(), Ui::TP()) + 12 * s;
+    Ui::Testo("Nome della libreria (scrivine uno nuovo o scegline una qui sotto)", x, y, Ui::TestoSpento(), Ui::TP());
+    y += 24 * s;
+    Ui::Campo("nome_libreria", { x, y, w, 36 * s }, nomeLibreria, 60);
+    y += 48 * s;
+    Rectangle lista = { x, y, w, r.y + r.height - 60 * s - y };
+    float bw = (w - 8 * s) / 2, rh = 30 * s;
+    if (Ui::MouseSu(lista)) scorriSceltaLib -= GetMouseWheelMove() * 60 * s;
+    scorriSceltaLib = Limita(scorriSceltaLib, 0, std::max(0.0f, ((NumeroRaccolte() + 1) / 2) * (rh + 4 * s) - lista.height));
+    Ui::Ritaglia((int)lista.x, (int)lista.y, (int)lista.width, (int)lista.height);
+    for (int i = 0; i < NumeroRaccolte(); i++) {
+        Rectangle b = { x + (i % 2) * (bw + 8 * s), y + (i / 2) * (rh + 4 * s) - scorriSceltaLib, bw, rh };
+        if (b.y + b.height < lista.y || b.y > lista.y + lista.height) continue;
+        if (Ui::Pulsante(b, NomeRaccolta(i), nomeLibreria == NomeRaccolta(i)) && CheckCollisionPointRec(GetMousePosition(), lista)) { nomeLibreria = NomeRaccolta(i); Ui::TogliFuoco(); }
+    }
+    Ui::FineRitaglio();
+    if (Ui::Pulsante({ x + w - 220 * s, r.y + r.height - 44 * s, 220 * s, 44 * s }, "Salva nella libreria", true)) {
+        std::string errore, nome = nomeLibreria;
+        if (AggiungiAllaLibreria(nome, rac, progetto.stile, errore)) {
+            raccoltaScelta = std::max(0, IndiceRaccolta(nome));
+            scorriRaccolte = (raccoltaScelta / 2) * 34 * s;
+            finestra = 0;
+            Ui::TogliFuoco();
+            Avvisa("Salvato nella libreria " + nome);
+            gAudio.Suona(Effetto::Gemma);
+        } else Avvisa("Non salvato: " + errore);
+    }
 }
 
 // --- Comandi ---------------------------------------------------------------------------------------------

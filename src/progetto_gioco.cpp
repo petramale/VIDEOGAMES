@@ -712,6 +712,21 @@ bool ScenarioDaJson(const json& j, Scenario& s, std::string& errore) {
     return true;
 }
 
+json CasellaJson(const CasellaDef& c) {
+    json j = { { "carattere", std::string(1, c.carattere) }, { "nome", c.nome }, { "disegno", DisegnoJson(c.disegno) } };
+    if (!c.scenario.empty()) j["scenario"] = c.scenario;
+    return j;
+}
+
+bool CasellaDaJson(const json& j, CasellaDef& c, std::string& errore) {
+    std::string car;
+    Leggi(j, "carattere", car); Leggi(j, "nome", c.nome); Leggi(j, "scenario", c.scenario);
+    if (car.size() != 1) { errore = "la casella non ha il carattere"; return false; }
+    c.carattere = car[0];
+    if (!j.contains("disegno")) { errore = "la casella \"" + c.nome + "\" non ha il disegno"; return false; }
+    return DisegnoDaJson(j["disegno"], c.disegno, errore);
+}
+
 json BranoJson(const Brano& b) {
     json j = { { "nome", b.nome }, { "bpm", R(b.bpm) }, { "battute", b.battute } };
     if (!b.autore.empty()) j["autore"] = b.autore;
@@ -988,13 +1003,7 @@ std::string ProgettoGioco::Json(bool compatto) const {
     j["personaggi"] = a;
     a = json::array(); for (auto& o : oggetti) a.push_back(OggettoJson(o)); j["oggetti"] = a;
     a = json::array(); for (auto& s : scenari) a.push_back(ScenarioJson(s)); j["scenari"] = a;
-    a = json::array();
-    for (auto& c : caselle) {
-        json jc = { { "carattere", std::string(1, c.carattere) }, { "nome", c.nome }, { "disegno", DisegnoJson(c.disegno) } };
-        if (!c.scenario.empty()) jc["scenario"] = c.scenario;
-        a.push_back(jc);
-    }
-    j["caselle"] = a;
+    a = json::array(); for (auto& c : caselle) a.push_back(CasellaJson(c)); j["caselle"] = a;
     a = json::array(); for (auto& b : brani) a.push_back(BranoJson(b)); j["brani"] = a;
     a = json::array(); for (auto& e : effetti) a.push_back(EffettoJson(e)); j["effetti"] = a;
     a = json::array(); for (auto& r : regole) a.push_back(RegolaJson(r)); j["regole"] = a;
@@ -1038,12 +1047,11 @@ bool ProgettoGioco::DaJson(const std::string& testo, std::string& errore) {
     if (auto a = Elenco("scenari")) for (auto& x : *a) { Scenario d; if (!ScenarioDaJson(x, d, errore)) return false; p.scenari.push_back(d); }
     if (auto a = Elenco("caselle"))
         for (auto& x : *a) {
-            CasellaDef c;
             std::string car;
-            Leggi(x, "carattere", car); Leggi(x, "nome", c.nome); Leggi(x, "scenario", c.scenario);
+            Leggi(x, "carattere", car);
             if (car.size() != 1) continue;
-            c.carattere = car[0];
-            if (!x.contains("disegno") || !DisegnoDaJson(x["disegno"], c.disegno, errore)) return false;
+            CasellaDef c;
+            if (!CasellaDaJson(x, c, errore)) return false;
             p.caselle.push_back(c);
         }
     if (auto a = Elenco("brani")) for (auto& x : *a) { Brano d; if (!BranoDaJson(x, d, errore)) return false; p.brani.push_back(d); }
@@ -1214,7 +1222,7 @@ ProgettoGioco NuovoProgetto(Genere g, StileGrafico stile, const std::string& tit
     ProgettoGioco p;
     p.stile = stile;
     p.mondo = MondoIniziale(g, titolo);
-    Raccolta base = CreaRaccolta(0, stile);   // la raccolta "Base": eroe, nemici, oggetti, scenario, musica, suoni
+    const Raccolta& base = CreaRaccolta(IndiceRaccolta("Base"), stile);   // la raccolta "Base": eroe, nemici, oggetti, scenario, musica, suoni
     p.personaggi = base.personaggi;
     p.oggetti = base.oggetti;
     p.scenari = base.scenari;
@@ -1222,7 +1230,7 @@ ProgettoGioco NuovoProgetto(Genere g, StileGrafico stile, const std::string& tit
     p.brani = base.brani;
     p.effetti = base.effetti;
     if (g == Genere::Sparatutto) {
-        Raccolta spazio = CreaRaccolta(IndiceRaccolta("Spazio"), stile);
+        const Raccolta& spazio = CreaRaccolta(IndiceRaccolta("Spazio"), stile);
         for (auto& x : spazio.personaggi) if (!p.Personaggio(x.nome)) p.personaggi.push_back(x);
         for (auto& x : spazio.oggetti) if (!p.Oggetto(x.nome)) p.oggetti.push_back(x);
     }

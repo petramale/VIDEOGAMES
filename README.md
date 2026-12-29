@@ -13,6 +13,8 @@ Il manuale d'uso completo è in [MANUALE.md](MANUALE.md).
 1. Apri `StudioVideogiochi.dev` con Dev-C++ (testato per la 6.3 con TDM-GCC 9.2 a 64 bit).
 2. Premi **F11** (Compila ed esegui). La prima compilazione include raylib e richiede un paio di minuti.
 3. L'eseguibile viene creato in `bin\StudioVideogiochi.exe`: un solo file, senza DLL.
+   Le librerie di risorse (personaggi, oggetti, musiche...) sono file esterni: per portare lo Studio altrove copia accanto
+   all'exe anche `risorse/librerie`, con il nome `Librerie`. Avviato da `bin` le trova da solo.
 
 In alternativa, da riga di comando con il `bin` di TDM-GCC nel PATH: `mingw32-make`.
 
@@ -38,7 +40,7 @@ disegnata in alta definizione.
 | Prova e migliora | Sensazioni di gioco (tempo di grazia, caduta pesante, fermo-immagine sui colpi, contraccolpo, schiaccia e allunga, polvere) con anteprima dal vivo; controllo automatico dei livelli (salti possibili, piattaforme irraggiungibili, chiavi dietro la loro porta, trappole); robot collaudatore che gioca piu' partite e propone ritocchi da accettare uno per uno, anche con l'IA; diario delle prove. |
 | Audio | Musica a note su più tracce (piano roll), effetti sonori con sintetizzatore, import di WAV/OGG/MP3, suoni collegati agli eventi del gioco. |
 | Logica | Regole "QUANDO … SE … ALLORA …": tocchi, raccolte, colpi, tasti, timer, variabili; azioni come suonare, mostrare un messaggio, cambiare mappa, dare punti. |
-| Librerie | La libreria del gioco e 23 raccolte pronte (personaggi, oggetti, scenari, caselle, musiche, effetti) in pixel art fine o disegnate in HD. |
+| Librerie | La libreria del gioco e le librerie pronte (personaggi, oggetti, scenari, caselle, musiche, effetti): file `.libreria` esterni nella cartella Librerie, da caricare e da creare con un clic. |
 | Comandi | Tastiera, mouse e joypad: tasti da cambiare con un clic, zona morta, comandi extra legati alle regole, prova dal vivo. |
 | Comportamenti | La mente delle creature: profili di carattere (coraggio, aggressività, prudenza, rancore…), quanto preferiscono ogni azione, reazioni e frasi secondo l'umore, a chi si applicano; l'indole degli oggetti; come cambia ogni partita (evento speciale, alleanze, veterani, meteo). Con il simulatore delle decisioni. |
 
@@ -126,7 +128,7 @@ src/
   editor_disegno.*      editor di disegno e animazione (personaggi, oggetti, caselle)
   editor_mondo.*        editor delle mappe (dentro la sezione Mondi)
   progetto_gioco.*      il file .gioco: libreria, regole, stile grafico
-  raccolte.*            le 23 raccolte pronte
+  raccolte.*            le librerie esterne: lettura, salvataggio, caricamento (formato in raccolte.h)
   claude_progetto.*     Claude sull'intero gioco (personaggi, oggetti, brani, regole…)
   claude_mondo.*        Claude sulle mappe
   gioco*.cpp, gioco.h   motore: fisica, collisioni, telecamera, libreria, regole, disegno HD

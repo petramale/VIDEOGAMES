@@ -168,7 +168,9 @@ static const std::map<std::string, const char*>& Dizionario() {
         { "Energia sotto", "Scatta quando l'energia scende sotto questo valore." },
         { "Suono", "L'effetto sonoro da suonare." },
         // --- Librerie ---
-        { "Aggiungi tutto", "Aggiunge al gioco tutti gli elementi di questa raccolta." },
+        { "Aggiungi tutto", "Aggiunge al gioco tutti gli elementi di questa libreria." },
+        { "In libreria...", "Mette questo elemento in una libreria, per usarlo anche negli altri giochi." },
+        { "Salva nella libreria", "Scrive il file nella cartella Librerie. Un elemento con lo stesso nome viene aggiornato." },
         // --- Comandi ---
         { "Ripristina i predefiniti", "Rimette i tasti e i pulsanti di serie." },
         { "Zona morta delle levette", "Quanto bisogna spostare la levetta del joypad prima che l'eroe si muova." },

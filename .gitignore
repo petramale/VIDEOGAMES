@@ -9,3 +9,4 @@ claude_chiave.txt
 bin-asan/
 ia_impostazioni.json
 claude_ultima_risposta.txt
+*.bak

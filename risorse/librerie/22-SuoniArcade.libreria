@@ -1,0 +1,30 @@
+{
+"formato": "studio-videogiochi/libreria-1",
+"nome": "Suoni arcade",
+"descrizione": "Venti effetti sonori: salti, monete, esplosioni, laser, porte, ruggiti, magie",
+"autore": "Studio Videogiochi",
+"effetti": [
+{"autore":"Suoni arcade","durata":0.17,"duty":0.25,"f0":260.0,"f1":680.0,"nome":"Salto","onda":0,"rumore":0.0,"vibrato":0.0,"vibratoHz":0.0,"volume":0.45},
+{"autore":"Suoni arcade","durata":0.22,"duty":0.5,"f0":988.0,"f1":1319.0,"nome":"Moneta","onda":0,"rumore":0.0,"vibrato":0.0,"vibratoHz":0.0,"volume":0.4},
+{"autore":"Suoni arcade","durata":0.4,"duty":0.5,"f0":1047.0,"f1":2093.0,"nome":"Gemma","onda":1,"rumore":0.0,"vibrato":0.01,"vibratoHz":9.0,"volume":0.5},
+{"autore":"Suoni arcade","durata":0.28,"duty":0.5,"f0":900.0,"f1":120.0,"nome":"Colpo","onda":4,"rumore":0.0,"vibrato":0.0,"vibratoHz":0.0,"volume":0.5},
+{"autore":"Suoni arcade","durata":0.7,"duty":0.5,"f0":1500.0,"f1":40.0,"nome":"Esplosione","onda":4,"rumore":0.0,"vibrato":0.0,"vibratoHz":0.0,"volume":0.7},
+{"autore":"Suoni arcade","durata":0.12,"duty":0.25,"f0":880.0,"f1":220.0,"nome":"Sparo","onda":0,"rumore":0.2,"vibrato":0.0,"vibratoHz":0.0,"volume":0.35},
+{"autore":"Suoni arcade","durata":0.18,"duty":0.5,"f0":1800.0,"f1":300.0,"nome":"Laser","onda":2,"rumore":0.0,"vibrato":0.0,"vibratoHz":0.0,"volume":0.35},
+{"autore":"Suoni arcade","durata":0.38,"duty":0.5,"f0":140.0,"f1":900.0,"nome":"Molla","onda":1,"rumore":0.0,"vibrato":0.12,"vibratoHz":28.0,"volume":0.6},
+{"autore":"Suoni arcade","durata":0.45,"duty":0.5,"f0":120.0,"f1":80.0,"nome":"Porta","onda":2,"rumore":0.3,"vibrato":0.05,"vibratoHz":12.0,"volume":0.45},
+{"autore":"Suoni arcade","durata":0.25,"duty":0.5,"f0":1568.0,"f1":2637.0,"nome":"Chiave","onda":1,"rumore":0.0,"vibrato":0.0,"vibratoHz":0.0,"volume":0.45},
+{"autore":"Suoni arcade","durata":0.45,"duty":0.5,"f0":523.0,"f1":1046.0,"nome":"Cura","onda":3,"rumore":0.0,"vibrato":0.02,"vibratoHz":7.0,"volume":0.5},
+{"autore":"Suoni arcade","durata":0.9,"duty":0.5,"f0":180.0,"f1":60.0,"nome":"Ruggito","onda":2,"rumore":0.45,"vibrato":0.12,"vibratoHz":18.0,"volume":0.6},
+{"autore":"Suoni arcade","durata":0.6,"duty":0.5,"f0":300.0,"f1":1600.0,"nome":"Potenziamento","onda":0,"rumore":0.0,"vibrato":0.06,"vibratoHz":14.0,"volume":0.4},
+{"autore":"Suoni arcade","durata":0.3,"duty":0.5,"f0":400.0,"f1":90.0,"nome":"Danno","onda":0,"rumore":0.1,"vibrato":0.1,"vibratoHz":30.0,"volume":0.45},
+{"autore":"Suoni arcade","durata":0.04,"duty":0.5,"f0":300.0,"f1":200.0,"nome":"Passo","onda":4,"rumore":0.0,"vibrato":0.0,"vibratoHz":0.0,"volume":0.2},
+{"autore":"Suoni arcade","durata":0.8,"duty":0.25,"f0":523.0,"f1":1046.0,"nome":"Vittoria","onda":0,"rumore":0.0,"vibrato":0.01,"vibratoHz":6.0,"volume":0.4},
+{"autore":"Suoni arcade","durata":0.08,"duty":0.5,"f0":600.0,"f1":300.0,"nome":"Leva","onda":0,"rumore":0.3,"vibrato":0.0,"vibratoHz":0.0,"volume":0.35},
+{"autore":"Suoni arcade","durata":0.5,"duty":0.5,"f0":784.0,"f1":1568.0,"nome":"Forziere","onda":1,"rumore":0.0,"vibrato":0.01,"vibratoHz":7.0,"volume":0.45},
+{"autore":"Suoni arcade","durata":0.05,"duty":0.5,"f0":660.0,"f1":660.0,"nome":"Menu","onda":0,"rumore":0.0,"vibrato":0.0,"vibratoHz":0.0,"volume":0.25},
+{"autore":"Suoni arcade","durata":0.7,"duty":0.5,"f0":800.0,"f1":2400.0,"nome":"Magia","onda":3,"rumore":0.0,"vibrato":0.08,"vibratoHz":10.0,"volume":0.4}
+],
+"pixel": {
+}
+}

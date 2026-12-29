@@ -18,6 +18,8 @@ nlohmann::json BranoJson(const Brano& b);
 bool BranoDaJson(const nlohmann::json& j, Brano& b, std::string& errore);
 nlohmann::json EffettoJson(const EffettoSuono& e);
 bool EffettoDaJson(const nlohmann::json& j, EffettoSuono& e, std::string& errore);
+nlohmann::json CasellaJson(const CasellaDef& c);
+bool CasellaDaJson(const nlohmann::json& j, CasellaDef& c, std::string& errore);
 nlohmann::json RegolaJson(const Regola& r);
 bool RegolaDaJson(const nlohmann::json& j, Regola& r, std::string& errore);
 nlohmann::json ProfiloJson(const ProfiloComportamento& p);
