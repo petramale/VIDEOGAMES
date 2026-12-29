@@ -28,7 +28,7 @@ Folders=raylib,studio
 IncludeVersionInfo=0
 SupportXPThemes=0
 CompilerSet=0
-UnitCount=194
+UnitCount=195
 
 [Unit1]
 FileName=src\audio.cpp
@@ -1962,6 +1962,16 @@ BuildCmd=
 
 [Unit194]
 FileName=src\sala_postino.cpp
+CompileCpp=1
+Folder=studio
+Compile=1
+Link=1
+Priority=1000
+OverrideBuildCmd=0
+BuildCmd=
+
+[Unit195]
+FileName=src\arcade_frutteto.cpp
 CompileCpp=1
 Folder=studio
 Compile=1
