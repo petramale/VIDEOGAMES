@@ -2,7 +2,7 @@
 // Gioco originale di Mario Petramale - Elvantis.
 //
 // Dieci mondi, cento livelli. Le creature del Re Cenere hanno rubato la frutta ai draghetti. Favilla (e la gemella Brezza,
-// che da' una mano da sola oppure e' il giocatore 2) soffia bolle: una bolla appena soffiata chiude dentro la creatura che tocca.
+// che da' una mano da sola; in due si gioca a turni) soffia bolle: una bolla appena soffiata chiude dentro la creatura che tocca.
 // Toccando la bolla piena la si fa scoppiare: la creatura vola via e diventa frutta, che cade, rotola e rimbalza davvero.
 // Ogni dieci livelli c'e' un mostro da battere a colpi di bolle.
 //
