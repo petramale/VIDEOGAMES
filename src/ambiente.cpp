@@ -277,7 +277,10 @@ void Fondale::Pronta() {
     if (gLuogoQuale != luogo) {
         Scarica(gLuogo);
         std::string fs = std::string("#version 330\n") + FS_LUOGHI_BASE + FS_LUOGO[luogo] + FS_LUOGHI_FINE;
-        gLuogo.s = LoadShaderFromMemory(VS2D, fs.c_str()); gLuogo.ok = true; gLuogoQuale = luogo;
+        gLuogo.s = LoadShaderFromMemory(VS2D, fs.c_str());
+        // se la scheda grafica non regge il paesaggio, un cielo sfumato al suo posto
+        if (!gLuogo.s.id || gLuogo.s.id == rlGetShaderIdDefault()) gLuogo.s = LoadShaderFromMemory(VS2D, "#version 330\nin vec2 fragTexCoord;out vec4 finalColor;void main(){finalColor=vec4(mix(vec3(.62,.74,.86),vec3(.20,.34,.56),fragTexCoord.y),1.);}");
+        gLuogo.ok = true; gLuogoQuale = luogo;
     }
     if (!gBianca.id) { Image i = GenImageColor(4, 4, WHITE); gBianca = LoadTextureFromImage(i); UnloadImage(i); }
 }

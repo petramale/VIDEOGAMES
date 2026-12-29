@@ -2,7 +2,7 @@
 // Gioco originale di Mario Petramale - Elvantis.
 //
 // Zappetta, una piccola minatrice con il caschetto e lo spruzzino della schiuma, scava gallerie nel terreno
-// del giardino. Sotto terra vivono i Muffoli (palle pelose con gli occhialoni) e i Lucertoli (lucertole che
+// del giardino. Sotto terra vivono i Goblin e i Draghetti di fuoco (che
 // sputano scintille). Lo spruzzino li avvolge di schiuma: quattro spruzzi e la bolla scoppia. I massi
 // cadono se si scava sotto: schiacciano i mostri (e Zappetta!). I mostri a volte diventano fantasmi
 // e passano nella terra. Quando ne resta uno solo, prova a scappare in superficie.
@@ -26,8 +26,8 @@ struct Mostro {
 };
 struct Masso { int x, y; int stato = 0; float t = 0, fy = 0; int schiacciati = 0; };
 
-const char* NOMI_M[2] = { "Muffolo", "Lucertolo" };
-const char* COL_M[2] = { "#e8783a", "#4ab83a" };
+const char* NOMI_M[2] = { "Goblin", "Draghetto di fuoco" };
+const char* COL_M[2] = { "#6a8a3a", "#b8402a" };
 static Color HexS(const std::string& s) { unsigned v = 0; if (s.size() > 1) sscanf(s.c_str() + 1, "%x", &v); return Hex(v); }
 
 class Zappetta : public Sala {
@@ -40,7 +40,7 @@ public:
         return { "Frecce, WASD o levetta: Zappetta cammina e scava",
                  "Spazio / A / clic (tieni premuto): spruzza la schiuma davanti; 4 spruzzi e la bolla scoppia",
                  "Scava sotto un masso e spostati: cade e schiaccia i mostri",
-                 "Piu' sono in fondo, piu' punti valgono. Attenta alle scintille dei Lucertoli!" };
+                 "Piu' sono in fondo, piu' punti valgono. Attenta alle fiammate dei draghetti!" };
     }
     json GeneralePredefinito() const override {
         return { { "maglia", "#3a8ad8" }, { "salopette", "#f2c12e" }, { "casco", "#ff5a2a" }, { "velocitaEroe", 4.6 }, { "portata", 3 },
@@ -65,13 +65,13 @@ public:
     }
     json CampiLivello() const override {
         return json::array({ N("pianta", "Pianta del sottosuolo (0 = nuova ogni partita)", 0, 99999, 1), N("larghezza", "Larghezza (caselle)", 10, 24, 1),
-                             N("altezza", "Profondita' (caselle)", 8, 16, 1), N("muffoli", "Muffoli", 0, 10, 1), N("lucertoli", "Lucertoli", 0, 10, 1),
+                             N("altezza", "Profondita' (caselle)", 8, 16, 1), N("muffoli", "Goblin", 0, 10, 1), N("lucertoli", "Draghetti di fuoco", 0, 10, 1),
                              N("massi", "Massi", 0, 12, 1), Cn("terra", "Colore della terra in alto (sotto e' piu' scura)"),
                              N("fantasma", "Ogni quanti secondi un mostro diventa fantasma", 2, 60, 0.5, "%.1f") });
     }
     void AltreCategorie(json& schema, json& pred) const override {
         schema.push_back(Categoria("mostri", "Mostriciattoli", true,
-                                   "I due tipi di mostri del sottosuolo: il primo e' quello dei Muffoli, il secondo quello dei Lucertoli (che sputano scintille).",
+                                   "I due tipi di mostri del sottosuolo: il primo e' quello dei Goblin, il secondo quello dei Draghetti (che sputano scintille).",
                                    json::array({ Tx("nome", "Nome"), Gr(), Cn("colore", "Colore"), N("velocita", "Velocita' (% di Zappetta)", 30, 200, 5),
                                                  N("furbizia", "Furbizia (0..1)", 0, 1, 0.05, "%.2f") }),
                                    2, 2, "Mostro"));
@@ -81,7 +81,7 @@ public:
     }
     std::vector<std::pair<std::string, std::string>> NomiSuoni() const override {
         return { { "za_scavo", "Scavo" }, { "za_spruzzo", "Spruzzo di schiuma" }, { "za_scoppio", "Bolla che scoppia" }, { "za_masso", "Masso che cade" },
-                 { "za_fuoco", "Scintille del Lucertolo" }, { "za_ortaggio", "Ortaggio" }, { "za_fuga", "Il mostro scappa" } };
+                 { "za_fuoco", "Fiammata del draghetto" }, { "za_ortaggio", "Ortaggio" }, { "za_fuga", "Il mostro scappa" } };
     }
     void CreaSuoni() override {
         CreaSuono("za_scavo", 0.08f, [](float t) { static float y = 0; y += (Rumore() - y) * 0.15f; return 0.2f * y * Inviluppo(t, 0, 0.08f, 2); });
@@ -120,7 +120,8 @@ public:
     float cella = 72;
     Vector2 orig{ 0, 0 };
     int startX = 0;
-    Texture2D tTerra{}, tCorsa[8]{}, tFermo{}, tSpruzza{}, tColpito{}, tFesta{}, tMuffolo[2]{}, tLucertolo[2]{}, tOcchi{}, tMasso{}, tOrt{};
+    Moviola mostro[2], gonfio[2], soffio;
+    Texture2D tTerra{}, tCorsa[8]{}, tFermo{}, tSpruzza{}, tColpito{}, tFesta{}, tOcchi{}, tMasso{}, tOrt{};
     std::string firma, firmaTerra;
 
     // ---------------- grafica ----------------
@@ -130,37 +131,6 @@ public:
         p.maglia = Esa(ColoreDi(Gen(), "maglia", Hex(0x3a8ad8))); p.salopette = Esa(ColoreDi(Gen(), "salopette", Hex(0xf2c12e)));
         p.pantaloni = p.salopette; p.oggetto = "spruzzino"; p.stileCapelli = 1; p.capelli = "#3a2010"; p.ciglia = true; p.occhi = "#2a8a5a";
         return p;
-    }
-    static void DipingiMuffolo(K& c, const std::string& col, int fo) {
-        float z = fo ? 6.0f : -6.0f;
-        Ovale(c, 128, 232, 70, 12, "rgba(0,0,0,0.3)", 0, false);
-        Ovale(c, 96 + z, 222, 22, 12, sh(col, -0.45f)); Ovale(c, 160 - z, 222, 22, 12, sh(col, -0.45f));
-        // pelo: tanti ciuffi intorno
-        c.beginPath();
-        for (int i = 0; i <= 28; i++) { float a = i * TAU / 28, r = (i % 2) ? 78.0f : 90.0f; float x = 128 + std::cos(a) * r, y = 140 + std::sin(a) * r * 0.92f; if (!i) c.moveTo(x, y); else c.lineTo(x, y); }
-        c.closePath(); c.fillStyle(rg(118, 120, 10, 96, { sh(col, 0.35f), col, sh(col, -0.3f) })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(LW); c.stroke();
-        // occhialoni
-        Rett(c, 60, 104, 136, 18, 9, "#3a3a48");
-        for (int s = -1; s <= 1; s += 2) { Tondo(c, 128 + s * 34.0f, 112, 30, "#c8ced8"); Tondo(c, 128 + s * 34.0f, 112, 22, "#bfe8ff"); Tondo(c, 132 + s * 34.0f, 114, 10, "#1a1a1a", false); Tondo(c, 124 + s * 34.0f, 104, 5, "#ffffff", false); }
-        Bocca(c, 128, 172, 40, 4);
-        Ovale(c, 128, 150, 12, 9, sh(col, -0.5f));
-    }
-    static void DipingiLucertolo(K& c, const std::string& col, int fo) {
-        float z = fo ? 8.0f : -8.0f;
-        Ovale(c, 128, 234, 90, 12, "rgba(0,0,0,0.3)", 0, false);
-        // coda
-        Curva(c, 70, 170, 20, 150, 18 + z, 110, 26, OL); Curva(c, 70, 170, 20, 150, 18 + z, 110, 18, col);
-        for (int s = 0; s < 2; s++) { Arto(c, 90.0f + s * 70, 190, 86.0f + s * 70 + (s ? z : -z), 230, 16, sh(col, -0.2f)); Ovale(c, 90.0f + s * 70 + (s ? z : -z), 232, 16, 8, sh(col, -0.35f)); }
-        Ovale(c, 124, 168, 70, 44, col);
-        Poli(c, { 80, 132, 92, 108, 104, 130, 118, 104, 130, 128, 144, 104, 154, 130 }, "#ffb03a");   // cresta
-        Ovale(c, 128, 184, 50, 18, sh(col, 0.45f), 0, false);
-        Ovale(c, 196, 140, 46, 36, col);                    // testa
-        Ovale(c, 226, 150, 18, 14, sh(col, -0.1f));
-        Tondo(c, 230, 146, 4, OL, false);
-        Occhi(c, 190, 124, 0, 16, 0.6f, 0, "#ffb000");
-        Sopracciglia(c, 190, 106, 0, 20, -0.5f, OL);
-        Curva(c, 206, 166, 222, 172, 238, 162, 4, OL);
-        Lucido(c, 100, 146, 24, 8, 0, 0.4f);
     }
     void PreparaGrafica() override {
         Persona p = Zappa();
@@ -173,10 +143,10 @@ public:
         Libera(tSpruzza); tSpruzza = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, p, 6, 0.5f); });
         Libera(tColpito); tColpito = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, p, 3, 0.5f); });
         Libera(tFesta); tFesta = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, p, 4, 0.5f); });
-        std::string cm = Esa(ColoreDi(Elem("mostri", 0), "colore", HexS(COL_M[0]))), cl = Esa(ColoreDi(Elem("mostri", 1), "colore", HexS(COL_M[1])));
-        for (int fo = 0; fo < 2; fo++) {
-            Libera(tMuffolo[fo]); tMuffolo[fo] = Dipinto(256, 256, [&](K& c) { DipingiMuffolo(c, cm, fo); });
-            Libera(tLucertolo[fo]); tLucertolo[fo] = Dipinto(256, 256, [&](K& c) { DipingiLucertolo(c, cl, fo); });
+        for (int k = 0; k < 2; k++) {
+            Color cm = ColoreDi(Elem("mostri", k), "colore", HexS(COL_M[k])), c2 = k ? Hex(0xf0b050) : Hex(0x6a4426);
+            mostro[k].Bestia(k ? B_DRAGO : B_GOBLIN, cm, c2, 1); gonfio[k].Bestia(k ? B_DRAGO : B_GOBLIN, cm, c2, 8, 6);
+            if (k) soffio.Bestia(B_DRAGO, cm, c2, 6, 5);
         }
         Libera(tOcchi); tOcchi = Dipinto(128, 128, [](K& c) { for (int s = -1; s <= 1; s += 2) { Tondo(c, 64 + s * 22.0f, 64, 18, "#ffffff"); Tondo(c, 66 + s * 22.0f, 66, 8, "#1a1a1a", false); } });
         Libera(tMasso); tMasso = Dipinto(128, 128, [](K& c) {
@@ -599,12 +569,12 @@ public:
         for (size_t i = 0; i < mostri.size(); i++) {
             const Mostro& mo = mostri[i];
             Vector2 q = PosMostro(mo);
-            int fo = ((int)(tempo * 7) + (int)i) % 2;
+            int fm = mo.forma ? 1 : 0; Texture2D tm = mo.schiuma > 0 ? gonfio[fm].A(tempo + i * 0.2f, 9) : fm && mo.tFuoco > 0 ? soffio.A(tempo, 10) : mostro[fm].A(tempo + i * 0.2f, 11);
             bool sx = mo.fantasma ? false : mo.vista == 2;
-            if (mo.fantasma) { arcade::Sprite(mo.forma ? tLucertolo[fo] : tMuffolo[fo], q.x, q.y, cella / 256.0f * 1.1f, 0, ConAlfa(WHITE, 0.3f)); arcade::Sprite(tOcchi, q.x, q.y, cella / 128.0f * 0.8f, 0, ConAlfa(WHITE, 0.6f + 0.3f * std::sin(tempo * 10))); continue; }
+            if (mo.fantasma) { arcade::Sprite(tm, q.x, q.y, cella / 256.0f * 1.1f, 0, ConAlfa(WHITE, 0.3f)); arcade::Sprite(tOcchi, q.x, q.y, cella / 128.0f * 0.8f, 0, ConAlfa(WHITE, 0.6f + 0.3f * std::sin(tempo * 10))); continue; }
             float gonf = 1 + mo.schiuma * 0.14f;
             if (!DisegnaGrafica(Elem("mostri", mo.el), q, cella * 0.95f * gonf, "corsa|fermo", tempo, sx))
-                arcade::Sprite(mo.forma ? tLucertolo[fo] : tMuffolo[fo], q.x, q.y - cella * 0.06f, cella / 256.0f * 1.25f * gonf, 0, WHITE, mo.forma ? mo.vista == 2 || (mo.tFuoco > 0 && mo.dirFuoco < 0) : sx);
+                arcade::Sprite(tm, q.x, q.y - cella * 0.06f, cella / 256.0f * 1.25f * gonf, 0, WHITE, mo.forma ? mo.vista == 2 || (mo.tFuoco > 0 && mo.dirFuoco < 0) : sx);
             if (mo.schiuma > 0) {
                 float r = cella * (0.42f + mo.schiuma * 0.09f);
                 DrawCircleV(q, r, Hex(0xffffff, (unsigned char)(70 + mo.schiuma * 30)));

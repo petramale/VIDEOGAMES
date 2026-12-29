@@ -25,7 +25,7 @@ SALA_INFO("grillo", "Grillo Ventaglio e i Cancelletti Rotanti", "Labirinto: canc
 
 SALA_GIOCO(CreaZappetta)
 SALA_INFO("zappetta", "Zappetta e il Sottosuolo Gommoso", "Labirinto: scava le gallerie",
-          "Una piccola minatrice scava gallerie nel giardino e gonfia di schiuma i Muffoli e i Lucertoli. Massi che cadono, mostri fantasma che passano nella terra, ortaggi bonus.", 1, CreaZappetta)
+          "Una piccola minatrice scava gallerie nel giardino e gonfia di schiuma i Goblin e i Draghetti di fuoco. Massi che cadono, mostri fantasma che passano nella terra, ortaggi bonus.", 1, CreaZappetta)
 
 SALA_GIOCO(CreaFoca)
 SALA_INFO("foca", "Foca Brezza e i Blocchi di Ghiaccio", "Labirinto: spingi il ghiaccio",
@@ -49,24 +49,24 @@ SALA_INFO("cantiere", "Scalata al Cantiere Ventoso", "Piattaforme: travi e scale
           "Rita la carpentiera sale l'impalcatura per salvare Micio: l'orso Brontolo fa rotolare i tubi giu' per le travi. Salti, scale, chiave inglese a tempo, scintille dal bidone.", 2, CreaCantiere)
 
 SALA_GIOCO(CreaLiana)
-SALA_INFO("liana", "Cucciolo Liana", "Piattaforme: liane e frutti",
-          "Un piccolo koala si arrampica sulle liane per liberare la mamma chiusa in gabbia dal corvo Gracchio. Due liane insieme per salire svelti, granchi di pietra, uccelli in picchiata e frutti da far cadere sui nemici.", 2, CreaLiana)
+SALA_INFO("liana", "Liana della Giungla", "Piattaforme: liane e frutti",
+          "Una ragazza della giungla si arrampica sulle liane per liberare la mamma chiusa in gabbia dal corvo Gracchio. Due liane insieme per salire svelti, ragni, uccelli in picchiata e frutti da far cadere sui nemici.", 2, CreaLiana)
 
 SALA_GIOCO(CreaSpazzacamini)
 SALA_INFO("spazzacamini", "Due Spazzacamini", "Piattaforme: rovescia e calcia",
-          "Tizzo e Cenere puliscono i comignoli di una vecchia fabbrica: colpi da sotto i piani per rovesciare topi di fuliggine, granchi di carbone e mosconi, poi un calcio per buttarli giu'. Soffietto, monete e fiammelle.", 2, CreaSpazzacamini)
+          "Tizzo e Cenere puliscono i comignoli di una vecchia fabbrica: colpi da sotto i piani per rovesciare topi di fuliggine, ragni di carbone e scarafaggi, poi un calcio per buttarli giu'. Soffietto, monete e fiammelle.", 2, CreaSpazzacamini)
 
 SALA_GIOCO(CreaPepita)
 SALA_INFO("pepita", "Chef Pepita e la Torre del Tramezzino", "Piattaforme: componi i tramezzini",
-          "La cuoca Pepita cammina sugli strati (pane, lattuga, formaggio, pomodoro, prosciutto) e li fa cadere fino ai piatti. Olive, cetrioli e peperoncini la inseguono: una spolverata di farina li stordisce, uno strato che cade li schiaccia.", 2, CreaPepita)
+          "La cuoca Pepita cammina sugli strati (pane, lattuga, formaggio, pomodoro, prosciutto) e li fa cadere fino ai piatti. Topi, scarafaggi e ragni la inseguono: una spolverata di farina li stordisce, uno strato che cade li schiaccia.", 2, CreaPepita)
 
 SALA_GIOCO(CreaFiammiferino)
 SALA_INFO("fiammiferino", "Fiammiferino e le Micce", "Piattaforme: salti e planate",
           "Nella notte della festa Fiammiferino salta altissimo, plana col mantello e spegne i petardi: quello con la miccia accesa va preso per primo, in ordine valgono un premio grande. Gufetti di latta, pipistrelli, trottole e la Stella blu.", 2, CreaFiammiferino)
 
 SALA_GIOCO(CreaMarmotta)
-SALA_INFO("marmotta", "Mamma Marmotta sulla Rupe", "Piattaforme: pugni e scale",
-          "Mamma Marmotta coi guantoni sale la rupe per riprendere il piccolo Pallino: le gazze tirano pigne alte e basse, il Gazzone le lascia cadere dall'alto. Salti, ti abbassi, dai pugni; bacche e campanella.", 2, CreaMarmotta)
+SALA_INFO("marmotta", "Mamma Marta sulla Rupe", "Piattaforme: pugni e scale",
+          "Mamma Marta coi guantoni sale la rupe per riprendere il piccolo Pallino: le gazze tirano pigne alte e basse, il Gazzone le lascia cadere dall'alto. Salti, ti abbassi, dai pugni; bacche e campanella.", 2, CreaMarmotta)
 
 SALA_GIOCO(CreaScavatesori)
 SALA_INFO("scavatesori", "Scavatesori", "Piattaforme: monete e buche",
@@ -78,11 +78,11 @@ SALA_INFO("schiuma", "Gemelli Schiuma", "Piattaforme: draghetti e bolle",
 
 SALA_GIOCO(CreaCavaliere)
 SALA_INFO("cavaliere", "Il Cavaliere di Latta e la Notte delle Streghe", "Piattaforme: cavaliere a scorrimento",
-          "Ser Stagno corre nella notte lanciando lance, pugnali, torce e asce contro zombi, corvi, piante sputafuoco, fantasmi e il Ghignetto. Al primo colpo perde l'armatura e resta in mutande. In fondo a ogni livello un guardiano custodisce la chiave.", 2, CreaCavaliere)
+          "Ser Stagno corre nella notte lanciando lance, pugnali, torce e asce contro zombi, corvi, rospi sputafuoco, fantasmi e il Ghignetto. Al primo colpo perde l'armatura e resta in mutande. In fondo a ogni livello un guardiano custodisce la chiave.", 2, CreaCavaliere)
 
 SALA_GIOCO(CreaCiottolo)
 SALA_INFO("ciottolo", "Ciottolo dell'Isola", "Piattaforme: corsa sull'isola",
-          "Ciottolo, ragazzo dell'eta' della pietra, corre sull'isola per riportare a casa Perla: l'energia cala sempre e si mangia la frutta. Dalle uova escono l'ascia di pietra, lo skateboard, la fatina o il fungo amaro. Sassi, falo', animali e il Re Testone.", 2, CreaCiottolo)
+          "Ciottolo, ragazzo dell'eta' della pietra, corre sull'isola per riportare a casa Perla: l'energia cala sempre e si mangia la frutta. Dalle uova escono l'ascia di pietra, lo skateboard, la fatina o il fungo amaro. Sassi, falo', animali e il Grande Orso.", 2, CreaCiottolo)
 
 SALA_GIOCO(CreaGuardiano)
 SALA_INFO("guardiano", "Guardiano delle Colonie", "Sparatutto: difendi il pianeta",

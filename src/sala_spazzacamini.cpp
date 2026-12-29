@@ -2,7 +2,7 @@
 // Gioco originale di Mario Petramale - Elvantis.
 //
 // Tizzo e Cenere, due spazzacamini, puliscono i comignoli di una vecchia fabbrica. Dai tubi in alto escono i
-// topi di fuliggine, i granchi di carbone e i mosconi: si colpisce il piano da sotto con un salto per
+// topi di fuliggine, i ragni di carbone e gli scarafaggi: si colpisce il piano da sotto con un salto per
 // rovesciarli, poi si spingono giu' con un calcio prima che si rialzino (piu' arrabbiati e piu' veloci).
 // Il soffietto in mezzo, colpito da sotto, rovescia tutti quelli che toccano un pavimento. Le fiammelle non si
 // rovesciano: si evitano. Si esce dal bordo dello schermo e si rientra dall'altro.
@@ -28,7 +28,7 @@ struct Botta { int seg; float x, t; };
 struct Moneta { float x, y, vy = 0; int dir; bool via = false; };
 struct Fiamma { float x, y0, dir, t = 0; bool via = false; };
 
-const char* NOMI_N[3] = { "Topo di fuliggine", "Granchio di carbone", "Moscone" };
+const char* NOMI_N[3] = { "Topo di fuliggine", "Ragno di carbone", "Scarafaggio" };
 const char* COL_N[3] = { "#6a6a7a", "#d8603a", "#5ab05a" };
 
 class Spazzacamini : public Sala {
@@ -55,7 +55,7 @@ public:
     }
     json LivelliPredefiniti() const override {
         json a = json::array();
-        const char* nomi[10] = { "Il Primo Comignolo", "La Caldaia", "I Topi in Fila", "Il Forno Grande", "La Notte dei Mosconi",
+        const char* nomi[10] = { "Il Primo Comignolo", "La Caldaia", "I Topi in Fila", "Il Forno Grande", "La Notte degli Scarafaggi",
                                  "Il Camino Rovente", "La Ciminiera Alta", "Il Carbone Arrabbiato", "Il Fumo Nero", "Il Grande Spazzacamino" };
         const char* mattoni[10] = { "#a8584a", "#9a4a3a", "#8a5a4a", "#b0603a", "#6a5a6a", "#b04a3a", "#7a6a5a", "#5a4a4a", "#4a4a5a", "#c8683a" };
         for (int k = 0; k < 10; k++)
@@ -71,9 +71,9 @@ public:
     }
     void AltreCategorie(json& schema, json& pred) const override {
         schema.push_back(Categoria("nemici", "Nemici", true,
-                                   "I nemici che escono dai comignoli (i primi tre sono quelli contati nei livelli). Forma: topo, granchio, moscone. "
-                                   "Colpi = quante volte va colpito da sotto prima di rovesciarsi; il moscone saltella e si rovescia solo se e' giu'.",
-                                   json::array({ Tx("nome", "Nome"), Gr(), Cn("colore", "Colore"), Sc("forma", "Forma", { "Topo", "Granchio", "Moscone" }),
+                                   "I nemici che escono dai comignoli (i primi tre sono quelli contati nei livelli). Forma: topo, ragno, scarafaggio. "
+                                   "Colpi = quante volte va colpito da sotto prima di rovesciarsi; lo scarafaggio saltella e si rovescia solo se e' giu'.",
+                                   json::array({ Tx("nome", "Nome"), Gr(), Cn("colore", "Colore"), Sc("forma", "Forma", { "Topo", "Ragno", "Scarafaggio" }),
                                                  N("colpi", "Colpi per rovesciarlo", 1, 3, 1), N("velocita", "Velocita' (%)", 30, 250, 5) }),
                                    1, 6, "Nemico"));
         json s = json::array();
@@ -120,7 +120,8 @@ public:
     int segE = 0;
     static constexpr float W_ = 1920, YT = 1030, AE = 118;
     const float XSOF = 960, YSOF = 840;          // soffietto (centro)
-    Texture2D tCorsa[8]{}, tFermo{}, tSaltoT{}, tColpito{}, tFesta{}, tNem[3][3][2]{}, tNemRov[3]{}, tMoneta{}, tFiammaT{}, tSoffT{}, tTuboT{};
+    Moviola nem[3][3], nemRov[3];
+    Texture2D tCorsa[8]{}, tFermo{}, tSaltoT{}, tColpito{}, tFesta{}, tMoneta{}, tSoffT{}, tTuboT{};
     std::string firma;
 
     // ---------------- grafica ----------------
@@ -132,42 +133,6 @@ public:
         if (giocatore % 2) { p.stileCapelli = 2; p.capelli = "#2a1a10"; p.ciglia = true; p.occhi = "#5a3a1a"; }
         else { p.stileCapelli = 3; p.capelli = "#c08030"; p.occhi = "#3a7ad8"; }
         return p;
-    }
-    static void DipingiNemico(K& c, int forma, const std::string& col, int rabbia, int fo, bool rov) {
-        std::string cc = rabbia == 0 ? col : rabbia == 1 ? sh(col, 0.25f) : "#e83a3a";
-        if (rov) { c.translate(64, 64); c.rotate(PI_F); c.translate(-64, -64); }
-        Ovale(c, 64, 120, 36, 6, "rgba(0,0,0,0.25)", 0, false);
-        float z = fo ? 6.0f : -6.0f;
-        if (forma == 0) {   // topo di fuliggine
-            Curva(c, 24, 92, 0, 70, 10, 50, 5, sh(cc, -0.3f));
-            Ovale(c, 60, 90, 36, 26, cc);
-            Ovale(c, 96, 80, 22, 18, cc);
-            Tondo(c, 86, 58, 12, cc); Tondo(c, 86, 58, 6, "#e8a0b0", false);
-            Tondo(c, 116, 84, 5, "#1a1a1a");
-            Occhi(c, 100, 74, 0, 6, 0.5f, 0, rabbia ? "#e8342a" : "#1a1a1a");
-            Ovale(c, 44 + z, 114, 10, 6, sh(cc, -0.3f)); Ovale(c, 76 - z, 114, 10, 6, sh(cc, -0.3f));
-            for (int i = 0; i < 3; i++) Tondo(c, 46.0f + i * 14, 82.0f + (i % 2) * 8, 4, "#2a2a2a", false);   // fuliggine
-        } else if (forma == 1) {   // granchio di carbone
-            for (int s : { -1, 1 }) {
-                for (int i = 0; i < 3; i++) Arto(c, 64 + s * 26, 94 + i * 6, 64 + s * (48 + i * 4), 118 + (fo ? 3 : -3) * s, 5, sh(cc, -0.3f));
-                Arto(c, 64 + s * 30, 80, 64 + s * 50, 56, 8, cc); Tondo(c, 64 + s * 52, 50, 12, cc);
-                Poli(c, { 64 + s * 52.0f, 48, 64 + s * 66.0f, 36, 64 + s * 60.0f, 52 }, "#1a1a1a", false);
-            }
-            Ovale(c, 64, 90, 38, 24, "#2a2a30");
-            Ovale(c, 64, 84, 30, 14, cc, 0, false);
-            Tondo(c, 52, 70, 7, "#ffffff"); Tondo(c, 76, 70, 7, "#ffffff");
-            Tondo(c, 52, 71, 3.5f, rabbia ? "#e8342a" : "#1a1a1a", false); Tondo(c, 76, 71, 3.5f, rabbia ? "#e8342a" : "#1a1a1a", false);
-        } else {   // moscone
-            float a = fo ? -20.0f : 10.0f;
-            Ovale(c, 44, 50 + a * 0.3f, 22, 12, "rgba(220,240,255,0.8)", -0.6f); Ovale(c, 84, 50 + a * 0.3f, 22, 12, "rgba(220,240,255,0.8)", 0.6f);
-            Ovale(c, 64, 84, 32, 28, cc);
-            for (int i = 0; i < 3; i++) Rett(c, 38, 72.0f + i * 10, 52, 4, 2, sh(cc, -0.35f), false);
-            Tondo(c, 64, 60, 18, "#2a2a30");
-            Tondo(c, 54, 56, 9, "#c83a3a"); Tondo(c, 74, 56, 9, "#c83a3a");
-            Lucido(c, 52, 52, 4, 3);
-            Arto(c, 50, 104, 42 + z, 118, 4, OL); Arto(c, 78, 104, 86 - z, 118, 4, OL);
-        }
-        Lucido(c, 50, 74, 8, 5, -0.5f, 0.35f);
     }
     void PreparaGrafica() override {
         std::string f = Esa(ColoreDi(Gen(), "maglia", Hex(0x3a3a4a))) + Esa(ColoreDi(Gen(), "sciarpa", Hex(0x3a7ad8))) + Esa(ColoreDi(Gen(), "sciarpa2", Hex(0xe8443a))) + std::to_string(giocatore % 2);
@@ -183,18 +148,14 @@ public:
         for (int k = 0; k < 3; k++) {
             std::string col = Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0x6a6a7a)));
             int fo = std::max(0, std::min(2, IntDi(Elem("nemici", k), "forma", k)));
-            for (int r = 0; r < 3; r++) for (int i = 0; i < 2; i++) { Libera(tNem[k][r][i]); tNem[k][r][i] = Dipinto(128, 128, [&](K& c) { DipingiNemico(c, fo, col, r, i, false); }); }
-            Libera(tNemRov[k]); tNemRov[k] = Dipinto(128, 128, [&](K& c) { DipingiNemico(c, fo, col, 0, 0, true); });
+            int sp = fo == 0 ? B_TOPO : fo == 1 ? B_RAGNO : B_SCARABEO; Color cn = ColoreDi(Elem("nemici", k), "colore", Hex(0x6a6a7a)), cr = Hex(0xd83a2a), segno = fo == 1 ? Hex(0xff7a20) : Hex(0xe8a0a0);
+            auto Rosso = [&](float q) { return Color{ (unsigned char)(cn.r + (cr.r - cn.r) * q), (unsigned char)(cn.g + (cr.g - cn.g) * q), (unsigned char)(cn.b + (cr.b - cn.b) * q), 255 }; };
+            for (int r = 0; r < 3; r++) nem[k][r].Bestia(sp, Rosso(r * 0.4f), segno, 1, 6);
+            nemRov[k].Bestia(sp, cn, segno, 8, 6);
         }
         Libera(tMoneta); tMoneta = Dipinto(96, 96, [&](K& c) {
             c.beginPath(); c.arc(48, 48, 36, 0, TAU); c.closePath(); c.fillStyle(rg(36, 34, 4, 44, { "#fff6b0", "#ffd23a", "#c8901a" })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(5); c.stroke();
             Rett(c, 42, 28, 12, 40, 4, "#c8901a", false); Lucido(c, 36, 32, 8, 5);
-        });
-        Libera(tFiammaT); tFiammaT = Dipinto(128, 128, [&](K& c) {
-            Alone(c, 64, 64, 62, "#ff7a1a", 0.6f);
-            c.beginPath(); c.moveTo(64, 8); c.quadraticCurveTo(110, 60, 96, 92); c.quadraticCurveTo(84, 118, 64, 118); c.quadraticCurveTo(42, 118, 32, 92); c.quadraticCurveTo(22, 60, 64, 8); c.closePath();
-            c.fillStyle(rg(64, 90, 4, 56, { "#ffffff", "#ffe060", "#ff6a1a", "#c8201a" })); c.fill();
-            Occhi(c, 64, 84, 14, 6, 0, 0, "#3a0a0a"); Sopracciglia(c, 64, 74, 14, 10, -0.5f, "#3a0a0a");
         });
         Libera(tSoffT); tSoffT = Dipinto(192, 128, [&](K& c) {
             Rett(c, 20, 30, 152, 70, 14, "#8a5a32");
@@ -553,11 +514,11 @@ public:
             if (DisegnaGrafica(Elem("nemici", n.tipo), { n.x, n.y - 40 }, 80, an, tempo, n.dir < 0)) continue;
             if (n.rov > 0 || n.calciato) {
                 float trema = n.rov > 0 && n.rov < 1.5f ? std::sin(tempo * 40) * 4 : 0;
-                arcade::Sprite(tNemRov[k], n.x + trema, n.y - 44, 0.75f, n.calciato ? n.giro : 0);
-            } else arcade::Sprite(tNem[k][n.rabbia][((int)(tempo * 8) + (int)i) % 2], n.x, n.y - 44, 0.75f, 0, t, n.dir < 0);
+                arcade::Sprite(nemRov[k].A(tempo, 10), n.x + trema, n.y - 40, 0.42f, n.calciato ? n.giro : 180);
+            } else arcade::Sprite(nem[k][n.rabbia].A(tempo + i * 0.13f, 12 + 4 * n.rabbia), n.x, n.y - 50, 0.42f, 0, t, n.dir < 0);
         }
         // fiammelle
-        for (auto& f : fiamme) arcade::Sprite(tFiammaT, f.x, f.y0 + std::sin(f.t * 4) * 34, 0.55f, std::sin(f.t * 10) * 10);
+        for (auto& f : fiamme) Fiammata({ f.x, f.y0 + std::sin(f.t * 4) * 34 + 24 }, 22, 58, tempo, 1, f.x * 0.01f, false);
         // eroe
         float sc = AE / 236.0f;
         const char* an = InMorte() ? "colpito" : InFesta() ? "festa" : !aTerra ? "salto" : "corsa|fermo";

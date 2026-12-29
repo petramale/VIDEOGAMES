@@ -4,7 +4,7 @@
 // La cuoca Pepita prepara i tramezzini giganti: camminando sopra uno strato (pane, lattuga, formaggio,
 // pomodoro, prosciutto) lo schiaccia pezzo per pezzo, e quando e' tutto schiacciato cade al piano di sotto
 // (e fa cadere lo strato che trova). In fondo ci sono i piatti: si vince quando tutti i tramezzini sono pronti.
-// Le olive, i cetrioli e i peperoncini la inseguono su e giu' per le scale: una spolverata di farina li
+// I topi, gli scarafaggi e i ragni la inseguono su e giu' per le scale: una spolverata di farina li
 // stordisce, e se uno strato cade loro addosso (o li porta giu' con se') sono punti.
 #include "arcade_sala.h"
 #include "raymath.h"
@@ -21,8 +21,8 @@ struct Strato { int col, tipo, f; float y = 0, vy = 0; bool cade = false, nelPia
 struct Nemico { int tipo = 0; int f = 0; float x = 0; int scala = -1; float t = 0; int dir = 1; float stordito = 0, attesa = 0; bool via = false; float pensa = 0; };
 struct Bonus { float x; int f; float vita; int tipo; };
 
-const char* NOMI_N[3] = { "Oliva", "Cetriolo", "Peperoncino" };
-const char* COL_N[3] = { "#3a4a2a", "#5aa83a", "#e8342a" };
+const char* NOMI_N[3] = { "Topo di dispensa", "Scarafaggio", "Ragno rosso" };
+const char* COL_N[3] = { "#7a6450", "#4a7a3a", "#8a2a1e" };
 const char* STRATI[6] = { "Pane sopra", "Lattuga", "Formaggio", "Pomodoro", "Prosciutto", "Pane sotto" };
 
 class Pepita : public Sala {
@@ -64,9 +64,9 @@ public:
     }
     void AltreCategorie(json& schema, json& pred) const override {
         schema.push_back(Categoria("nemici", "Nemici", true,
-                                   "I nemici della cucina (i primi tre sono quelli contati nei livelli). Forma: oliva, cetriolo, peperoncino. "
+                                   "I nemici della cucina (i primi tre sono quelli contati nei livelli). Forma: topo, scarafaggio, ragno. "
                                    "Furbizia = quanto spesso scelgono la strada giusta per raggiungere Pepita.",
-                                   json::array({ Tx("nome", "Nome"), Gr(), Cn("colore", "Colore"), Sc("forma", "Forma", { "Oliva", "Cetriolo", "Peperoncino" }),
+                                   json::array({ Tx("nome", "Nome"), Gr(), Cn("colore", "Colore"), Sc("forma", "Forma", { "Topo di dispensa", "Scarafaggio", "Ragno rosso" }),
                                                  N("velocita", "Velocita' (%)", 30, 250, 5), N("furbizia", "Furbizia (%)", 0, 100, 5) }),
                                    1, 6, "Nemico"));
         json s = json::array();
@@ -114,7 +114,8 @@ public:
     // Pepita
     int fE = 0, scalaE = -1; float ex = 960, st = 0; int vista = 1; float padX = 0, padY = 0, tPasso = 0;
     static constexpr float LS = 240, X0 = 150, X1 = 1770;   // larghezza di uno strato; estremi dei piani
-    Texture2D tCorsa[8]{}, tFermo{}, tSale[2]{}, tColpo{}, tColpito{}, tFesta{}, tNem[3][2]{}, tStord[3]{}, tStrato[6]{}, tPiatto{}, tBon[3]{};
+    Moviola nem[3], nemStord[3];
+    Texture2D tCorsa[8]{}, tFermo{}, tSale[2]{}, tColpo{}, tColpito{}, tFesta{}, tStrato[6]{}, tPiatto{}, tBon[3]{};
     std::string firma;
 
     // ---------------- grafica ----------------
@@ -124,29 +125,6 @@ public:
         p.maglia = Esa(ColoreDi(Gen(), "maglia", Hex(0xe85a8a))); p.salopette = Esa(ColoreDi(Gen(), "grembiule", Hex(0xffffff)));
         p.stileCapelli = 1; p.capelli = "#3a2010"; p.ciglia = true; p.occhi = "#5a3a1a"; p.pelle = "#e8b088"; p.pantaloni = "#3a3a5a";
         return p;
-    }
-    static void DipingiNemico(K& c, int forma, const std::string& col, int fo, bool stord) {
-        Ovale(c, 64, 122, 30, 5, "rgba(0,0,0,0.25)", 0, false);
-        float z = fo ? 6.0f : -6.0f;
-        Arto(c, 52, 100, 48 - z, 120, 7, OL); Arto(c, 76, 100, 80 + z, 120, 7, OL);
-        Ovale(c, 46 - z, 122, 10, 5, "#2a2a2a"); Ovale(c, 82 + z, 122, 10, 5, "#2a2a2a");
-        if (forma == 0) {   // oliva
-            Ovale(c, 64, 68, 34, 42, col);
-            Tondo(c, 64, 34, 9, "#d84a3a");
-            Lucido(c, 50, 54, 8, 14, -0.3f, 0.5f);
-        } else if (forma == 1) {   // cetriolo
-            c.beginPath(); c.moveTo(48, 10); c.quadraticCurveTo(92, 10, 88, 60); c.quadraticCurveTo(86, 108, 64, 110); c.quadraticCurveTo(40, 108, 40, 60); c.quadraticCurveTo(38, 14, 48, 10); c.closePath();
-            c.fillStyle(lg(40, 0, 90, 0, { sh(col, 0.2f), col, sh(col, -0.3f) })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(5); c.stroke();
-            for (int i = 0; i < 6; i++) Tondo(c, 50.0f + (i % 2) * 22, 30.0f + i * 12, 3, sh(col, 0.4f), false);
-        } else {   // peperoncino
-            c.beginPath(); c.moveTo(44, 26); c.quadraticCurveTo(96, 20, 86, 70); c.quadraticCurveTo(76, 112, 56, 116); c.quadraticCurveTo(62, 80, 40, 40); c.closePath();
-            c.fillStyle(lg(40, 0, 90, 0, { sh(col, 0.3f), col, sh(col, -0.3f) })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(5); c.stroke();
-            Poli(c, { 46, 28, 60, 8, 70, 24 }, "#3a9a3a");
-            Lucido(c, 72, 50, 6, 14, 0.3f, 0.5f);
-        }
-        if (stord) { Linea(c, 50, 56, 60, 66, 4, OL); Linea(c, 60, 56, 50, 66, 4, OL); Linea(c, 68, 56, 78, 66, 4, OL); Linea(c, 78, 56, 68, 66, 4, OL); }
-        else { Occhi(c, 64, 62, 14, 8, 0, 0.2f, "#1a1a1a"); Sopracciglia(c, 64, 50, 14, 10, 0.5f, OL); }
-        Bocca(c, 64, 84, 14, stord ? 1 : 2);
     }
     static void DipingiStrato(K& c, int tipo) {   // 256 x 64
         switch (tipo) {
@@ -180,8 +158,8 @@ public:
         for (int k = 0; k < 3; k++) {
             std::string col = Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0x3a4a2a)));
             int fo = std::max(0, std::min(2, IntDi(Elem("nemici", k), "forma", k)));
-            for (int i = 0; i < 2; i++) { Libera(tNem[k][i]); tNem[k][i] = Dipinto(128, 128, [&](K& c) { DipingiNemico(c, fo, col, i, false); }); }
-            Libera(tStord[k]); tStord[k] = Dipinto(128, 128, [&](K& c) { DipingiNemico(c, fo, col, 0, true); });
+            int sp = fo == 0 ? B_TOPO : fo == 1 ? B_SCARABEO : B_RAGNO; Color cn = ColoreDi(Elem("nemici", k), "colore", ColoreDi(json{ { "c", COL_N[k] } }, "c", WHITE)), segno = fo == 2 ? Hex(0xffb030) : Hex(0xe8a0a0);
+            nem[k].Bestia(sp, cn, segno, 1); nemStord[k].Bestia(sp, cn, segno, 8, 6);
         }
         for (int k = 0; k < 6; k++) { Libera(tStrato[k]); tStrato[k] = Dipinto(256, 64, [&](K& c) { DipingiStrato(c, k); }); }
         Libera(tPiatto); tPiatto = Dipinto(320, 64, [&](K& c) {
@@ -555,7 +533,7 @@ public:
             int k = std::min(2, n.tipo);
             float a = n.attesa > 0 ? 0.35f : 1.0f;
             if (DisegnaGrafica(Elem("nemici", n.tipo), { n.x, y - 50 }, 90, n.stordito > 0 ? "colpito" : "corsa|fermo", tempo, n.dir < 0)) continue;
-            arcade::Sprite(n.stordito > 0 ? tStord[k] : tNem[k][((int)(tempo * 8) + (int)i) % 2], n.x, y - 56, 0.8f, 0, Color{ 255, 255, 255, (unsigned char)(255 * a) }, n.dir < 0);
+            arcade::Sprite(n.stordito > 0 ? nemStord[k].A(tempo, 9) : nem[k].A(tempo + i * 0.13f, 12), n.x, y - (n.stordito > 0 ? 46 : 54), 0.45f, n.stordito > 0 ? 180.0f : 0.0f, Color{ 255, 255, 255, (unsigned char)(255 * a) }, n.dir < 0);
         }
         // nuvola di farina
         if (tFarina > 0) for (int i = 0; i < 5; i++) DrawCircleV({ ex + vista * (40 + i * 24), YPos(fE, scalaE, st) - 56 + std::sin(i * 2.0f) * 10 }, 22 + i * 3, Hex(0xffffff, (unsigned char)(200 * tFarina / 0.45f)));

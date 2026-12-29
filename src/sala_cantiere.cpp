@@ -129,7 +129,8 @@ public:
     float xPiatt = 960;                         // la piattaforma di Micio sopra l'ultima trave
     bool arrivata = false;
     Texture2D tCorsa[8]{}, tFermo{}, tSaltoT{}, tSale[2]{}, tColpo[2]{}, tColpito{}, tFesta{};
-    Texture2D tOrsoT[2]{}, tTubo[6]{}, tScint[2]{}, tBidone{}, tMicio{}, tChiaveT{};
+    Moviola micio, orsoFermo, orsoLancia, orsoUrla;
+    Texture2D tTubo[6]{}, tBidone{}, tChiaveT{};
     std::string firma;
 
     // ---------------- grafica ----------------
@@ -140,29 +141,6 @@ public:
         p.stileCapelli = 1; p.capelli = "#c0602a"; p.ciglia = true; p.occhi = "#2a8a3a"; p.scarpe = "#7a4a2a";
         if (martello) p.oggetto = "martello";
         return p;
-    }
-    static void DipingiOrso(K& c, int fo) {
-        std::string pel = "#8a5a32";
-        Ovale(c, 128, 244, 90, 10, "rgba(0,0,0,0.3)", 0, false);
-        float b = fo ? -26.0f : 0.0f;   // braccia alzate (si batte il petto) o giu'
-        Ovale(c, 84, 226, 30, 16, sh(pel, -0.2f)); Ovale(c, 172, 226, 30, 16, sh(pel, -0.2f));
-        Ovale(c, 128, 168, 76, 72, pel);
-        Ovale(c, 128, 178, 46, 46, "#d8b088");
-        // gilet da cantiere arancione
-        c.beginPath(); c.moveTo(62, 130); c.quadraticCurveTo(70, 220, 92, 232); c.lineTo(100, 140); c.closePath(); c.fillStyle(V("#ff8a2a")); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(4); c.stroke();
-        c.beginPath(); c.moveTo(194, 130); c.quadraticCurveTo(186, 220, 164, 232); c.lineTo(156, 140); c.closePath(); c.fillStyle(V("#ff8a2a")); c.fill(); c.stroke();
-        Linea(c, 70, 186, 96, 186, 6, "#f0f0f0"); Linea(c, 160, 186, 186, 186, 6, "#f0f0f0");
-        Arto(c, 66, 140, 40, 120 + b * 2, 30, pel); Arto(c, 190, 140, 216, 120 + b * 2, 30, pel);
-        Tondo(c, 40, 116 + b * 2, 20, sh(pel, -0.15f)); Tondo(c, 216, 116 + b * 2, 20, sh(pel, -0.15f));
-        // testa
-        Tondo(c, 82, 50, 20, pel); Tondo(c, 174, 50, 20, pel); Tondo(c, 82, 50, 10, "#d8a078", false); Tondo(c, 174, 50, 10, "#d8a078", false);
-        Ovale(c, 128, 84, 58, 50, pel);
-        Ovale(c, 128, 104, 30, 22, "#d8b088");
-        Tondo(c, 128, 94, 9, "#2a1a1a");
-        Occhi(c, 128, 72, 24, 9, 0, 0.3f, "#3a2a1a");
-        Sopracciglia(c, 128, 58, 24, 18, 0.35f, "#3a2210");
-        Bocca(c, 128, 114, 22, 2);
-        Lucido(c, 96, 140, 18, 10, -0.5f, 0.3f);
     }
     static void DipingiTubo(K& c, const std::string& col, bool rotto) {
         if (rotto) {
@@ -175,14 +153,6 @@ public:
         Tondo(c, 64, 64, 22, "#1e1e26");
         for (int i = 0; i < 6; i++) { float a = i * TAU / 6; Tondo(c, 64 + std::cos(a) * 44, 64 + std::sin(a) * 44, 4, sh(col, -0.5f), false); }
         Lucido(c, 44, 36, 14, 7, -0.7f, 0.5f);
-    }
-    static void DipingiScintilla(K& c, int fo) {
-        Alone(c, 64, 64, 60, "#ffb030", 0.6f);
-        float s = fo ? 1.1f : 0.95f;
-        c.beginPath(); c.moveTo(64, 10 * s); c.quadraticCurveTo(100, 50, 96, 80); c.quadraticCurveTo(90, 112, 64, 112); c.quadraticCurveTo(36, 112, 32, 80); c.quadraticCurveTo(30, 50, 64, 10 * s); c.closePath();
-        c.fillStyle(rg(64, 80, 4, 50, { "#fff8c0", "#ffd040", "#ff6a1a" })); c.fill(); c.strokeStyle(V("#b8300a")); c.lineWidth(4); c.stroke();
-        Occhi(c, 64, 78, 14, 7, 0, 0, "#3a1a0a");
-        Bocca(c, 64, 96, 12, 1);
     }
     void PreparaGrafica() override {
         std::string f = Esa(ColoreDi(Gen(), "maglia", Hex(0x3ad0a0))) + Esa(ColoreDi(Gen(), "salopette", Hex(0xffab45))) + Esa(ColoreDi(Gen(), "casco", Hex(0xf2c12e)));
@@ -198,28 +168,17 @@ public:
         for (int i = 0; i < 2; i++) { Libera(tColpo[i]); tColpo[i] = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, pm, 6, i * 0.5f); }); }
         Libera(tColpito); tColpito = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, p, 3, 0.5f); });
         Libera(tFesta); tFesta = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, p, 4, 0.5f); });
-        for (int i = 0; i < 2; i++) { Libera(tOrsoT[i]); tOrsoT[i] = Dipinto(256, 256, [&](K& c) { DipingiOrso(c, i); }); }
+        { Color mo = ColoreDi(Gen(), "orso", Hex(0x7a4a2a)), mu = Hex(0xd8b080); orsoFermo.Bestia(B_ORSO, mo, mu, 0); orsoLancia.Bestia(B_ORSO, mo, mu, 6); orsoUrla.Bestia(B_ORSO, mo, mu, 9); }
         for (int k = 0; k < 6; k++) {
             std::string col = k < nt ? Esa(ColoreDi(Elem("tubi", k), "colore", Hex(0xa8b0c0))) : std::string("#a8b0c0");
             Libera(tTubo[k]); tTubo[k] = Dipinto(128, 128, [&](K& c) { DipingiTubo(c, col, false); });
         }
-        for (int i = 0; i < 2; i++) { Libera(tScint[i]); tScint[i] = Dipinto(128, 128, [&](K& c) { DipingiScintilla(c, i); }); }
+        micio.Bestia(B_GATTO, Hex(0xd88a3a), Hex(0x8a4a1a), 10, 6);
         Libera(tBidone); tBidone = Dipinto(128, 160, [&](K& c) {
             Rett(c, 20, 40, 88, 112, 10, "#3a5ab0");
             for (int i = 0; i < 2; i++) Rett(c, 16, 64.0f + i * 44, 96, 10, 4, "#2a3a80");
             Rett(c, 34, 80, 60, 26, 4, "#f0f0f0"); Linea(c, 44, 93, 84, 93, 4, "#d8342a");
             Lucido(c, 40, 70, 8, 30, 0, 0.35f);
-        });
-        Libera(tMicio); tMicio = Dipinto(128, 128, [&](K& c) {
-            Ovale(c, 64, 120, 34, 6, "rgba(0,0,0,0.3)", 0, false);
-            Curva(c, 88, 100, 120, 80, 108, 50, 10, "#f0a050");
-            Ovale(c, 64, 96, 30, 24, "#f0a050");
-            Poli(c, { 36, 50, 40, 14, 60, 40 }, "#f0a050"); Poli(c, { 92, 50, 88, 14, 68, 40 }, "#f0a050");
-            Tondo(c, 64, 58, 30, "#f0a050");
-            Linea(c, 50, 36, 54, 48, 4, "#c0702a"); Linea(c, 64, 32, 64, 46, 4, "#c0702a"); Linea(c, 78, 36, 74, 48, 4, "#c0702a");
-            Occhi(c, 64, 58, 13, 7, 0, 0, "#3ab04a");
-            Tondo(c, 64, 70, 4, "#e85a7a", false);
-            Linea(c, 30, 66, 48, 70, 2, OL); Linea(c, 98, 66, 80, 70, 2, OL);
         });
         Libera(tChiaveT); tChiaveT = Dipinto(128, 128, [&](K& c) {
             Alone(c, 64, 64, 60, "#ffe060", 0.4f);
@@ -568,17 +527,17 @@ public:
         materia::Scala(xPiatt, yp + 22, YT(T - 1, xPiatt), 45, Hex(0xd8c090));
         materia::Ombra({ xPiatt - 110, yp + 6, 220, 20 }, 0.35f, 16);
         materia::Lastra(materia::METALLO, { xPiatt - 110, yp, 220, 24 }, trv, { 40, 30 }, 0.6f, 5);
-        arcade::Sprite(tMicio, xPiatt + 50, yp - 46 + std::sin(tempo * 5) * 3, 0.8f);
+        arcade::Sprite(micio.A(tempo, 8), xPiatt + 50, yp - 46, 0.42f, 0, WHITE, true);
         if (((int)(tempo * 2)) % 2 == 0 && InGioco()) Scritta("AIUTO!", xPiatt + 50, yp - 120, 30, Hex(0xffffff), 0);
         // il bidone in fondo
         float xb0 = dirT[0] < 0 ? xa[0] + 40 : xb[0] - 40;
         arcade::Sprite(tBidone, xb0, YT(0, xb0) - 80, 0.9f);
-        for (int i = 0; i < 4; i++) { float f = std::sin(tempo * 9 + i) * 8; DrawCircleV({ xb0 - 24 + i * 16, YT(0, xb0) - 150 - std::fabs(f) }, 12 + f * 0.4f, Hex(i % 2 ? 0xffd040 : 0xff7a1a, 220)); }
+        Fiammata({ xb0, YT(0, xb0) - 136 }, 34, 90, tempo);
         Bagliore(xb0, YT(0, xb0) - 150, 70, Hex(0xff9a30, 140));
         // l'orso Brontolo
         float xo = xa[T - 1] + 80;
-        float so = std::min(0.8f, hT * 1.05f / 256.0f);
-        arcade::Sprite(tOrsoT[tOrso > 0 || ((int)(tempo * 1.5f)) % 4 == 0 ? 1 : 0], xo, YT(T - 1, xo) - 120 * so, so);
+        float so = std::min(1.0f, hT * 1.35f / 256.0f);
+        arcade::Sprite(tOrso > 0 ? orsoLancia.A(tempo, 14) : std::fmod(tempo, 5.0f) < 1.1f ? orsoUrla.A(tempo, 9) : orsoFermo.A(tempo, 6), xo, YT(T - 1, xo) - 120 * so, so);
         // chiavi inglesi
         for (auto& c : chiavi) if (!c.presa) arcade::Sprite(tChiaveT, c.x, YT(c.trave, c.x) - 52 + std::sin(tempo * 4 + c.x) * 5, 0.55f);
         // tubi
@@ -592,7 +551,7 @@ public:
             const Scintilla& s = scintille[i];
             Vector2 q = PosScint(s);
             float a = s.nasce > 0 ? 1 - s.nasce / 0.6f : 1;
-            arcade::Sprite(tScint[((int)(tempo * 10) + (int)i) % 2], q.x, q.y, 0.5f * a);
+            Fiammata({ q.x, q.y + 26 }, 22 * a, 58 * a, tempo, a, i * 1.7f, false);
         }
         // Rita
         Vector2 pe = PosEroe();

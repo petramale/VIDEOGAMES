@@ -1,9 +1,9 @@
 // CUCCIOLO LIANA - liane, rami e frutti che cadono (genere delle arrampicate sulle liane, 1982).
 // Gioco originale di Mario Petramale - Elvantis.
 //
-// Gracchio, il corvo pasticcione, ha chiuso Mamma Koala in una gabbia in cima alla foresta. Il piccolo Liana
+// Gracchio, il corvo pasticcione, ha chiuso la mamma in una gabbia in cima alla foresta. Liana, ragazza della giungla,
 // si arrampica sulle liane (con due liane insieme sale piu' in fretta), salta da una liana all'altra e sui
-// rami, e arriva alla chiave della gabbia. Gracchio manda giu' i granchi di pietra lungo le liane e gli uccelli
+// rami, e arriva alla chiave della gabbia. Gracchio manda giu' i ragni lungo le liane e gli uccelli
 // becchini attraversano il cielo: toccando un frutto lo si fa cadere, e il frutto spazza via chi sta sotto.
 #include "arcade_sala.h"
 #include "raymath.h"
@@ -21,26 +21,26 @@ struct Granchio { int tipo = 0; int liana = -1; float x = 0, y = 0; int v = 1; f
 struct Uccello { int tipo = 0; float x, y, y0, dir, t = 0; bool tuffo = false; float vy = 0; };
 struct Frutto { int liana; float y; int tipo; bool cade = false, via = false; float vy = 0, x = 0; int catena = 0; };
 
-const char* NOMI_N[3] = { "Granchio blu", "Granchio rosso", "Becchino" };
-const char* COL_N[3] = { "#5a8ad8", "#d84a3a", "#e870b0" };
+const char* NOMI_N[3] = { "Ragno azzurro", "Ragno rosso", "Becco di ferro" };
+const char* COL_N[3] = { "#35507e", "#7e2a20", "#8a5a30" };
 
 class LianaGioco : public Sala {
 public:
     const char* Nome() const override { return "liana"; }
-    std::string Titolo() const override { return "Cucciolo Liana"; }
+    std::string Titolo() const override { return "Liana della Giungla"; }
     std::string NomeEroe() const override { return "Liana"; }
-    const char* Missione() const override { return "Arrampicati fino alla chiave e libera Mamma Koala!"; }
+    const char* Missione() const override { return "Arrampicati fino alla chiave e libera la mamma!"; }
     std::vector<std::string> Aiuto() const override {
         return { "Su / giu': sali e scendi le liane (con due liane insieme vai piu' veloce)",
                  "Destra / sinistra sulla liana: passi a quella vicina; Spazio / A / clic: salti di lato (dove guardi)",
                  "Sui rami cammini e salti. Non cadere nel fiume!",
-                 "Tocca un frutto: cade giu' e spazza via granchi e uccelli che trova" };
+                 "Tocca un frutto: cade giu' e spazza via ragni e uccelli che trova" };
     }
     json GeneralePredefinito() const override {
-        return { { "pelo", "#9aa0b0" }, { "sciarpa", "#e8443a" }, { "velocitaEroe", 260 }, { "arrampica", 150 }, { "puntiFrutto", 400 }, { "puntiSalto", 0 } };
+        return { { "pelo", "#4a2a18" }, { "vestito", "#4a8a3a" }, { "sciarpa", "#e8443a" }, { "velocitaEroe", 260 }, { "arrampica", 150 }, { "puntiFrutto", 400 }, { "puntiSalto", 0 } };
     }
     json CampiGenerale() const override {
-        return json::array({ Cn("pelo", "Colore del pelo"), Cn("sciarpa", "Colore della sciarpa"), N("velocitaEroe", "Velocita' sui rami (pixel al secondo)", 100, 500, 5),
+        return json::array({ Cn("pelo", "Colore dei capelli"), Cn("vestito", "Colore del vestito"), Cn("sciarpa", "Colore della sciarpa"), N("velocitaEroe", "Velocita' sui rami (pixel al secondo)", 100, 500, 5),
                              N("arrampica", "Velocita' sulle liane", 60, 400, 5), N("puntiFrutto", "Punti per un nemico colpito dal frutto (poi raddoppiano)", 0, 5000, 10) });
     }
     json LivelliPredefiniti() const override {
@@ -56,12 +56,12 @@ public:
     }
     json CampiLivello() const override {
         return json::array({ N("pianta", "Pianta della foresta (0 = nuova ogni partita)", 0, 99999, 1), N("liane", "Liane", 6, 16, 1), N("rami", "Rami", 0, 8, 1),
-                             N("frutti", "Frutti sulle liane", 0, 10, 1), N("granchi", "Granchi in gioco insieme", 0, 10, 1), N("uccelli", "Uccelli in gioco insieme", 0, 6, 1),
+                             N("frutti", "Frutti sulle liane", 0, 10, 1), N("granchi", "Ragni in gioco insieme", 0, 10, 1), N("uccelli", "Uccelli in gioco insieme", 0, 6, 1),
                              N("arrivi", "Secondi fra un nemico e l'altro", 0.5, 10, 0.1, "%.1f"), N("velNemici", "Velocita' dei nemici", 40, 400, 5), Cn("cielo", "Colore del cielo") });
     }
     void AltreCategorie(json& schema, json& pred) const override {
         schema.push_back(Categoria("nemici", "Nemici", true,
-                                   "I nemici di Gracchio. Scende e risale = granchio che fa su e giu' per la liana; Scende e cade = granchio che in fondo si butta; "
+                                   "I nemici di Gracchio. Scende e risale = ragno che fa su e giu' per la liana; Scende e cade = ragno che in fondo si butta; "
                                    "Vola = uccello che attraversa il cielo; Vola e si tuffa = uccello che piomba su Liana.",
                                    json::array({ Tx("nome", "Nome"), Gr(), Cn("colore", "Colore"), Sc("comportamento", "Comportamento", { "Scende e risale", "Scende e cade", "Vola", "Vola e si tuffa" }),
                                                  N("velocita", "Velocita' (%)", 30, 250, 5) }),
@@ -109,106 +109,36 @@ public:
     float ex = 200, ey = 990, vx = 0, vy = 0;
     int lianaE = -1, ramoE = -1, vista = 1;
     float tArrivo = 2, tGracchio = 0, tAcqua = 0, padX = 0, tPresa = 0;
-    Texture2D tKoala[6]{}, tMamma{}, tGabbia{}, tCorvo[2]{}, tGranchio[3][2]{}, tUccello[3][2]{}, tFrutto[3]{}, tChiaveT{};
+    Moviola corre, ferma, sale, salta, colpita, festa, gracchio, gracchioFermo, ragno[3], uccello[3];
+    int LuogoSala() const override { return amb::STAGNO; }
+    float OcchioSala() const override { return (ex - 960) / 960 * 0.7f; }
+    float VeloSala() const override { return 0.35f; }
+    Texture2D tMamma{}, tGabbia{}, tChiaveT{};
     std::string firma;
 
     // ---------------- grafica ----------------
     // anim: 0 fermo, 1-2 corsa, 3 sale (di schiena), 4 sale 2, 5 salto
-    static void DipingiKoala(K& c, const std::string& pelo, const std::string& sciarpa, int an, bool mamma) {
-        Ovale(c, 128, 246, 56, 8, "rgba(0,0,0,0.25)", 0, false);
-        std::string chiaro = sh(pelo, 0.35f), scuro = sh(pelo, -0.3f);
-        if (an == 3 || an == 4) {   // di schiena, abbracciato alla liana
-            float z = an == 3 ? 12.0f : -12.0f;
-            Arto(c, 96, 120, 114, 60 + z, 22, pelo); Arto(c, 160, 120, 142, 60 - z, 22, pelo);
-            Arto(c, 100, 200, 116, 236 - z, 24, pelo); Arto(c, 156, 200, 140, 236 + z, 24, pelo);
-            Ovale(c, 128, 160, 48, 58, pelo);
-            Ovale(c, 128, 94, 46, 40, pelo);
-            Tondo(c, 82, 74, 26, pelo); Tondo(c, 174, 74, 26, pelo);
-            Tondo(c, 82, 74, 14, chiaro, false); Tondo(c, 174, 74, 14, chiaro, false);
-            Rett(c, 92, 122, 72, 16, 8, sciarpa);
-            return;
-        }
-        float z = an == 1 ? 10.0f : an == 2 ? -10.0f : 0.0f;
-        // piedi e gambe
-        Ovale(c, 104 + z, 232, 22, 12, scuro); Ovale(c, 156 - z, 232, 22, 12, scuro);
-        // corpo
-        Ovale(c, 128, 180, 50, 52, pelo);
-        Ovale(c, 128, 190, 30, 34, chiaro);
-        if (mamma) { Ovale(c, 128, 196, 18, 16, sh(pelo, 0.2f)); }
-        // braccia
-        if (an == 5) { Arto(c, 86, 160, 62, 108, 20, pelo); Arto(c, 170, 160, 194, 108, 20, pelo); }
-        else { Arto(c, 84, 166, 72 - z * 0.5f, 210, 20, pelo); Arto(c, 172, 166, 184 + z * 0.5f, 210, 20, pelo); }
-        // sciarpa
-        if (!sciarpa.empty()) { Rett(c, 90, 128, 76, 18, 9, sciarpa); Poli(c, { 150, 140, 168, 174, 150, 170 }, sciarpa); }
-        // testa
-        Tondo(c, 70, 66, 34, pelo); Tondo(c, 186, 66, 34, pelo);
-        Tondo(c, 72, 68, 20, chiaro, false); Tondo(c, 184, 68, 20, chiaro, false);
-        Ovale(c, 128, 88, 56, 48, pelo);
-        Ovale(c, 128, 102, 16, 20, "#2a2a32");
-        Lucido(c, 122, 94, 5, 7, -0.3f, 0.6f);
-        Occhi(c, 128, 80, 28, 10, 0.2f, 0, "#3a2a1a");
-        Bocca(c, 128, 126, 14, 0);
-        Lucido(c, 96, 60, 14, 8, -0.5f, 0.3f);
-    }
-    static void DipingiGranchio(K& c, const std::string& col, int fo) {
-        std::string pietra = "#9a9890";
-        float a = fo ? 0.35f : 0.0f;
-        for (int s : { -1, 1 }) {
-            for (int i = 0; i < 3; i++) Arto(c, 64 + s * 30, 78 + i * 10, 64 + s * (54 + i * 4), 100 + i * 10 + (fo ? 4 : -4) * s, 6, sh(col, -0.2f));
-            // chela a tenaglia
-            float cx = 64 + s * 44, cy = 40;
-            Arto(c, 64 + s * 26, 64, cx, cy + 10, 9, col);
-            c.beginPath(); c.moveTo(cx, cy + 6); c.lineTo(cx + s * 22 * std::cos(a), cy - 18 - a * 10); c.lineTo(cx + s * 8, cy + 2); c.lineTo(cx + s * 24, cy + 10 + a * 12); c.closePath();
-            c.fillStyle(V(col)); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(4); c.stroke();
-        }
-        Ovale(c, 64, 76, 40, 28, pietra);
-        Ovale(c, 64, 84, 30, 14, col, 0, false);
-        for (int i = 0; i < 4; i++) Tondo(c, 46.0f + i * 12, 66.0f + (i % 2) * 6, 3, sh(pietra, -0.3f), false);
-        Linea(c, 52, 52, 48, 38, 4, OL); Linea(c, 76, 52, 80, 38, 4, OL);
-        Tondo(c, 48, 36, 7, "#ffffff"); Tondo(c, 80, 36, 7, "#ffffff"); Tondo(c, 49, 37, 3.5f, "#1a1a1a", false); Tondo(c, 79, 37, 3.5f, "#1a1a1a", false);
-    }
-    static void DipingiUccello(K& c, const std::string& col, int fo) {
-        Ovale(c, 64, 70, 36, 24, col);
-        Ovale(c, 72, 76, 20, 12, sh(col, 0.4f), 0, false);
-        float ala = fo ? -36.0f : 18.0f;
-        Poli(c, { 50, 64, 30, 64 + ala, 78, 62 }, sh(col, -0.2f));
-        Tondo(c, 96, 56, 18, col);
-        Poli(c, { 110, 54, 128, 62, 110, 66 }, "#ffb020");
-        Occhi(c, 100, 52, 0, 6, 0.5f, 0, "#1a1a1a");
-        Sopracciglia(c, 100, 44, 0, 10, 0.5f, "#2a1a2a");
-        Poli(c, { 30, 66, 6, 56, 10, 78 }, sh(col, -0.3f));
-    }
-    static void DipingiFrutto(K& c, int k) {
-        switch (k) {
-        case 0: Tondo(c, 64, 74, 36, "#e8342a"); Lucido(c, 50, 60, 10, 6); Arto(c, 64, 40, 70, 22, 5, "#6a4a2a"); Ovale(c, 82, 28, 14, 7, "#5ac84a", 0.5f); break;   // mela
-        case 1: c.beginPath(); c.moveTo(30, 30); c.quadraticCurveTo(40, 110, 110, 90); c.quadraticCurveTo(60, 80, 46, 24); c.closePath(); c.fillStyle(V("#ffd83a")); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(5); c.stroke(); break;   // banana
-        default: for (int i = 0; i < 6; i++) Tondo(c, 50.0f + (i % 3) * 14, 60.0f + (i / 3) * 18 + (i % 3 == 1 ? 6 : 0), 13, "#8a3ad8"); Arto(c, 64, 34, 64, 48, 5, "#6a4a2a"); break;   // uva
-        }
-    }
     void PreparaGrafica() override {
-        std::string pelo = Esa(ColoreDi(Gen(), "pelo", Hex(0x9aa0b0))), sc = Esa(ColoreDi(Gen(), "sciarpa", Hex(0xe8443a)));
-        std::string f = pelo + sc;
+        Persona p; p.capelli = Esa(ColoreDi(Gen(), "pelo", Hex(0x4a2a18))); p.sciarpa = Esa(ColoreDi(Gen(), "sciarpa", Hex(0xe8443a))); p.maglia = Esa(ColoreDi(Gen(), "vestito", Hex(0x4a8a3a)));
+        p.pelle = "#d89a6c"; p.stileCapelli = 1; p.ciglia = true; p.gambeNude = true; p.braccia_nude = true; p.cintura = "#6a4426"; p.scarpe = "#7a5232";
+        std::string f = p.capelli + p.sciarpa + p.maglia;
         for (int k = 0; k < 3; k++) f += Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0x5a8ad8)));
         if (f == firma && tChiaveT.id) return;
         firma = f;
-        for (int a = 0; a < 6; a++) { Libera(tKoala[a]); tKoala[a] = Dipinto(256, 256, [&](K& c) { DipingiKoala(c, pelo, sc, a, false); }); }
-        Libera(tMamma); tMamma = Dipinto(256, 256, [&](K& c) { DipingiKoala(c, "#8a90a0", "", 0, true); });
+        corre.Gente(p, 1); ferma.Gente(p, 0, 6); sale.Gente(p, 5, 6); salta.Gente(p, 2, 1); colpita.Gente(p, 3, 4); festa.Gente(p, 4, 6);
+        Persona ma = p; ma.sciarpa = ""; ma.maglia = "#8a5a8a"; ma.stileCapelli = 2; ma.capelli = sh(p.capelli, 0.2f);
+        Libera(tMamma); tMamma = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, ma, 0, 0); });
         Libera(tGabbia); tGabbia = Dipinto(256, 256, [&](K& c) {
             for (int i = 0; i < 8; i++) Rett(c, 24.0f + i * 29, 30, 8, 210, 3, "#7a6a5a");
             Rett(c, 14, 20, 228, 16, 6, "#5a4a3a"); Rett(c, 14, 234, 228, 16, 6, "#5a4a3a");
             Tondo(c, 128, 140, 14, "#ffd23a");
         });
-        for (int i = 0; i < 2; i++) { Libera(tCorvo[i]); tCorvo[i] = Dipinto(128, 128, [&](K& c) { DipingiUccello(c, "#2a2a3a", i); Rett(c, 84, 26, 26, 14, 4, "#d84a3a"); }); }
+        gracchio.Bestia(B_CORVO, Hex(0x22222e), Hex(0xd8a030), 1); gracchioFermo.Bestia(B_CORVO, Hex(0x22222e), Hex(0xd8a030), 0, 6);
         for (int k = 0; k < 3; k++) {
-            std::string col = Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0x5a8ad8)));
-            int comp = IntDi(Elem("nemici", k), "comportamento", k == 2 ? 3 : k);
-            for (int i = 0; i < 2; i++) {
-                Libera(tGranchio[k][i]); tGranchio[k][i] = Dipinto(128, 128, [&](K& c) { DipingiGranchio(c, col, i); });
-                Libera(tUccello[k][i]); tUccello[k][i] = Dipinto(128, 128, [&](K& c) { DipingiUccello(c, col, i); });
-            }
-            (void)comp;
+            Color cn = ColoreDi(Elem("nemici", k), "colore", Hex(0x35507e));
+            ragno[k].Bestia(B_RAGNO, cn, Hex(0xf0d060), 1); uccello[k].Bestia(B_CORVO, cn, Hex(0xe0a030), 1);
         }
-        for (int k = 0; k < 3; k++) { Libera(tFrutto[k]); tFrutto[k] = Dipinto(128, 128, [&](K& c) { DipingiFrutto(c, k); }); }
+        
         Libera(tChiaveT); tChiaveT = Dipinto(128, 128, [&](K& c) {
             Alone(c, 64, 64, 60, "#ffe060", 0.5f);
             c.beginPath(); c.arc(40, 64, 22, 0, TAU); c.closePath(); c.fillStyle(V("#ffd23a")); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(5); c.stroke();
@@ -510,9 +440,9 @@ public:
         // liane
         for (auto& l : liane) {
             for (float y = l.y1; y < l.y2; y += 16) {
-                float w = std::sin(y * 0.05f + l.x) * 3;
-                DrawLineEx({ l.x + w, y }, { l.x - w, y + 16 }, 7, Hex(0x4a8a2a));
-                if (((int)(y / 16)) % 4 == 0) DrawEllipse((int)(l.x + 10), (int)y + 8, 10, 5, Hex(0x6ac84a));
+                float w = std::sin(y * 0.021f + l.x) * 4, w2 = std::sin((y + 16) * 0.021f + l.x) * 4;
+                materia::Asta({ l.x + w, y }, { l.x + w2, std::min(l.y2, y + 17) }, 11, Hex(0x5a7a34)); materia::Asta({ l.x - w * 0.8f, y }, { l.x - w2 * 0.8f, std::min(l.y2, y + 17) }, 6, Hex(0x7a9a44));
+                int q = (int)((y - l.y1) / 16); if (q % 4 == 1) { float d = (q / 4) % 2 ? 1.0f : -1.0f, o = std::sin(tempo * 1.3f + y) * 5; for (int h = 0; h < 2; h++) DrawTriangle({ l.x + d * 4, y + 6 }, h ? Vector2{ l.x + d * 34, y + 14 + o } : (d > 0 ? Vector2{ l.x + 18, y + 20 } : Vector2{ l.x - 16, y - 2 }), h ? (d > 0 ? Vector2{ l.x + 16, y - 2 } : Vector2{ l.x - 18, y + 20 }) : Vector2{ l.x + d * 34, y + 14 + o }, h ? Hex(0x5a9a3a) : Hex(0x3a7428)); }
             }
             DrawCircleV({ l.x, l.y2 }, 6, Hex(0x3a7a2a));
         }
@@ -520,48 +450,44 @@ public:
         for (size_t k = 0; k < rami.size(); k++) {
             const Ramo& rm = rami[k];
             bool riva = k == 0;
-            Color c = riva ? Hex(0x6a8a3a) : Hex(0x8a5a2a);
-            DrawRectangleRounded({ rm.x1, rm.y, rm.x2 - rm.x1, riva ? 1080 - rm.y : 24 }, 0.4f, 6, c);
-            DrawRectangleRounded({ rm.x1, rm.y, rm.x2 - rm.x1, 8 }, 0.6f, 6, riva ? Hex(0x8ac84a) : Hex(0xb88a4a));
-            if (!riva) for (float x = rm.x1 + 30; x < rm.x2 - 20; x += 70) DrawEllipse((int)x, (int)rm.y - 4, 16, 7, Hex(0x5ab83a));
+            materia::Ombra({ rm.x1, rm.y + 8, rm.x2 - rm.x1, 26 }, 0.35f, 22);
+            if (riva) { materia::Lastra(materia::TERRA, { rm.x1, rm.y, rm.x2 - rm.x1, 1090 - rm.y }, Hex(0x8a6a44), { 0, 0 }, 1, 6, 0.4f); materia::Ciglio(materia::ERBA, rm.x1, rm.x2, rm.y + 2, 0, Hex(0x6aa040), 34); }
+            else { materia::Lastra(materia::TRONCHI, { rm.x1, rm.y, rm.x2 - rm.x1, 28 }, Hex(0x9a7048), { rm.x1, k * 60.0f }, 0.5f, 8, 0.4f); materia::Ciglio(materia::MUSCHIO, rm.x1, rm.x2, rm.y + 1, (float)k * 90, Hex(0x5a9a3a), 22); }
         }
         // gabbia con la mamma, Gracchio, la chiave
         arcade::Sprite(tMamma, xGabbia, yTop - 70, 0.55f);
         arcade::Sprite(tGabbia, xGabbia, yTop - 72, 0.62f);
-        arcade::Sprite(tCorvo[tGracchio > 0 || ((int)(tempo * 3)) % 2 ? 1 : 0], xGabbia + 170, yTop - 50, 0.8f, 0, WHITE, true);
+        arcade::Sprite(tGracchio > 0 ? gracchio.A(tempo, 20) : gracchioFermo.A(tempo, 5), xGabbia + 170, yTop - 54, 0.5f, 0, WHITE, true);
         arcade::Sprite(tChiaveT, xChiave, yTop - 46 + std::sin(tempo * 3) * 6, 0.6f);
         // frutti
         for (auto& f : frutti) {
             if (f.via) continue;
             float x = f.cade ? f.x : liane[f.liana].x;
-            arcade::Sprite(tFrutto[f.tipo], x, f.y, 0.5f);
+            cose::Disegna(f.tipo == 0 ? cose::MELA : f.tipo == 1 ? cose::BANANA : cose::UVA, { x, f.y }, 72);
         }
         // granchi
         for (size_t i = 0; i < granchi.size(); i++) {
             const Granchio& g = granchi[i];
             if (!DisegnaGrafica(Elem("nemici", g.tipo), { g.x, g.y }, 70, "corsa|fermo", tempo))
-                arcade::Sprite(tGranchio[std::min(2, g.tipo)][((int)(tempo * 6) + (int)i) % 2], g.x, g.y, 0.6f, g.cade ? tempo * 300 : (g.v > 0 ? 180.0f : 0.0f));
+                arcade::Sprite(ragno[std::min(2, g.tipo)].A(tempo + i * 0.1f, 14), g.x, g.y, 0.36f, g.cade ? tempo * 300 : (g.v > 0 ? 90.0f : -90.0f));
         }
         for (size_t i = 0; i < uccelli.size(); i++) {
             const Uccello& u = uccelli[i];
             if (!DisegnaGrafica(Elem("nemici", u.tipo), { u.x, u.y }, 70, "corsa|fermo", tempo, u.dir < 0))
-                arcade::Sprite(tUccello[std::min(2, u.tipo)][((int)(tempo * 8) + (int)i) % 2], u.x, u.y, 0.65f, u.tuffo ? u.dir * 30.0f : 0.0f, WHITE, u.dir < 0);
+                arcade::Sprite(uccello[std::min(2, u.tipo)].A(tempo + i * 0.1f, 20), u.x, u.y, 0.42f, u.tuffo ? u.dir * 30.0f : 0.0f, WHITE, u.dir < 0);
         }
         // Liana
         float sc = AltE() / 236.0f;
         const char* an = InMorte() ? "colpito" : InFesta() ? "festa" : st == LIANA ? "sale" : st == ARIA ? "salto" : "corsa|fermo";
         if (!EroeProprio({ ex, ey - AltE() * 0.5f }, AltE(), an, vista < 0)) {
-            int a = 0;
-            if (st == LIANA) a = ((int)(ey / 22)) % 2 ? 3 : 4;
-            else if (st == ARIA || st == ACQUA) a = 5;
-            else if (std::fabs(padX) > 0.4f) a = 1 + ((int)(tempo * 8)) % 2;
+            Texture2D te = InMorte() ? colpita.A(tempo) : InFesta() ? festa.A(tempo, 9) : st == LIANA ? sale.A(ey / 170, 6) : st == ARIA || st == ACQUA ? salta.A(0) : std::fabs(padX) > 0.4f ? corre.A(tempo, 13) : ferma.A(tempo, 4);
             float rot = InMorte() ? std::sin(tempo * 20) * 20 : 0;
-            arcade::Sprite(tKoala[a], ex, ey - 118 * sc, sc, rot, WHITE, vista < 0);
+            arcade::Sprite(te, ex, ey - 118 * sc, sc, rot, WHITE, vista < 0);
         }
     }
     void Aggiorna(float dt, const Pad& p) override { padX = p.x; Sala::Aggiorna(dt, p); }
     void HudExtra() override {}
-    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(tKoala[0], x, y - 2, 0.2f * s); }
+    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(ferma.A(0), x, y - 2, 0.2f * s); }
 };
 
 }  // namespace

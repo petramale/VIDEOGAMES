@@ -1,7 +1,7 @@
 // CIOTTOLO DELL'ISOLA - il ragazzo dell'eta' della pietra (genere "corsa sull'isola", 1986).
 // Gioco originale di Mario Petramale - Elvantis.
 //
-// Il Re Testone ha portato via Perla, l'amica di Ciottolo, sull'Isola dei Totem. Ciottolo corre verso destra:
+// Il Grande Orso ha portato via Perla, l'amica di Ciottolo, sull'Isola dei Totem. Ciottolo corre verso destra:
 // l'energia cala sempre, e per tenerla su bisogna mangiare la frutta. Le uova nascondono l'ascia di pietra
 // (da lanciare), lo skateboard (corre veloce e para un colpo), la fatina (per un po' niente fa male) e
 // qualche volta il fungo amaro, che fa scendere l'energia piu' in fretta. Lumache, rane, api, serpenti; sassi
@@ -28,10 +28,12 @@ struct Ascia { float x, y, vx, vy, giro = 0; bool via = false; };
 struct Palla { float x, y, vx, vy; bool via = false; };
 struct Sorpresa { float x, y, vy, t; int tipo; bool via = false; };   // un oggetto uscito dall'uovo
 
-const char* NOMI_N[5] = { "Lumaca", "Rana", "Ape", "Serpente", "Re Testone" };
-const char* COL_N[5] = { "#e8a040", "#4ab84a", "#ffd23a", "#c84a8a", "#8a6a4a" };
+const char* NOMI_N[5] = { "Riccio", "Rana", "Pipistrello", "Serpente", "Grande Orso" };
+const char* COL_N[5] = { "#8a6a48", "#4ab84a", "#6a4a3a", "#b8743a", "#6a4426" };
 const int PUNTI_N[5] = { 100, 150, 200, 200, 5000 };
 const char* FRUTTI[6] = { "Mela", "Banana", "Ananas", "Uva", "Anguria", "Cocco" };
+
+const int FRUTTO_C[6] = { cose::MELA, cose::BANANA, cose::PERA, cose::UVA, cose::ANGURIA, cose::ARANCIA };
 
 class Ciottolo : public Sala {
 public:
@@ -56,7 +58,7 @@ public:
     json LivelliPredefiniti() const override {
         json a = json::array();
         const char* nomi[8] = { "La Spiaggia delle Conchiglie", "La Foresta delle Liane", "La Grotta dei Cristalli", "Gli Scogli del Mare",
-                                "La Collina dei Totem", "Le Cascate", "Il Vulcano Brontolone", "Il Villaggio del Re Testone" };
+                                "La Collina dei Totem", "Le Cascate", "Il Vulcano Brontolone", "Il Villaggio del Grande Orso" };
         const char* cieli[8] = { "#7ac8f0", "#8ad0a8", "#3a3050", "#6ab0e8", "#f0b878", "#88c8e0", "#e87a4a", "#c890d8" };
         const char* terre[8] = { "#e8d090", "#7a5a3a", "#5a4a6a", "#a89878", "#b07a4a", "#6a7a5a", "#5a3a2a", "#8a6a4a" };
         const char* erbe[8] = { "#f0e0a8", "#4ab84a", "#8a7ab0", "#c8c0a0", "#6ab84a", "#4ac87a", "#3a2a2a", "#7ac84a" };
@@ -69,11 +71,11 @@ public:
     json CampiLivello() const override {
         return json::array({ N("lunghezza", "Lunghezza del percorso (pixel)", 3000, 30000, 100), N("fossi", "Fossi nel terreno (%)", 0, 80, 1), N("piani", "Piattaforme sospese", 0, 30, 1),
                              N("nemici", "Animali lungo il percorso", 0, 60, 1), N("sassi", "Sassi", 0, 40, 1), N("falo", "Falo'", 0, 30, 1), N("uova", "Uova", 0, 20, 1),
-                             N("frutta", "Frutti", 0, 80, 1), N("re", "Re Testone alla fine (0 = no, 1 = si')", 0, 1, 1), N("vitaRe", "Colpi per battere il Re Testone", 1, 80, 1),
+                             N("frutta", "Frutti", 0, 80, 1), N("re", "Grande Orso alla fine (0 = no, 1 = si')", 0, 1, 1), N("vitaRe", "Colpi per battere il Grande Orso", 1, 80, 1),
                              Cn("cielo", "Colore del cielo"), Cn("terra", "Colore della terra"), Cn("erba", "Colore dell'erba"), N("pianta", "Pianta fissa (0 = nuova a ogni partita)", 0, 9999, 1) });
     }
     void AltreCategorie(json& schema, json& pred) const override {
-        schema.push_back(Categoria("nemici", "Animali", true, "Lumaca, rana, ape, serpente (sputa) e il Re Testone.",
+        schema.push_back(Categoria("nemici", "Animali", true, "Riccio, rana, pipistrello, serpente (sputa) e il Grande Orso.",
                                    json::array({ Tx("nome", "Nome"), Gr(), Cn("colore", "Colore"), N("velocita", "Velocita' (%)", 30, 250, 5), N("punti", "Punti", 0, 20000, 10) }), 5, 5, "Animale"));
         json s = json::array();
         for (int k = 0; k < 5; k++) s.push_back({ { "nome", NOMI_N[k] }, { "colore", COL_N[k] }, { "velocita", 100 }, { "punti", PUNTI_N[k] } });
@@ -104,7 +106,7 @@ public:
                     "C4:1 E4:1 A3:1 C4:1 F3:1 A3:1 G3:1 B3:1", "C2:1 C3:1 A1:1 A2:1 F1:1 F2:1 G1:1 G2:1", "K.hhS.hKK.hhS.hS", 3, 1),
             Componi("Ciottolo - La grotta", 120, 8, "E5:2 D5:1 B4:1 C5:2 A4:2 B4:1 C5:1 D5:1 E5:1 G5:2 F#5:2 E5:1 D5:1 B4:1 G4:1 A4:1 B4:1 C5:1 D5:1 E5:4",
                     "E4:2 C4:2 A3:2 B3:2 E4:2 D4:2 C4:2 B3:2", "E2:1 B2:1 A1:1 E2:1 G1:1 D2:1 B1:1 F#2:1", "K.h.S.h.K.h.S.hh"),
-            Componi("Ciottolo - Il Re Testone", 176, 8, "A4:1 A4:1 C5:1 A4:1 E5:1 D#5:1 E5:1 A5:1 G5:1 E5:1 C5:1 E5:1 D5:2 B4:2 A4:1 B4:1 C5:1 D5:1 E5:1 G#5:1 B5:1 G#5:1 A5:4",
+            Componi("Ciottolo - Il Grande Orso", 176, 8, "A4:1 A4:1 C5:1 A4:1 E5:1 D#5:1 E5:1 A5:1 G5:1 E5:1 C5:1 E5:1 D5:2 B4:2 A4:1 B4:1 C5:1 D5:1 E5:1 G#5:1 B5:1 G#5:1 A5:4",
                     "A3:1 C4:1 E4:1 C4:1 F3:1 A3:1 E3:1 G#3:1", "A1:1 A2:1 A1:1 A2:1 F1:1 F2:1 E1:1 E2:1", "KhhSKhhSKhhSKhSS", 0, 1),
         };
     }
@@ -128,7 +130,8 @@ public:
     float xCartello[3]{};
     int cartelli = 0;
     Texture2D tCi[8]{};   // 0 fermo, 1-4 corsa, 5 salto, 6 lancio, 7 colpito
-    Texture2D tFesta{}, tLum[2]{}, tRana[2]{}, tApe[2]{}, tSerp[2]{}, tRe[2]{}, tSasso{}, tFalo[2]{}, tFrutti[6]{}, tUovo{}, tAsciaT{}, tSkate{}, tFata_{}, tFungo_{}, tTotem{}, tFuoco{}, tPerla{};
+    Moviola belva[5], ranaFerma, morso, orsoUrla;
+    Texture2D tFesta{}, tSasso{}, tUovo{}, tAsciaT{}, tSkate{}, tFata_{}, tFungo_{}, tTotem{}, tPerla{};
     std::string firma;
 
     // ---------------- grafica ----------------
@@ -137,52 +140,6 @@ public:
         p.pelle = "#e0a070"; p.capelli = Esa(ColoreDi(Gen(), "capelli", Hex(0x2a1a10))); p.stileCapelli = 3; p.maglia = Esa(ColoreDi(Gen(), "maglia", Hex(0x5cb04a)));
         p.gambeNude = true; p.braccia_nude = true; p.scarpe = "#8a5a30";
         return p;
-    }
-    static void DipingiBestia(K& c, int tipo, const std::string& col, int fo) {
-        if (tipo == 0) {   // lumaca
-            Ovale(c, 60, 104, 46, 12, sh(col, 0.2f));
-            Arto(c, 98, 100, 108, 70, 10, sh(col, 0.2f)); Arto(c, 104, 72, 100, 52, 3, "#3a2a1a"); Arto(c, 110, 72, 118, 54, 3, "#3a2a1a");
-            Tondo(c, 100, 50, 5, "#ffffff"); Tondo(c, 118, 52, 5, "#ffffff");
-            Tondo(c, 56, 72, 32 + (fo ? 2 : 0), col);
-            Curva(c, 56, 72, 70, 56, 62, 88, 5, sh(col, -0.35f)); Tondo(c, 56, 72, 10, sh(col, -0.2f), false);
-            Lucido(c, 42, 56, 10, 6);
-        } else if (tipo == 1) {   // rana
-            float s = fo ? 14.0f : 0.0f;
-            Ovale(c, 40, 104 - s, 22, 10, sh(col, -0.2f), 0.3f); Ovale(c, 90, 104 - s, 22, 10, sh(col, -0.2f), -0.3f);
-            Ovale(c, 64, 84 - s, 40, 28, col);
-            Ovale(c, 64, 94 - s, 26, 14, "#f0f0b0", 0, false);
-            Tondo(c, 46, 58 - s, 14, col); Tondo(c, 82, 58 - s, 14, col);
-            Occhi(c, 64, 56 - s, 36, 8, 0.2f, 0, "#1a1a1a");
-            Bocca(c, 64, 84 - s, 26, 0);
-        } else if (tipo == 2) {   // ape
-            float a = fo ? -24.0f : 10.0f;
-            Ovale(c, 50, 42 + a * 0.3f, 22, 14, "rgba(220,240,255,0.85)", -0.5f + a * 0.01f); Ovale(c, 76, 40 + a * 0.3f, 22, 14, "rgba(220,240,255,0.85)", 0.5f);
-            Ovale(c, 64, 70, 34, 26, col);
-            for (int i = 0; i < 3; i++) Rett(c, 46.0f + i * 14, 48, 7, 44, 3, "#2a2a2a", false);
-            Poli(c, { 28, 70, 12, 74, 28, 78 }, "#2a2a2a");
-            Tondo(c, 98, 62, 15, col); Occhi(c, 102, 60, 0, 6, 0.6f, 0, "#1a1a1a");
-            Sopracciglia(c, 102, 52, 0, 9, 0.5f, "#2a2a2a");
-        } else if (tipo == 3) {   // serpente
-            Curva(c, 20, 110, 50, 120, 70, 100, 20, col);
-            Curva(c, 70, 100, 90, 80, 80, 54, 18, col);
-            Tondo(c, 84, 46, 18, col);
-            Occhi(c, 90, 40, 0, 6, 0.6f, 0, "#ffd23a");
-            Sopracciglia(c, 90, 32, 0, 10, 0.6f, "#2a1a1a");
-            if (fo) Poli(c, { 100, 52, 116, 50, 110, 58 }, "#e8242a");
-            for (int i = 0; i < 4; i++) Tondo(c, 30.0f + i * 16, 108.0f - i * 4, 4, sh(col, 0.3f), false);
-        }
-    }
-    static void DipingiRe(K& c, const std::string& col, int fo) {
-        // una grande maschera di pietra con le piume
-        for (int i = 0; i < 5; i++) { float a = -0.8f + i * 0.4f; Ovale(c, 128 + std::sin(a) * 90, 60 - std::cos(a) * 30, 14, 40, i % 2 ? "#e8342a" : "#3a8ae8", a); }
-        Rett(c, 50, 50, 156, 170, 40, col);
-        Rett(c, 66, 70, 124, 24, 8, sh(col, -0.25f));
-        Tondo(c, 96, 120, 20, "#ffffff"); Tondo(c, 160, 120, 20, "#ffffff");
-        Tondo(c, 100, 122, 9, "#1a1a1a"); Tondo(c, 156, 122, 9, "#1a1a1a");
-        Sopracciglia(c, 128, 96, 64, 30, 0.5f, "#2a1a10");
-        Rett(c, 90, 166, 76, 22 + (fo ? 14 : 0), 8, "#2a1a10");
-        for (int i = 0; i < 4; i++) Rett(c, 96.0f + i * 18, 166, 12, 10, 2, "#ffffff", false);
-        Lucido(c, 76, 76, 20, 10);
     }
     void PreparaGrafica() override {
         Persona p = Lui();
@@ -198,35 +155,11 @@ public:
         Libera(tFesta); tFesta = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, p, 4, 0.5f); });
         Persona pe; pe.pelle = "#e8b080"; pe.capelli = "#e8a030"; pe.stileCapelli = 2; pe.maglia = "#f0609a"; pe.gambeNude = true; pe.braccia_nude = true; pe.ciglia = true; pe.scarpe = "#8a5a30";
         Libera(tPerla); tPerla = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, pe, 4, 0.3f); });
-        Texture2D* T[4] = { tLum, tRana, tApe, tSerp };
-        for (int k = 0; k < 4; k++) {
-            std::string col = Esa(ColoreDi(Elem("nemici", k), "colore", WHITE));
-            for (int i = 0; i < 2; i++) { Libera(T[k][i]); T[k][i] = Dipinto(128, 128, [&](K& c) { DipingiBestia(c, k, col, i); }); }
-        }
-        std::string cr = Esa(ColoreDi(Elem("nemici", 4), "colore", Hex(0x8a6a4a)));
-        for (int i = 0; i < 2; i++) { Libera(tRe[i]); tRe[i] = Dipinto(256, 256, [&](K& c) { DipingiRe(c, cr, i); }); }
+        const int SPECIE_N[5] = { B_RICCIO, B_RANA, B_PIPISTRELLO, B_SERPENTE, B_ORSO }; const int SEGNO_N[5] = { 0x3a2a1a, 0x2a6ab0, 0x3a241c, 0x3a2010, 0xc89a68 };
+        for (int k = 0; k < 5; k++) belva[k].Bestia(SPECIE_N[k], ColoreDi(Elem("nemici", k), "colore", WHITE), Hex(SEGNO_N[k]), k == 1 ? 2 : k == 4 ? 6 : 1);
+        morso.Bestia(B_SERPENTE, ColoreDi(Elem("nemici", 3), "colore", WHITE), Hex(SEGNO_N[3]), 6, 4); orsoUrla.Bestia(B_ORSO, ColoreDi(Elem("nemici", 4), "colore", WHITE), Hex(SEGNO_N[4]), 9);
+        ranaFerma.Bestia(B_RANA, ColoreDi(Elem("nemici", 1), "colore", WHITE), Hex(SEGNO_N[1]), 0);
         Libera(tSasso); tSasso = Dipinto(96, 64, [&](K& c) { Ovale(c, 48, 40, 38, 22, "#9a9488"); Tondo(c, 36, 36, 4, "#7a7468", false); Lucido(c, 32, 28, 10, 5); });
-        for (int i = 0; i < 2; i++) {
-            Libera(tFalo[i]);
-            tFalo[i] = Dipinto(96, 128, [&](K& c) {
-                Arto(c, 20, 116, 76, 100, 9, "#6a4a2a"); Arto(c, 20, 100, 76, 116, 9, "#8a5a2a");
-                float h = i ? 10.0f : 0.0f;
-                c.beginPath(); c.moveTo(18, 104); c.quadraticCurveTo(22, 50 - h, 48, 16 - h); c.quadraticCurveTo(74, 50 - h, 78, 104); c.closePath();
-                c.fillStyle(lg(48, 10, 48, 104, { "#ffe060", "#ff9a2a", "#e8342a" })); c.fill(); c.strokeStyle(V("#a8241a")); c.lineWidth(3); c.stroke();
-                Ovale(c, 48, 86, 14, 18 + h * 0.5f, "#fff4a0", 0, false);
-            });
-        }
-        for (int k = 0; k < 6; k++) {
-            Libera(tFrutti[k]);
-            tFrutti[k] = Dipinto(96, 96, [&](K& c) {
-                if (k == 0) { Tondo(c, 48, 54, 26, "#e83a3a"); Arto(c, 48, 30, 52, 16, 4, "#6a4a2a"); Ovale(c, 62, 22, 10, 5, "#5ac84a", 0.4f); Lucido(c, 38, 44, 7, 5); }
-                else if (k == 1) { c.beginPath(); c.moveTo(18, 40); c.quadraticCurveTo(40, 86, 82, 50); c.quadraticCurveTo(44, 66, 26, 34); c.closePath(); c.fillStyle(lg(18, 30, 82, 80, { "#fff07a", "#f0d02a", "#c8a01a" })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(4); c.stroke(); }
-                else if (k == 2) { Ovale(c, 48, 60, 22, 28, "#e8b030"); for (int i = 0; i < 3; i++) Linea(c, 30, 46.0f + i * 14, 66, 52.0f + i * 14, 2, "#a87a20"); for (int i = 0; i < 4; i++) Poli(c, { 48, 34, 34.0f + i * 9, 8, 44.0f + i * 4, 30 }, "#4ab84a"); }
-                else if (k == 3) { for (int i = 0; i < 6; i++) Tondo(c, 36.0f + (i % 3) * 13 + (i / 3) * 6, 40.0f + (i / 3) * 14, 10, "#8a3ad8"); Tondo(c, 50, 72, 10, "#8a3ad8"); Arto(c, 50, 30, 56, 16, 4, "#4a8a2a"); }
-                else if (k == 4) { Poli(c, { 14, 40, 82, 40, 48, 84 }, "#e8343a"); Poli(c, { 10, 34, 86, 34, 82, 44, 14, 44 }, "#4ab84a"); for (int i = 0; i < 4; i++) Ovale(c, 30.0f + i * 12, 52.0f + (i % 2) * 8, 3, 5, "#2a1a1a", 0, false); }
-                else { Tondo(c, 48, 52, 26, "#8a5a30"); Tondo(c, 40, 44, 4, "#3a2a1a", false); Tondo(c, 54, 44, 4, "#3a2a1a", false); Tondo(c, 47, 56, 4, "#3a2a1a", false); Lucido(c, 38, 40, 7, 5); }
-            });
-        }
         Libera(tUovo); tUovo = Dipinto(96, 112, [&](K& c) { Ovale(c, 48, 60, 34, 44, "#fff8e8"); for (int i = 0; i < 5; i++) Tondo(c, 30.0f + (i * 17) % 40, 40.0f + (i * 23) % 50, 6, "#e86aa8", false); Lucido(c, 36, 36, 8, 12); });
         Libera(tAsciaT); tAsciaT = Dipinto(64, 64, [&](K& c) { Arto(c, 12, 54, 44, 16, 6, "#8a5a2a"); Ovale(c, 44, 18, 16, 11, "#9a9488", 0.6f); Lucido(c, 40, 14, 4, 3); });
         Libera(tSkate); tSkate = Dipinto(128, 48, [&](K& c) { Rett(c, 10, 12, 108, 14, 7, "#e8642a"); Linea(c, 18, 16, 110, 16, 3, "#ffb04a"); Tondo(c, 30, 34, 9, "#3a3a3a"); Tondo(c, 98, 34, 9, "#3a3a3a"); });
@@ -239,7 +172,6 @@ public:
             }
             Poli(c, { 0, 28, 20, 40, 20, 70 }, "#4ab84a"); Poli(c, { 128, 28, 108, 40, 108, 70 }, "#4ab84a");
         });
-        Libera(tFuoco); tFuoco = Dipinto(64, 64, [&](K& c) { Tondo(c, 32, 32, 18, "#ff6a2a"); Tondo(c, 34, 30, 10, "#ffe060", false); });
     }
 
     // ---------------- livello ----------------
@@ -458,14 +390,14 @@ public:
                 evx = 0;
             }
         }
-        // ---- il Re Testone ----
+        // ---- il Grande Orso ----
         bool re = IntDi(Liv(), "re", 0) != 0;
         if (re && !reVisto && ex > lung - 1500) {
             reVisto = true; Suona("ci_fata");
             Bestia b; b.tipo = 4; b.x = lung - 700; b.y = 700; b.base = 700; b.attivo = true; b.tSparo = 2;
             vitaReMax = std::max(1, IntDi(Liv(), "vitaRe", 10)); b.vita = vitaReMax;
             bestie.push_back(b);
-            Scritta2(TestoDi(Elem("nemici", 4), "nome", "Re Testone"), { 960, 380 }, Hex(0xff6a4a), 56, 2.0f);
+            Scritta2(TestoDi(Elem("nemici", 4), "nome", "Grande Orso"), { 960, 380 }, Hex(0xff6a4a), 56, 2.0f);
         }
         if (re && reVisto && !reBattuto) camX = std::max(camX, lung - 1920);
         // ---- animali ----
@@ -484,7 +416,7 @@ public:
             else if (b.tipo == 3) {
                 b.tSparo -= dt;
                 if (b.tSparo <= 0 && std::fabs(b.x - ex) < 800 && ex < b.x) { b.tSparo = 2.4f / (0.85f + 0.3f * regista.sfida); palle.push_back({ b.x - 50, b.y - 60, -340 * v, 0 }); }
-            } else {   // il Re Testone: ondeggia in aria e sputa fuoco a ventaglio
+            } else {   // il Grande Orso: ondeggia in aria e sputa fuoco a ventaglio
                 b.y = b.base + std::sin(b.t * 1.6f) * 140;
                 b.x = lung - 700 + std::sin(b.t * 0.7f) * 180;
                 b.tSparo -= dt;
@@ -612,29 +544,28 @@ public:
             Scritta(std::to_string(k + 1), x, gy - 132, 36, Hex(0x3a2a1a), 0);
         }
         { float x = xTotem - camX, gy = SuoloA(xTotem); if (gy > 2000) gy = 900; if (x > -100 && x < 2020) { arcade::Sprite(tTotem, x, gy - 190, 1.0f); if (InFesta()) arcade::Sprite(tPerla, x + 110, gy - 60, 0.5f); } }
-        for (auto& o : ostacoli) { if (o.via) continue; float x = o.x - camX; if (x < -100 || x > 2020) continue; if (o.tipo == 0) arcade::Sprite(tSasso, x, o.y - 22, 0.9f); else arcade::Sprite(tFalo[((int)(tempo * 8)) % 2], x, o.y - 60, 0.9f); }
+        for (auto& o : ostacoli) { if (o.via) continue; float x = o.x - camX; if (x < -100 || x > 2020) continue; if (o.tipo == 0) arcade::Sprite(tSasso, x, o.y - 22, 0.9f); else { materia::Asta({ x - 34, o.y - 4 }, { x + 30, o.y - 16 }, 13, Hex(0x5a3a22)); materia::Asta({ x - 30, o.y - 16 }, { x + 34, o.y - 4 }, 13, Hex(0x74502e)); Fiammata({ x, o.y - 14 }, 34, 96, tempo, 1, o.x * 0.01f); } }
         for (auto& u : uova) { float x = u.x - camX; if (x > -100 && x < 2020) arcade::Sprite(tUovo, x, u.y - 50 + std::sin(tempo * 3 + u.x) * 2, 0.85f); }
-        for (auto& f : frutti) { float x = f.x - camX; if (x > -100 && x < 2020) arcade::Sprite(tFrutti[f.tipo], x, f.y + std::sin(tempo * 3 + f.x) * 5, 0.7f); }
+        for (auto& f : frutti) { float x = f.x - camX; if (x > -100 && x < 2020) cose::Disegna(FRUTTO_C[f.tipo % 6], { x, f.y + std::sin(tempo * 3 + f.x) * 5 }, 74); }
         for (auto& s : sorprese) {
             float x = s.x - camX;
-            const Texture2D& tx = s.tipo == 0 ? tAsciaT : s.tipo == 1 ? tSkate : s.tipo == 2 ? tFata_ : s.tipo == 3 ? tFungo_ : tFrutti[4];
+            const Texture2D& tx = s.tipo == 0 ? tAsciaT : s.tipo == 1 ? tSkate : s.tipo == 2 ? tFata_ : s.tipo == 3 ? tFungo_ : cose::Figura(FRUTTO_C[4]);
             arcade::Sprite(tx, x, s.tipo >= 2 && s.tipo <= 3 ? s.y : s.y - 26, s.tipo == 1 ? 0.8f : 1.0f);
         }
         for (auto& b : bestie) {
             if (b.via || !b.attivo) continue;
             float x = b.x - camX;
             Color col = b.lampo > 0 ? Color{ 255, 120, 120, 255 } : WHITE;
-            int fo = b.tipo == 1 ? (b.aTerra ? 0 : 1) : b.tipo == 3 ? (b.tSparo < 0.4f ? 1 : 0) : ((int)(b.t * (b.tipo == 2 ? 14 : 4))) % 2;
             float alt = b.tipo == 4 ? 260.0f : 80.0f;
             bool flip = b.tipo == 1 ? b.dir > 0 : b.tipo == 4 ? false : b.dir > 0;
             if (DisegnaGrafica(Elem("nemici", b.tipo), { x, b.tipo == 2 || b.tipo == 4 ? b.y : b.y - alt * 0.5f }, alt, "corsa|fermo", tempo, flip)) continue;
-            if (b.tipo == 4) arcade::Sprite(tRe[fo], x, b.y, 1.0f, std::sin(b.t * 2) * 6, col);
+            if (b.tipo == 4) arcade::Sprite(std::fmod(b.t, 4.0f) < 1.2f ? orsoUrla.A(b.t, 9) : belva[4].A(b.t, 10), x, b.y, 1.25f, std::sin(b.t * 2) * 3, col, b.dir < 0);
             else {
-                const Texture2D* T = b.tipo == 0 ? tLum : b.tipo == 1 ? tRana : b.tipo == 2 ? tApe : tSerp;
-                arcade::Sprite(T[fo], x, b.tipo == 2 ? b.y : b.y - 54, 0.85f, 0, col, !flip);
+                Texture2D tb = b.tipo == 1 && b.aTerra ? ranaFerma.A(b.t, 7) : b.tipo == 3 && b.tSparo < 0.4f ? morso.A(0.4f - b.tSparo, 10) : belva[b.tipo].A(b.t, b.tipo == 2 ? 20 : 11);
+                arcade::Sprite(tb, x, b.tipo == 2 ? b.y : b.y - 58, 0.48f, 0, col, !flip);
             }
         }
-        for (auto& pl : palle) arcade::Sprite(tFuoco, pl.x - camX, pl.y, 0.8f, tempo * 400);
+        for (auto& pl : palle) Fiammata({ pl.x - camX, pl.y + 12 }, 18, 36, tempo, 1, pl.x * 0.01f, false);
         for (auto& a : asce) arcade::Sprite(tAsciaT, a.x - camX, a.y, 0.9f, a.giro);
         // Ciottolo
         if (!(tFata > 0 && tFata < 1.5f && ((int)(tFata * 12)) % 2 && InGioco())) {

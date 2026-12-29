@@ -7,6 +7,7 @@
 #include <cmath>
 #include <deque>
 #include <fstream>
+#include <map>
 
 namespace arcade {
 namespace sala {
@@ -124,6 +125,19 @@ void Blocco(K& c, float x, float y, float w, float h, const std::string& col, fl
     c.fillStyle(V(rgba("#ffffff", 0.22f))); c.fill();
 }
 Texture2D Dipinto(int l, int a, const std::function<void(K&)>& f) { return Dipingi(l, a, f, true); }
+void Fiammata(Vector2 p, float larga, float alta, float tempo, float forza, float fuso, bool fumo) {
+    float t = tempo + fuso; const int n = 16;
+    BeginBlendMode(BLEND_ADDITIVE);
+    amb::Macchia(0, { p.x, p.y - alta * 0.3f }, larga * 2.0f, Hex(0xff5a10, (unsigned char)((95 + 20 * std::sin(t * 11)) * forza)));
+    for (int i = 0; i < n; i++) {
+        float q = std::fmod(t * (1.1f + 0.5f * std::sin(i * 7.1f)) + i * 0.618f, 1.0f); if (q < 0) q += 1;
+        float a = i * 2.4f, x = std::cos(a) * larga * std::sqrt((i % 7) / 7.0f + 0.1f) * (1 - 0.65f * q) + larga * 0.12f * std::sin(t * 9 + i), y = std::sin(a) * larga * 0.22f * (1 - q) - alta * q;
+        float k = q < 0.15f ? q / 0.15f : 1 - (q - 0.15f) / 0.85f; Color c = q < 0.35f ? Hex(0xffd060) : q < 0.7f ? Hex(0xff7a1a) : Hex(0xc02a08);
+        c.a = (unsigned char)(165 * k * forza); amb::Macchia(1, { p.x + x, p.y + y }, larga * (0.62f - 0.34f * q), c, t * 120 + i * 50, 1);
+    }
+    EndBlendMode();
+    if (fumo) for (int i = 0; i < 3; i++) { float q = std::fmod(t * 0.5f + i * 0.33f, 1.0f); if (q < 0) q += 1; amb::Macchia(1, { p.x + larga * 0.3f * std::sin(t * 2 + i * 2), p.y - alta * (0.9f + 0.9f * q) }, larga * (0.4f + 0.5f * q), Color{ 40, 34, 34, (unsigned char)(80 * (1 - q) * forza) }, i * 60 + t * 30); }
+}
 void Libera(Texture2D& t) { if (t.id) UnloadTexture(t); t = Texture2D{}; }
 
 // ===================== Musica e suoni =====================
@@ -631,6 +645,64 @@ void DipingiPersona(K& c, const Persona& p, int anim, float f) {
     const float u = 214, lato = a.mezzo * 2 * u;                    // pixel della tela per unita' (la persona e' alta 1)
     c.t.Incolla(im, 128 - lato / 2 - a.centro.x * u, 246 - a.centro.y * u - lato / 2, lato, lato); UnloadImage(im);
 }
+
+static std::unique_ptr<bestie::Vivo> CreaSpecie(int sp, Color a, Color b, float S) {
+    using namespace bestie; auto Mischia = [](Color x, Color y, float k) { return Color{ (unsigned char)(x.r + (y.r - x.r) * k), (unsigned char)(x.g + (y.g - x.g) * k), (unsigned char)(x.b + (y.b - x.b) * k), 255 }; };
+    Color chiaro = Mischia(a, WHITE, 0.55f), scuro = Mischia(a, BLACK, 0.5f);
+    switch (sp) {
+    case B_CORVO: return CreaUccello(a, scuro, b, S);
+    case B_RAGNO: return CreaRagno(a, b, S);
+    case B_SERPENTE: return CreaSerpente(a, chiaro, b, S);
+    case B_RANA: return CreaRaganella(a, b, Mischia(b, WHITE, 0.25f), S);
+    case B_ROSPO: return CreaRospo(a, chiaro, S);
+    case B_PIPISTRELLO: return CreaPipistrello(a, b, S);
+    case B_SCARABEO: return CreaScarabeo(a, S);
+    case B_RICCIO: return CreaRiccio(a, S);
+    case B_GOBLIN: return CreaGoblin(a, b, S);
+    case B_SPETTRO: return CreaSpettro(a, S);
+    case B_VOLPE: return CreaVolpe(a, S);
+    case B_DRAGO: { ColoriDrago d; d.dorso = a; d.fianco = Mischia(a, Color{ 240, 210, 120, 255 }, 0.3f); d.pancia = Mischia(b, WHITE, 0.4f); d.macchie = scuro; d.vela = b; return CreaDrago(d, S, 0); }
+    default: return CreaAnimale(std::max(0, std::min((int)ANIMALI - 1, sp)), a, b, S);      // ORSO .. PANTERA nello stesso ordine
+    }
+}
+void DipingiBestia(K& c, int sp, Color ca, Color cb, int anim, float f, float lato) {
+    if (!IsWindowReady()) return;
+    using namespace bestie; const float S = 330; const bool vola = sp == B_PIPISTRELLO || sp == B_SPETTRO; f -= std::floor(f);
+    static scu::Palco palco; static std::map<int, Rectangle> misure;      // quanto e' grande la bestia ferma, in unita'
+    auto Posa = [&](int an, float ff) {
+        auto v = CreaSpecie(sp, ca, cb, S); Moto m; m.pos = { 300, 700 }; m.haBersaglio = true; m.bersaglio = { 900, 700 - S * 0.5f }; m.aTerra = !vola;
+        auto Vai = [&](float sec) { int n = std::max(1, (int)(sec * 120)); for (int i = 0; i < n; i++) v->Aggiorna(1 / 120.0f, m); };
+        auto Fa = [&](Azione az, float t) { Vai(0.6f); m.azione = az; m.tAzione = t; Vai(0.09f); };
+        if (an == 1 && vola) { m.vel.x = 1.2f * S; Vai(0.8f + ff * 0.45f); }
+        else if (an == 1 && sp == B_CORVO) { m.aTerra = false; m.vel.x = 1.6f * S; Vai(0.8f + ff * 0.40f); }
+        else if (an == 1) { m.vel.x = 1.9f * S; Vai(0.9f); float meta = std::floor(v->Fase()) + 1 + ff; for (int g = 0; g < 4000 && v->Fase() < meta - 0.002f; g++) v->Aggiorna(1 / 600.0f, m); }
+        else if (an == 2) { Vai(0.6f); m.aTerra = false; m.vel = { 1.2f * S, -1.6f * S }; Vai(0.18f); }
+        else if (an == 3) Fa(COLPITO, 0.10f + 0.3f * ff);
+        else if (an == 4) Fa(FESTA, ff * 0.7f);
+        else if (an == 6) Fa(ATTACCO, 0.05f + 0.30f * ff);
+        else if (an == 8) Fa(STORDITO, ff * 0.8f);
+        else if (an == 9) Fa(RUGGITO, 0.15f + 0.4f * ff);
+        else if (an == 10) Fa(SPAVENTO, ff * 0.5f);
+        else Vai(0.6f + ff * 1.4f);
+        return v->Attore();
+    };
+    auto Scatta = [&](const scu::Attore& a) { palco.Inizia(); palco.Aggiungi(a); palco.Recita(0); return palco.Foto(0); };
+    if (!misure.count(sp)) {
+        scu::Attore a = Posa(1, 0.2f); Image im = Scatta(a); Rectangle q = GetImageAlphaBorder(im, 0.1f); float k = a.mezzo * 2 / std::max(1, im.width); UnloadImage(im);
+        misure[sp] = { a.centro.x - a.mezzo + (q.x + q.width / 2) * k, 0, std::max(0.2f, q.width * k), std::max(0.2f, q.height * k) };
+    }
+    Rectangle mi = misure[sp]; float u = std::min(0.90f * lato / mi.width, 0.84f * lato / mi.height); u = std::min(u, lato / 0.62f);
+    scu::Attore a = Posa(anim, f); if (anim == 9) a.giro = 40; Image im = Scatta(a); float l = a.mezzo * 2 * u, base = vola ? lato * 0.5f + a.centro.y * u : lato * 0.96f;
+    c.t.Incolla(im, lato / 2 + (a.centro.x - mi.x) * u - l / 2, base - a.centro.y * u - l / 2, l, l); UnloadImage(im);
+}
+void Moviola::Crea(int n, const std::function<void(K&, float)>& f) {
+    for (auto& t : v) Libera(t);
+    v.assign(std::max(1, n), Texture2D{});
+    for (int i = 0; i < (int)v.size(); i++) v[i] = Dipinto(256, 256, [&](K& c) { f(c, i / (float)v.size()); });
+}
+void Moviola::Bestia(int specie, Color a, Color b, int anim, int n) { Crea(n, [&](K& c, float f) { DipingiBestia(c, specie, a, b, anim, f); }); }
+void Moviola::Gente(const Persona& p, int anim, int n) { Crea(n, [&](K& c, float f) { DipingiPersona(c, p, anim, f); }); }
+Texture2D Moviola::A(float t, float alSecondo) const { if (v.empty()) return Texture2D{}; int n = (int)v.size(), k = (int)std::floor(t * alSecondo) % n; return v[k < 0 ? k + n : k]; }
 
 }  // namespace sala
 }  // namespace arcade

@@ -4,7 +4,7 @@
 // La strega Malvarosa ha rapito la principessa Viola e l'ha portata oltre il cimitero di Collenero. Ser Stagno,
 // il cavaliere di latta, corre verso destra lanciando lance, pugnali, torce e asce. Al primo colpo l'armatura
 // salta via e il cavaliere resta in mutande: al secondo colpo perde la vita. Zombi che escono dalla terra, corvi
-// sulle lapidi, piante sputafuoco, fantasmi e il Ghignetto volante; in fondo a ogni livello un guardiano.
+// sulle lapidi, rospi sputafuoco, fantasmi e il Ghignetto volante; in fondo a ogni livello un guardiano.
 // I vasi lasciano armi nuove, armature e sacchetti di monete. C'e' un tempo limite e una bandiera a meta'.
 #include "arcade_sala.h"
 #include "raymath.h"
@@ -26,7 +26,7 @@ struct Palla { float x, y, vx, vy; bool masso = false; bool via = false; };
 struct Cosa { float x, y, vy = 0; int tipo; int arma = 0; float t = 0; bool aTerra = false, via = false; };   // 0 arma, 1 armatura, 2 sacchetto, 3 chiave
 struct Fiamma { float x, y, t; };
 
-const char* NOMI_N[6] = { "Zombi", "Corvo", "Pianta sputafuoco", "Fantasma", "Ghignetto", "Guardiano" };
+const char* NOMI_N[6] = { "Zombi", "Corvo", "Rospo sputafuoco", "Fantasma", "Ghignetto", "Guardiano" };
 const char* COL_N[6] = { "#7ab06a", "#2a2a3a", "#4a9a3a", "#e8f0ff", "#d8342a", "#8a8a9a" };
 const int VITA_N[6] = { 1, 1, 2, 1, 4, 14 };
 const int PUNTI_N[6] = { 100, 100, 200, 200, 1000, 5000 };
@@ -69,13 +69,13 @@ public:
     }
     json CampiLivello() const override {
         return json::array({ N("lunghezza", "Lunghezza del percorso (pixel)", 3000, 30000, 100), N("fossi", "Fossi nel terreno (%)", 0, 80, 1), N("piani", "Piattaforme sospese", 0, 30, 1),
-                             N("zombi", "Secondi fra uno zombi e l'altro (0 = niente)", 0, 30, 0.5, "%.1f"), N("corvi", "Corvi sulle lapidi", 0, 30, 1), N("piante", "Piante sputafuoco", 0, 20, 1),
+                             N("zombi", "Secondi fra uno zombi e l'altro (0 = niente)", 0, 30, 0.5, "%.1f"), N("corvi", "Corvi sulle lapidi", 0, 30, 1), N("piante", "Rospi sputafuoco", 0, 20, 1),
                              N("fantasmi", "Secondi fra un fantasma e l'altro (0 = niente)", 0, 30, 0.5, "%.1f"), N("ghignetti", "Ghignetti", 0, 6, 1),
                              Tx("guardiano", "Nome del guardiano"), N("vitaGuardiano", "Colpi per battere il guardiano", 1, 80, 1), N("tempo", "Tempo (secondi)", 30, 900, 5),
                              Cn("cielo", "Colore del cielo"), Cn("terra", "Colore della terra"), Cn("erba", "Colore dell'erba"), N("pianta", "Pianta fissa (0 = nuova a ogni partita)", 0, 9999, 1) });
     }
     void AltreCategorie(json& schema, json& pred) const override {
-        schema.push_back(Categoria("nemici", "Nemici", true, "Zombi, corvo, pianta sputafuoco, fantasma, Ghignetto e il guardiano di fine livello.",
+        schema.push_back(Categoria("nemici", "Nemici", true, "Zombi, corvo, rospo sputafuoco, fantasma, Ghignetto e il guardiano di fine livello.",
                                    json::array({ Tx("nome", "Nome"), Gr(), Cn("colore", "Colore"), N("velocita", "Velocita' (%)", 30, 250, 5), N("vita", "Colpi per batterlo", 1, 80, 1), N("punti", "Punti", 0, 20000, 10) }), 6, 6, "Nemico"));
         json s = json::array();
         for (int k = 0; k < 6; k++) s.push_back({ { "nome", NOMI_N[k] }, { "colore", COL_N[k] }, { "velocita", 100 }, { "vita", VITA_N[k] }, { "punti", PUNTI_N[k] } });
@@ -134,7 +134,8 @@ public:
     float xBandiera = 4000, xArena = 6000;
     int vitaBoss = 0, vitaBossMax = 1;
     Texture2D tArm[8]{}, tNudo[8]{};   // 0 fermo, 1-4 corsa, 5 salto, 6 lancio, 7 colpito
-    Texture2D tFesta{}, tZomb[3]{}, tCorvo[2]{}, tPiant[2]{}, tFant{}, tGhign[2]{}, tBoss[2]{}, tArmi[4]{}, tVaso{}, tElmo{}, tSacco{}, tChiave{}, tFuoco{}, tMasso{}, tLap[3]{};
+    Moviola zombi, zombiEsce, corvo, corvoFermo, rospo, rospoSputa, spettro, ghigno, gigante;
+    Texture2D tFesta{}, tArmi[4]{}, tVaso{}, tElmo{}, tSacco{}, tChiave{}, tMasso{}, tLap[3]{};
     std::string firma;
 
     // ---------------- grafica ----------------
@@ -145,64 +146,6 @@ public:
         else { p.maglia = "#f4f4f4"; p.gambeNude = true; p.braccia_nude = true; p.cintura = "#e83a5a"; p.scarpe = "#6a3a1a"; p.capelli = "#c8a040"; p.stileCapelli = 0; p.baffi = true; }
         p.oggetto = "lancia";
         return p;
-    }
-    static void DipingiCorvo(K& c, const std::string& col, int fo) {
-        float a = fo ? -24.0f : 16.0f;
-        Poli(c, { 30, 70, 6, 80, 10, 90, 36, 80 }, col);
-        Ovale(c, 58, 72, 30, 20, col);
-        Poli(c, { 48, 66, 30, 60 + a, 78, 62 }, sh(col, 0.3f));
-        Tondo(c, 86, 58, 16, col);
-        Poli(c, { 98, 56, 124, 62, 98, 66 }, "#e8b020");
-        Occhi(c, 90, 54, 0, 6, 0.6f, 0, "#e8342a");
-        Sopracciglia(c, 90, 46, 0, 10, 0.6f, "#888");
-        Arto(c, 56, 88, 54, 108, 4, "#e8b020"); Arto(c, 66, 88, 68, 108, 4, "#e8b020");
-    }
-    static void DipingiPianta(K& c, const std::string& col, int fo) {
-        Arto3(c, 64, 124, 56, 96, 66, 72, 10, "#3a7a2a");
-        Ovale(c, 40, 104, 20, 8, "#4a9a3a", -0.5f); Ovale(c, 88, 100, 20, 8, "#4a9a3a", 0.5f);
-        float ap = fo ? 18.0f : 6.0f;
-        Ovale(c, 72, 56 - ap * 0.5f, 34, 18, col, -0.1f);
-        Ovale(c, 72, 70 + ap * 0.5f, 34, 16, sh(col, -0.2f), 0.1f);
-        Ovale(c, 92, 64, 14, ap * 0.6f + 2, "#8a1a2a", 0, false);
-        for (int i = 0; i < 4; i++) Poli(c, { 80.0f + i * 7, 58 - ap * 0.3f, 84.0f + i * 7, 66, 88.0f + i * 7, 58 - ap * 0.3f }, "#ffffff", false);
-        Occhi(c, 64, 46 - ap * 0.5f, 0, 8, 0.6f, 0, "#e8c020");
-        Lucido(c, 56, 44, 10, 5);
-    }
-    static void DipingiFantasma(K& c, const std::string& col) {
-        c.beginPath(); c.moveTo(24, 110); c.quadraticCurveTo(14, 20, 64, 16); c.quadraticCurveTo(114, 20, 104, 110);
-        c.lineTo(90, 98); c.lineTo(78, 112); c.lineTo(64, 98); c.lineTo(50, 112); c.lineTo(38, 98); c.closePath();
-        c.fillStyle(lg(20, 10, 110, 110, { "#ffffff", col, sh(col, -0.25f) })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(4); c.stroke();
-        Ovale(c, 52, 54, 8, 12, "#1a1a2a", 0, false); Ovale(c, 78, 54, 8, 12, "#1a1a2a", 0, false);
-        Ovale(c, 66, 80, 9, 7, "#1a1a2a", 0, false);
-    }
-    static void DipingiGhignetto(K& c, const std::string& col, int fo) {
-        float a = fo ? -30.0f : 10.0f;
-        Poli(c, { 54, 70, 4, 40 + a, 16, 74 + a * 0.3f, 6, 92, 46, 86 }, "#5a1a2a");
-        Poli(c, { 74, 70, 124, 40 + a, 112, 74 + a * 0.3f, 122, 92, 82, 86 }, "#5a1a2a");
-        Ovale(c, 64, 80, 22, 26, col);
-        Tondo(c, 64, 50, 22, col);
-        Poli(c, { 46, 36, 40, 10, 56, 30 }, sh(col, -0.2f)); Poli(c, { 82, 36, 88, 10, 72, 30 }, sh(col, -0.2f));
-        Occhi(c, 64, 48, 18, 7, 0, 0.3f, "#ffe03a");
-        Sopracciglia(c, 64, 38, 18, 10, 0.6f, "#2a0a0a");
-        Bocca(c, 64, 62, 16, 4);
-        Arto(c, 56, 102, 52, 120, 6, col); Arto(c, 72, 102, 76, 120, 6, col);
-        Curva(c, 50, 96, 24, 110, 30, 124, 4, sh(col, -0.2f));
-    }
-    static void DipingiGuardiano(K& c, const std::string& col, int fo) {
-        // un gigante tondo con un occhio solo e una clava
-        float z = fo ? 10.0f : -10.0f;
-        Ovale(c, 128, 250, 70, 8, "rgba(0,0,0,0.3)", 0, false);
-        Arto3(c, 104, 180, 96 + z, 216, 92 + z, 244, 26, sh(col, -0.15f)); Ovale(c, 98 + z, 246, 24, 10, "#4a3a2a");
-        Arto3(c, 152, 180, 160 - z, 216, 164 - z, 244, 26, col); Ovale(c, 170 - z, 246, 24, 10, "#4a3a2a");
-        Ovale(c, 128, 140, 66, 64, col);
-        Ovale(c, 136, 156, 40, 36, sh(col, 0.25f), 0, false);
-        Rett(c, 66, 172, 124, 20, 8, "#7a5a3a");
-        Arto3(c, 70, 120, 44, 150, 50, 180, 20, col);
-        Arto3(c, 186, 120, 212, 100, 222, 70, 20, col); Rett(c, 204, 10, 34, 70, 14, "#8a6a4a"); Tondo(c, 221, 16, 22, "#8a6a4a");
-        Tondo(c, 132, 96, 26, "#ffffff"); Tondo(c, 138, 98, 13, "#d8342a"); Tondo(c, 140, 98, 6, "#1a1a1a");
-        Sopracciglia(c, 132, 66, 0, 30, 0.4f, "#2a2a2a");
-        Bocca(c, 132, 132, 34, 4);
-        Lucido(c, 94, 104, 18, 10);
     }
     void PreparaGrafica() override {
         Persona pa = Stagno(true), pn = Stagno(false);
@@ -221,15 +164,12 @@ public:
         }
         Libera(tFesta); tFesta = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, pa, 4, 0.5f); });
         Persona z; z.pelle = Esa(ColoreDi(Elem("nemici", 0), "colore", Hex(0x7ab06a))); z.maglia = "#5a4a6a"; z.pantaloni = "#3a3a4a"; z.capelli = "#3a3a3a"; z.stileCapelli = 3; z.occhi = "#d83a3a"; z.braccia_nude = true; z.scarpe = "#2a2a2a";
-        for (int i = 0; i < 2; i++) { Libera(tZomb[i]); tZomb[i] = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, z, 1, i * 0.5f); }); }
-        Libera(tZomb[2]); tZomb[2] = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, z, 2, 0.5f); });
-        for (int i = 0; i < 2; i++) {
-            Libera(tCorvo[i]); tCorvo[i] = Dipinto(128, 128, [&](K& c) { DipingiCorvo(c, Esa(ColoreDi(Elem("nemici", 1), "colore", Hex(0x2a2a3a))), i); });
-            Libera(tPiant[i]); tPiant[i] = Dipinto(128, 128, [&](K& c) { DipingiPianta(c, Esa(ColoreDi(Elem("nemici", 2), "colore", Hex(0x4a9a3a))), i); });
-            Libera(tGhign[i]); tGhign[i] = Dipinto(128, 128, [&](K& c) { DipingiGhignetto(c, Esa(ColoreDi(Elem("nemici", 4), "colore", Hex(0xd8342a))), i); });
-            Libera(tBoss[i]); tBoss[i] = Dipinto(256, 256, [&](K& c) { DipingiGuardiano(c, Esa(ColoreDi(Elem("nemici", 5), "colore", Hex(0x8a8a9a))), i); });
-        }
-        Libera(tFant); tFant = Dipinto(128, 128, [&](K& c) { DipingiFantasma(c, Esa(ColoreDi(Elem("nemici", 3), "colore", Hex(0xe8f0ff)))); });
+        zombi.Gente(z, 1); zombiEsce.Gente(z, 2, 1);
+        auto Tinta = [&](int k, int d) { return ColoreDi(Elem("nemici", k), "colore", Hex(d)); };
+        corvo.Bestia(B_CORVO, Tinta(1, 0x2a2a3a), Hex(0xd8a030), 1); corvoFermo.Bestia(B_CORVO, Tinta(1, 0x2a2a3a), Hex(0xd8a030), 0);
+        rospo.Bestia(B_ROSPO, Tinta(2, 0x4a9a3a), WHITE, 0); rospoSputa.Bestia(B_ROSPO, Tinta(2, 0x4a9a3a), WHITE, 6, 4);
+        spettro.Bestia(B_SPETTRO, Tinta(3, 0xe8f0ff), WHITE, 1); ghigno.Bestia(B_PIPISTRELLO, Tinta(4, 0xd8342a), Hex(0x5a1a2a), 1);
+        { Persona g; std::string cg = Esa(Tinta(5, 0x8a8a9a)); g.cappello = "cavaliere"; g.coloreCappello = cg; g.pennacchio = "#a01818"; g.maglia = cg; g.pantaloni = sh(cg, -0.35f); g.guanti = sh(cg, -0.3f); g.scarpe = sh(cg, -0.5f); g.oggetto = "ascia"; g.scudo = "#5a1a1a"; g.grosso = 1.5f; gigante.Gente(g, 1); }
         // armi
         Libera(tArmi[0]); tArmi[0] = Dipinto(128, 32, [&](K& c) { Arto(c, 6, 16, 96, 16, 6, "#a8743a"); Poli(c, { 92, 6, 124, 16, 92, 26 }, "#c8d0dc"); });
         Libera(tArmi[1]); tArmi[1] = Dipinto(128, 32, [&](K& c) { Rett(c, 30, 10, 22, 12, 4, "#6b4423"); Rett(c, 50, 6, 8, 20, 3, "#e8c040"); Poli(c, { 58, 9, 110, 16, 58, 23 }, "#dfe6f0"); });
@@ -239,7 +179,6 @@ public:
         Libera(tElmo); tElmo = Dipinto(64, 64, [&](K& c) { Ovale(c, 32, 36, 22, 22, "#b8c0cc"); Rett(c, 16, 34, 32, 6, 2, "#4a4a5a"); Poli(c, { 32, 14, 40, 2, 46, 6, 36, 16 }, "#7a3fd5"); Lucido(c, 24, 28, 6, 4); });
         Libera(tSacco); tSacco = Dipinto(64, 64, [&](K& c) { Ovale(c, 32, 40, 20, 18, "#c8a060"); Poli(c, { 22, 24, 42, 24, 36, 16, 28, 16 }, "#a8804a"); Scritta2Dummy(c); });
         Libera(tChiave); tChiave = Dipinto(96, 48, [&](K& c) { Tondo(c, 20, 24, 14, "#ffd23a"); Tondo(c, 20, 24, 6, "#2a2a2a", false); Rett(c, 32, 19, 56, 10, 3, "#ffd23a"); Rett(c, 70, 28, 8, 12, 2, "#ffd23a"); Rett(c, 82, 28, 6, 10, 2, "#ffd23a"); });
-        Libera(tFuoco); tFuoco = Dipinto(64, 64, [&](K& c) { Tondo(c, 32, 32, 20, "#ff6a2a"); Tondo(c, 34, 30, 11, "#ffe060", false); });
         Libera(tMasso); tMasso = Dipinto(96, 96, [&](K& c) { Ovale(c, 48, 50, 36, 32, "#8a8478"); Tondo(c, 36, 44, 5, "#6a6458", false); Tondo(c, 60, 58, 6, "#6a6458", false); Lucido(c, 34, 34, 10, 6); });
         for (int k = 0; k < 3; k++) {
             Libera(tLap[k]);
@@ -688,16 +627,16 @@ public:
                 float sc = 120 / 236.0f;
                 float emergi = m.stato == 0 ? std::min(1.0f, m.t / 0.8f) : m.stato == 2 ? std::max(0.0f, 1 - m.t / 0.8f) : 1.0f;
                 BeginScissorMode((int)(x - 100), 0, 200, (int)m.y + 4);
-                arcade::Sprite(tZomb[m.stato == 1 ? ((int)(m.t * 5)) % 2 : 2], x, m.y - 118 * sc + (1 - emergi) * 120, sc, 0, Fade(col, 0.95f), m.dir < 0);
+                arcade::Sprite(m.stato == 1 ? zombi.A(m.t, 9) : zombiEsce.A(0), x, m.y - 118 * sc + (1 - emergi) * 120, sc, 0, Fade(col, 0.95f), m.dir < 0);
                 EndScissorMode();
                 if (m.stato != 1) for (int i = 0; i < 3; i++) DrawCircleV({ x - 30 + i * 30.0f, m.y - 4 }, 10, Color{ (unsigned char)(ter.r * 0.8f), (unsigned char)(ter.g * 0.8f), (unsigned char)(ter.b * 0.8f), 255 });
-            } else if (m.tipo == 1) arcade::Sprite(tCorvo[m.stato == 0 ? 0 : ((int)(m.t * 10)) % 2], x, m.y - 40, 0.85f, 0, col, flip);
-            else if (m.tipo == 2) arcade::Sprite(tPiant[m.tSparo < 0.4f ? 1 : 0], x, m.y - 58, 0.95f, 0, col, ex < m.x);
-            else if (m.tipo == 3) arcade::Sprite(tFant, x, m.y, 0.85f, std::sin(m.t * 3) * 8, Fade(col, 0.85f), true);
-            else if (m.tipo == 4) arcade::Sprite(tGhign[((int)(m.t * 12)) % 2], x, m.y, 0.95f, 0, col, flip);
-            else arcade::Sprite(tBoss[((int)(m.t * 4)) % 2], x, m.y - 140, 1.15f, 0, col, m.dir < 0);
+            } else if (m.tipo == 1) arcade::Sprite(m.stato == 0 ? corvoFermo.A(m.t, 6) : corvo.A(m.t, 20), x, m.y - 46, 0.46f, 0, col, flip);
+            else if (m.tipo == 2) arcade::Sprite(m.tSparo < 0.4f ? rospoSputa.A(0.4f - m.tSparo, 10) : rospo.A(m.t, 6), x, m.y - 60, 0.52f, 0, col, ex < m.x);
+            else if (m.tipo == 3) arcade::Sprite(spettro.A(m.t, 10), x, m.y, 0.50f, std::sin(m.t * 3) * 8, Fade(col, 0.85f), flip);
+            else if (m.tipo == 4) arcade::Sprite(ghigno.A(m.t, 20), x, m.y, 0.56f, 0, col, flip);
+            else arcade::Sprite(gigante.A(m.t, 7), x, m.y - 140, 1.15f, 0, col, m.dir < 0);
         }
-        for (auto& pl : palle) arcade::Sprite(pl.masso ? tMasso : tFuoco, pl.x - camX, pl.y, pl.masso ? 1.0f : 0.8f, tempo * 400);
+        for (auto& pl : palle) if (pl.masso) arcade::Sprite(tMasso, pl.x - camX, pl.y, 1.0f, tempo * 400); else Fiammata({ pl.x - camX, pl.y + 12 }, 18, 36, tempo, 1, pl.x * 0.01f, false);
         for (auto& t : tiri) {
             float r = t.arma >= 2 ? t.giro : (t.vx < 0 ? 180.0f : 0.0f);
             arcade::Sprite(tArmi[t.arma], t.x - camX, t.y, t.arma < 2 ? 0.8f : 0.9f, r, WHITE, false);

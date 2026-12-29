@@ -1,7 +1,7 @@
-// MAMMA MARMOTTA SULLA RUPE - piani di roccia, scale, pugni e pigne (genere della mamma che sale a riprendere il piccolo, 1982).
+// MAMMA MARTA SULLA RUPE - piani di roccia, scale, pugni e pigne (genere della mamma che sale a riprendere il piccolo, 1982).
 // Gioco originale di Mario Petramale - Elvantis.
 //
-// Le gazze dispettose hanno portato il piccolo Pallino in cima alla rupe. Mamma Marmotta, coi guantoni rossi,
+// Le gazze dispettose hanno portato il piccolo Pallino in cima alla rupe. Mamma Marta, coi guantoni rossi,
 // sale le scale di piano in piano: le gazze scendono lungo i lati e tirano le pigne (alte: abbassati; basse:
 // salta), e qualche volta atterrano e le vengono incontro. Un pugno spacca le pigne e manda via le gazze.
 // Dall'alto il Gazzone lascia cadere le pigne. Le bacche danno punti, la campanella le fa ricrescere.
@@ -21,13 +21,13 @@ struct Gazza { int tipo = 0; int lato = 0; float y = 0, x = 0; int f = 0; int st
 struct Bacca { float x; int f; int tipo; bool presa = false; };
 
 const char* NOMI_N[3] = { "Gazza", "Gazza ladra", "Gazzone" };
-const char* COL_N[3] = { "#2a2a3a", "#3a3a6a", "#1a1a2a" };
+const char* COL_N[3] = { "#2a2a34", "#2c3a62", "#3a2a22" };
 
 class Marmotta : public Sala {
 public:
     const char* Nome() const override { return "marmotta"; }
-    std::string Titolo() const override { return "Mamma Marmotta sulla Rupe"; }
-    std::string NomeEroe() const override { return "Mamma Marmotta"; }
+    std::string Titolo() const override { return "Mamma Marta sulla Rupe"; }
+    std::string NomeEroe() const override { return "Mamma Marta"; }
     const char* Missione() const override { return "Sali fino in cima e riporta a casa il piccolo Pallino!"; }
     std::vector<std::string> Aiuto() const override {
         return { "Destra / sinistra: cammina. Su / giu' vicino a una scala: sali e scendi",
@@ -36,10 +36,10 @@ public:
                  "Le bacche danno punti; la campanella in cima le fa ricrescere" };
     }
     json GeneralePredefinito() const override {
-        return { { "pelo", "#a8784a" }, { "guantoni", "#e8342a" }, { "velocitaEroe", 260 }, { "puntiPigna", 100 }, { "puntiGazza", 200 }, { "puntiBacca", 200 } };
+        return { { "pelo", "#6a3018" }, { "vestito", "#2f6a86" }, { "guantoni", "#e8342a" }, { "velocitaEroe", 260 }, { "puntiPigna", 100 }, { "puntiGazza", 200 }, { "puntiBacca", 200 } };
     }
     json CampiGenerale() const override {
-        return json::array({ Cn("pelo", "Colore del pelo"), Cn("guantoni", "Colore dei guantoni"), N("velocitaEroe", "Velocita' (pixel al secondo)", 100, 500, 5),
+        return json::array({ Cn("pelo", "Colore dei capelli"), Cn("vestito", "Colore del vestito"), Cn("guantoni", "Colore dei guantoni"), N("velocitaEroe", "Velocita' (pixel al secondo)", 100, 500, 5),
                              N("puntiPigna", "Punti per una pigna spaccata", 0, 2000, 10), N("puntiGazza", "Punti per una gazza mandata via", 0, 5000, 10),
                              N("puntiBacca", "Punti di una bacca", 0, 5000, 10) });
     }
@@ -108,81 +108,33 @@ public:
     // la mamma
     int fE = 0, scalaE = -1; float ex = 200, st = 0, hSalto = 0, vSalto = 0; bool abbassata = false; float tPugno = 0; int vista = 1; float padX = 0;
     static constexpr float AE = 118;
-    Texture2D tMamma[6]{}, tPiccolo{}, tGaz[3][2]{}, tPigna{}, tBacca[3]{}, tCampana{};
+    Moviola corre, ferma, pugno, giu, sale, salta, colpita, festa, piccolo, gazza[3], gazzaFerma[3];
+    int LuogoSala() const override { return amb::MULINI; }
+    float OcchioSala() const override { return (ex - 960) / 960 * 0.6f; }
+    float VeloSala() const override { return 0.25f; }
+    Texture2D tPigna{}, tCampana{};
     std::string firma;
 
     // ---------------- grafica ----------------
     // 0 fermo, 1-2 cammina, 3 pugno, 4 abbassata, 5 sale
-    static void DipingiMarmotta(K& c, const std::string& pelo, const std::string& gu, int an, bool piccolo) {
-        Ovale(c, 128, 246, 56, 8, "rgba(0,0,0,0.25)", 0, false);
-        std::string chiaro = sh(pelo, 0.35f), scuro = sh(pelo, -0.3f);
-        if (an == 5) {   // di schiena sulla scala
-            Arto(c, 96, 110, 90, 50, 22, pelo); Arto(c, 160, 110, 166, 60, 22, pelo);
-            Tondo(c, 90, 46, 18, gu); Tondo(c, 166, 56, 18, gu);
-            Ovale(c, 128, 160, 52, 66, pelo);
-            Ovale(c, 128, 236, 18, 12, scuro);
-            Ovale(c, 128, 86, 42, 36, pelo);
-            Tondo(c, 96, 64, 12, pelo); Tondo(c, 160, 64, 12, pelo);
-            return;
-        }
-        float squash = an == 4 ? 0.62f : 1.0f;
-        c.save(); c.translate(128, 246); c.scale(1, squash); c.translate(-128, -246);
-        float z = an == 1 ? 10.0f : an == 2 ? -10.0f : 0.0f;
-        // coda
-        Ovale(c, 64, 214, 24, 14, scuro, 0.6f);
-        Ovale(c, 108 + z, 236, 24, 12, scuro); Ovale(c, 152 - z, 236, 24, 12, scuro);
-        Ovale(c, 128, 170, 56, 66, pelo);
-        Ovale(c, 136, 180, 34, 46, chiaro);
-        if (!piccolo) { Rett(c, 100, 176, 60, 40, 18, sh(pelo, -0.1f)); Ovale(c, 130, 184, 22, 12, chiaro, 0, false); }   // il marsupio... la tasca per il piccolo
-        // braccia coi guantoni
-        if (an == 3) { Arto(c, 150, 140, 226, 130, 20, pelo); Tondo(c, 230, 130, 26, gu); Lucido(c, 222, 120, 8, 5); }
-        else if (!piccolo) { Arto(c, 152, 140, 176, 120 + z, 20, pelo); Tondo(c, 182, 114 + z, 22, gu); Lucido(c, 176, 106 + z, 7, 4); }
-        if (!piccolo) { Arto(c, 108, 140, 90, 120, 20, pelo); Tondo(c, 86, 112, 22, gu); }
-        // testa
-        Tondo(c, 98, 54, 14, pelo); Tondo(c, 98, 54, 7, chiaro, false);
-        Ovale(c, 134, 88, 50, 44, pelo);
-        Ovale(c, 160, 100, 28, 22, chiaro);
-        Tondo(c, 186, 92, 9, "#2a1a1a");
-        Rett(c, 162, 112, 14, 12, 3, "#ffffff", false);
-        Occhi(c, 146, 76, 0, 11, 0.6f, 0, "#3a2a1a");
-        if (!piccolo) Sopracciglia(c, 146, 62, 0, 14, -0.2f, scuro);
-        Lucido(c, 108, 70, 14, 8, -0.5f, 0.3f);
-        c.restore();
-    }
-    static void DipingiGazza(K& c, const std::string& col, int fo, bool grande) {
-        float a = fo ? -26.0f : 14.0f;
-        // coda lunga
-        Poli(c, { 40, 70, 4, 96, 10, 104, 46, 80 }, col);
-        Ovale(c, 64, 70, 30, 22, col);
-        Ovale(c, 66, 80, 22, 12, "#ffffff", 0, false);
-        Poli(c, { 54, 64, 30, 62 + a, 84, 60 }, sh(col, 0.25f));
-        Ovale(c, 50, 64 + a * 0.4f, 16, 8, "#ffffff", -0.4f, false);
-        Tondo(c, 92, 54, 17, col);
-        Poli(c, { 106, 52, 126, 58, 106, 62 }, "#3a3a3a");
-        Occhi(c, 96, 50, 0, 6, 0.5f, 0, "#1a1a1a");
-        Sopracciglia(c, 96, 42, 0, 10, 0.5f, "#ffffff");
-        if (grande) { Rett(c, 80, 26, 26, 12, 4, "#e8b020"); Poli(c, { 80, 28, 84, 16, 90, 26, 96, 14, 102, 26, 106, 16, 106, 28 }, "#ffd23a"); }
-        Arto(c, 58, 90, 56, 110, 4, "#3a3a3a"); Arto(c, 72, 90, 74, 110, 4, "#3a3a3a");
-    }
     void PreparaGrafica() override {
-        std::string pelo = Esa(ColoreDi(Gen(), "pelo", Hex(0xa8784a))), gu = Esa(ColoreDi(Gen(), "guantoni", Hex(0xe8342a)));
-        std::string f = pelo + gu;
+        Persona p; p.capelli = Esa(ColoreDi(Gen(), "pelo", Hex(0x6a3018))); p.guanti = Esa(ColoreDi(Gen(), "guantoni", Hex(0xe8342a))); p.maglia = Esa(ColoreDi(Gen(), "vestito", Hex(0x2f6a86)));
+        p.stileCapelli = 1; p.ciglia = true; p.pantaloni = "#4a4038"; p.scarpe = "#5a3a22"; p.cintura = "#7a5a30"; p.braccia_nude = true;
+        std::string f = p.capelli + p.guanti + p.maglia;
         for (int k = 0; k < 3; k++) f += Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0x2a2a3a)));
         if (f == firma && tCampana.id) return;
         firma = f;
-        for (int a = 0; a < 6; a++) { Libera(tMamma[a]); tMamma[a] = Dipinto(256, 256, [&](K& c) { DipingiMarmotta(c, pelo, gu, a, false); }); }
-        Libera(tPiccolo); tPiccolo = Dipinto(256, 256, [&](K& c) { DipingiMarmotta(c, sh(pelo, 0.15f), gu, 0, true); });
+        corre.Gente(p, 1); ferma.Gente(p, 0, 6); pugno.Gente(p, 6, 4); giu.Gente(p, 7, 1); sale.Gente(p, 5, 6); salta.Gente(p, 2, 1); colpita.Gente(p, 3, 4); festa.Gente(p, 4, 6);
+        { Persona b; b.capelli = p.capelli; b.maglia = "#d8a030"; b.pantaloni = "#3a5a8a"; b.stileCapelli = 3; piccolo.Gente(b, 4, 6); }
         for (int k = 0; k < 3; k++) {
-            std::string col = Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0x2a2a3a)));
-            for (int i = 0; i < 2; i++) { Libera(tGaz[k][i]); tGaz[k][i] = Dipinto(128, 128, [&](K& c) { DipingiGazza(c, col, i, k == 2); }); }
+            Color cn = ColoreDi(Elem("nemici", k), "colore", Hex(0x2a2a34)); gazza[k].Bestia(B_CORVO, cn, k == 2 ? Hex(0xe8b020) : Hex(0x8a8478), 1); gazzaFerma[k].Bestia(B_CORVO, cn, k == 2 ? Hex(0xe8b020) : Hex(0x8a8478), k == 2 ? 6 : 0, 6);
         }
         Libera(tPigna); tPigna = Dipinto(64, 64, [&](K& c) {
             Ovale(c, 32, 34, 18, 26, "#8a5a2a");
             for (int i = 0; i < 4; i++) for (int k = 0; k < 3; k++) Poli(c, { 18.0f + k * 12, 16.0f + i * 10, 24.0f + k * 12, 22.0f + i * 10, 30.0f + k * 12, 16.0f + i * 10 }, "#b07a3a", false);
             Lucido(c, 24, 24, 4, 6);
         });
-        const char* cb[3] = { "#3a5ad8", "#e8342a", "#8a3ad8" };
-        for (int k = 0; k < 3; k++) { Libera(tBacca[k]); tBacca[k] = Dipinto(96, 96, [&](K& c) { for (int i = 0; i < 3; i++) Tondo(c, 34.0f + i * 14, 54.0f + (i % 2) * 10, 16, cb[k]); Arto(c, 48, 36, 56, 16, 4, "#4a8a2a"); Ovale(c, 64, 20, 10, 5, "#5ac84a", 0.5f); Lucido(c, 30, 48, 5, 3); }); }
+        
         Libera(tCampana); tCampana = Dipinto(128, 128, [&](K& c) {
             c.beginPath(); c.moveTo(30, 96); c.quadraticCurveTo(34, 20, 64, 18); c.quadraticCurveTo(94, 20, 98, 96); c.closePath();
             c.fillStyle(lg(30, 0, 98, 0, { "#ffe48a", "#ffd23a", "#c8901a" })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(5); c.stroke();
@@ -384,36 +336,33 @@ public:
             for (int i = 0; i < 14; i++) { float x = i * 140.0f + 40, y = 1050; DrawTriangle({ x - 40, y }, { x + 40, y }, { x, y - 160 }, Hex(0x2a5a3a, 200)); }
         }
         // colonne laterali dove scendono le gazze
-        DrawRectangleRec({ 20, HUD, 80, 1080 - HUD }, Color{ (unsigned char)(roc.r * 0.6f), (unsigned char)(roc.g * 0.6f), (unsigned char)(roc.b * 0.6f), 220 });
-        DrawRectangleRec({ 1820, HUD, 80, 1080 - HUD }, Color{ (unsigned char)(roc.r * 0.6f), (unsigned char)(roc.g * 0.6f), (unsigned char)(roc.b * 0.6f), 220 });
+        for (int l = 0; l < 2; l++) materia::Lastra(materia::ROCCIA, { l ? 1820.0f : 20.0f, HUD, 80, 1080 - HUD }, Color{ (unsigned char)(roc.r * 0.7f), (unsigned char)(roc.g * 0.7f), (unsigned char)(roc.b * 0.7f), 255 }, { l * 200.0f, 0 }, 0.8f, 8);
         // scale (di legno e corda)
         for (auto& s : scale) {
             float a = yF[s.f], b = yF[s.f + 1];
-            DrawRectangleRec({ s.x - 26, b, 8, a - b }, Hex(0x8a5a2a)); DrawRectangleRec({ s.x + 18, b, 8, a - b }, Hex(0x8a5a2a));
-            for (float y = b + 16; y < a - 2; y += 24) DrawRectangleRec({ s.x - 20, y, 40, 7 }, Hex(0xb07a3a));
+            materia::Scala(s.x, b, a, 52, Hex(0xa8743c));
         }
         // piani di roccia
         for (int f = 0; f < F; f++) {
             float y = yF[f];
-            DrawRectangleRounded({ 90, y, 1740, 30 }, 0.4f, 6, roc);
-            DrawRectangleRounded({ 90, y, 1740, 9 }, 0.5f, 6, Color{ (unsigned char)std::min(255, roc.r + 50), (unsigned char)std::min(255, roc.g + 50), (unsigned char)std::min(255, roc.b + 40), 255 });
-            for (int k = 0; k < 30; k++) DrawCircleV({ 120.0f + k * 58, y + 18 + (k % 3) * 3 }, 3, Color{ (unsigned char)(roc.r * 0.6f), (unsigned char)(roc.g * 0.6f), (unsigned char)(roc.b * 0.6f), 255 });
-            for (int k = 0; k < 22; k++) if ((k * 7 + f) % 5 == 0) DrawEllipse(130 + k * 80, (int)y - 2, 14, 6, Hex(0x5ab83a));
+            materia::Ombra({ 90, y + 10, 1740, 30 }, 0.4f, 24);
+            materia::Lastra(materia::ROCCIA, { 90, y, 1740, 36 }, Color{ (unsigned char)std::min(255, roc.r + 30), (unsigned char)std::min(255, roc.g + 30), (unsigned char)std::min(255, roc.b + 26), 255 }, { f * 170.0f, 0 }, 0.6f, 8, 0.35f);
+            materia::Ciglio(materia::ERBA, 92, 1828, y + 2, f * 211.0f, Hex(0x6aa844), 24);
         }
         // bacche, campana, piccolo
-        for (auto& b : bacche) if (!b.presa) arcade::Sprite(tBacca[b.tipo], b.x, yF[b.f] - 30, 0.6f);
+        for (auto& b : bacche) if (!b.presa) cose::Disegna(b.tipo == 0 ? cose::UVA : b.tipo == 1 ? cose::CILIEGIE : cose::FRAGOLA, { b.x, yF[b.f] - 30 }, 60);
         if (!campanaSuonata) arcade::Sprite(tCampana, xCampana, yF[F - 1] - 70 + std::sin(tempo * 3) * 4, 0.6f, std::sin(tempo * 4) * 8);
-        arcade::Sprite(tPiccolo, xPiccolo, yF[F - 1] - 48 - std::fabs(std::sin(tempo * 4)) * 10, 0.42f, 0, WHITE, xPiccolo > 960);
+        arcade::Sprite(piccolo.A(tempo, 9), xPiccolo, yF[F - 1] - 42, 0.36f, 0, WHITE, xPiccolo > 960);
         if (InGioco() && ((int)(tempo * 2)) % 2) Scritta("MAMMA!", xPiccolo, yF[F - 1] - 130, 26, Hex(0xffffff), 0);
         // il Gazzone
-        if (IntDi(Liv(), "gazzone", 1)) arcade::Sprite(tGaz[2][tGazzoneAnim > 0 || ((int)(tempo * 4)) % 2 ? 1 : 0], xGazzone, HUD + 60, 0.9f);
+        if (IntDi(Liv(), "gazzone", 1)) arcade::Sprite(tGazzoneAnim > 0 ? gazzaFerma[2].A(tempo, 12) : gazza[2].A(tempo, 18), xGazzone, HUD + 62, 0.62f);
         // gazze
         for (size_t i = 0; i < gazze.size(); i++) {
             const Gazza& g = gazze[i];
             bool flip = g.stato == 2 ? g.dir < 0 : g.lato == 1;
             float y = g.stato == 2 ? g.y - 40 : g.y;
             if (DisegnaGrafica(Elem("nemici", g.tipo), { g.x, y }, 80, "corsa|fermo", tempo, flip)) continue;
-            arcade::Sprite(tGaz[g.tipo][((int)(tempo * 10) + (int)i) % 2], g.x, y, 0.75f, 0, WHITE, flip);
+            arcade::Sprite(g.stato == 2 ? gazzaFerma[std::min(2, g.tipo)].A(tempo + i * 0.1f, 9) : gazza[std::min(2, g.tipo)].A(tempo + i * 0.1f, 20), g.x, y, 0.46f, 0, WHITE, flip);
         }
         // pigne
         for (auto& pg : pigne) arcade::Sprite(tPigna, pg.x, pg.y, 0.75f, pg.giro);
@@ -422,14 +371,14 @@ public:
         float sc = AE / 236.0f;
         const char* an = InMorte() ? "colpito" : InFesta() ? "festa" : scalaE >= 0 ? "sale" : tPugno > 0 ? "attacco" : hSalto > 0 ? "salto" : "corsa|fermo";
         if (!EroeProprio({ ex, ey - AE * 0.5f }, AE, an, vista < 0)) {
-            int a = scalaE >= 0 ? 5 : tPugno > 0 ? 3 : abbassata ? 4 : std::fabs(padX) > 0.4f ? 1 + ((int)(tempo * 8)) % 2 : 0;
+            Texture2D te = InMorte() ? colpita.A(tempo) : InFesta() ? festa.A(tempo, 9) : scalaE >= 0 ? sale.A(ey / 150, 6) : tPugno > 0 ? pugno.A(tempo, 14) : abbassata ? giu.A(0) : hSalto > 0 ? salta.A(0) : std::fabs(padX) > 0.4f ? corre.A(tempo, 13) : ferma.A(tempo, 4);
             float rot = InMorte() ? std::sin(tempo * 20) * 25 : 0;
-            arcade::Sprite(tMamma[a], ex, ey - 118 * sc, sc, rot, WHITE, vista < 0 && scalaE < 0);
+            arcade::Sprite(te, ex, ey - 118 * sc, sc, rot, WHITE, vista < 0 && scalaE < 0);
         }
     }
     void Aggiorna(float dt, const Pad& p) override { padX = p.x; Sala::Aggiorna(dt, p); }
     void HudExtra() override { Scritta("PIANO " + std::to_string((scalaE >= 0 ? scale[scalaE].f : fE) + 1) + " / " + std::to_string(F), 520, 46, 30, Hex(0x9ae86a), -1); }
-    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(tMamma[0], x, y - 2, 0.2f * s); }
+    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(ferma.A(0), x, y - 2, 0.2f * s); }
 };
 
 }  // namespace

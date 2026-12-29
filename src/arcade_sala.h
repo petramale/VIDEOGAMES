@@ -13,6 +13,7 @@
 #include "flusso.h"
 #include "ambiente.h"
 #include "materia.h"
+#include "cose.h"
 #include "json.hpp"
 #include <string>
 #include <utility>
@@ -70,9 +71,26 @@ struct Persona {
 // anim: 0 fermo, 1 corsa (f = fase 0..1), 2 salto, 3 colpito, 4 festa, 5 sale (scala), 6 attacco, 7 seduto
 void DipingiPersona(K& c, const Persona& p, int anim, float f);
 
+// Le bestie e i mostri in 3D dei giochi della Sala (gli stessi della libreria "Personaggi realistici").
+enum Specie { B_ORSO, B_CANE, B_TOPO, B_GATTO, B_LUPO, B_CINGHIALE, B_PANTERA, B_CORVO, B_RAGNO, B_SERPENTE, B_RANA, B_ROSPO, B_PIPISTRELLO,
+              B_SCARABEO, B_RICCIO, B_GOBLIN, B_SPETTRO, B_DRAGO, B_VOLPE, SPECIE };
+// anim come per le persone (0 fermo, 1 corsa o volo, 2 salto, 3 colpito, 4 festa, 6 attacco) e in piu' 8 stordito, 9 ruggito, 10 spavento.
+// Riempie la tela di lato 'lato' con i piedi in basso (chi vola sta al centro). f = fase 0..1.
+void DipingiBestia(K& c, int specie, Color a, Color b, int anim, float f, float lato = 256);
+// Le pose di un'animazione, pronte da disegnare: n immagini di 256 x 256.
+struct Moviola {
+    std::vector<Texture2D> v;
+    void Crea(int n, const std::function<void(K&, float)>& f);
+    void Bestia(int specie, Color a, Color b, int anim, int n = 8);
+    void Gente(const Persona& p, int anim, int n = 8);
+    Texture2D A(float t, float alSecondo = 10) const;      // la posa al tempo t
+};
+
 // Un'immagine disegnata col Pennello in una texture (sprite) di l x a pixel.
 Texture2D Dipinto(int l, int a, const std::function<void(K&)>& f);
 void Libera(Texture2D& t);
+// Un fuoco vero, che arde: 'base' e' il punto da cui nasce, fuso = sfasamento (fuochi vicini non si muovono uguali).
+void Fiammata(Vector2 base, float larga, float alta, float tempo, float forza = 1, float fuso = 0, bool fumo = true);
 
 // ===================== Musica e suoni comuni =====================
 // Brano veloce: melodia, accompagnamento, basso e batteria (note come nei brani dello Studio).
