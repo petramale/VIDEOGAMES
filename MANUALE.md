@@ -619,10 +619,17 @@ aggiungi un singolo elemento con un clic o tutta la libreria con **Aggiungi tutt
 La libreria **Personaggi realistici** contiene le creature e le persone scolpite in 3D dei nuovi giochi, con tutte le
 animazioni: Favilla, Brezza, Barrito, Esploratrice, Volpe, Raganella, Rospo, Pipistrello, Scarabeo, Riccio, Goblin,
 Spettro, Mollosso (il mastino a molla), Orso, Cane, Topo, Gatto, Lupo, Cinghiale, Pantera, Corvo, Ragno, Serpente,
-Viverna e Re Cenere; in più frutta, gemme e ampolle realistiche.
+Foca, Viverna e Re Cenere; in più frutta, gemme, ampolle, scrigni, corone, chiavi e altri oggetti veri.
+
+**Persone realistiche** contiene 18 persone con tutte le animazioni: Muratrice, Minatore, Cavaliere, Arciera, Mago,
+Spazzacamino, Cuoco, Postino, Velocista, Acrobata, Pilota, Astronauta, Soldato, Sentinella, Guerriero, Sgherro, Pirata, Regina.
+
+**Mezzi e scenari** contiene animali e mezzi che si muovono (Cavaliere sul grifone, Gufo, Fenice, Ape, Farfalla, Tartaruga, Robot,
+Elicottero, Carro armato, Disco volante...) e gli oggetti per costruire i luoghi: alberi, case, faro, lampioni, automobili,
+camion, navette, casse, cristalli, ortaggi.
 
 Le librerie pronte **non sono dentro il programma**: sono file `.libreria` nella cartella **Librerie** accanto a
-`StudioVideogiochi.exe`. Di serie sono 24 e se ne possono aggiungere quante se ne vuole, senza ricompilare nulla.
+`StudioVideogiochi.exe`. Di serie sono 27 e se ne possono aggiungere quante se ne vuole, senza ricompilare nulla.
 
 - **Carica...**: scegli uno o più file `.libreria` dal disco (oppure trascinali sulla finestra). Lo Studio li copia nella
   cartella Librerie e da quel momento ci sono sempre. Se c'è già una libreria con lo stesso nome viene aggiornata;
@@ -1047,7 +1054,7 @@ Da riga di comando: `--crea-arcade guardiano|brace|cupole|rovo|pozzo|incursione|
 
 | Gioco | Cosa fai | Azione / speciale |
 |---|---|---|
-| **Radar Verde: Duello di Carri** | Guidi un carro in un campo di battaglia in 3D a linee verdi: piramidi e blocchi per ripararsi, il radar mostra Rospi, Calabroni, Saette e il Disco. | Azione = cannone |
+| **Radar Verde: Duello di Carri** | Guidi un carro in un campo di battaglia in 3D fra vulcani e montagne: rocce e bunker per ripararsi, il radar mostra Rospi, Calabroni, Saette e il Disco. | Azione = cannone |
 | **Fante e Cingolo** | Il fante Tenace sale la valle verso il Fortino: spara dove punta, lancia bombe a mano oltre i sacchetti e sale sui carri Cingolo vuoti (se prendono fuoco, scendi!). | Azione = sparo; speciale = bomba a mano; C / Y = sali o scendi dal carro |
 | **Cieli di Ieri** | La Lancetta resta al centro e il cielo gira intorno: otto epoche (biplani, caccia a elica, jet, elicotteri, dischi volanti); abbattuti abbastanza aerei arriva la Nave Madre dell'epoca. | Azione = sparo |
 | **Freccia d'Argento** | Sparatutto verticale con due armi: il laser per chi vola e le bombe sul mirino per torrette, carri e cupole. Obelischi nascosti e in fondo la Fortezza Ottagonale. | Azione = laser; speciale = bomba sul mirino |

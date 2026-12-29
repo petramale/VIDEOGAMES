@@ -79,7 +79,9 @@ $(BIN_DIR)/crea_personaggi: strumenti/crea_personaggi.cpp $(RAYLIB_OBJ) $(STUDIO
 	$(CXX) $(CXXFLAGS) -o $@ $< $(OBJ_DIR)/main_studio.obj $(RAYLIB_OBJ) $(filter-out $(OBJ_DIR)/main.o,$(STUDIO_OBJ)) $(filter-out -mwindows,$(LDFLAGS))
 
 personaggi: $(BIN_DIR)/crea_personaggi
-	$(BIN_DIR)/crea_personaggi risorse/librerie/25-PersonaggiRealistici.libreria
+	$(BIN_DIR)/crea_personaggi risorse/librerie/25-PersonaggiRealistici.libreria creature
+	$(BIN_DIR)/crea_personaggi risorse/librerie/26-PersoneRealistiche.libreria persone
+	$(BIN_DIR)/crea_personaggi risorse/librerie/27-MezziEScenari.libreria mezzi
 
 clean:
 	rm -rf build bin

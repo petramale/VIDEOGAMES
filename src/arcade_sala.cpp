@@ -644,6 +644,7 @@ static bestie::Aspetto AspettoDi(const Persona& p) {
     a.cappello = p.cappello; a.coloreCappello = Stoffa(p.cappello == "cavaliere" && p.coloreCappello == "#f2c12e" ? p.maglia : p.coloreCappello); a.pennacchio = Stoffa(p.pennacchio); a.oggetto = p.oggetto; a.conScudo = !p.scudo.empty(); if (a.conScudo) a.scudo = Stoffa(p.scudo);
     a.gambeNude = p.gambeNude; a.bracciaNude = p.braccia_nude; a.baffi = p.baffi; a.sporco = p.fuliggine; a.macchie = p.macchie; a.taglio = p.stileCapelli; return a;
 }
+bestie::Aspetto VesteDi(const Persona& p) { return AspettoDi(p); }      // per chi fotografa le persone (strumenti/crea_personaggi.cpp)
 std::unique_ptr<bestie::Vivo> PosaPersona(const Persona& p, int anim, float f) {
     const float S = 430; auto v = bestie::CreaUmano(AspettoDi(p), S); bestie::Moto m; m.pos = { 300, 700 }; m.haBersaglio = true; m.bersaglio = { 900, 700 - S * 0.9f };
     auto Vai = [&](float sec) { int n = std::max(1, (int)(sec * 120)); for (int i = 0; i < n; i++) { v->Aggiorna(1 / 120.0f, m); } };
