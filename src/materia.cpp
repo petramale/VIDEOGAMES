@@ -88,6 +88,21 @@ P Punto(int tipo, float u, float v) {
                 float k = std::fabs(la) / w, h = 0.5f + st * 0.7f + 0.5f * H(ci, cj, se + 3) + 0.45f * (1 - k * k) - 0.18f * Liscia(0.10f, 0, k); if (h < p.h) continue;
                 p.h = h; float id = H(ci, cj, se + 4); p.l = (0.34f + 0.17f * st + 0.24f * id) * (0.8f + 0.4f * mac) * (k < 0.09f ? 1.18f : 1); p.r = 0.86f + 0.36f * id; p.b = 0.9f - 0.2f * id; } }
         p.h *= 0.8f; break; }
+    case PRATO: {      // l'erba vista dall'alto: fili piegati, a ciuffi, con la terra che si intravede
+        p.h = 0; p.l = 0.46f + 0.20f * gr; p.r = 1.12f; p.b = 0.86f; for (int st = 0; st < 3; st++) {
+            int n = 44 + st * 6; float x = u * n, y = v * n; int i = (int)std::floor(x), j = (int)std::floor(y);
+            for (int b = -2; b <= 2; b++) for (int a = -2; a <= 2; a++) {
+                int ci = Giro(i + a, n), cj = Giro(j + b, n), se = 221 + st * 7; float an = -1.57f + (H(ci, cj, se) - 0.5f) * 2.6f, qx = x - (i + a + H(ci, cj, se + 1)), qy = y - (j + b + H(ci, cj, se + 2));
+                float L = 0.9f + 0.9f * H(ci, cj, se + 5), lu = (qx * std::cos(an) + qy * std::sin(an)) / L, la = std::fabs(-qx * std::sin(an) + qy * std::cos(an) + 0.16f * lu * lu); if (lu < 0 || lu > 1) continue; float w = 0.15f * (1 - lu * lu); if (la > w) continue;
+                float h = 0.2f + st * 0.35f + 0.5f * lu + 0.3f * H(ci, cj, se + 3); if (h < p.h) continue;
+                p.h = h; float id = H(ci, cj, se + 4); p.l = (0.70f + 0.34f * lu + 0.20f * id + 0.06f * st) * (0.80f + 0.40f * mac); p.r = 0.86f + 0.34f * id; p.b = 0.95f - 0.25f * id; } }
+        p.h *= 0.40f; break; }
+    case ONDE: {       // acqua vista dall'alto: maglie di luce sulle increspature
+        float b, id, b2, id2; Celle(u + 0.22f * mac, v + 0.20f * Fb(u, v, 5, 5, 231, 3), 5, 11, 233, b, id); Celle(u + 0.10f * gr, v + 0.12f * mac, 11, 19, 237, b2, id2);
+        float m1 = 1 - Liscia(0, 0.22f, b), m2 = 1 - Liscia(0, 0.20f, b2); p.h = 0.5f * Fb(u, v, 9, 14, 239, 4) + 0.12f * m1; p.l = 0.62f + 0.24f * mac + 0.14f * m1 * m1 * m1 + 0.10f * m2 * m2; p.r = 0.92f + 0.14f * m1; p.luc = 0.9f; break; }
+    case ASFALTO: {
+        float gra = H((int)(u * N), (int)(v * N), 241), fu = Fb(u, v, 110, 110, 243, 2), b, id; Celle(u + 0.07f * mac, v + 0.07f * gr, 3, 3, 247, b, id); float cre = id > 0.35f ? 1 : Liscia(0, 0.012f, b);
+        p.h = fu * 0.35f + 0.25f * cre; p.l = (0.60f + 0.22f * mac + 0.16f * (gra - 0.5f)) * (0.82f + 0.36f * fu) * Misto(0.45f, 1, cre); break; }
     case GHIACCIO: {
         float b, id, b2, id2; Celle(u + 0.05f * mac, v + 0.05f * gr, 4, 4, 141, b, id); Celle(u + 0.03f * gr, v + 0.04f * mac, 9, 9, 147, b2, id2); float cre = id > 0.35f ? 0 : 1 - Liscia(0, 0.035f, b), fi = id2 > 0.3f ? 0 : 1 - Liscia(0, 0.03f, b2);
         float bo = Liscia(0.70f, 0.74f, Fb(u, v, 40, 40, 149, 2)), ne = Liscia(0.50f, 0.68f, mac); p.h = 0.25f * mac + 0.12f * gr - 0.12f * cre; p.l = 0.66f + 0.16f * mac + 0.20f * cre + 0.12f * fi + 0.16f * bo + 0.14f * ne; p.r = 0.90f + 0.10f * ne; p.luc = 0.8f; break; }

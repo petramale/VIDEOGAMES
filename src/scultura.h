@@ -130,6 +130,7 @@ public:
     void Posa_(int i, Vector2 dove, float alfa = 1, float scala = 1, float rot = 0) const;   // il 'centro' dell'attore va in 'dove'
     void Ombra(int i, Vector2 dove, float alfa) const;   // la sagoma scura (ombra sullo sfondo)
     Image Foto(int i) const;                    // la figura dell'attore come immagine (colori non premoltiplicati), dopo Recita
+    std::vector<Image> FotoTutte() const;       // le foto di tutti gli attori, leggendo la scheda grafica una volta sola
     int Quanti() const { return (int)attori.size(); }
 private:
     std::vector<Attore> attori;

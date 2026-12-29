@@ -129,6 +129,7 @@ void Fronde(Modello& M, const std::vector<Vector4>& palle, Color v, int foglie, 
 }  // namespace
 
 void Scolpisci(Modello& M, int k, Tinte t) {
+    if (k == RUOTA) { Ruota(M, 0, 0, 0, 0.5f, 0.16f, t.corpo); return; }
     if (k >= SATELLITE) { Scolpisci2(M, k, t); return; }
     switch (k) {
     case BERLINA: Auto(M, t, false); break;
@@ -206,10 +207,10 @@ void Scolpisci(Modello& M, int k, Tinte t) {
 const char* NomeMezzo(int m) {
     static const char* n[] = { "Berlina", "Sportiva", "Furgone", "Camion", "Trattore", "Moto", "Monoposto", "Tagliaerba", "Carro armato", "Scafo", "Torretta", "Elicottero", "Motoscafo", "Cannoniera", "Rover", "Biplano", "Caccia a elica", "Bimotore", "Bombardiere", "Jet",
                                "Navetta", "Caccia stellare", "Cuneo", "Disco volante", "Razzo", "Stazione spaziale", "Anello", "Sonda", "Cannone", "Incrociatore", "Quercia", "Pino", "Palma", "Cespuglio", "Rocce", "Sacchi di sabbia",
-                               "Satellite", "Cristallo", "Asteroide", "Mina", "Cisterna", "Cassa", "Fortezza", "Antenna", "Portello", "Girandola", "Camminatore", "Sciame", "Prisma", "Citta'", "Rovine", "Fenice", "Fenice senza ali", "Ala di fuoco", "Ape", "Farfalla", "Coccinella" };
+                               "Satellite", "Cristallo", "Asteroide", "Mina", "Cisterna", "Cassa", "Fortezza", "Antenna", "Portello", "Girandola", "Camminatore", "Sciame", "Prisma", "Citta'", "Rovine", "Fenice", "Fenice senza ali", "Ala di fuoco", "Ape", "Farfalla", "Coccinella", "Casamatta", "Forte", "Baracca", "Tempio", "Fusto", "Obelisco", "Dirigibile", "Robot", "Colosso", "Ruota" };
     return m >= 0 && m < MEZZI ? n[m] : ""; }
 Image Ritratto(int k, Tinte t, float giro, float inclina, int lato, float rolla) {
-    float basso = k >= QUERCIA && k <= PALMA ? 0.85f : k <= MOTO || k == ROVER || k == CITTA || k == FORTEZZA ? 0.45f : 0.25f;
+    float basso = k >= QUERCIA && k <= PALMA ? 0.85f : k <= MOTO || k == ROVER || k == CITTA || k == FORTEZZA || k >= CASAMATTA ? 0.45f : 0.25f;
     return cose::Ritratto([&](Modello& M) { Scolpisci(M, k, t); }, k >= QUERCIA && k <= PALMA ? 1.5f : 1.7f, giro, inclina, lato, rolla, basso);
 }
 Texture2D Quadro(int l, int a, int k, Tinte t, float giro, float inclina, float riempi, float rolla) {

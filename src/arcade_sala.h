@@ -19,6 +19,7 @@
 #include <utility>
 #include <vector>
 
+namespace bestie { class Vivo; }
 namespace arcade {
 namespace sala {
 
@@ -70,6 +71,7 @@ struct Persona {
 };
 // anim: 0 fermo, 1 corsa (f = fase 0..1), 2 salto, 3 colpito, 4 festa, 5 sale (scala), 6 attacco, 7 seduto
 void DipingiPersona(K& c, const Persona& p, int anim, float f);
+std::unique_ptr<bestie::Vivo> PosaPersona(const Persona& p, int anim, float f);      // la persona viva in quella posa (bestiario.h)
 
 // Le bestie e i mostri in 3D dei giochi della Sala (gli stessi della libreria "Personaggi realistici").
 enum Specie { B_ORSO, B_CANE, B_TOPO, B_GATTO, B_LUPO, B_CINGHIALE, B_PANTERA, B_CORVO, B_RAGNO, B_SERPENTE, B_RANA, B_ROSPO, B_PIPISTRELLO,

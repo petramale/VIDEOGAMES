@@ -182,8 +182,8 @@ public:
         }
         Libera(tElica); tElica = Dipinto(256, 256, [&](K& c) { Linea(c, 10, 128, 246, 128, 10, "rgba(40,40,40,0.55)"); Linea(c, 128, 10, 128, 246, 10, "rgba(40,40,40,0.55)"); });
         const char* verdi[3] = { "#3a9a3a", "#4aa84a", "#2a7a3a" };
-        for (int k = 0; k < 3; k++) { Libera(tChioma[k]); tChioma[k] = Dipinto(192, 192, [&](K& c) { DipingiChioma(c, verdi[k], 7 + k * 31); }); }
-        Libera(tSassi); tSassi = Dipinto(128, 128, [&](K& c) { DipingiSassi(c, "#9a8a7a"); });
+        for (int k = 0; k < 3; k++) { Libera(tChioma[k]); tChioma[k] = mezzi::Quadro(192, 192, k == 1 ? mezzi::PINO : mezzi::QUERCIA, { HexS(verdi[k]) }, 40.0f * k, 58); }
+        Libera(tSassi); tSassi = mezzi::Quadro(128, 128, mezzi::ROCCE, { Hex(0x9a8a7a) }, 40, 50);
         Libera(tCasa); tCasa = Dipinto(256, 224, [&](K& c) {
             Rett(c, 12, 12, 232, 200, 8, "#c8543a");
             Linea(c, 12, 112, 244, 112, 6, "#a8442a");

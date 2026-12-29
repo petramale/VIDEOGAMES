@@ -644,19 +644,23 @@ static bestie::Aspetto AspettoDi(const Persona& p) {
     a.cappello = p.cappello; a.coloreCappello = Stoffa(p.cappello == "cavaliere" && p.coloreCappello == "#f2c12e" ? p.maglia : p.coloreCappello); a.pennacchio = Stoffa(p.pennacchio); a.oggetto = p.oggetto; a.conScudo = !p.scudo.empty(); if (a.conScudo) a.scudo = Stoffa(p.scudo);
     a.gambeNude = p.gambeNude; a.bracciaNude = p.braccia_nude; a.baffi = p.baffi; a.sporco = p.fuliggine; a.macchie = p.macchie; a.taglio = p.stileCapelli; return a;
 }
-void DipingiPersona(K& c, const Persona& p, int anim, float f) {
-    if (!IsWindowReady()) return;                                  // senza scheda grafica (prove a riga di comando) non serve
+std::unique_ptr<bestie::Vivo> PosaPersona(const Persona& p, int anim, float f) {
     const float S = 430; auto v = bestie::CreaUmano(AspettoDi(p), S); bestie::Moto m; m.pos = { 300, 700 }; m.haBersaglio = true; m.bersaglio = { 900, 700 - S * 0.9f };
     auto Vai = [&](float sec) { int n = std::max(1, (int)(sec * 120)); for (int i = 0; i < n; i++) { v->Aggiorna(1 / 120.0f, m); } };
-    using namespace bestie; float giro = 0; f -= std::floor(f);
+    using namespace bestie; f -= std::floor(f);
     if (anim == 1) { m.vel.x = 3.0f * S; Vai(1.0f); float meta = std::floor(v->Fase()) + 1 + f; while (v->Fase() < meta - 0.002f) v->Aggiorna(std::min(1 / 240.0f, std::max(0.0002f, (meta - v->Fase()) * 1.05f / 3.0f)), m); }
     else if (anim == 2) { Vai(0.6f); m.aTerra = false; m.vel = { 1.5f * S, -2.2f * S }; Vai(0.18f); }
     else if (anim == 3) { Vai(0.6f); m.azione = COLPITO; m.tAzione = 0.10f + 0.3f * f; Vai(0.08f); }
     else if (anim == 4) { Vai(0.6f); m.azione = FESTA; m.tAzione = f * 0.70f; Vai(0.08f); }
-    else if (anim == 5) { Vai(0.6f); m.azione = SALE; m.tAzione = f + 0.25f; giro = -78; Vai(0.05f); }
+    else if (anim == 5) { Vai(0.6f); m.azione = SALE; m.tAzione = f + 0.25f; Vai(0.05f); }
     else if (anim == 6) { Vai(0.6f); m.azione = ATTACCO; m.tAzione = 0.06f + 0.14f * std::min(1.0f, f * 2); Vai(0.03f); }
     else if (anim == 7) { Vai(0.6f); m.azione = SEDUTO; Vai(0.05f); }
     else { Vai(0.6f + f); }
+    return v;
+}
+void DipingiPersona(K& c, const Persona& p, int anim, float f) {
+    if (!IsWindowReady()) return;                                  // senza scheda grafica (prove a riga di comando) non serve
+    auto v = PosaPersona(p, anim, f); const float giro = anim == 5 ? -78.0f : 0.0f;
     scu::Attore a = v->Attore(); if (giro != 0) a.giro = giro; a.schiaccia.x *= 1 + (p.grosso - 1) * 0.8f; a.centro.y = 0.56f; a.mezzo = 0.78f;
     static scu::Palco palco; palco.Inizia(); palco.Aggiungi(a); palco.Recita(0); Image im = palco.Foto(0);
     const float u = 214, lato = a.mezzo * 2 * u;                    // pixel della tela per unita' (la persona e' alta 1)

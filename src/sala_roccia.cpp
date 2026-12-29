@@ -111,7 +111,7 @@ public:
     int bombe_ = 6, squadra = 0, salvati = 0;
     bool assalto = false, aperto = false;
     float viaPilota = 0, fermo = 0; Vector2 ultimo{ 0, 0 }, scelta{ 0, -1 };
-    Texture2D tEroe[2]{}, tSol[2][2]{}, tPrig[2]{}, tChioma[3]{}, tSassi{}, tBar{}, tMoto{}, tCassa{}, tCanc[2]{}, tSacchi{};
+    Girevole gEroe, gSol[2], gPrig, gAlb[3], gSassi, gBar, gMoto, gCassa, gCanc[2], gSacchi; Texture2D tVita{};
     std::string firma;
     Vector2 S(float x, float y) const { return { x, y - camY }; }
 
@@ -121,64 +121,18 @@ public:
         std::string pa = Esa(ColoreDi(Liv(), "palme", Hex(0x4a9a3a)));
         std::string f = di + fa + pe + pa;
         for (int k = 0; k < NTIPI; k++) f += Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0xa87a4a)));
-        if (f == firma && tBar.id) return;
+        if (f == firma) return;
         firma = f;
         auto C = [&](int k) { return Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0xa87a4a))); };
-        for (int fr = 0; fr < 2; fr++) {
-            float ps = fr ? 1.0f : -1.0f;
-            Libera(tEroe[fr]); tEroe[fr] = Dipinto(128, 128, [&](K& c) {   // niente elmetto: capelli scuri e fascia rossa
-                DipingiSoldatoAlto(c, di, "#2a1a10", pe, ps, 1, fa);
-                Rett(c, 50, 44, 8, 40, 3, fa, false);
-                Linea(c, 46, 50, 30, 40 + ps * 6, 5, fa); Linea(c, 46, 54, 28, 58 + ps * 6, 5, fa);
-            });
-            Libera(tSol[0][fr]); tSol[0][fr] = Dipinto(128, 128, [&](K& c) { DipingiSoldatoAlto(c, C(SOLDATO), sh(C(SOLDATO), -0.25f), "#e8b48c", ps, 0); });
-            Libera(tSol[1][fr]); tSol[1][fr] = Dipinto(128, 128, [&](K& c) { DipingiSoldatoAlto(c, C(LANCIATORE), sh(C(LANCIATORE), -0.25f), "#e8b48c", ps, 2, "#ffd23a"); });
-            Libera(tPrig[fr]); tPrig[fr] = Dipinto(128, 128, [&](K& c) {   // prigioniero in camicia chiara, mani legate
-                Ovale(c, 52 + 16 * ps, 46, 13, 8, "#5a4a3a"); Ovale(c, 52 - 16 * ps, 82, 13, 8, "#5a4a3a");
-                Ovale(c, 60, 64, 22, 30, C(PRIGIONIERO));
-                Arto(c, 62, 42, 82, 60, 9, C(PRIGIONIERO)); Arto(c, 62, 86, 82, 68, 9, C(PRIGIONIERO)); Tondo(c, 84, 64, 9, "#e8b48c");
-                Rett(c, 78, 58, 12, 12, 3, "#8a6a3a", false);
-                Tondo(c, 62, 64, 18, "#e8b48c"); Tondo(c, 58, 64, 15, "#5a3a1a");
-                Lucido(c, 56, 56, 7, 4);
-            });
-            Libera(tCanc[fr]); tCanc[fr] = Dipinto(720, 300, [&](K& c) {   // muro del forte con la porta (fr=1 aperta)
-                std::string m = C(CANCELLO);
-                Rett(c, 0, 60, 720, 200, 12, sh(m, -0.2f));
-                Rett(c, 0, 76, 720, 170, 10, m);
-                for (int i = 0; i < 12; i++) Rett(c, 6 + i * 60.0f, 30, 44, 50, 6, sh(m, 0.12f));
-                Tondo(c, 120, 160, 60, sh(m, -0.3f)); Tondo(c, 600, 160, 60, sh(m, -0.3f));
-                Tondo(c, 120, 160, 40, sh(m, 0.1f)); Tondo(c, 600, 160, 40, sh(m, 0.1f));
-                if (fr) Rett(c, 280, 120, 160, 180, 10, "#1a120a");
-                else { Rett(c, 280, 120, 160, 180, 10, "#6a4a2a"); for (int i = 0; i < 5; i++) Rett(c, 290 + i * 30.0f, 130, 18, 160, 4, "#4a3018", false); Rett(c, 280, 180, 160, 14, 4, "#3a3a3a"); }
-                // lo scorpione sulla porta
-                Ovale(c, 360, 90, 30, 20, "#d8342a"); Curva(c, 380, 90, 420, 50, 390, 40, 8, "#d8342a");
-                Lucido(c, 80, 90, 60, 10, 0);
-            });
-        }
-        for (int i = 0; i < 3; i++) { Libera(tChioma[i]); tChioma[i] = Dipinto(192, 192, [&](K& c) {   // palma vista dall'alto
-            c.save(); c.translate(96, 96);
-            for (int k = 0; k < 7; k++) { c.rotate(2 * PI_F / 7 + i * 0.1f); Poli(c, { 0, -6, 70, -16, 92, 0, 70, 14, 0, 6 }, k % 2 ? pa : sh(pa, -0.15f)); Linea(c, 4, 0, 86, 0, 3, sh(pa, -0.35f)); }
-            c.restore(); Tondo(c, 96, 96, 12, "#8a6a3a");
-        }); }
-        Libera(tSassi); tSassi = Dipinto(128, 128, [&](K& c) { DipingiSassi(c, "#b89a7a"); });
-        Libera(tSacchi); tSacchi = Dipinto(4 * 56 + 16, 72, [&](K& c) { DipingiSacchi(c, "#c8b07a", 4); });
-        Libera(tBar); tBar = Dipinto(256, 224, [&](K& c) {   // baracca col tetto di lamiera
-            Rett(c, 16, 24, 224, 180, 10, sh(C(BARACCA), -0.25f));
-            Rett(c, 24, 30, 208, 164, 8, C(BARACCA));
-            for (int i = 0; i < 8; i++) Rett(c, 26 + i * 26.0f, 30, 14, 164, 4, sh(C(BARACCA), 0.12f), false);
-            Rett(c, 100, 186, 56, 30, 6, "#1a120a");
-            Lucido(c, 60, 50, 40, 10, 0);
-        });
-        Libera(tMoto); tMoto = Dipinto(192, 128, [&](K& c) {   // moto vista dall'alto, verso destra
-            Ovale(c, 40, 64, 20, 12, "#2a2a2a"); Ovale(c, 156, 64, 20, 12, "#2a2a2a");
-            Rett(c, 40, 52, 120, 24, 10, C(MOTO));
-            Linea(c, 140, 40, 140, 88, 6, "#3a3a3a");
-            DipingiSoldatoAlto(c, C(SOLDATO), sh(C(SOLDATO), -0.25f), "#e8b48c", 0, 0);
-        });
-        Libera(tCassa); tCassa = Dipinto(96, 96, [&](K& c) {
-            Rett(c, 10, 14, 76, 70, 8, C(CASSA)); Rett(c, 10, 40, 76, 14, 4, sh(C(CASSA), -0.3f), false);
-            Tondo(c, 48, 47, 14, "#3a4a2a"); Tondo(c, 44, 43, 4, "#ffffff", false); Lucido(c, 30, 26, 14, 6, 0);
-        });
+        gEroe.Gente(Soldato(di, "#2a1a10", pe, "fucile", fa, true));
+        gSol[0].Gente(Soldato(C(SOLDATO), sh(C(SOLDATO), -0.25f), "#d8a47c", "fucile")); gSol[1].Gente(Soldato(C(LANCIATORE), sh(C(LANCIATORE), -0.25f), "#d8a47c", "coltello", "#e0b030"));
+        { Persona q; q.pelle = "#d8a47c"; q.capelli = "#5a3a1a"; q.stileCapelli = 3; q.maglia = C(PRIGIONIERO); q.pantaloni = "#7a6a54"; q.scarpe = "#5a4632"; gPrig.Gente(q); }
+        mezzi::Tinte t; t.corpo = HexS(pa); for (int i = 0; i < 3; i++) gAlb[i].Mezzo(mezzi::PALMA, t, 3, 1.35f, 0.95f, 320, i == 2 ? 58.0f : VISTA);
+        t.corpo = Hex(0xb89a7a); gSassi.Mezzo(mezzi::ROCCE, t, 3, 0.9f, 0.2f, 192); t.corpo = Hex(0xc4a870); gSacchi.Mezzo(mezzi::SACCHI, t, 1, 1.12f, 0.2f, 320, 38);
+        t.corpo = HexS(C(BARACCA)); gBar.Mezzo(mezzi::BARACCA, t, 1, 1.25f, 0.45f, 384); t.corpo = HexS(C(MOTO)); t.ali = HexS(C(SOLDATO)); gMoto.Mezzo(mezzi::MOTO, t, 16, 1.15f, 0.6f, 256);
+        t.corpo = HexS(C(CASSA)); t.ali = Hex(0xffe14a); gCassa.Mezzo(mezzi::CASSA, t, 12, 0.85f, 0, 160);
+        for (int fr = 0; fr < 2; fr++) { t.corpo = HexS(C(CANCELLO)); t.ali = Hex(0xc8342a); t.fase = (float)fr; gCanc[fr].Mezzo(mezzi::FORTE, t, 1, 1.55f, 0.5f, 820, 40); }
+        Libera(tVita); tVita = Dipinto(128, 128, [&](K& c) { c.save(); c.scale(0.5f, 0.5f); DipingiPersona(c, Soldato(di, "#2a1a10", pe, "fucile", fa, true), 0, 0); c.restore(); });
     }
 
     // ---------------- livello ----------------
@@ -502,65 +456,62 @@ public:
     }
 
     // ---------------- disegno ----------------
+    float ultPasso = 0, fermoEroe = 0;      // solo per il disegno: da quanto l'eroe non cammina
     void Scena() override {
         PreparaGrafica();
+        fermoEroe = passo == ultPasso ? fermoEroe + 1 / 60.0f : 0; ultPasso = passo;
         Color sab = ColoreDi(Liv(), "sabbia", Hex(0xd8b87a));
         if (!SfondoProprio()) {
-            DrawRectangle(0, HUD, 1920, 1080 - HUD, sab);
-            for (int i = 0; i < 140; i++) {
-                float y = Avvolgi(Hash01(i * 3 + 1) * 1800 - camY, 1800) - 360, x = Hash01(i * 3 + 2) * 1920;
-                if (y < HUD + 30) continue;
-                DrawEllipse((int)x, (int)y, 50 + 70 * Hash01(i * 5), 16 + 16 * Hash01(i * 7), ConAlfa(Mescola(sab, i % 2 ? BLACK : WHITE, 0.12f), 0.45f));
-            }
-            // le pareti del canyon ai lati
-            for (float sy = HUD; sy < 1100; sy += 20) {
-                float wy = sy + camY, l = 40 + 30 * std::sin(wy * 0.004f) + 20 * std::sin(wy * 0.013f), r = 40 + 30 * std::sin(wy * 0.005f + 2);
-                DrawRectangle(0, (int)sy, (int)l, 21, Mescola(sab, Hex(0x8a4a2a), 0.5f)); DrawRectangle((int)(1920 - r), (int)sy, (int)r + 1, 21, Mescola(sab, Hex(0x8a4a2a), 0.5f));
-            }
+            Suolo(materia::SABBIA, sab, 0, camY, 0.8f, (unsigned)livello + 21, 0.8f);
             // fiumi e ponti
             for (auto& f : fiumi) {
-                float sy = f.y - camY; if (sy < -100 || sy > 1180) continue;
-                DrawRectangle(0, (int)(sy - 70), 1920, 140, Hex(0x3a8ad8));
-                for (int k = 0; k < 24; k++) { float x = std::fmod(k * 97.0f + tempo * 60, 1920.0f); DrawLineEx({ x, sy - 40 + (k % 5) * 18 }, { x + 40, sy - 40 + (k % 5) * 18 }, 3, ConAlfa(WHITE, 0.35f)); }
-                DrawRectangle(0, (int)(sy - 74), 1920, 8, Mescola(sab, BLACK, 0.2f)); DrawRectangle(0, (int)(sy + 66), 1920, 8, Mescola(sab, WHITE, 0.2f));
-                DrawRectangle((int)(f.ponte - 110), (int)(sy - 84), 220, 168, Hex(0x8a5a2a));
-                for (int k = 0; k < 8; k++) DrawRectangle((int)(f.ponte - 110), (int)(sy - 80 + k * 21), 220, 4, Hex(0x5a3a1a));
-                DrawRectangle((int)(f.ponte - 118), (int)(sy - 84), 10, 168, Hex(0x5a3a1a)); DrawRectangle((int)(f.ponte + 108), (int)(sy - 84), 10, 168, Hex(0x5a3a1a));
+                float sy = f.y - camY; if (sy < -150 || sy > 1230) continue;
+                FiumeAlto(sy, 70, camY, tempo, Hex(0x3a86b8), Mescola(sab, Hex(0x8a6038), 0.5f), (unsigned)livello);
+                float x0 = f.ponte - 110, y0 = std::max(HUD, sy - 96), y1 = sy + 96; if (y1 < HUD) continue;
+                OmbraATerra(f.ponte + 14, sy + 20, 130, 96, 0.55f); materia::Lastra(materia::ASSI, { x0, y0, 220, y1 - y0 }, Hex(0xb08458), { 0, y0 + camY }, 0.6f, 0);
+                for (int s = 0; s < 2; s++) { float x = x0 + s * 220; materia::Asta({ x, y0 }, { x, y1 }, 13, Hex(0x7a5434)); for (float k = -90; k <= 90; k += 45) if (sy + k > HUD + 20) materia::Asta({ x, sy + k + 8 }, { x, sy + k - 26 }, 12, Hex(0x8a6240)); materia::Asta({ x, y0 - 22 }, { x, y1 - 22 }, 6, Hex(0xc8b088)); }
+            }
+            // le pareti del canyon ai lati
+            Color ro = Mescola(sab, Hex(0x9a5630), 0.55f);
+            for (int s = 0; s < 2; s++) {
+                auto L = [&](float wy) { return s ? 1920 - (46 + 30 * std::sin(wy * 0.005f + 2) + 9 * std::sin(wy * 0.031f)) : 46 + 30 * std::sin(wy * 0.004f) + 20 * std::sin(wy * 0.013f) + 9 * std::sin(wy * 0.037f); };
+                rlSetTexture(materia::Di(materia::ROCCIA).id); rlBegin(RL_QUADS); rlNormal3f(0, 0, 1); auto P = [&](float x, float y, float l) { Color c = Mescola(ro, l < 1 ? BLACK : WHITE, std::fabs(1 - l)); rlColor4ub(c.r, c.g, c.b, 255); rlTexCoord2f(x / 420, (y + camY) / 420); rlVertex2f(x, y); };
+                for (float y = HUD - std::fmod(camY + HUD, 16.0f) - 16; y < 1080; y += 16) { float a = L(y + camY), b = L(y + 16 + camY), ya = std::max(y, HUD), yb = std::max(y + 16, HUD); if (s) { P(a, ya, 1.35f); P(b, yb, 1.35f); P(1920, yb, 0.75f); P(1920, ya, 0.75f); } else { P(0, ya, 0.75f); P(0, yb, 0.75f); P(b, yb, 1.35f); P(a, ya, 1.35f); } }
+                rlEnd(); rlSetTexture(0); rlBegin(RL_QUADS);
+                for (float y = HUD - std::fmod(camY + HUD, 16.0f) - 16; y < 1080; y += 16) { float a = L(y + camY), b = L(y + 16 + camY), ya = std::max(y, HUD), yb = std::max(y + 16, HUD), d = s ? -26.0f : 60.0f; float xa = s ? a + d : a, xb = s ? b + d : b, wa = s ? a : a + d, wb = s ? b : b + d; int A = s ? 0 : 120, B = s ? 90 : 0; rlColor4ub(0, 0, 0, (unsigned char)A); rlVertex2f(xa, ya); rlVertex2f(xb, yb); rlColor4ub(0, 0, 0, (unsigned char)B); rlVertex2f(wb, yb); rlVertex2f(wa, ya); } rlEnd();
             }
         }
-        for (auto& o : ost) { float sy = o.y - camY; if (sy < -120 || sy > 1200) continue; if (o.forma == 1) arcade::Sprite(tSassi, o.x, sy, o.r / 50); }
+        for (auto& o : ost) { float sy = o.y - camY; if (sy < -120 || sy > 1200) continue; if (o.forma == 1) { OmbraATerra(o.x, sy + 8, o.r * 1.1f, o.r * 0.7f, 0.6f); gSassi.Disegna(o.x, sy + 12, o.r * 1.35f, o.seme * 2.1f); } }
         for (auto& e : ent) {
             float sy = e.y - camY; if (e.via || sy < -320 || sy > 1300) continue;
             if (DisegnaGrafica(Elem("nemici", e.tipo), { e.x, sy }, e.tipo == CANCELLO ? 300 : e.tipo == BARACCA ? 200 : 70, "corsa|fermo", tempo, false)) continue;
-            int fr = ((int)(e.t * 6)) % 2;
             switch (e.tipo) {
-            case SOLDATO: case LANCIATORE: arcade::Sprite(tSol[e.tipo == SOLDATO ? 0 : 1][fr], e.x, sy, 0.8f, e.h * RAD2DEG); break;
+            case SOLDATO: case LANCIATORE: OmbraATerra(e.x + 4, sy + 26, 28, 13, 0.6f); gSol[e.tipo == SOLDATO ? 0 : 1].Disegna(e.x, sy + 26, 128, e.h, std::fmod(e.t * 9 + e.x, 5.0f)); break;
             case PRIGIONIERO:
-                arcade::Sprite(tPrig[fr], e.x, sy, 0.8f, e.h * RAD2DEG);
+                OmbraATerra(e.x + 4, sy + 26, 28, 13, 0.6f); gPrig.Disegna(e.x, sy + 26, 128, e.h, e.legato >= 0 ? 5 : std::fmod(e.t * 9, 5.0f));
                 if (e.legato >= 0) Scritta("AIUTO!", e.x, sy - 64, 20, ConAlfa(Hex(0xffffff), 0.6f + 0.4f * std::sin(tempo * 6)), 0);
                 break;
-            case MOTO: arcade::Sprite(tMoto, e.x, sy, 0.8f, e.vx < 0 ? 180 : 0); break;
+            case MOTO: OmbraATerra(e.x, sy + 24, 74, 24, 0.65f); gMoto.Disegna(e.x, sy + 28, 82, e.vx < 0 ? PI : 0); break;
             case TRINCEA: {
-                DrawTexturePro(tSacchi, { 0, 0, (float)tSacchi.width, (float)tSacchi.height }, { e.x - 160, sy + 8, 320, 60 }, { 0, 0 }, 0, WHITE);
-                DrawRectangleRounded({ e.x - 150, sy - 26, 300, 40 }, 0.5f, 6, Mescola(ColoreDi(Elem("nemici", TRINCEA), "colore", Hex(0x8a7a5a)), BLACK, 0.4f));
-                if (e.stato == 1) for (int k = -1; k <= 1; k += 2) arcade::Sprite(tSol[0][0], e.x + k * 90, sy - 8, 0.7f, std::atan2(py - e.y, px - e.x - k * 90) * RAD2DEG);
+                float fx = e.x - 150, fy = std::max(HUD, sy - 34); if (sy + 14 > HUD) { materia::Lastra(materia::TERRA, { fx, fy, 300, sy + 14 - fy }, Mescola(ColoreDi(Elem("nemici", TRINCEA), "colore", Hex(0x8a7a5a)), BLACK, 0.55f), { e.x, e.y }, 0.8f, 0); DrawRectangleGradientV((int)fx, (int)fy, 300, 22, ConAlfa(BLACK, 0.6f), ConAlfa(BLACK, 0)); }
+                if (e.stato == 1) for (int k = -1; k <= 1; k += 2) gSol[0].Disegna(e.x + k * 90, sy + 22, 100, std::atan2(py - e.y, px - e.x - k * 90), 5);
+                OmbraATerra(e.x, sy + 44, 170, 24, 0.6f); gSacchi.Disegna(e.x - 82, sy + 44, 84, 0); gSacchi.Disegna(e.x + 82, sy + 44, 84, 0);
                 break;
             }
-            case BARACCA: arcade::Sprite(tBar, e.x, sy, 0.9f); if (e.vita < 2) { Bagliore(e.x - 40, sy - 30, 40, Hex(0xff8a3a, 160)); } break;
-            case CASSA: arcade::Sprite(tCassa, e.x, sy, 0.7f); Bagliore(e.x, sy, 30 + 8 * std::sin(tempo * 6), Hex(0xa8f0a0, 90)); break;
-            case CANCELLO: arcade::Sprite(tCanc[aperto ? 1 : 0], e.x, sy, 1.0f); break;
+            case BARACCA: OmbraATerra(e.x + 10, sy + 40, 140, 70, 0.65f); gBar.Disegna(e.x, sy + 56, 130, 0); if (e.vita < 2) Fiammata({ e.x - 40, sy - 30 }, 30, 80, tempo); break;
+            case CASSA: OmbraATerra(e.x + 4, sy + 14, 38, 24, 0.6f); gCassa.Disegna(e.x, sy, 58, 1.1f); Bagliore(e.x, sy, 30 + 8 * std::sin(tempo * 6), Hex(0xa8f0a0, 90)); break;
+            case CANCELLO: OmbraATerra(e.x, sy + 80, 420, 90, 0.6f); gCanc[aperto ? 1 : 0].Disegna(e.x, sy + 60, 270, 0); break;
             }
         }
-        if (!InMorte() && !EroeProprio({ px, py - camY }, 70, InFesta() ? "festa" : "corsa")) arcade::Sprite(tEroe[((int)passo) % 2], px, py - camY, 0.86f, mira * RAD2DEG);
-        for (auto& c : colpi) { Vector2 q = S(c.x, c.y), d = Vector2Normalize({ c.vx, c.vy }); DrawLineEx({ q.x - d.x * 16, q.y - d.y * 16 }, q, 4, c.nemico ? Hex(0xff8a5a) : Hex(0xffe14a)); }
+        if (!InMorte() && !EroeProprio({ px, py - camY }, 70, InFesta() ? "festa" : "corsa")) { OmbraATerra(px + 4, py - camY + 26, 30, 14, 0.6f); gEroe.Disegna(px, py - camY + 26, 136, mira, InFesta() || fermoEroe > 0.12f ? 5 : std::fmod(passo * 1.6f, 5.0f)); }
+        for (auto& c : colpi) Pallottola(S(c.x, c.y), { c.vx, c.vy }, c.nemico ? Hex(0xff7a4a) : Hex(0xffd84a));
         for (auto& b : bombe) {
             float u = b.t / b.dur;
             Vector2 q = S(b.x0 + (b.x1 - b.x0) * u, b.y0 + (b.y1 - b.y0) * u);
             float alto = std::sin(u * PI_F) * 90;
-            DrawEllipse((int)q.x, (int)q.y, 10, 5, ConAlfa(BLACK, 0.3f));
-            DrawCircleV({ q.x, q.y - alto }, 10, Hex(0x3a4a2a)); DrawCircleV({ q.x - 3, q.y - alto - 3 }, 3, Hex(0xffffff, 120));
+            Granata(q, alto, b.t * 500);
         }
-        for (auto& o : ost) { if (o.forma != 0) continue; float sy = o.y - camY; if (sy < -140 || sy > 1220) continue; arcade::Sprite(tChioma[o.seme % 3], o.x, sy, o.r / 64); }
+        for (auto& o : ost) { if (o.forma != 0) continue; float sy = o.y - camY; if (sy < -140 || sy > 1220) continue; { OmbraATerra(o.x + 10, sy + 14, o.r * 1.25f, o.r * 0.8f, 0.7f); gAlb[o.seme % 3].Disegna(o.x, sy + o.r * 0.55f, o.r * 1.75f, o.seme * 2.1f + o.x); } }
     }
     void HudExtra() override {
         Scritta("BOMBE", 430, 24, 22, Hex(0xa8f0a0), -1);
@@ -571,7 +522,7 @@ public:
         DrawRectangleRounded({ 1260, 50, 240, 20 }, 0.5f, 6, Hex(0x2a2a1a));
         DrawRectangleRounded({ 1260, 50, 240 * fatto, 20 }, 0.5f, 6, Hex(0xffb04a));
     }
-    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(tEroe[0], x, y, 0.28f * s, -90); }
+    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(tVita, x, y, 0.62f * s); }
 };
 
 }  // namespace

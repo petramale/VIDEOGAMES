@@ -101,7 +101,7 @@ public:
     bool aTerra = true;
     int lettera = 0, tappeTot = 4;
     float lunghezza = 0;
-    Texture2D tScocca{}, tRuota{}, tNem[NTIPI][2]{};
+    Texture2D tBase{}, tScocca{}, tRuota{}, tNem[NTIPI][2]{};
     std::string firma;
 
     float Bozza(float x) const { return 10 * std::sin(x * 0.01f) + 6 * std::sin(x * 0.027f + 1); }
@@ -116,54 +116,18 @@ public:
         if (f == firma && tRuota.id) return;
         firma = f;
         auto C = [&](int k) { return Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0xa85ad8))); };
-        Libera(tScocca); tScocca = Dipinto(320, 192, [&](K& c) {   // scocca vista di lato, muso a destra
-            Rett(c, 20, 96, 280, 54, 20, ca);
-            Rett(c, 30, 140, 260, 14, 6, sh(ca, -0.3f), false);
-            c.beginPath(); c.arc(150, 100, 64, PI_F, 0); c.closePath(); c.fillStyle(V(cu)); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(5); c.stroke();
-            // il pilota dentro la cupola
-            Tondo(c, 160, 82, 24, "#f5c49c"); Occhi(c, 168, 80, 14, 5, 1, 0, "#3a5ad8"); Bocca(c, 170, 92, 10, 0);
-            Rett(c, 138, 56, 44, 14, 6, "#d8342a", false);
-            Lucido(c, 120, 60, 18, 10);
-            Rett(c, 250, 70, 50, 24, 8, sh(ca, -0.15f));    // cannone avanti
-            Rett(c, 294, 76, 22, 12, 4, "#3a3a44");
-            Rett(c, 60, 46, 18, 54, 6, sh(ca, -0.15f));     // cannone in alto
-            Rett(c, 62, 30, 14, 20, 4, "#3a3a44");
-            Linea(c, 222, 96, 240, 20, 3, "#8a8a9a"); Tondo(c, 240, 20, 6, "#ff5a5a", false);
-            for (int i = 0; i < 5; i++) Tondo(c, 50 + i * 50.0f, 122, 5, i % 2 ? "#ffd23a" : "#5af0ff", false);
-            Lucido(c, 80, 106, 40, 6, 0);
-        });
-        Libera(tRuota); tRuota = Dipinto(96, 96, [&](K& c) {
-            Tondo(c, 48, 48, 40, "#2a2a32");
-            for (int i = 0; i < 8; i++) { float a = i * PI_F / 4; Tondo(c, 48 + std::cos(a) * 36, 48 + std::sin(a) * 36, 6, "#4a4a52", false); }
-            Tondo(c, 48, 48, 20, ru); Rett(c, 44, 30, 8, 36, 3, sh(ru, -0.3f), false); Tondo(c, 48, 48, 7, "#ffffff", false);
-        });
+        Libera(tScocca); tScocca = mezzi::Quadro(320, 192, mezzi::ROVER, { HexS(ca), HexS(ru), HexS(cu) }, 0, 6);
+        Libera(tBase); tBase = mezzi::Quadro(256, 160, mezzi::CITTA, { Hex(0xb8bccc), Hex(0xffd88a), WHITE }, 20, 12);
+        Libera(tRuota); tRuota = mezzi::Quadro(96, 96, mezzi::RUOTA, { HexS(ru) }, 0, 0);
         for (int fr = 0; fr < 2; fr++) {
-            Libera(tNem[DISCO][fr]); tNem[DISCO][fr] = Dipinto(192, 128, [&](K& c) {
-                Ovale(c, 96, 74, 86, 26, C(DISCO));
-                for (int i = 0; i < 6; i++) Tondo(c, 26 + i * 28.0f, 78, 6, (i + fr) % 2 ? "#ffd23a" : "#5af0ff", false);
-                Ovale(c, 96, 52, 40, 30, "rgba(190,240,255,0.8)");
-                Ovale(c, 96, 58, 20, 18, "#8ad84a"); Occhi(c, 96, 54, 12, 6, 0, 0.6f, "#1a1a1a");
-                Lucido(c, 82, 40, 12, 6);
-            });
-            Libera(tNem[PICCHIATORE][fr]); tNem[PICCHIATORE][fr] = Dipinto(128, 128, [&](K& c) {
-                Poli(c, { 120, 64, 30, 24 + fr * 8.0f, 50, 64, 30, 104 - fr * 8.0f }, C(PICCHIATORE));
-                Ovale(c, 76, 64, 30, 14, sh(C(PICCHIATORE), 0.25f)); Tondo(c, 92, 62, 8, "#ffffff"); Tondo(c, 94, 62, 4, "#1a1a1a", false);
-            });
-            Libera(tNem[SASSO][fr]); tNem[SASSO][fr] = Dipinto(128, 96, [&](K& c) { DipingiSassi(c, C(SASSO)); });
+            mezzi::Tinte t; t.corpo = HexS(C(DISCO)); t.ali = fr ? Hex(0xffd23a) : Hex(0x5af0ff); t.vetro = Hex(0xb8e8ff); Libera(tNem[DISCO][fr]); tNem[DISCO][fr] = mezzi::Quadro(192, 128, mezzi::DISCO, t, 20.0f * fr, 14);
+            t.corpo = HexS(C(PICCHIATORE)); t.ali = Hex(0x4a4a5c); t.vetro = Hex(0xffd23a); Libera(tNem[PICCHIATORE][fr]); tNem[PICCHIATORE][fr] = mezzi::Quadro(128, 128, mezzi::CUNEO, t, 0, fr ? 34.0f : 24.0f);
+            Libera(tNem[SASSO][fr]); tNem[SASSO][fr] = mezzi::Quadro(128, 96, mezzi::ROCCE, { HexS(C(SASSO)) }, 30, 12);
             Libera(tNem[MASSO][fr]); tNem[MASSO][fr] = Dipinto(160, 160, [&](K& c) {
-                Poli(c, { 20, 150, 30, 60, 70, 20, 120, 30, 150, 90, 140, 150 }, C(MASSO));
-                Poli(c, { 70, 20, 120, 30, 100, 70, 60, 60 }, sh(C(MASSO), 0.2f), false);
-                if (fr) { Linea(c, 60, 80, 90, 120, 4, "#2a2a2a"); Linea(c, 90, 120, 80, 140, 4, "#2a2a2a"); }
-                Lucido(c, 70, 50, 14, 8);
+                PosaMezzo(c, mezzi::ASTEROIDE, C(MASSO), "#000000", "#000000", 80, 84, 150, 20, 10, 12, 0.3f);
+                if (fr) { Linea(c, 60, 50, 84, 92, 4, "rgba(20,16,20,0.85)"); Linea(c, 84, 92, 70, 130, 4, "rgba(20,16,20,0.85)"); Linea(c, 84, 92, 112, 104, 3, "rgba(20,16,20,0.8)"); }
             });
-            Libera(tNem[CINGOLATO][fr]); tNem[CINGOLATO][fr] = Dipinto(256, 160, [&](K& c) {
-                Rett(c, 20, 100, 216, 44, 20, "#3a3a40");
-                for (int i = 0; i < 5; i++) Tondo(c, 46 + i * 42.0f, 122, 16, "#6a6a72");
-                Rett(c, 30, 60, 196, 50, 14, C(CINGOLATO));
-                Rett(c, 80, 26, 90, 40, 12, sh(C(CINGOLATO), 0.15f));
-                Rett(c, 160, 36, 90, 14, 5, "#3a3a44");
-                Occhi(c, 124, 44, 24, 8, 1, 0, "#d82a2a"); Sopracciglia(c, 124, 32, 24, 14, 0.5f, "#1a1a1a");
-            });
+            t.corpo = HexS(C(CINGOLATO)); t.ali = Hex(0xffd23a); Libera(tNem[CINGOLATO][fr]); tNem[CINGOLATO][fr] = mezzi::Quadro(256, 160, mezzi::CARRO, t, 180, 8);
             Libera(tNem[CRATERE][fr]); tNem[CRATERE][fr] = Dipinto(8, 8, [&](K& c) { Rett(c, 0, 0, 8, 8, 0, C(CRATERE), false); });
         }
     }
@@ -393,41 +357,43 @@ public:
         PreparaGrafica();
         Color cielo = ColoreDi(Liv(), "cielo", Hex(0x0a0a2a)), duna = ColoreDi(Liv(), "dune", Hex(0xb8a8c8));
         if (!SfondoProprio()) {
-            DrawRectangleGradientV(0, HUD, 1920, 1080 - HUD, cielo, Mescola(cielo, duna, 0.3f));
-            Stelle(camX * 0.02f, 0, tempo, 160, HUD, ConAlfa(WHITE, 0.8f));
+            Nebulosa(cielo, Mescola(cielo, duna, 0.3f), ConAlfa(Mescola(cielo, duna, 0.5f), 0.55f), camX * 0.02f, tempo);
             // il pianeta grande nel cielo
             float gx = 1450 - std::fmod(camX * 0.01f, 400);
-            Bagliore(gx, 260, 220, ConAlfa(Hex(0x5a9aff), 0.35f));
-            DrawCircleV({ gx, 260 }, 110, Hex(0x3a7ad8));
-            DrawCircleV({ gx - 30, 230 }, 40, Hex(0x5ab85a)); DrawCircleV({ gx + 40, 290 }, 30, Hex(0x5ab85a));
-            DrawCircleV({ gx + 40, 250 }, 106, ConAlfa(cielo, 0.55f));
+            Pianeta(gx, 280, 135, Hex(0x4a86d8), 0, 12 + livello);
             // montagne lontane e cupole della base
             for (int strato = 0; strato < 2; strato++) {
                 float par = strato ? 0.35f : 0.15f;
                 std::vector<Vector2> m;
                 for (int i = 0; i <= 1920; i += 24) { float x = camX * par + i; m.push_back({ (float)i, (strato ? 760.0f : 640.0f) - (strato ? 110 : 180) * (0.5f + 0.5f * std::sin(x * 0.004f + strato)) - 40 * std::fabs(std::sin(x * 0.013f)) }); }
                 Color c = Mescola(cielo, duna, strato ? 0.55f : 0.35f);
-                Terreno(m, 1080, c, Mescola(c, BLACK, 0.2f));
+                Terreno(m, 1080, c, Mescola(c, BLACK, 0.35f), materia::CEMENTO, camX * par, strato ? 1.1f : 0.8f);
                 if (strato == 1) for (int k = 0; k < 4; k++) {
                     float x = Avvolgi(k * 700 - camX * par, 2800) - 200;
-                    DrawCircleSector({ x, 760 }, 70, 180, 360, 24, ConAlfa(Mescola(duna, Hex(0x8ad8ff), 0.5f), 0.7f));
-                    DrawRing({ x, 760 }, 66, 72, 180, 360, 24, ConAlfa(WHITE, 0.6f));
+                    arcade::Sprite(tBase, x, 720, 0.9f, 0, Mescola(WHITE, c, 0.25f));
+                    DrawCircleSector({ x, 762 }, 118, 180, 360, 40, ConAlfa(Hex(0x8ad8ff), 0.12f)); DrawRing({ x, 762 }, 115, 119, 180, 360, 40, ConAlfa(Hex(0xd8f0ff), 0.45f)); DrawRing({ x - 6, 762 }, 98, 108, 215, 250, 16, ConAlfa(WHITE, 0.22f));
                 }
             }
         }
         // il suolo con i crateri
         std::vector<Vector2> g;
         for (int i = -24; i <= 1944; i += 24) g.push_back({ (float)i, Suolo(camX + i) });
-        Terreno(g, 1080, duna, Mescola(duna, BLACK, 0.4f));
-        for (size_t k = 0; k + 1 < g.size(); k++) DrawLineEx(g[k], g[k + 1], 4, Mescola(duna, WHITE, 0.4f));
-        for (int i = 0; i < 40; i++) { float x = Avvolgi(Hash01(i * 3) * 2400 - camX, 2400) - 200; DrawEllipse((int)x, (int)(SUOLO + 40 + 120 * Hash01(i * 3 + 1)), 22 + 20 * Hash01(i * 3 + 2), 7, ConAlfa(Mescola(duna, BLACK, 0.3f), 0.6f)); }
+        Terreno(g, 1080, duna, Mescola(duna, BLACK, 0.5f), materia::TERRA, camX, 1.1f);
+        for (int i = 0; i < 26; i++) {      // crateri piccoli e sassi sparsi sul davanti
+            float x = Avvolgi(Hash01(i * 3) * 2400 - camX, 2400) - 200, y = SUOLO + 50 + 120 * Hash01(i * 3 + 1), w = 26 + 34 * Hash01(i * 3 + 2);
+            if (i % 3) { DrawEllipse((int)x, (int)y, w, w * 0.26f, ConAlfa(Mescola(duna, WHITE, 0.45f), 0.55f)); DrawEllipse((int)x + 2, (int)y + 3, w * 0.90f, w * 0.20f, Mescola(duna, BLACK, 0.55f)); DrawEllipse((int)x + 5, (int)y + 6, w * 0.66f, w * 0.11f, Mescola(duna, BLACK, 0.35f)); }
+            else { OmbraATerra(x + 10, y + 8, w * 0.9f, 9, 0.6f); arcade::Sprite(tNem[SASSO][1], x, y - 6, w / 100, 0, Mescola(WHITE, duna, 0.5f), i % 2); }
+        }
         Color cc = ColoreDi(Elem("nemici", CRATERE), "colore", Hex(0x5a5068));
         for (auto& c : crateri) {
             float x = c.x - camX; if (x > 1960 || x + c.y < -40) continue;
-            float y = Suolo(c.x);
-            DrawRectangle((int)x, (int)y - 4, (int)c.y, 1080 - (int)y + 4, Mescola(cielo, cc, 0.5f));
-            DrawCircleSector({ x + c.y / 2, y - 2 }, c.y / 2, 0, 180, 24, cc);
-            DrawEllipse((int)(x - 6), (int)y - 2, 14, 8, Mescola(duna, WHITE, 0.2f)); DrawEllipse((int)(x + c.y + 6), (int)y - 2, 14, 8, Mescola(duna, WHITE, 0.2f));
+            float yl = Suolo(c.x), yr = Suolo(c.x + c.y); Color fo = Mescola(cc, WHITE, 0.25f), bu = Mescola(cielo, BLACK, 0.6f);
+            // il buco: la parete di fondo di roccia, che si perde nel buio, e il labbro sbrecciato
+            rlSetTexture(materia::Di(materia::ROCCIA).id); rlBegin(RL_QUADS); rlNormal3f(0, 0, 1); const int N = 14; auto P = [&](float px, float py, Color k) { rlColor4ub(k.r, k.g, k.b, 255); rlTexCoord2f((px + camX) / 360, py / 360); rlVertex2f(px, py); };
+            for (int k = 0; k < N; k++) { float u = k / (float)N, w = (k + 1) / (float)N, a = x + c.y * u, b = x + c.y * w, ya = yl + (yr - yl) * u - 7, yb = yl + (yr - yl) * w - 7, da = 1 - std::fabs(2 * u - 1), db = 1 - std::fabs(2 * w - 1); Color ka = Mescola(fo, bu, 0.45f * (1 - da)), kb = Mescola(fo, bu, 0.45f * (1 - db)); P(a, ya, ka); P(a, 1080, bu); P(b, 1080, bu); P(b, yb, kb); }
+            rlEnd(); rlSetTexture(0); DrawRectangleGradientV((int)x, (int)yl + 60, (int)c.y, 1080 - (int)yl - 60, ConAlfa(bu, 0), bu);
+            DrawRectangleGradientH((int)x, (int)yl - 4, 26, 1084 - (int)yl, ConAlfa(BLACK, 0.6f), ConAlfa(BLACK, 0)); DrawRectangleGradientH((int)(x + c.y) - 14, (int)yr - 4, 14, 1084 - (int)yr, ConAlfa(WHITE, 0), ConAlfa(Mescola(duna, WHITE, 0.4f), 0.35f));
+            for (int s = 0; s < 2; s++) arcade::Sprite(tNem[SASSO][1], s ? x + c.y + 12 : x - 12, (s ? yr : yl) - 6, 0.34f, 0, Mescola(WHITE, duna, 0.55f), s);
         }
         // ostacoli e nemici
         for (auto& o : ogg) {
@@ -438,13 +404,13 @@ public:
             case SASSO: arcade::Sprite(tNem[SASSO][0], x, o.y - 32, 0.66f); break;
             case MASSO: arcade::Sprite(tNem[MASSO][o.vita < 3 ? 1 : 0], x, o.y - 56, 0.8f); break;
             case DISCO: arcade::Sprite(tNem[DISCO][fr], x, o.y, 0.62f); break;
-            case PICCHIATORE: arcade::Sprite(tNem[PICCHIATORE][fr], x, o.y, 0.62f, o.vy != 0 ? std::atan2(o.vy, o.vx - vel) * RAD2DEG : 180, WHITE); break;
+            case PICCHIATORE: Scarico(x + 34, o.y, 0, 44, 9, tempo, Hex(0xffa860)); arcade::Sprite(tNem[PICCHIATORE][fr], x, o.y, 0.62f, o.vy != 0 ? std::atan2(o.vy, o.vx - vel) * RAD2DEG : 180, WHITE); break;
             case CINGOLATO: if (o.t >= 0) arcade::Sprite(tNem[CINGOLATO][fr], x, o.y - 56, 0.72f); break;
             }
         }
         for (auto& c : colpi) {
             float x = c.x - camX;
-            if (c.chi == 2) { DrawCircleV({ x, c.y }, 10, Hex(0x3a3a4a)); Bagliore(x, c.y, 18, Hex(0xff5a3a, 160)); }
+            if (c.chi == 2) { Bagliore(x, c.y, 24, Hex(0xff5a3a, 160)); cose::Disegna(cose::PIETRA, { x, c.y }, 34, tempo * 300, Hex(0xd8a890)); }
             else if (c.chi == 3) { Bagliore(x, c.y, 22, Hex(0xff8a3a, 200)); DrawCircleV({ x, c.y }, 8, Hex(0xffe0c0)); }
             else if (c.chi == 0) LineaNeon({ x - 30, c.y }, { x + 6, c.y }, 5, Hex(0xffe14a));
             else LineaNeon({ x, c.y + 24 }, { x, c.y }, 5, Hex(0x8af8ff));
@@ -454,13 +420,14 @@ public:
             if (!EroeProprio({ rx, ry - 60 }, 120, InFesta() ? "festa" : "corsa")) {
                 float molla = std::sin(tempo * 18) * 2 * (aTerra ? 1 : 0) + rimbalzo * 8;
                 float incl = aTerra ? (Suolo(camX + rx + 60) - Suolo(camX + rx - 60)) / 120 * RAD2DEG : Clamp(rvy * 0.02f, -10.0f, 10.0f);
-                arcade::Sprite(tScocca, rx, ry - 92 + molla, 0.62f, incl);
+                OmbraATerra(rx + 6, ry - 2, aTerra ? 130 : 100, 14, aTerra ? 0.65f : 0.35f); arcade::Sprite(tScocca, rx, ry - 96 + molla, 0.70f, incl);
+                if (aTerra) for (int k = 0; k < 9; k++) { float u = std::fmod(tempo * 1.8f + k * 0.111f, 1.0f); Bagliore(rx - 96 - 120 * u - 20 * Hash01(k), ry - 8 - 40 * u * Hash01(k + 9), 12 + 26 * u, ConAlfa(Mescola(duna, WHITE, 0.3f), 0.30f * (1 - u))); }
                 for (int i = 0; i < 3; i++) {
                     float ox = -70 + i * 70;
                     float gy = aTerra ? Suolo(camX + rx + ox) : ry;
                     float wy = std::min(gy - 20, ry - 20 + (aTerra ? 0 : 8));
-                    DrawLineEx({ rx + ox, ry - 70 + molla }, { rx + ox, wy }, 6, Hex(0x5a5a6a));
-                    arcade::Sprite(tRuota, rx + ox, wy, 0.48f, giroRuote * RAD2DEG);
+                    materia::Asta({ rx + ox * 0.8f, ry - 66 + molla }, { rx + ox, wy }, 9, Hex(0x8a8e9a));
+                    arcade::Sprite(tRuota, rx + ox, wy, 0.52f, giroRuote * RAD2DEG);
                 }
             }
         }

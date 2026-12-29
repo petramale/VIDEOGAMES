@@ -139,7 +139,7 @@ public:
     std::vector<Colpo> colpi;
     float wx = 0, wy = 0, ang = 0, tSparo = 0, tSquad = 2, tSalto = 0;
     int abbattuti = 0, madreColpi = 0, salvati = 0; bool madreFuori = false;
-    Texture2D tMio{}, tNem[8][2]{}, tBomb[8]{}, tMadre[8]{}, tMiss{}, tPara{}, tNube[4]{};
+    Texture2D tMadre[8]{}, tMiss{}, tPara{}, tVita{}; Girevole gMio, gNem, gBomb;
     std::string firma;
     int Epoca() const { return Clamp(IntDi(Liv(), "epoca", livello % 8), 0, 7); }
     Vector2 S(float x, float y) const { return { 960 + x - wx, 588 + y - wy }; }
@@ -153,49 +153,23 @@ public:
         if (f == firma && tPara.id) return;
         firma = f;
         int e = Epoca();
-        Libera(tMio); tMio = Dipinto(192, 192, [&](K& c) { DipingiAereo(c, 3, sc, al, 0); Tondo(c, 60, 96, 7, "#ffd23a", false); });
-        for (int fr = 0; fr < 2; fr++) { Libera(tNem[e][fr]); tNem[e][fr] = Dipinto(192, 192, [&](K& c) { DipingiAereo(c, e, cn, sh(cn, 0.2f), fr * 0.7f); }); }
-        Libera(tBomb[e]); tBomb[e] = Dipinto(256, 256, [&](K& c) {
-            std::string b = Esa(ColoreDi(Elem("nemici", BOMBARDIERE), "colore", Hex(0x8a8a7a)));
-            c.save(); c.translate(128, 128); c.scale(1.3f, 1.3f); c.translate(-96, -96); DipingiAereo(c, e == 4 ? 4 : e == 5 ? 5 : e < 2 ? 1 : 2, b, sh(b, 0.2f), 0.3f); c.restore();
-            for (int i = 0; i < 2; i++) Tondo(c, 120, 70.0f + i * 116, 12, "#3a3a3a");
-        });
+        mezzi::Tinte t; t.corpo = HexS(sc); t.ali = HexS(al); t.vetro = Hex(0x5ac8f0); gMio.Mezzo(mezzi::JET, t, 48, 1.25f, 0, 256, 58);
+        Libera(tVita); tVita = mezzi::Quadro(192, 192, mezzi::JET, t, 270, 70);
+        static const int EP[8] = { mezzi::BIPLANO, mezzi::CACCIA_ELICA, mezzi::CACCIA_ELICA, mezzi::JET, mezzi::ELICOTTERO, mezzi::CACCIA_STELLARE, mezzi::DISCO, mezzi::CUNEO };
+        t.corpo = HexS(cn); t.ali = HexS(sh(cn, 0.25f)); t.vetro = e >= 5 ? Hex(0xff5a3a) : Hex(0x3a5a78); gNem.Mezzo(EP[e], t, 32, 1.25f, 0, 224, 58);
+        std::string bc = Esa(ColoreDi(Elem("nemici", BOMBARDIERE), "colore", Hex(0x8a8a7a))); t.corpo = HexS(bc); t.ali = HexS(sh(bc, 0.15f)); gBomb.Mezzo(e < 2 ? mezzi::BIMOTORE : e < 4 ? mezzi::BOMBARDIERE : e == 4 ? mezzi::ELICOTTERO : mezzi::INCROCIATORE, t, 32, 1.65f, 0, 288, 58);
         Libera(tMadre[e]); tMadre[e] = Dipinto(640, 320, [&](K& c) {
             std::string m = Esa(ColoreDi(Elem("nemici", MADRE), "colore", Hex(0x6a6a5a)));
-            if (e <= 1) {   // dirigibile
-                Ovale(c, 320, 160, 290, 110, m); Ovale(c, 320, 130, 240, 50, sh(m, 0.2f), 0, false);
-                Rett(c, 250, 250, 140, 40, 14, sh(m, -0.3f));
-                Poli(c, { 40, 160, 0, 60, 60, 120 }, sh(m, -0.2f)); Poli(c, { 40, 160, 0, 260, 60, 200 }, sh(m, -0.2f));
-            } else if (e <= 3) {   // grande bombardiere
-                Poli(c, { 600, 160, 360, 10, 300, 10, 330, 160, 300, 310, 360, 310 }, sh(m, 0.1f));
-                Ovale(c, 330, 160, 290, 46, m); Poli(c, { 40, 100, 90, 160, 40, 220 }, sh(m, -0.2f));
-                for (int i = 0; i < 4; i++) Tondo(c, 400, 60.0f + i * 66 + (i > 1 ? 68 : 0) - (i > 1 ? 0 : 0), 16, "#3a3a3a");
-            } else if (e == 4) {   // elicottero gigante
-                Ovale(c, 360, 160, 220, 90, m); Rett(c, 40, 140, 220, 40, 16, sh(m, -0.2f)); Tondo(c, 530, 160, 50, "rgba(170,230,255,0.9)");
-            } else {   // astronave madre
-                Tondo(c, 320, 160, 150, sh(m, -0.1f)); Tondo(c, 320, 160, 110, m, false);
-                for (int i = 0; i < 12; i++) Tondo(c, 320 + std::cos(i * 0.52f) * 130, 160 + std::sin(i * 0.52f) * 130, 10, i % 2 ? "#ffe14a" : "#ff5a5a", false);
-            }
-            Alone(c, 470, 160, 40, "#ff5a3a", 0.7f);
-            Tondo(c, 470, 160, 22, "#ff8a5a");
-            Lucido(c, 260, 100, 60, 18, 0);
+            PosaMezzo(c, e <= 1 ? mezzi::DIRIGIBILE : e <= 3 ? mezzi::BOMBARDIERE : e == 4 ? mezzi::ELICOTTERO : mezzi::INCROCIATORE, m, e <= 1 ? "#c8342a" : sh(m, 0.2f), e >= 5 ? "#ff5a3a" : "#5a90b0", 320, 160, e <= 3 ? 620 : 560, e <= 1 ? 8 : 20, e <= 1 ? 12 : 38);
+            Alone(c, 470, 160, 34, "#ff5a3a", 0.7f); Tondo(c, 470, 160, 12, "#ffb07a", false);
         });
-        Libera(tMiss); tMiss = Dipinto(128, 64, [&](K& c) { Rett(c, 20, 24, 80, 16, 8, "#e8e8e8"); Poli(c, { 100, 24, 120, 32, 100, 40 }, "#d8342a"); Poli(c, { 20, 24, 8, 12, 30, 24 }, "#8a8a8a"); Poli(c, { 20, 40, 8, 52, 30, 40 }, "#8a8a8a"); });
+        Libera(tMiss); tMiss = mezzi::Quadro(128, 64, mezzi::RAZZO, { Hex(0xe8ecf0), Hex(0xd8342a), WHITE }, 0, 60);
         Libera(tPara); tPara = Dipinto(128, 160, [&](K& c) {
-            c.beginPath(); c.arc(64, 60, 56, PI_F, 0); c.closePath(); c.fillStyle(V("#ffffff")); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(4); c.stroke();
-            for (int i = 0; i < 4; i++) Rett(c, 8 + i * 28.0f, 30, 14, 30, 4, i % 2 ? "#ffd23a" : "#d8342a", false);
-            for (int i = -1; i <= 1; i += 2) Linea(c, 64 + i * 54, 60, 64 + i * 8, 120, 2, "#3a3a3a");
-            Tondo(c, 64, 116, 12, "#f5c49c"); Rett(c, 54, 124, 20, 26, 6, "#5a7a3a");
+            Image im = cose::Ritratto([](scu::Modello& M) { scu::Pelle& q = M.Nuova(scu::STOFFA, 0.022f, 0.8f, 0.8f); q.Uovo(0, { 0, 0, 0 }, { 0.90f, 0.62f, 0.90f }, WHITE, 0.01f); q.Togli({ 0, -0.42f, 0 }, { 0.86f, 0.60f, 0.86f }, 0.01f); q.dipingi = [](Vector3 p, Vector3, Color) { float a = std::atan2(p.z, p.x) / (2 * PI) * 12 + 12; int k = (int)std::floor(a) % 2; float g = std::fabs(a - std::floor(a + 0.5f)); Color c = k ? Color{ 216, 60, 44, 255 } : Color{ 244, 240, 228, 255 }; return g < 0.06f ? Color{ 90, 60, 50, 255 } : c; }; }, 1.1f, 15, 8, 256);
+            for (int i = -2; i <= 2; i++) if (i) Linea(c, 64 + i * 26, 62 - std::abs(i) * 2, 64 + i * 3, 112, 1.4f, "#d8d8d0");
+            c.t.Incolla(im, 6, 4, 116, 116.0f * im.height / im.width); UnloadImage(im);
+            c.save(); c.translate(64 - 128 * 0.32f, 96); c.scale(0.32f, 0.25f); Persona q = Soldato("#8a9a5a", "#6a7a3a", "#d8a47c", ""); DipingiPersona(c, q, 2, 0); c.restore();
         });
-        for (int i = 0; i < 4; i++) {
-            Libera(tNube[i]); tNube[i] = Dipinto(384, 192, [&](K& c) {
-                for (int k = 0; k < 7; k++) {
-                    float x = 60 + k * 44 + Hash01(i * 13 + k) * 20, y = 110 - std::sin(k * 0.45f) * 40 + Hash01(i * 17 + k) * 20;
-                    c.beginPath(); c.arc(x, y, 44 + 20 * Hash01(i * 7 + k), 0, 2 * PI_F); c.fillStyle(V("#ffffff")); c.fill();
-                }
-                c.beginPath(); c.ellipse(192, 140, 170, 30, 0, 0, 2 * PI_F); c.fillStyle(V("#e8eef8")); c.fill();
-            });
-        }
     }
 
     // ---------------- livello ----------------
@@ -387,10 +361,14 @@ public:
         Color cielo = ColoreDi(Liv(), "cielo", Hex(0x7ac8f0));
         int e = Epoca();
         if (!SfondoProprio()) {
-            DrawRectangleGradientV(0, HUD, 1920, 1080 - HUD, Mescola(cielo, WHITE, 0.15f), Mescola(cielo, BLACK, 0.12f));
-            if (e >= 5) Stelle(wx * 0.05f, wy * 0.05f, tempo, 120, HUD, ConAlfa(WHITE, 0.7f));
+            if (e >= 5) { Nebulosa(Mescola(cielo, BLACK, 0.35f), Mescola(cielo, BLACK, 0.1f), Mescola(cielo, WHITE, 0.35f), wx * 0.15f, tempo, HUD, wy * 0.15f); Pianeta(1500 - 120 * std::sin(wx * 0.0002f), 380 - 90 * std::sin(wy * 0.0002f), 150, Mescola(cielo, WHITE, 0.4f), e % 5, 80 + e, e == 6 ? 2.0f : 0); }
+            else {      // la terra lontana, sotto al velo dell'aria
+                Suolo(e == 3 ? materia::SABBIA : materia::PRATO, Mescola(cielo, e == 3 ? Hex(0xe0c890) : Hex(0x6a9a4a), 0.45f), wx * 0.22f, wy * 0.22f, 0.4f, (unsigned)e + 3, 0);
+                Nastro(materia::ONDE, Mescola(Hex(0x3a7ab0), cielo, 0.35f), [&](float y) { return Avvolgi(900 + 330 * std::sin(y * 0.0021f) + 120 * std::sin(y * 0.006f) - wx * 0.22f, 4200) - 900; }, 60, HUD, 1080, wy * 0.22f, 20, 0.5f);
+                DrawRectangleGradientV(0, HUD, 1920, 1080 - HUD, ConAlfa(Mescola(cielo, WHITE, 0.30f), 0.74f), ConAlfa(Mescola(cielo, WHITE, 0.15f), 0.58f));
+            }
             // nuvole basse (lente)
-            Nuvole(0.45f, 14, 0.45f, 0.75f, cielo);
+            Nuvole(0.45f, 14, 0.9f, 1.0f, cielo);
         }
         // nemici
         for (auto& n : nem) {
@@ -400,9 +378,9 @@ public:
             float h = n.tipo == PARACADUTE ? 0 : n.h * RAD2DEG;
             if (DisegnaGrafica(Elem("nemici", n.tipo), q, n.tipo == MADRE ? 300 : n.tipo == BOMBARDIERE ? 160 : 90, "corsa|fermo", tempo, false)) continue;
             switch (n.tipo) {
-            case CACCIA: arcade::Sprite(tNem[e][((int)(tempo * 12)) % 2], q.x, q.y, 0.55f, h); break;
-            case BOMBARDIERE: arcade::Sprite(tBomb[e], q.x, q.y, 0.65f, h); break;
-            case MISSILE: Bagliore(q.x - std::cos(n.h) * 40, q.y - std::sin(n.h) * 40, 26, Hex(0xffb04a, 200)); arcade::Sprite(tMiss, q.x, q.y, 0.6f, h); break;
+            case CACCIA: OmbraATerra(q.x + 46, q.y + 74, 40, 30, 0.22f); if (e >= 3 && e != 4 && e != 6) Scarico(q.x - std::cos(n.h) * 36, q.y - std::sin(n.h) * 36, h + 180, 34, 8, tempo, Hex(0xffa860)); gNem.Disegna(q.x, q.y, 54, n.h); if (e <= 2) Elica(q, n.h, 48); break;
+            case BOMBARDIERE: OmbraATerra(q.x + 56, q.y + 90, 80, 56, 0.25f); gBomb.Disegna(q.x, q.y, 74, n.h); break;
+            case MISSILE: Scarico(q.x - std::cos(n.h) * 30, q.y - std::sin(n.h) * 30, h + 180, 44, 8, tempo, Hex(0xffa040)); arcade::Sprite(tMiss, q.x, q.y, 0.6f, h); break;
             case MADRE: arcade::Sprite(tMadre[e], q.x, q.y, 0.75f, n.h > 1.5f ? 0 : 0, WHITE, n.h > 1.5f); break;
             case PARACADUTE: arcade::Sprite(tPara, q.x, q.y, 0.55f, std::sin(n.t * 2) * 10); break;
             }
@@ -415,20 +393,21 @@ public:
         // la Lancetta
         if (!InMorte() && (tSalto <= 0 || ((int)(tempo * 10)) % 2)) {
             if (!EroeProprio({ 960, 588 }, 80, InFesta() ? "festa" : "fermo")) {
-                Bagliore(960 - std::cos(ang) * 46, 588 - std::sin(ang) * 46, 30, Hex(0xffb04a, 180));
-                arcade::Sprite(tMio, 960, 588, 0.6f, ang * RAD2DEG);
+                OmbraATerra(1010, 670, 44, 32, 0.25f); Scarico(960 - std::cos(ang) * 46, 588 - std::sin(ang) * 40, ang * RAD2DEG + 180, 54, 11, tempo, Hex(0xffb060));
+                gMio.Disegna(960, 588, 60, ang);
             }
         }
         // nuvole alte (veloci, velate)
-        if (!SfondoProprio()) Nuvole(1.25f, 6, 0.3f, 1.3f, cielo, 77);
+        if (!SfondoProprio()) Nuvole(1.25f, 5, 0.42f, 2.0f, cielo, 77);
     }
+    void Elica(Vector2 q, float h, float d) { Vector2 n{ q.x + std::cos(h) * d, q.y + std::sin(h) * d }; float s = 20; for (int i = 0; i < 2; i++) { float a = h + PI / 2 + 0.05f * i; DrawLineEx({ n.x - std::cos(a) * s, n.y - std::sin(a) * s }, { n.x + std::cos(a) * s, n.y + std::sin(a) * s }, 5, Hex(0x202020, 60)); } }      // il disco dell'elica che gira
     void Nuvole(float par, int n, float alfa, float scala, Color cielo, int seme0 = 0) {
         const float W = 2800, H = 1800;
         for (int i = 0; i < n; i++) {
             float x = Avvolgi(Hash01(seme0 + i * 5) * W - wx * par, W) - 440;
             float y = Avvolgi(Hash01(seme0 + i * 5 + 1) * H - wy * par, H) - 360;
             float s = scala * (0.7f + 0.6f * Hash01(seme0 + i * 5 + 2));
-            arcade::Sprite(tNube[i % 4], x, y, s, 0, ConAlfa(Mescola(WHITE, cielo, 0.15f), alfa));
+            Nuvola(x, y, 420 * s, (unsigned)(i * 7 + seme0), alfa * (Epoca() >= 5 ? 0.35f : 1.0f), Mescola(WHITE, cielo, Epoca() >= 5 ? 0.5f : 0.12f));
         }
     }
     void HudExtra() override {
@@ -439,7 +418,7 @@ public:
         DrawRectangleRounded({ 430, 50, 240 * f, 20 }, 0.5f, 6, madreFuori ? Hex(0xff5a3a) : Hex(0x5ad8ff));
         if (salvati > 0) { arcade::Sprite(tPara, 1280, 50, 0.3f); Scritta("x " + std::to_string(salvati), 1310, 50, 26, Hex(0xffd23a), -1); }
     }
-    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(tMio, x, y, 0.2f * s, -90); }
+    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(tVita, x, y, 0.2f * s); }
 };
 
 }  // namespace
