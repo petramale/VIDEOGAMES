@@ -120,50 +120,13 @@ public:
         firma = f;
         auto C = [&](int k) { return Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0xe8342a))); };
         Libera(tJet); tJet = Dipinto(256, 128, [&](K& c) { DipingiNave(c, 136, 60, 0.95f, sc, al, ve, 2); });
-        Libera(tRazzo); tRazzo = Dipinto(64, 160, [&](K& c) {
-            Poli(c, { 12, 130, 2, 156, 22, 146 }, "#3a3a4a"); Poli(c, { 52, 130, 62, 156, 42, 146 }, "#3a3a4a");
-            c.beginPath(); c.moveTo(32, 4); c.quadraticCurveTo(54, 40, 50, 146); c.lineTo(14, 146); c.quadraticCurveTo(10, 40, 32, 4); c.closePath();
-            c.fillStyle(lg(14, 0, 50, 0, { "#ffffff", "#dfe6f2", "#8a96a8" })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(4); c.stroke();
-            Poli(c, { 32, 4, 46, 34, 18, 34 }, C(RAZZO));
-            Rett(c, 16, 90, 32, 14, 3, C(RAZZO), false);
-            Tondo(c, 32, 62, 9, "#2ad8ff");
-        });
-        Libera(tDisco0); tDisco0 = Dipinto(160, 96, [&](K& c) {
-            Alone(c, 80, 56, 60, "#d8a0ff", 0.4f);
-            Ovale(c, 80, 56, 70, 20, C(DISCO));
-            for (int i = 0; i < 5; i++) Tondo(c, 30 + i * 25.0f, 60, 5, i % 2 ? "#ffe14a" : "#5ad8ff", false);
-            Ovale(c, 80, 40, 32, 22, "rgba(190,240,255,0.7)");
-            Occhi(c, 80, 40, 18, 7, 0, 0.3f, "#2a2a2a");
-            Lucido(c, 68, 30, 10, 5);
-        });
-        Libera(tMeteora0); tMeteora0 = Dipinto(160, 128, [&](K& c) {
-            for (int i = 0; i < 3; i++) Poli(c, { 90, 40.0f + i * 20, 156, 30.0f + i * 30, 90, 70.0f + i * 10 }, i == 1 ? "#ffd23a" : "#ff6a1a", false);
-            Tondo(c, 64, 64, 40, C(METEORA));
-            Tondo(c, 50, 50, 9, sh(C(METEORA), -0.25f), false); Tondo(c, 76, 78, 12, sh(C(METEORA), -0.25f), false); Tondo(c, 46, 82, 6, sh(C(METEORA), -0.25f), false);
-            Lucido(c, 48, 40, 12, 7);
-        });
-        Libera(tSerb); tSerb = Dipinto(128, 128, [&](K& c) {
-            Rett(c, 20, 30, 88, 92, 16, C(SERBATOIO));
-            Rett(c, 48, 14, 32, 20, 6, "#8a96a8");
-            c.beginPath(); c.moveTo(64, 50); c.quadraticCurveTo(86, 80, 64, 100); c.quadraticCurveTo(42, 80, 64, 50); c.fillStyle(V("#ffe14a")); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(4); c.stroke();
-            Lucido(c, 36, 50, 8, 20, 0);
-        });
-        Libera(tMist); tMist = Dipinto(128, 128, [&](K& c) {
-            Rett(c, 16, 24, 96, 96, 14, C(MISTERO));
-            Curva(c, 44, 54, 46, 28, 66, 28, 11, "#ffe14a"); Curva(c, 66, 28, 88, 30, 78, 56, 11, "#ffe14a"); Curva(c, 78, 56, 64, 64, 64, 82, 11, "#ffe14a"); Tondo(c, 64, 100, 7, "#ffe14a", false);
-            Lucido(c, 36, 44, 12, 8);
-        });
-        Libera(tBase); tBase = Dipinto(320, 320, [&](K& c) {
-            Rett(c, 40, 160, 240, 156, 10, C(BASE));
-            for (int i = 0; i < 5; i++) Rett(c, 60.0f + i * 44, 190, 24, 30, 4, "#ffe14a", false);
-            Rett(c, 110, 60, 100, 110, 10, sh(C(BASE), 0.15f));
-            c.beginPath(); c.arc(160, 64, 50, PI_F, 0); c.closePath(); c.fillStyle(V("#d8342a")); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(5); c.stroke();
-            Arto(c, 160, 14, 160, -10, 6, "#3a3a4a");
-            Rett(c, 130, 250, 60, 66, 8, "#2a2a3a");
-            Occhi(c, 160, 110, 34, 14, 0, 0, "#d82a2a");
-            Sopracciglia(c, 160, 90, 34, 18, 0.6f, "#1a1a2a");
-            Lucido(c, 130, 40, 14, 8);
-        });
+        auto Q = [&](int l, int a, int m, Color corpo, unsigned ali, unsigned ve2, float giro, float inc) { mezzi::Tinte q; q.corpo = corpo; q.ali = Hex(ali); q.vetro = Hex(ve2); return mezzi::Quadro(l, a, m, q, giro, inc, 0.98f); };
+        { mezzi::Tinte q; q.corpo = Hex(0xe8ecf2); q.ali = HexS(C(RAZZO)); Libera(tRazzo); tRazzo = mezzi::Quadro(64, 160, mezzi::RAZZO, q, 0, 30, 0.98f, 90); }
+        Libera(tDisco0); tDisco0 = Q(160, 96, mezzi::DISCO, HexS(C(DISCO)), 0xffe14a, 0xb8e8ff, 0, 20);
+        Libera(tMeteora0); tMeteora0 = Dipinto(160, 128, [&](K& c) { for (int i = 0; i < 5; i++) Alone(c, 78 + i * 15, 60 - i * 3, 46 - i * 6, i < 2 ? "#ffb040" : "#ff5a1a", 0.6f); PosaMezzo(c, mezzi::ASTEROIDE, C(METEORA), "#000000", "#000000", 62, 66, 88, 30, 20); });
+        Libera(tSerb); tSerb = Q(128, 128, mezzi::CISTERNA, HexS(C(SERBATOIO)), 0xffd23a, 0xffffff, 0, 12);
+        Libera(tMist); tMist = Q(128, 128, mezzi::CASSA, HexS(C(MISTERO)), 0xffe14a, 0xffffff, 24, 16);
+        Libera(tBase); tBase = Q(320, 320, mezzi::FORTEZZA, HexS(C(BASE)), 0xd8342a, 0xffb43a, 14, 8);
     }
 
     // ---------------- livello ----------------
@@ -392,21 +355,20 @@ public:
             Stelle(camX * 0.2f, 0, tempo, 80, HUD, ConAlfa(WHITE, 0.5f));
             std::vector<Vector2> m;
             for (int i = 0; i <= 1920; i += 30) { float x = camX * 0.3f + i; m.push_back({ (float)i, 820 - 160 * (0.5f + 0.5f * std::sin(x * 0.003f)) - 60 * std::sin(x * 0.009f + 1) }); }
-            Terreno(m, 1080, ConAlfa(Mescola(cielo, terra, 0.5f), 0.7f), ConAlfa(Mescola(cielo, Hex(0x0a0a2a), 0.4f), 0.8f));
+            Terreno(m, 1080, Mescola(cielo, terra, 0.35f), Mescola(cielo, WHITE, 0.15f), materia::ROCCIA, camX * 0.3f, 0.7f);
         }
         // terreno e soffitto
         std::vector<Vector2> g, t;
         int i0 = (int)(camX / PASSO);
         for (int i = i0; i <= i0 + 1920 / (int)PASSO + 1 && i < NP; i++) { g.push_back({ i * PASSO - camX, suolo[i] }); t.push_back({ i * PASSO - camX, tetto[i] }); }
         Color scuro = Mescola(terra, Hex(0x0a0a1a), 0.6f);
-        Terreno(g, 1080, terra, scuro);
-        for (size_t k = 0; k + 1 < g.size(); k++) DrawLineEx(g[k], g[k + 1], 5, Mescola(terra, WHITE, 0.35f));
+        Terreno(g, 1080, terra, scuro, materia::TERRA, camX);
         bool tettoQui = false; for (auto& v : t) if (v.y > HUD + 2) tettoQui = true;
-        if (tettoQui) { Terreno(t, HUD, Mescola(terra, Hex(0x0a0a1a), 0.3f), scuro); for (size_t k = 0; k + 1 < t.size(); k++) DrawLineEx(t[k], t[k + 1], 5, Mescola(terra, WHITE, 0.25f)); }
+        if (tettoQui) Terreno(t, HUD, Mescola(terra, Hex(0x0a0a1a), 0.3f), scuro, materia::ROCCIA, camX);
         // palazzi della citta'
         for (int i = i0; i <= i0 + 1920 / (int)PASSO + 1 && i < NP; i++) if (palazzo[i]) {
             float x = i * PASSO - camX, y = suolo[i];
-            DrawRectangle((int)x, (int)y, (int)PASSO + 1, (int)(1080 - y), Mescola(Hex(0x5a6a8a), terra, 0.3f));
+            materia::Lastra(materia::CEMENTO, { x, y, PASSO + 1, 1080 - y }, Mescola(Hex(0x7a8aaa), terra, 0.3f), { i * PASSO, 0 }, 0.5f, 3, 0.5f);
             for (float wy = y + 20; wy < 1060; wy += 36) if (Hash01((unsigned)(i * 13 + (int)wy)) > 0.35f) DrawRectangle((int)x + 10, (int)wy, 18, 18, Hex(0xffe14a, 220));
         }
         // oggetti
@@ -416,7 +378,7 @@ public:
             Rectangle r = Box(o);
             if (DisegnaGrafica(Elem("nemici", o.tipo), { x, r.y + r.height / 2 }, r.height, o.stato ? "attacco|corsa" : "fermo", tempo, false)) continue;
             switch (o.tipo) {
-            case RAZZO: arcade::Sprite(tRazzo, x, o.y - 54, 0.7f); if (o.stato) Bagliore(x, o.y + 10, 40, Hex(0xffb04a, 220)); break;
+            case RAZZO: arcade::Sprite(tRazzo, x, o.y - 54, 0.7f); if (o.stato) Scarico(x, o.y + 2, 90, 60, 14, tempo, Hex(0xffa040)); break;
             case DISCO: arcade::Sprite(tDisco0, x, o.y - 6, 0.85f); break;
             case METEORA: arcade::Sprite(tMeteora0, x + 10, o.y, 0.8f); break;
             case SERBATOIO: arcade::Sprite(tSerb, x, o.y - 40, 0.68f); break;
@@ -431,7 +393,7 @@ public:
         }
         if (!InMorte()) {
             if (!EroeProprio({ jx, jy }, 70, InFesta() ? "festa" : "fermo")) {
-                Bagliore(jx - 110, jy + 4, 50, Hex(0x7ad8ff, 180));
+                Scarico(jx - 66, jy - 2, 180, 62, 12, tempo, Hex(0xffa860));
                 arcade::Sprite(tJet, jx, jy, 0.62f, Clamp(benzina <= 0 ? 20.0f : 0.0f, -20.0f, 20.0f));
             }
         }

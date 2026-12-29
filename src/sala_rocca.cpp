@@ -25,7 +25,6 @@ struct Cosa { int x, y, tipo; };
 const char* CLASSI[4] = { "Cavaliera", "Cacciatore", "Alchimista", "Giullare" };
 const char* NOMI_M[3] = { "Spettro", "Goblin", "Draghetto di Fuoco" };
 const char* COL_M[3] = { "#d8e0f0", "#6aa83a", "#e83a2a" };
-static Color HexS(const std::string& s) { unsigned v = 0; if (s.size() > 1) sscanf(s.c_str() + 1, "%x", &v); return Hex(v); }
 
 class Rocca : public Sala {
 public:

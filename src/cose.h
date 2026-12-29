@@ -17,5 +17,7 @@ const Texture2D& Figura(int cosa);
 void Disegna(int cosa, Vector2 p, float lato, float gradi = 0, Color tinta = WHITE);
 // fotografa un modello qualsiasi (per le cose proprie di un gioco)
 Texture2D Fotografa(const std::function<void(scu::Modello&)>& scolpisci, float mezzo, float giro = 25, float inclina = 14, int lato = 256);
+// la stessa cosa come immagine ritagliata (yCentro = altezza del modello a meta' della foto)
+Image Ritratto(const std::function<void(scu::Modello&)>& scolpisci, float mezzo, float giro, float inclina, int lato, float rolla = 0, float yCentro = 0);
 void Chiudi();
 }  // namespace cose

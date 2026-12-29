@@ -29,7 +29,6 @@ constexpr float UMIN = -372, UMAX = 250;
 constexpr float AX = 0.94f, AY = -0.34f, BX = 0.25f, BY = 0.6f;   // direzioni sullo schermo di s e di u
 constexpr float X0 = 420, Y0 = 760, UP = -300;                    // Pietro (s = cam, u = UP) sta qui
 
-static Color HexS(const std::string& s) { unsigned v = 0; if (s.size() > 1) sscanf(s.c_str() + 1, "%x", &v); return Hex(v); }
 struct Casa { float s0; bool abbonata, servita; int colore, tetto; };
 struct Ostacolo { int tipo; float s, u, vs, vu, t; bool vivo, scappa; float u0; };
 struct Lettera { float s, u, h, vs, vu, vh; bool viva; };

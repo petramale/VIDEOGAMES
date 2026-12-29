@@ -140,10 +140,7 @@ public:
         if (f == firma && tCaps.id) return;
         firma = f;
         auto C = [&](int k) { return Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0x5ab8ff))); };
-        Libera(tNave); tNave = Dipinto(256, 128, [&](K& c) {
-            DipingiNave(c, 140, 62, 0.95f, sc, al, ve, 3);
-            Poli(c, { 60, 40, 110, 62, 60, 84 }, "rgba(255,255,255,0.0)", false);
-        });
+        Libera(tNave); tNave = Dipinto(256, 128, [&](K& c) { DipingiNave(c, 132, 64, 0.95f, sc, al, ve, 3); });
         Libera(tOmbra); tOmbra = Dipinto(128, 128, [&](K& c) {
             Alone(c, 64, 64, 60, ve, 0.55f);
             Ovale(c, 64, 64, 34, 24, "#ff7a2a");
@@ -157,69 +154,15 @@ public:
             Lucido(c, 40, 36, 10, 5);
         });
         for (int fr = 0; fr < 2; fr++) {
-            float a = fr ? 1 : 0;
-            Libera(tNem[GIRANDOLA][fr]); tNem[GIRANDOLA][fr] = Dipinto(128, 128, [&](K& c) {
-                c.save(); c.translate(64, 64); c.rotate(a * 0.4f);
-                for (int i = 0; i < 4; i++) { c.save(); c.rotate(i * PI_F / 2); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(40, -30, 52, 0); c.quadraticCurveTo(30, 6, 0, 0);
-                    c.fillStyle(V(i % 2 ? C(GIRANDOLA) : sh(C(GIRANDOLA), 0.3f))); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(4); c.stroke(); c.restore(); }
-                c.restore();
-                Tondo(c, 64, 64, 16, "#ffffff"); Occhi(c, 64, 64, 8, 4, 0, 0, "#1a1a2a");
-            });
-            Libera(tNem[LUCCIOLOSO][fr]); tNem[LUCCIOLOSO][fr] = Dipinto(128, 128, [&](K& c) {
-                Alone(c, 64, 64, 58, C(LUCCIOLOSO), 0.35f + 0.2f * a);
-                Ovale(c, 50, 40 - 6 * a, 26, 14, "rgba(220,240,255,0.8)"); Ovale(c, 78, 40 - 6 * a, 26, 14, "rgba(220,240,255,0.8)");
-                Ovale(c, 64, 70, 36, 28, C(LUCCIOLOSO));
-                Ovale(c, 64, 84, 24, 12, "#ffd23a", false);
-                Occhi(c, 64, 62, 22, 9, -1, 0.2f, "#1a1a2a");
-                Lucido(c, 50, 54, 9, 5);
-            });
-            Libera(tNem[SALTARO][fr]); tNem[SALTARO][fr] = Dipinto(128, 128, [&](K& c) {
-                Arto(c, 40, 80, 24 - 6 * a, 118, 9, sh(C(SALTARO), -0.3f)); Arto(c, 88, 80, 104 + 6 * a, 118, 9, sh(C(SALTARO), -0.3f));
-                Ovale(c, 64, 66, 44, 34, C(SALTARO));
-                Rett(c, 34, 40, 60, 14, 6, "#3a3a4a", false);
-                Occhi(c, 64, 62, 20, 9, -1, 0.1f, "#1a1a2a");
-                Lucido(c, 46, 52, 10, 6);
-            });
-            Libera(tNem[TORRETTA][fr]); tNem[TORRETTA][fr] = Dipinto(128, 128, [&](K& c) {
-                Rett(c, 20, 76, 88, 48, 10, sh(C(TORRETTA), -0.2f));
-                c.beginPath(); c.arc(64, 80, 36, PI_F, 0); c.closePath(); c.fillStyle(V(C(TORRETTA))); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(4); c.stroke();
-                Tondo(c, 64, 64, 10, a ? "#ff5a3a" : "#ffd23a");
-                Lucido(c, 48, 56, 9, 5);
-            });
-            Libera(tNem[PORTELLO][fr]); tNem[PORTELLO][fr] = Dipinto(192, 128, [&](K& c) {
-                Rett(c, 10, 40, 172, 84, 14, C(PORTELLO));
-                Rett(c, 46, 20 - 14 * a, 100, 34, 8, sh(C(PORTELLO), 0.25f));
-                for (int i = 0; i < 4; i++) Tondo(c, 36 + i * 40.0f, 92, 8, i % 2 ? "#ffd23a" : "#5af0ff", false);
-                Lucido(c, 40, 56, 14, 6);
-            });
-            Libera(tNem[NIBBIO][fr]); tNem[NIBBIO][fr] = Dipinto(128, 128, [&](K& c) {
-                Poli(c, { 20, 64, 90, 30 + 8 * a, 76, 64, 90, 98 - 8 * a }, C(NIBBIO));
-                Ovale(c, 76, 64, 26, 14, sh(C(NIBBIO), 0.25f));
-                Tondo(c, 68, 64, 7, "#ffffff"); Tondo(c, 66, 64, 3, "#1a1a2a", false);
-            });
-            Libera(tNem[CRISTALLO][fr]); tNem[CRISTALLO][fr] = Dipinto(128, 128, [&](K& c) {
-                Poli(c, { 64, 6, 112, 48, 96, 120, 32, 120, 16, 48 }, C(CRISTALLO));
-                Poli(c, { 64, 6, 80, 48, 64, 120, 48, 48 }, sh(C(CRISTALLO), 0.35f), false);
-                Linea(c, 16, 48, 112, 48, 3, "rgba(255,255,255,0.7)");
-                if (fr) { Linea(c, 40, 60, 60, 90, 4, "#1a1a2a"); Linea(c, 60, 90, 54, 110, 4, "#1a1a2a"); }
-                Lucido(c, 44, 34, 10, 6);
-            });
-        }
-        // la Corazza: grande nave a ventaglio col nucleo davanti
-        for (int fr = 0; fr < 2; fr++) {
-            Libera(tNem[CORAZZA][fr]); tNem[CORAZZA][fr] = Dipinto(512, 512, [&](K& c) {
-                std::string cc = C(CORAZZA);
-                Poli(c, { 470, 256, 300, 40, 140, 60, 210, 256, 140, 452, 300, 472 }, cc);
-                Poli(c, { 300, 70, 420, 200, 300, 200 }, sh(cc, 0.25f), false); Poli(c, { 300, 442, 420, 312, 300, 312 }, sh(cc, 0.25f), false);
-                Rett(c, 120, 110, 120, 40, 12, sh(cc, -0.2f)); Rett(c, 120, 362, 120, 40, 12, sh(cc, -0.2f));
-                Rett(c, 60, 118, 70, 24, 8, "#c8c8d8"); Rett(c, 60, 370, 70, 24, 8, "#c8c8d8");
-                Rett(c, 150, 196, 210, 120, 30, sh(cc, -0.35f));
-                Alone(c, 130, 256, 70, fr ? "#ff5a3a" : "#5af0ff", 0.6f);
-                Tondo(c, 130, 256, 40, fr ? "#ff8a5a" : "#8af8ff");
-                Tondo(c, 130, 256, 20, "#ffffff", false);
-                for (int i = 0; i < 4; i++) Tondo(c, 400.0f + (i % 2) * 30, 150.0f + i * 70, 10, "#ffd23a", false);
-                Lucido(c, 280, 120, 30, 12);
-            });
+            auto Q = [&](int k, int l, int a, int m, unsigned ali, unsigned ve2, float giro, float inc, float rolla = 0, float fase = 0) { mezzi::Tinte q; q.corpo = HexS(C(k)); q.ali = Hex(ali); q.vetro = Hex(ve2); q.fase = fase; Libera(tNem[k][fr]); tNem[k][fr] = mezzi::Quadro(l, a, m, q, giro, inc, 0.98f, rolla); };
+            Q(GIRANDOLA, 128, 128, mezzi::GIRANDOLA, 0xf0f0f4, 0xffe14a, 20.0f * fr, 90);
+            Q(LUCCIOLOSO, 128, 128, mezzi::APE, 0xffd23a, 0xffffff, 158, 16, 0, (float)fr);
+            Q(SALTARO, 128, 128, mezzi::CAMMINATORE, 0xffffff, 0xff5a3a, 150, 12, 0, (float)fr);
+            Q(TORRETTA, 128, 128, mezzi::CANNONE, fr ? 0xff5a3a : 0xffd23a, 0xffffff, 162, 10, -24);
+            Q(PORTELLO, 192, 128, mezzi::PORTELLO, 0xc8ccd8, 0x5af0ff, 12, 16, 0, (float)fr);
+            Q(NIBBIO, 128, 128, mezzi::CUNEO, 0x3a3a50, 0xffb83a, 14, 26, fr ? 5.0f : -5.0f);
+            Q(CRISTALLO, 128, 128, mezzi::CRISTALLO, 0xffffff, 0xffffff, fr ? 40.0f : 0.0f, 12);
+            Q(CORAZZA, 512, 512, mezzi::INCROCIATORE, fr ? 0xffb0a0 : 0xb0b4c4, fr ? 0xff5a3a : 0x5af0ff, 164, 34);
         }
     }
 
@@ -594,7 +537,8 @@ public:
             // guglie lontane di cristallo
             std::vector<Vector2> m;
             for (int i = 0; i <= 1920; i += 24) { float x = camX * 0.25f + i; float h = 0.5f + 0.5f * std::sin(x * 0.004f) * std::sin(x * 0.0013f + 2); m.push_back({ (float)i, 1000 - 240 * h - (((int)(x / 24)) % 3 == 0 ? 50 * h : 0) }); }
-            Terreno(m, 1080, ConAlfa(Mescola(cri, cielo, 0.75f), 0.55f), ConAlfa(cielo, 0.6f));
+            Pianeta(1500 - camX * 0.02f, 330, 130, cri, livello % 5, 60 + livello, livello % 2 ? 0 : 2.0f);
+            Terreno(m, 1080, Mescola(cri, cielo, 0.62f), cielo, materia::GHIACCIO, camX * 0.25f, 0.6f);
         }
         // terreno di cristallo
         int i0 = std::max(0, (int)(camX / PASSO));
@@ -605,9 +549,8 @@ public:
         for (auto& v : g) if (v.y < 1080) sotto = true;
         for (auto& v : t) if (v.y > HUD) sopra = true;
         if (sotto) {
-            Terreno(g, 1080, medio, scuro);
+            Terreno(g, 1080, medio, scuro, materia::GHIACCIO, camX);
             for (size_t k = 0; k + 1 < g.size(); k++) {
-                DrawLineEx(g[k], g[k + 1], 5, Mescola(cri, WHITE, 0.45f));
                 int ii = i0 + (int)k;
                 if (Hash01((unsigned)(ii * 17 + livello)) > 0.55f) {   // punte di cristallo sul suolo
                     float h = 30 + 50 * Hash01((unsigned)(ii * 29 + 3));
@@ -618,9 +561,8 @@ public:
             }
         }
         if (sopra) {
-            Terreno(t, HUD, Mescola(cri, Hex(0x0a0a1a), 0.55f), scuro);
+            Terreno(t, HUD, Mescola(cri, Hex(0x0a0a1a), 0.55f), scuro, materia::GHIACCIO, camX);
             for (size_t k = 0; k + 1 < t.size(); k++) {
-                DrawLineEx(t[k], t[k + 1], 5, Mescola(cri, WHITE, 0.35f));
                 int ii = i0 + (int)k;
                 if (Hash01((unsigned)(ii * 23 + livello + 7)) > 0.6f) {
                     float h = 30 + 40 * Hash01((unsigned)(ii * 31 + 5));
@@ -675,7 +617,7 @@ public:
         if (!InMorte()) {
             for (int i = ombre - 1; i >= 0; i--) { Vector2 q = PosOmbra(i); arcade::Sprite(tOmbra, q.x, q.y, 0.42f, tempo * 90); }
             if (!EroeProprio({ px, py }, 66, InFesta() ? "festa" : "fermo")) {
-                Bagliore(px - 90, py + 2, 40 + 8 * velLiv, Hex(0x8a5aff, 180));
+                Scarico(px - 62, py + 1, 180, 50 + 10 * velLiv, 12, tempo, Hex(0x9a7aff));
                 arcade::Sprite(tNave, px, py, 0.6f);
             }
             if (scudo > 0) {

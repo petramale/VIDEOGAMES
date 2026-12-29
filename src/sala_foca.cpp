@@ -24,7 +24,6 @@ struct Briciola { int x, y; float t; };
 
 const char* NOMI_F[4] = { "Draghetto Rosso", "Draghetto Verde", "Draghetto Arancio", "Draghetto Viola" };
 const char* COL_F[4] = { "#e83a4a", "#3ab84a", "#ff8a1a", "#9a4ad8" };
-static Color HexS(const std::string& s) { unsigned v = 0; if (s.size() > 1) sscanf(s.c_str() + 1, "%x", &v); return Hex(v); }
 
 class Foca : public Sala {
 public:

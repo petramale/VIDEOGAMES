@@ -23,7 +23,6 @@ const int PUNTI_N[NTIPI] = { 100, 200, 200, 150, 500, 800, 5000, 0 };
 constexpr float SUOLO = 990, ALTO = 990 - 300;
 enum { NESSUNA, FIAMME, RAZZO, GRANATE };
 
-static Color HexS(const std::string& s) { unsigned v = 0; if (s.size() > 1) sscanf(s.c_str() + 1, "%x", &v); return Hex(v); }
 struct Nem { int tipo; float x, y, vx = 0, vy = 0, t = 0, tiro = 2; int dir = -1, stato = 0, vita = 1, arma = 0; bool aTerra = true, via = false; };
 struct Passa { float x0, x1; };   // passerella in alto (y = ALTO), con una scala al capo sinistro
 struct Colpo { float x, y, vx, vy; int tipo; bool nemico; float vita = 2; bool via = false; };   // tipo 0 proiettile, 1 fiamma, 2 razzo, 3 granata, 4 granata di mortaio

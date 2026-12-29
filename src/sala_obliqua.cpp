@@ -116,8 +116,13 @@ public:
         std::string f = sc + al + ve + ca;
         if (f == firma && tAereo0.id) return;
         firma = f;
-        Libera(tNave); tNave = Dipinto(256, 160, [&](K& c) { DipingiNave(c, 130, 80, 1.0f, sc, al, ve, 3); });
-        Libera(tAereo0); tAereo0 = Dipinto(256, 160, [&](K& c) { DipingiNave(c, 126, 80, 0.85f, ca, "#2a2a3a", "#ff5a5a", 0); });
+        Libera(tNave); tNave = Dipinto(256, 160, [&](K& c) { PosaMezzo(c, mezzi::CUNEO, sc, al, ve, 128, 80, 200, 330, 38); });
+        Libera(tAereo0); tAereo0 = Dipinto(256, 160, [&](K& c) { PosaMezzo(c, mezzi::CACCIA_STELLARE, ca, "#5a5a70", "#ff5a5a", 128, 80, 200, 150, 38); });
+    }
+    // la stessa faccia, coperta di materia: u e v dicono quanta ne prende
+    static void Faccia(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color col, float u0, float u1, float v0, float v1, int mat = materia::METALLO) {
+        rlSetTexture(materia::Di(mat).id); rlBegin(RL_QUADS); col = Mescola(col, WHITE, 0.25f); rlColor4ub(col.r, col.g, col.b, 255); const float K = 420; Vector2 p[4] = { a, b, c, d }; float u[4] = { u0, u1, u1, u0 }, v[4] = { v0, v0, v1, v1 }; bool gira = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0;
+        for (int k = 0; k < 4; k++) { int i = gira ? 3 - k : k; rlTexCoord2f(u[i] / K, v[i] / K); rlVertex2f(p[i].x, p[i].y); } rlEnd(); rlSetTexture(0);
     }
     void Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color col) {
         DrawTriangle(a, b, c, col); DrawTriangle(a, c, b, col); DrawTriangle(a, c, d, col); DrawTriangle(a, d, c, col);
@@ -125,9 +130,9 @@ public:
     // scatola: si vedono il tetto, la faccia verso chi guarda (x0) e il fianco (y1)
     void Scatola(float x0, float x1, float y0, float y1, float z0, float z1, Color col) {
         Color top = Mescola(col, WHITE, 0.25f), fr = col, si = Mescola(col, BLACK, 0.3f), bordo = Mescola(col, BLACK, 0.6f);
-        Quad(S(x0, y0, z0), S(x0, y1, z0), S(x0, y1, z1), S(x0, y0, z1), fr);
-        Quad(S(x0, y1, z0), S(x1, y1, z0), S(x1, y1, z1), S(x0, y1, z1), si);
-        Quad(S(x0, y0, z1), S(x0, y1, z1), S(x1, y1, z1), S(x1, y0, z1), top);
+        Faccia(S(x0, y0, z0), S(x0, y1, z0), S(x0, y1, z1), S(x0, y0, z1), fr, y0, y1, -z0, -z1);
+        Faccia(S(x0, y1, z0), S(x1, y1, z0), S(x1, y1, z1), S(x0, y1, z1), si, x0, x1, -z0, -z1);
+        Faccia(S(x0, y0, z1), S(x0, y1, z1), S(x1, y1, z1), S(x1, y0, z1), top, y0, y1, x0, x1);
         DrawLineEx(S(x0, y0, z1), S(x0, y1, z1), 2, bordo); DrawLineEx(S(x0, y1, z1), S(x1, y1, z1), 2, bordo); DrawLineEx(S(x0, y1, z0), S(x0, y1, z1), 2, bordo);
         DrawLineEx(S(x0, y0, z1), S(x1, y0, z1), 2, bordo); DrawLineEx(S(x1, y0, z1), S(x1, y1, z1), 2, bordo);
     }
@@ -339,16 +344,15 @@ public:
         Color pav = ColoreDi(Liv(), "pavimento", Hex(0x6a7a9a));
         float ex = EX();
         if (!SfondoProprio()) {
-            DrawRectangleGradientV(0, 0, 1920, 1080, Hex(0x05031a), Hex(0x1a1040));
+            Nebulosa(Hex(0x05031a), Hex(0x1a1040), ConAlfa(Mescola(pav, Hex(0x7a4ad8), 0.5f), 0.8f), camX * 0.6f, tempo);
             Stelle(camX * 0.5f, -camX * 0.25f, tempo, 240);
-            DrawCircleGradient(1600, 260, 90, Hex(0xd8a0ff, 200), Hex(0x3a1a6a, 120));
+            Pianeta(1620, 300, 150, Hex(0xc890e8), 1, 5 + livello, 2.0f);
         }
         // pavimento della fortezza
         auto Pav = [&](float a, float b) {
             a = std::max(a, camX - 800); b = std::min(b, camX + 3200);
             if (b <= a) return;
-            Quad(S(a, -LW2, 0), S(b, -LW2, 0), S(b, LW2, 0), S(a, LW2, 0), pav);
-            Quad(S(a, LW2, 0), S(b, LW2, 0), S(b, LW2, -60), S(a, LW2, -60), Mescola(pav, BLACK, 0.45f));
+            for (float x = std::floor(a / 400) * 400; x < b; x += 400) { float xa = std::max(a, x), xb = std::min(b, x + 400); Faccia(S(xa, -LW2, 0), S(xb, -LW2, 0), S(xb, LW2, 0), S(xa, LW2, 0), pav, xa - x, xb - x, -LW2, LW2, materia::PIASTRELLE); Faccia(S(xa, LW2, 0), S(xb, LW2, 0), S(xb, LW2, -60), S(xa, LW2, -60), Mescola(pav, BLACK, 0.45f), xa - x, xb - x, 0, 60); }
             for (float x = std::ceil(a / 200) * 200; x < b; x += 200) DrawLineEx(S(x, -LW2, 0), S(x, LW2, 0), 2, Mescola(pav, BLACK, 0.2f));
             for (int k = -2; k <= 2; k++) DrawLineEx(S(a, k * 200.0f, 0), S(b, k * 200.0f, 0), 2, Mescola(pav, BLACK, 0.2f));
             for (float x = std::ceil(a / 400) * 400; x < b; x += 400) { DrawCircleV(S(x + 100, -LW2 + 30, 0), 6, Hex(0xffe14a, 200)); }
@@ -370,8 +374,8 @@ public:
             else if (!InMorte()) {
                 Vector2 q = S(ex, ey, ez);
                 if (!EroeProprio(q, 70, InFesta() ? "festa" : "fermo")) {
-                    Bagliore(q.x - 70, q.y + 40, 40, Hex(0x7ad8ff, 180));
-                    arcade::Sprite(tNave, q.x, q.y, 0.62f, -30);
+                    Scarico(q.x - 44, q.y + 20, 153, 50, 12, tempo);
+                    arcade::Sprite(tNave, q.x, q.y, 0.72f);
                 }
             }
         }
@@ -409,46 +413,26 @@ public:
             }
         }
     }
+    Texture2D tCosa[4][8]{}; Color colCosa[4]{};
+    void Figure(int k, Color col) {
+        if (tCosa[k][0].id && colCosa[k].r == col.r && colCosa[k].g == col.g && colCosa[k].b == col.b) return;
+        colCosa[k] = col; static const int M[4] = { mezzi::CANNONE, mezzi::RAZZO, mezzi::CISTERNA, mezzi::ANTENNA }; mezzi::Tinte q; q.corpo = k == RAZZO ? Hex(0xe8ecf2) : col; q.ali = k == RAZZO ? col : Hex(0xffd23a); q.vetro = Hex(0xff5a3a);
+        for (int i = 0; i < (k == RADAR ? 8 : 1); i++) { Libera(tCosa[k][i]); tCosa[k][i] = mezzi::Quadro(256, 256, M[k], q, k == RADAR ? i * 45.0f : 205, k == RAZZO ? 0 : 38, 0.98f, k == RAZZO ? 90 : 0); }
+    }
     void DisegnaOgg(const Ogg& o) {
         Color col = ColoreDi(Elem("nemici", o.tipo), "colore", Hex(0x5a6a8a));
         switch (o.tipo) {
-        case CANNONE: {
-            Scatola(o.x - 40, o.x + 40, o.y - 40, o.y + 40, 0, 40, col);
-            Vector2 a = S(o.x, o.y, 50), b = S(o.x - 70, o.y, 70);
-            DrawLineEx(a, b, 12, Mescola(col, BLACK, 0.4f));
-            DrawCircleV(a, 18, Mescola(col, WHITE, 0.2f));
-            break;
-        }
-        case RAZZO: {
-            Vector2 b = S(o.x, o.y, o.z), t = S(o.x, o.y, o.z + 110);
-            if (o.stato) Bagliore(b.x, b.y + 10, 40, Hex(0xffb04a, 220));
-            DrawLineEx(b, t, 22, Hex(0xe8eef5)); DrawLineEx(Vector2Lerp(b, t, 0.75f), t, 22, col);
-            DrawTriangle({ t.x - 11, t.y }, { t.x + 11, t.y }, { t.x, t.y - 22 }, col); DrawTriangle({ t.x - 11, t.y }, { t.x, t.y - 22 }, { t.x + 11, t.y }, col);
-            break;
-        }
-        case SERBATOIO: {
-            Vector2 b = S(o.x, o.y, 0), t = S(o.x, o.y, 80);
-            DrawRectangle((int)b.x - 30, (int)t.y, 60, (int)(b.y - t.y), col);
-            DrawEllipse((int)b.x, (int)b.y, 30, 12, Mescola(col, BLACK, 0.3f));
-            DrawEllipse((int)t.x, (int)t.y, 30, 12, Mescola(col, WHITE, 0.3f));
-            DrawRectangle((int)b.x - 22, (int)t.y + 14, 10, (int)(b.y - t.y) - 24, Hex(0xffffff, 80));
-            Scritta("B", b.x, (b.y + t.y) / 2, 26, Hex(0xffe14a), 0);
-            break;
-        }
-        case RADAR: {
-            Scatola(o.x - 30, o.x + 30, o.y - 30, o.y + 30, 0, 50, Mescola(col, BLACK, 0.3f));
-            Vector2 c = S(o.x, o.y, 90);
-            float a = tempo * 2 + o.t;
-            DrawEllipse((int)c.x, (int)c.y, (int)(40 * std::fabs(std::cos(a))) + 6, 36, col);
-            DrawEllipseLines((int)c.x, (int)c.y, (int)(40 * std::fabs(std::cos(a))) + 6, 36, Mescola(col, BLACK, 0.5f));
-            DrawLineEx(S(o.x, o.y, 50), c, 6, Mescola(col, BLACK, 0.4f));
-            break;
+        case CANNONE: case SERBATOIO: case RADAR: case RAZZO: {
+            Figure(o.tipo, col); const Texture2D& f = tCosa[o.tipo][o.tipo == RADAR ? ((int)((tempo * 2 + o.t) * 1.3f) % 8 + 8) % 8 : 0]; static const float LA[4] = { 150, 200, 120, 150 }, SU[4] = { 34, 62, 44, 60 };
+            Vector2 b = S(o.x, o.y, o.tipo == RAZZO ? o.z : 0), g = S(o.x, o.y, 0); DrawEllipse((int)g.x + 8, (int)g.y + 4, 52, 20, Hex(0x000000, 90));
+            if (o.tipo == RAZZO && o.stato) Scarico(b.x, b.y - 4, 90, 60, 14, tempo, Hex(0xffa040));
+            arcade::Sprite(f, b.x, b.y - SU[o.tipo], LA[o.tipo] / f.width); break;
         }
         default: {
             Vector2 q = S(o.x, o.y, o.z);
             Vector2 g = S(o.x, o.y, 0);
             if (Fortezza(o.x)) DrawEllipse((int)g.x, (int)g.y, 40, 14, Hex(0x000000, 90));
-            arcade::Sprite(tAereo0, q.x, q.y, 0.55f, 150, WHITE, false);
+            arcade::Sprite(tAereo0, q.x, q.y, 0.62f);
             break;
         }
         }

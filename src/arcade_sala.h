@@ -78,6 +78,8 @@ enum Specie { B_ORSO, B_CANE, B_TOPO, B_GATTO, B_LUPO, B_CINGHIALE, B_PANTERA, B
 // Riempie la tela di lato 'lato' con i piedi in basso (chi vola sta al centro). f = fase 0..1.
 void DipingiBestia(K& c, int specie, Color a, Color b, int anim, float f, float lato = 256);
 // Le pose di un'animazione, pronte da disegnare: n immagini di 256 x 256.
+// un colore scritto "#rrggbb"
+inline Color HexS(const std::string& s) { unsigned v = 0; if (s.size() > 1) sscanf(s.c_str() + 1, "%x", &v); return Color{ (unsigned char)(v >> 16), (unsigned char)(v >> 8), (unsigned char)v, 255 }; }
 struct Moviola {
     std::vector<Texture2D> v;
     void Crea(int n, const std::function<void(K&, float)>& f);

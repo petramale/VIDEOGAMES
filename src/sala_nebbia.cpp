@@ -110,20 +110,9 @@ public:
         if (f == firma && tSasso[2].id) return;
         firma = f;
         auto C = [&](int k) { return Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0x4ab87a))); };
-        Libera(tNave); tNave = Dipinto(256, 128, [&](K& c) { DipingiNave(c, 136, 64, 0.9f, sc, al, ve, 0); });
-        Libera(tCorpo); tCorpo = Dipinto(320, 320, [&](K& c) {
-            Alone(c, 160, 160, 150, C(STAZIONE), 0.25f);
-            Poli(c, { 160, 40, 264, 100, 264, 220, 160, 280, 56, 220, 56, 100 }, C(STAZIONE));
-            Poli(c, { 160, 80, 228, 120, 228, 200, 160, 240, 92, 200, 92, 120 }, sh(C(STAZIONE), -0.25f));
-            for (int i = 0; i < 6; i++) { float a = i * TAU / 6 - PI_F / 2; Arto(c, 160 + std::cos(a) * 50, 160 + std::sin(a) * 50, 160 + std::cos(a) * 110, 160 + std::sin(a) * 110, 14, sh(C(STAZIONE), 0.2f)); }
-            Lucido(c, 120, 80, 30, 10, -0.5f, 0.35f);
-        });
-        Libera(tCannone); tCannone = Dipinto(96, 96, [&](K& c) {
-            Rett(c, 44, 8, 8, 40, 3, "#3a3a4a");
-            Tondo(c, 48, 52, 30, sh(C(STAZIONE), 0.3f));
-            Tondo(c, 48, 52, 14, "#2a3a2a");
-            Lucido(c, 36, 38, 9, 5);
-        });
+        Libera(tNave); tNave = Dipinto(256, 128, [&](K& c) { DipingiNave(c, 128, 64, 0.62f, sc, al, ve, 0, true, true); });
+        Libera(tCorpo); tCorpo = Dipinto(320, 320, [&](K& c) { PosaMezzo(c, mezzi::STAZIONE, C(STAZIONE), "#c8ccd4", "#ff6a3a", 160, 160, 300, 30, 90); });
+        Libera(tCannone); tCannone = mezzi::Quadro(96, 96, mezzi::CANNONE, { HexS(sh(C(STAZIONE), 0.2f)), Hex(0xffd23a), Hex(0x5af0ff) }, 0, 90, 0.96f, 90);
         for (int i = 0; i < 2; i++) {
             Libera(tNucleo[i]); tNucleo[i] = Dipinto(128, 128, [&](K& c) {
                 Tondo(c, 64, 64, 46, "#5a5a6a");
@@ -132,23 +121,12 @@ public:
                 Lucido(c, 46, 40, 12, 6);
             });
         }
-        Libera(tNem[CACCIA]); tNem[CACCIA] = Dipinto(128, 96, [&](K& c) { DipingiNave(c, 66, 48, 0.5f, C(CACCIA), "#2a2a3a", "#ffd23a", 3, true); });
-        Libera(tNem[SILURO]); tNem[SILURO] = Dipinto(128, 64, [&](K& c) { Alone(c, 20, 32, 20, "#ffb04a", 0.8f); Ovale(c, 64, 32, 46, 14, C(SILURO)); Poli(c, { 110, 32, 92, 20, 92, 44 }, "#ffd23a"); Occhi(c, 86, 30, 10, 5, 0.6f, 0, "#2a2a2a"); });
-        Libera(tNem[SPIA]); tNem[SPIA] = Dipinto(128, 96, [&](K& c) { Ovale(c, 64, 54, 56, 18, C(SPIA)); Ovale(c, 64, 40, 26, 18, "rgba(180,230,255,0.8)"); Occhi(c, 64, 40, 14, 6, 0.4f, 0, "#2a2a2a"); Rett(c, 50, 22, 28, 6, 3, "#2a2a2a", false); for (int i = 0; i < 4; i++) Tondo(c, 24 + i * 27.0f, 58, 4, "#ff3a3a", false); });
-        Libera(tNem[MINA]); tNem[MINA] = Dipinto(96, 96, [&](K& c) {
-            for (int i = 0; i < 8; i++) { float a = i * TAU / 8; Arto(c, 48, 48, 48 + std::cos(a) * 42, 48 + std::sin(a) * 42, 6, sh(C(MINA), -0.3f)); Tondo(c, 48 + std::cos(a) * 42, 48 + std::sin(a) * 42, 6, "#ffd23a"); }
-            Tondo(c, 48, 48, 26, C(MINA)); Tondo(c, 48, 48, 9, "#ff5a5a", false); Lucido(c, 38, 38, 8, 5);
-        });
-        for (int k = 0; k < 3; k++) {
-            Libera(tSasso[k]); tSasso[k] = Dipinto(128, 128, [&](K& c) {
-                std::string col = C(ASTEROIDE);
-                Caso_ r((unsigned)(k * 77 + 5));
-                c.beginPath();
-                for (int i = 0; i < 10; i++) { float a = i * TAU / 10, rr = 44 + 14 * r(); if (i == 0) c.moveTo(64 + std::cos(a) * rr, 64 + std::sin(a) * rr); else c.lineTo(64 + std::cos(a) * rr, 64 + std::sin(a) * rr); }
-                c.closePath(); c.fillStyle(lg(20, 20, 108, 108, { sh(col, 0.3f), col, sh(col, -0.35f) })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(5); c.stroke();
-                Tondo(c, 48, 52, 10, sh(col, -0.25f), false); Tondo(c, 78, 76, 13, sh(col, -0.25f), false); Tondo(c, 74, 40, 6, sh(col, -0.25f), false);
-            });
-        }
+        auto Q = [&](int k, int l, int a, int m, unsigned ali, unsigned ve2, float giro, float inc, float fase = 0) { mezzi::Tinte q; q.corpo = HexS(C(k)); q.ali = Hex(ali); q.vetro = Hex(ve2); q.fase = fase; return mezzi::Quadro(l, a, m, q, giro, inc, 0.98f); };
+        Libera(tNem[CACCIA]); tNem[CACCIA] = Q(CACCIA, 128, 96, mezzi::CUNEO, 0x3a3a4e, 0xffb83a, 0, 90);
+        Libera(tNem[SILURO]); tNem[SILURO] = Q(SILURO, 128, 64, mezzi::RAZZO, 0xffd23a, 0xffffff, 0, 60);
+        Libera(tNem[SPIA]); tNem[SPIA] = Q(SPIA, 128, 96, mezzi::DISCO, 0x9af0ff, 0xb8e8ff, 0, 34);
+        Libera(tNem[MINA]); tNem[MINA] = Q(MINA, 96, 96, mezzi::MINA, 0xff5a5a, 0xffffff, 0, 60);
+        for (int k = 0; k < 3; k++) { Libera(tSasso[k]); tSasso[k] = Q(ASTEROIDE, 128, 128, mezzi::ASTEROIDE, 0, 0, 40.0f * k, 30, 0.1f * k); }
     }
     using Caso_ = arte::Caso;
 
@@ -367,11 +345,8 @@ public:
         PreparaGrafica();
         Color neb = ColoreDi(Liv(), "nebbia", Hex(0x3a6ad8));
         if (!SfondoProprio()) {
-            DrawRectangleGradientV(0, 0, 1920, 1080, Hex(0x02020a), Mescola(neb, Hex(0x02020a), 0.75f));
-            for (int i = 0; i < 10; i++) {
-                float x = Avvolgi(Hash01(i * 7) * WW - sx * 0.5f, WW * 0.5f) - 400, y = Avvolgi(Hash01(i * 7 + 1) * WH - sy * 0.5f, WH * 0.5f) - 300;
-                if (x > -600 && x < 2520 && y > -600 && y < 1680) Bagliore(x, y, 420 + 200 * Hash01(i), ConAlfa(neb, 0.22f));
-            }
+            Nebulosa(Hex(0x02020a), Mescola(neb, Hex(0x02020a), 0.78f), neb, sx * 1.5f, tempo, HUD, sy * 1.5f);
+            Pianeta(Avvolgi(1300 - sx * 0.12f, 2800) - 440, 330 + 0.02f * (WH * 0.5f - sy), 170, neb, livello % 5, 40 + livello, livello % 3 == 1 ? 2.0f : 0);
             Stelle(sx, sy, tempo, 280);
         }
         if (allarme == 2) DrawRectangleLinesEx({ 0, HUD, 1920, 1080 - HUD }, 6, ConAlfa(Hex(0xff3a3a), 0.4f + 0.3f * std::sin(tempo * 8)));
@@ -400,7 +375,7 @@ public:
         }
         if (!InMorte() && !(tInv > 0 && ((int)(tempo * 10)) % 2)) {
             if (!EroeProprio({ 960, CYV }, 70, InFesta() ? "festa" : "fermo")) {
-                Bagliore(960 - std::cos(ang) * 90, CYV - std::sin(ang) * 90, 50, Hex(0x7ad8ff, 180));
+                Scarico(960 - std::cos(ang) * 36, CYV - std::sin(ang) * 36, ang * RAD2DEG + 180, 56, 12, tempo);
                 arcade::Sprite(tNave, 960, CYV, 0.6f, ang * RAD2DEG);
             }
         }

@@ -31,7 +31,6 @@ struct Masso { int x, y; int stato = 0; float t = 0, fy = 0; int schiacciati = 0
 
 const char* NOMI_M[2] = { "Goblin", "Draghetto di fuoco" };
 const char* COL_M[2] = { "#6a8a3a", "#b8402a" };
-static Color HexS(const std::string& s) { unsigned v = 0; if (s.size() > 1) sscanf(s.c_str() + 1, "%x", &v); return Hex(v); }
 
 class Zappetta : public Sala {
 public:

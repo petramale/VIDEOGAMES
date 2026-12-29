@@ -155,16 +155,20 @@ const char* NomeCosa(int c) { static const char* n[COSE] = { "Ciliegie", "Banana
     "Ascia", "Lancia", "Pugnale", "Torcia", "Elmo", "Sacco", "Moneta", "Ravanello", "Tazza", "Gelato", "Pasticcino", "Totem", "Soffietto", "Piatto",
     "Pane sopra", "Lattuga", "Formaggio", "Pomodoro", "Prosciutto", "Pane sotto" }; return c >= 0 && c < COSE ? n[c] : ""; }
 
-Texture2D Fotografa(const std::function<void(Modello&)>& f, float mezzo, float giro, float inclina, int lato) {
+Image Ritratto(const std::function<void(Modello&)>& f, float mezzo, float giro, float inclina, int lato, float rolla, float yC) {
     rlDrawRenderBatchActive(); unsigned fbo = rlGetActiveFramebuffer(); Image im;
     {
     Modello M; M.ossa.push_back({ -1, { 0, 0, 0 } }); f(M); M.Costruisci();
-    scu::Palco P; scu::Attore a; a.modello = &M; a.posa.Azzera(1); a.giro = giro; a.inclina = inclina; a.unita = lato * 0.5f / mezzo; a.centro = { 0, 0 }; a.mezzo = mezzo;
+    scu::Palco P; scu::Attore a; a.modello = &M; a.posa.Azzera(1); a.giro = giro; a.inclina = inclina; a.rolla = rolla; a.unita = lato * 0.5f / mezzo; a.centro = { 0, yC }; a.mezzo = mezzo;
     P.Inizia(); P.Aggiungi(a); P.Recita(0);
     im = P.Foto(0); M.Libera();
     }
     if (fbo) rlEnableFramebuffer(fbo); else rlDisableFramebuffer();      // si puo' chiamare anche mentre si disegna dentro una tela
-    ImageAlphaCrop(&im, 0.0f); int q = std::max(im.width, im.height) + 4; Image tela = GenImageColor(q, q, BLANK); ImageDraw(&tela, im, { 0, 0, (float)im.width, (float)im.height }, { (q - im.width) * 0.5f, (q - im.height) * 0.5f, (float)im.width, (float)im.height }, WHITE); UnloadImage(im);
+    ImageAlphaCrop(&im, 0.0f); return im;
+}
+Texture2D Fotografa(const std::function<void(Modello&)>& f, float mezzo, float giro, float inclina, int lato) {
+    Image im = Ritratto(f, mezzo, giro, inclina, lato);
+    int q = std::max(im.width, im.height) + 4; Image tela = GenImageColor(q, q, BLANK); ImageDraw(&tela, im, { 0, 0, (float)im.width, (float)im.height }, { (q - im.width) * 0.5f, (q - im.height) * 0.5f, (float)im.width, (float)im.height }, WHITE); UnloadImage(im);
     ImageResize(&tela, lato, lato); Texture2D t = LoadTextureFromImage(tela); UnloadImage(tela); GenTextureMipmaps(&t); SetTextureFilter(t, TEXTURE_FILTER_TRILINEAR); return t;
 }
 const Texture2D& Figura(int c) {

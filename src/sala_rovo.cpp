@@ -23,7 +23,6 @@ constexpr int GC = 30, GR = 15;
 constexpr float CE = 64, OX = 0, OY = HUD + 4;
 constexpr int ZONA = 11;   // prima riga della zona dello gnomo
 
-static Color HexS(const std::string& s) { unsigned v = 0; if (s.size() > 1) sscanf(s.c_str() + 1, "%x", &v); return Hex(v); }
 struct Seg { int c = 0, r = 0, tc = 0, tr = 0, dir = 1, vdir = 1; float t = 1; bool testa = false, tuffo = false, via = false; };
 struct Bestia { int tipo; float x, y, vx, vy, t; int vita; bool via = false; };
 

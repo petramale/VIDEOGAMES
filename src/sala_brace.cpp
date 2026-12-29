@@ -153,27 +153,14 @@ public:
         if (f == firma && tCupola.id) return;
         firma = f;
         std::string c0 = Esa(ColoreDi(Elem("nemici", 0), "colore", Hex(0xff6a1a))), c1 = Esa(ColoreDi(Elem("nemici", 1), "colore", Hex(0xff3a6a))), c2 = Esa(ColoreDi(Elem("nemici", 2), "colore", Hex(0x8a3ad8)));
-        Libera(tNave); tNave = Dipinto(192, 192, [&](K& c) {   // vista dal basso: punta verso l'alto
-            c.save(); c.translate(96, 100); c.rotate(-PI_F / 2); c.translate(-96, -100);
-            DipingiNave(c, 100, 100, 0.72f, sc, al, ve, 0, true);
-            c.restore();
-            Poli(c, { 96, 110, 20, 150, 28, 166, 96, 140, 164, 166, 172, 150 }, al);
-        });
-        for (int i = 0; i < 2; i++) { Libera(tScint[i]); tScint[i] = Dipinto(128, 128, [&](K& c) { DipingiScintilla(c, c0, i); }); }
+        Libera(tNave); tNave = mezzi::Quadro(192, 192, mezzi::CACCIA_STELLARE, { HexS(sc), HexS(al), HexS(ve) }, 90, 90, 0.94f, 180);      // vista dall'alto: punta verso l'alto
+        auto T = [&](const std::string& a, const std::string& b, float f) { mezzi::Tinte t; t.corpo = HexS(a); t.ali = HexS(b); t.vetro = Color{ 255, 250, 200, 255 }; t.fase = f; return t; };
+        for (int i = 0; i < 2; i++) { Libera(tScint[i]); tScint[i] = mezzi::Quadro(128, 128, mezzi::FENICE, T(c0, "#ffd860", (float)i * 0.8f), 62, 34, 0.98f); }
         for (int i = 0; i < 2; i++) {
-            Libera(tFen[i]); tFen[i] = Dipinto(128, 160, [&](K& c) { DipingiFenice(c, c1); });
-            Libera(tAla[i]); tAla[i] = Dipinto(128, 128, [&](K& c) { DipingiAla(c, c1, i); });
+            Libera(tFen[i]); tFen[i] = mezzi::Quadro(128, 160, mezzi::FENICE_CORPO, T(c1, "#ffc040", 0), 74, 44, 0.86f);
+            Libera(tAla[i]); tAla[i] = mezzi::Quadro(128, 128, mezzi::ALA_FUOCO, T(c1, "#ffc040", 0.25f + 0.4f * i), 0, 90, 1.0f, 90);
         }
-        Libera(tRe0); tRe0 = Dipinto(160, 160, [&](K& c) {
-            Arto(c, 50, 120, 30, 150, 14, c2); Arto(c, 110, 120, 130, 150, 14, c2);
-            Ovale(c, 80, 112, 40, 34, c2);
-            Tondo(c, 80, 66, 40, sh(c2, 0.25f));
-            Poli(c, { 50, 34, 56, 6, 68, 26, 80, 0, 92, 26, 104, 6, 110, 34 }, "#ffd23a");
-            Occhi(c, 80, 62, 30, 13, 0, 0.5f, "#ff3a1a");
-            Sopracciglia(c, 80, 44, 30, 16, 0.7f, "#2a0a3a");
-            Bocca(c, 80, 88, 26, 4);
-            Lucido(c, 62, 46, 12, 7);
-        });
+        Libera(tRe0); tRe0 = mezzi::Quadro(160, 160, mezzi::FENICE, T(c2, "#ffd23a", 0.1f), 66, 16, 0.98f);
         Libera(tCupola); tCupola = Dipinto(256, 160, [&](K& c) {
             c.beginPath(); c.arc(128, 150, 120, PI_F, 0); c.closePath();
             c.fillStyle(lg(0, 30, 0, 150, { "rgba(190,240,255,0.35)", "rgba(80,160,255,0.18)" })); c.fill();
@@ -434,17 +421,16 @@ public:
             Nebulosa(Hex(0x05030f), cielo, Hex(0xff6a3a), 0, tempo);
             Stelle(0, -tempo * 40, tempo);
             // la Luna Bianca e l'osservatorio
-            DrawCircleGradient(260, 1180, 330, Hex(0xe8eef5), Hex(0x8a9ab8));
-            for (int i = 0; i < 6; i++) DrawCircle(120 + i * 70, 900 + (i % 3) * 30, 18 + (i % 2) * 8, Hex(0xa8b4c8, 200));
+            Pianeta(300, 1220, 420, Hex(0xd8dce4), 2, 4); Pianeta(1610, 330, 90, Hex(0xd87a4a), 4, 2 + livello);
         }
         // nave madre
         if (madre) {
             float yN = YNastro();
             // ali e corpo
-            DrawTriangle({ X0M - 160, YScafo(0) + 20 }, { X0M, YScafo(2) + 34 }, { X0M, YScafo(0) - 30 }, Hex(0x5a2a8a));
-            DrawTriangle({ X0M + COL_M * CELLA, YScafo(0) - 30 }, { X0M + COL_M * CELLA, YScafo(2) + 34 }, { X0M + COL_M * CELLA + 160, YScafo(0) + 20 }, Hex(0x5a2a8a));
-            DrawRectangleRounded({ X0M - 20, yM + 60, COL_M * CELLA + 40, 90 }, 0.4f, 8, Hex(0x3a1a5a));
-            for (int i = 0; i < 12; i++) DrawCircle((int)(X0M + 30 + i * 90), (int)(yM + 100), 9, ((int)(tempo * 4) + i) % 3 ? Hex(0xffd23a) : Hex(0xff5a3a));
+            auto Ala3 = [&](float x0, float x1) { rlSetTexture(materia::Di(materia::METALLO).id); rlBegin(RL_QUADS); Color a = Hex(0x9a6ad0), b = Hex(0x4a2a78); float ya = YScafo(0) + 20, yb = YScafo(0) - 30, yc = YScafo(2) + 34; auto V = [&](float x, float y, Color c) { rlColor4ub(c.r, c.g, c.b, 255); rlTexCoord2f(x / 300, y / 300); rlVertex2f(x, y); }; if (x0 < x1) { V(x0, ya, a); V(x0, ya + 6, b); V(x1, yc, b); V(x1, yb, a); } else { V(x1, yb, a); V(x1, yc, b); V(x0, ya + 6, b); V(x0, ya, a); } rlEnd(); rlSetTexture(0); };
+            Ala3(X0M - 160, X0M); Ala3(X0M + COL_M * CELLA + 160, X0M + COL_M * CELLA);
+            materia::Lastra(materia::METALLO, { X0M - 20, yM + 60, COL_M * CELLA + 40, 90 }, Hex(0x8a5ac0), { 0, 0 }, 0.6f, 10, 0.5f);
+            for (int i = 0; i < 12; i++) { Color l = ((int)(tempo * 4) + i) % 3 ? Hex(0xffd23a) : Hex(0xff5a3a); float x = X0M + 30 + i * 90; Bagliore(x, yM + 100, 34, ConAlfa(l, 0.7f)); DrawCircle((int)x, (int)(yM + 100), 7, Mescola(l, WHITE, 0.4f)); }
             // il Re nella cupola
             arcade::Sprite(tRe0, 960, YCupola() - 30 + std::sin(tempo * 3) * 4, 0.75f, std::sin(tempo * 2) * 5);
             arcade::Sprite(tCupola, 960, YCupola() - 40, 0.8f);
@@ -452,8 +438,7 @@ public:
             for (int j = 0; j < 3; j++) for (int i = 0; i < COL_M; i++) if (scafo[j][i]) {
                 Rectangle r{ X0M + i * CELLA + 1, YScafo(j) + 1, CELLA - 2, 32 };
                 Color c = j == 0 ? Hex(0x8a3ad8) : j == 1 ? Hex(0x7a2ac8) : Hex(0x6a2ab8);
-                DrawRectangleRounded(r, 0.25f, 4, c);
-                DrawRectangle((int)r.x + 3, (int)r.y + 3, (int)r.width - 6, 6, ConAlfa(WHITE, 0.25f));
+                materia::Lastra(materia::METALLO, r, Mescola(c, WHITE, 0.25f), { i * 40.0f, j * 60.0f }, 0.35f, 4);
             }
             // il nastro che gira
             for (int i = 0; i < COL_M; i++) {
@@ -484,7 +469,7 @@ public:
         // lo Scudo Celeste
         if (!InMorte()) {
             if (!EroeProprio({ ex, YE - 30 }, 100, InFesta() ? "festa" : "fermo")) {
-                Bagliore(ex, YE + 40, 60, Hex(0x7ad8ff, 160));
+                Scarico(ex - 13, YE + 14, 90, 54, 9, tempo); Scarico(ex + 13, YE + 14, 90, 54, 9, tempo + 3);
                 arcade::Sprite(tNave, ex, YE - 30, 0.62f);
             }
             if (Protetto()) {

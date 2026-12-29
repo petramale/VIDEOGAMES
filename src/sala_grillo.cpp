@@ -27,7 +27,6 @@ struct Insetto { Mobile m; int el = 0, tipo = 0; float tAttesa = 0; bool fuori =
 const char* NOMI_INS[4] = { "Scarabeo Brontolo", "Vespa Pungiglia", "Ragno Zampalunga", "Zanzara Ronzina" };
 const char* COL_INS[4] = { "#d83a3a", "#ffc21a", "#7a4ad8", "#3ab0c8" };
 
-static Color HexS(const std::string& s) { unsigned v = 0; if (s.size() > 1) sscanf(s.c_str() + 1, "%x", &v); return Hex(v); }
 
 class Grillo : public Sala {
 public:

@@ -121,42 +121,20 @@ public:
         firma = f;
         for (int k = 0; k < 2; k++) {
             Libera(tCitta[k]); tCitta[k] = Dipinto(256, 192, [&](K& c) {
+                PosaMezzo(c, k ? mezzi::ROVINE : mezzi::CITTA, "#a8b4c8", lu, "#ffffff", 128, k ? 158 : 122, k ? 214 : 212, 20, 16);
                 if (k == 0) {
-                    const float xs[6] = { 52, 84, 112, 140, 168, 196 }, hs[6] = { 60, 96, 130, 80, 110, 64 };
-                    for (int i = 0; i < 6; i++) {
-                        std::string col = i % 2 ? "#7a8aa8" : "#9aa8c0";
-                        Rett(c, xs[i] - 14, 176 - hs[i], 28, hs[i], 3, col);
-                        for (int y = 0; y < (int)(hs[i] / 18); y++) for (int x = 0; x < 2; x++)
-                            if (((i * 7 + y * 3 + x) % 4) != 0) Rett(c, xs[i] - 9 + x * 11, 176 - hs[i] + 8 + y * 18, 7, 9, 1, lu, false);
-                    }
-                    Rett(c, 20, 172, 216, 14, 4, "#5a4a3a");
                     c.beginPath(); c.ellipse(128, 176, 116, 150, 0, PI_F, 0); c.closePath();
-                    c.fillStyle(lg(0, 30, 0, 176, { "rgba(220,240,255,0.42)", "rgba(120,190,255,0.12)" })); c.fill();
-                    c.strokeStyle(V(cu)); c.lineWidth(5); c.stroke();
+                    c.fillStyle(lg(0, 30, 0, 176, { "rgba(220,240,255,0.36)", "rgba(120,190,255,0.06)" })); c.fill();
+                    c.strokeStyle(V(cu)); c.lineWidth(3); c.stroke();
+                    for (int i = 1; i < 4; i++) { c.beginPath(); c.ellipse(128, 176, 116 * std::cos(i * 0.42f), 150, 0, PI_F, 0); c.strokeStyle(V("rgba(200,230,255,0.22)")); c.lineWidth(2); c.stroke(); }
                     Lucido(c, 70, 70, 20, 40, -0.4f, 0.45f);
-                } else {   // rovine
-                    for (int i = 0; i < 5; i++) Poli(c, { 40.0f + i * 38, 180, 52.0f + i * 38, 150.0f - (i % 3) * 14, 66.0f + i * 38, 162, 74.0f + i * 38, 180 }, "#4a4040");
-                    Rett(c, 20, 172, 216, 14, 4, "#3a2a2a");
-                    for (int i = 0; i < 4; i++) Poli(c, { 30.0f + i * 50, 172, 40.0f + i * 50, 120.0f + (i % 2) * 20, 50.0f + i * 50, 172 }, "rgba(170,220,255,0.35)", false);
                 }
             });
         }
-        Libera(tBatt); tBatt = Dipinto(256, 160, [&](K& c) {
-            Poli(c, { 0, 160, 60, 70, 196, 70, 256, 160 }, "#8a6a4a");
-            Rett(c, 96, 40, 64, 40, 10, "#6a7a8a");
-            Arto(c, 128, 56, 150, 10, 14, "#9aa8b8");
-            Tondo(c, 128, 58, 16, "#d8342a");
-            Lucido(c, 110, 48, 10, 5);
-        });
-        Libera(tRazzo); tRazzo = Dipinto(32, 64, [&](K& c) { Poli(c, { 16, 4, 24, 20, 24, 50, 8, 50, 8, 20 }, "#e8eef5"); Poli(c, { 8, 40, 2, 58, 8, 50 }, "#d8342a"); Poli(c, { 24, 40, 30, 58, 24, 50 }, "#d8342a"); });
-        Libera(tBomb0); tBomb0 = Dipinto(192, 96, [&](K& c) { DipingiNave(c, 96, 48, 0.7f, cb, "#2a2a4a", "#ff5a5a", 2, false); });
-        Libera(tFurbo); tFurbo = Dipinto(96, 96, [&](K& c) {
-            Alone(c, 48, 48, 44, cf, 0.5f);
-            Poli(c, { 48, 6, 64, 48, 48, 90, 32, 48 }, cf);
-            Poli(c, { 6, 48, 48, 34, 90, 48, 48, 62 }, sh(cf, 0.25f));
-            Occhi(c, 48, 46, 16, 7, 0, 0.6f, "#2a2a2a");
-            Sopracciglia(c, 48, 36, 16, 9, 0.6f, "#2a0a2a");
-        });
+        Libera(tBatt); tBatt = Dipinto(256, 160, [&](K& c) { PosaMezzo(c, mezzi::CANNONE, "#8a96a8", "#ff4a3a", "#ffffff", 128, 92, 150, 20, 14, 22); });
+        Libera(tRazzo); tRazzo = mezzi::Quadro(32, 64, mezzi::RAZZO, { Hex(0xe8eef5), Hex(0xd8342a), WHITE }, 0, 20, 0.98f, 90);
+        Libera(tBomb0); tBomb0 = Dipinto(192, 96, [&](K& c) { DipingiNave(c, 96, 48, 0.80f, cb, "#5a5a78", "#ff5a5a", 2, false); });
+        { mezzi::Tinte q; q.corpo = HexS(cf); q.ali = Hex(0xffd0f0); q.vetro = Hex(0xffe14a); Libera(tFurbo); tFurbo = mezzi::Quadro(96, 96, mezzi::SCIAME, q, 60, 20, 0.98f); }
         Libera(tMirino); tMirino = Dipinto(96, 96, [&](K& c) {
             c.beginPath(); c.arc(48, 48, 30, 0, TAU); c.strokeStyle(V("#ffd23a")); c.lineWidth(5); c.stroke();
             Linea(c, 48, 4, 48, 30, 4, "#ffd23a"); Linea(c, 48, 66, 48, 92, 4, "#ffd23a"); Linea(c, 4, 48, 30, 48, 4, "#ffd23a"); Linea(c, 66, 48, 92, 48, 4, "#ffd23a");
@@ -379,15 +357,14 @@ public:
         PreparaGrafica();
         Color cielo = ColoreDi(Liv(), "cielo", Hex(0x1a2a5a)), terra = ColoreDi(Liv(), "terra", Hex(0xc8903a));
         if (!SfondoProprio()) {
-            DrawRectangleGradientV(0, 0, 1920, 1080, Hex(0x05031a), cielo);
+            Nebulosa(Hex(0x05031a), cielo, ConAlfa(Mescola(cielo, Hex(0x9a5ad8), 0.6f), 0.8f), livello * 900.0f, tempo);
             Stelle(0, 0, tempo, 200);
             // le due lune
-            DrawCircleGradient(1600, 260, 70, Hex(0xf0e8d8), Hex(0xa89a8a)); DrawCircle(1580, 245, 12, Hex(0xb8a898, 200));
-            DrawCircleGradient(1720, 330, 28, Hex(0xd8c8f0), Hex(0x8a7aa8));
+            Pianeta(1600, 270, 84, Hex(0xe0d4c0), 2, 7); Pianeta(1735, 350, 32, Hex(0xb8a8d8), 2, 9);
             // montagne
             std::vector<Vector2> m;
             for (int i = 0; i <= 1920; i += 30) m.push_back({ (float)i, SUOLO - 120 - 80 * (0.5f + 0.5f * std::sin(i * 0.006f + livello)) - 40 * std::sin(i * 0.017f) });
-            Terreno(m, SUOLO + 20, Mescola(cielo, terra, 0.35f), Mescola(cielo, Hex(0x05031a), 0.3f));
+            Terreno(m, SUOLO + 20, Mescola(cielo, terra, 0.40f), Mescola(cielo, Hex(0x05031a), 0.3f), materia::ROCCIA, livello * 300.0f, 0.6f);
         }
         // la terra
         std::vector<Vector2> t;
@@ -396,8 +373,7 @@ public:
             for (int k = 0; k < 3; k++) if (std::fabs(i - XB[k]) < 130) y -= (130 - std::fabs(i - XB[k])) * 0.5f;
             t.push_back({ (float)i, y });
         }
-        Terreno(t, 1080, terra, Mescola(terra, Hex(0x05031a), 0.6f));
-        for (size_t i = 0; i + 1 < t.size(); i++) DrawLineEx(t[i], t[i + 1], 4, Mescola(terra, WHITE, 0.35f));
+        Terreno(t, 1080, terra, Mescola(terra, Hex(0x05031a), 0.6f), materia::TERRA, livello * 200.0f);
         // citta' e batterie
         for (int i = 0; i < 6; i++) arcade::Sprite(tCitta[citta[i] ? 0 : 1], XC[i], SUOLO - 64, 0.7f);
         for (int i = 0; i < 3; i++) {

@@ -21,7 +21,6 @@ struct Oggetto { int x, y, tipo; };   // tipo: 0 chiave, 1.. tesori
 
 const char* NOMI_C[4] = { "Cobra di Sabbia", "Pipistrello Dorato", "Scarabeo Rosso", "Mummia" };
 const char* COL_C[4] = { "#5ab83a", "#8a5ad8", "#d8402a", "#e8dcc0" };
-static Color HexS(const std::string& s) { unsigned v = 0; if (s.size() > 1) sscanf(s.c_str() + 1, "%x", &v); return Hex(v); }
 
 class Sepolcro : public Sala {
 public:

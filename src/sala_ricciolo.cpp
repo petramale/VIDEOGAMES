@@ -30,7 +30,6 @@ struct OndaLuce { int piano; float x; int dir; int prese = 0; };
 
 const char* NOMI_V[3] = { "Volpe Ladra", "Volpe Furbetta", "Volpone il Capobanda" };
 const char* COL_V[3] = { "#d8762a", "#b04a22", "#7a7f8c" };
-static Color HexS(const std::string& s) { unsigned v = 0; if (s.size() > 1) sscanf(s.c_str() + 1, "%x", &v); return Hex(v); }
 
 class Ricciolo : public Sala {
 public:

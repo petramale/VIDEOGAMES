@@ -114,50 +114,14 @@ public:
 
     // ---------------- grafica ----------------
     static void DipingiNemico(K& c, int tipo, const std::string& col, int f) {
-        float b = f ? 4.0f : -4.0f;
+        float b = f ? 1.0f : 0.0f;
         switch (tipo) {
-        case RAPITORE: case MUTANTE: {
-            bool mu = tipo == MUTANTE;
-            Alone(c, 64, 70, 50, mu ? "#ff5a8a" : "#c8ff5a", 0.35f);
-            for (int i = -1; i <= 1; i++) Arto(c, 64 + i * 24, 78, 64 + i * 34, 104 + b * i, 6, sh(col, -0.3f));
-            Ovale(c, 64, 70, 56, 20, col);
-            for (int i = 0; i < 5; i++) Tondo(c, 22 + i * 21, 74, 5, f == (i % 2) ? "#ffe14a" : "#ff8a2a", false);
-            Ovale(c, 64, 52, 28, 22, mu ? "#a8ff5a" : "#c8ff5a");
-            Occhi(c, 64, 50, 22, 8, 0, 0.3f, mu ? "#d82a2a" : "#2a2a2a");
-            if (mu) { Sopracciglia(c, 64, 40, 22, 12, 0.6f, "#3a1a0a"); Bocca(c, 64, 62, 14, 4); }
-            Lucido(c, 52, 40, 10, 6);
-            break;
-        }
-        case BOMBARDIERE:
-            Rett(c, 28, 34, 72, 60, 12, col);
-            Poli(c, { 28, 50, 6, 40 + b, 6, 84 + b, 28, 76 }, sh(col, 0.2f));
-            Poli(c, { 100, 50, 122, 40 - b, 122, 84 - b, 100, 76 }, sh(col, 0.2f));
-            Rett(c, 40, 46, 48, 22, 8, "#1a1a3a");
-            Occhi(c, 64, 57, 22, 7, 0, 0, "#ff3a3a");
-            Tondo(c, 64, 100, 9, "#ff5a8a");
-            Lucido(c, 40, 42, 12, 5);
-            break;
-        case BACCELLO:
-            Alone(c, 64, 64, 54, "#e05aff", 0.35f);
-            Ovale(c, 64, 64, 40, 50, col, 0.3f);
-            for (int i = 0; i < 6; i++) Tondo(c, 64 + std::cos(i * 1.05f + b * 0.05f) * 24, 64 + std::sin(i * 1.05f) * 30, 7, "#ff8a2a");
-            Occhi(c, 64, 60, 18, 7, 0, 0, "#2a2a2a");
-            Lucido(c, 50, 40, 10, 14);
-            break;
-        case SCIAMINO:
-            for (int i = 0; i < 8; i++) { float a = i * 0.785f + b * 0.05f; Poli(c, { 64 + std::cos(a) * 20, 64 + std::sin(a) * 20, 64 + std::cos(a + 0.2f) * 40, 64 + std::sin(a + 0.2f) * 40, 64 + std::cos(a + 0.4f) * 20, 64 + std::sin(a + 0.4f) * 20 }, sh(col, -0.2f)); }
-            Tondo(c, 64, 64, 26, col);
-            Occhi(c, 64, 62, 18, 7, 0, 0, "#2a2a2a");
-            Sopracciglia(c, 64, 52, 18, 10, 0.6f, "#3a1a0a");
-            Lucido(c, 54, 52, 8, 5);
-            break;
-        default:   // cacciatore: disco piatto coi denti
-            Ovale(c, 64, 64, 60, 18, col);
-            Ovale(c, 64, 56, 34, 12, sh(col, 0.35f));
-            for (int i = 0; i < 6; i++) Poli(c, { 30.0f + i * 12, 74, 36.0f + i * 12, 86, 42.0f + i * 12, 74 }, "#ffffff");
-            Occhi(c, 64, 56, 26, 6, 0, 0, "#d82a2a");
-            Sopracciglia(c, 64, 48, 26, 10, 0.6f, "#1a3a1a");
-            break;
+        case RAPITORE: PosaMezzo(c, mezzi::DISCO, col, f ? "#ffe14a" : "#ff8a2a", "#b8f060", 64, 64, 122, 15.0f * f, 20); break;
+        case MUTANTE: PosaMezzo(c, mezzi::DISCO, col, f ? "#ff3a2a" : "#ff9a5a", "#ff5070", 64, 64, 122, 15.0f * f, 34); break;
+        case BOMBARDIERE: PosaMezzo(c, mezzi::PORTELLO, col, sh(col, 0.4f), "#ff5a8a", 64, 64, 118, 20, 24, 0, 0.35f * b); break;
+        case BACCELLO: PosaMezzo(c, mezzi::ANELLO, col, "#ff9a4a", "#ffffff", 64, 64, 112, 0, 58, 12.0f * f); break;
+        case SCIAMINO: PosaMezzo(c, mezzi::SCIAME, col, "#ffe0b0", "#ffe14a", 64, 64, 122, 40, 14, 0, b); break;
+        default: PosaMezzo(c, mezzi::CUNEO, col, sh(col, 0.4f), "#ff4a3a", 64, 64, 122, 40, 26, 3.0f * f); break;
         }
     }
     void PreparaGrafica() override {
@@ -462,24 +426,18 @@ public:
             Stelle(camX * 0.6f, 0, tempo);
             // un pianeta lontano con l'anello
             float px = Avvolgi(1400 - camX * 0.05f, 2600) - 340;
-            DrawCircleGradient((int)px, 250, 70, ConAlfa(Mescola(suolo, WHITE, 0.3f), 0.9f), ConAlfa(Mescola(suolo, Hex(0x05031a), 0.6f), 0.95f));
-            DrawEllipseLines((int)px, 250, 120, 22, ConAlfa(WHITE, 0.45f));
+            Pianeta(px, 260, 110, Mescola(suolo, WHITE, 0.25f), 1, 3 + livello, 2.0f); Pianeta(Avvolgi(500 - camX * 0.03f, 2600) - 340, 200, 38, Hex(0xb8b0a8), 2, 8);
             // montagne lontane
             std::vector<Vector2> m;
             for (int i = 0; i <= 1920; i += 24) { float wx = camX * 0.4f + i; m.push_back({ (float)i, 1080 - (190 + 110 * std::sin(wx * 0.0037f + 1) + 60 * std::sin(wx * 0.011f) + 25 * std::sin(wx * 0.029f)) }); }
-            Terreno(m, 1080, ConAlfa(Mescola(cielo, suolo, 0.45f), 0.85f), ConAlfa(Hex(0x05031a), 0.95f));
-            for (size_t i = 0; i + 1 < m.size(); i++) DrawLineEx(m[i], m[i + 1], 2, ConAlfa(Mescola(cielo, WHITE, 0.4f), 0.5f));
+            Terreno(m, 1080, Mescola(cielo, suolo, 0.40f), Hex(0x05031a), materia::ROCCIA, camX * 0.4f, 0.6f);
         }
         // il suolo del pianeta
         if (!pianetaPerso) {
             std::vector<Vector2> t;
             for (int i = 0; i <= 1920; i += 12) t.push_back({ (float)i, Suolo(camX + i) });
-            Terreno(t, 1080, suolo, Mescola(suolo, Hex(0x05031a), 0.75f));
+            Terreno(t, 1080, suolo, Mescola(suolo, Hex(0x05031a), 0.75f), materia::TERRA, camX);
             for (int i = 0; i < 26; i++) { float x = Avvolgi(Hash01(i * 5 + 7) * WX - camX, WX); if (x < 1940) { float y = Suolo(camX + x) + 30 + Hash01(i) * 40; DrawEllipse((int)x, (int)y, 18 + 10 * Hash01(i + 3), 7, ConAlfa(Mescola(suolo, Hex(0x05031a), 0.4f), 0.8f)); } }
-            for (int i = 0; i < 1920; i += 12) {
-                Vector2 a{ (float)i, Suolo(camX + i) }, b{ (float)i + 12, Suolo(camX + i + 12) };
-                DrawLineEx(a, b, 5, Mescola(suolo, WHITE, 0.45f));
-            }
         } else {
             for (int i = 0; i < 40; i++) { float x = Avvolgi(Hash01(i) * 1920 - camX * 0.9f, 1920), y = 900 + Hash01(i + 99) * 160; Bagliore(x, y, 40 + 30 * std::sin(tempo * 3 + i), ConAlfa(Hex(0xff6a2a), 0.4f)); }
         }
@@ -515,7 +473,7 @@ public:
             Vector2 s = Schermo(sx, sy);
             if (!EroeProprio(s, 70, InFesta() ? "festa" : "fermo", dir < 0)) {
                 float fiamma = std::fabs(svx) / 1500.0f;
-                Bagliore(s.x - dir * 110, s.y + 4, 50 + 60 * fiamma, Hex(0x7ad8ff, 180));
+                Scarico(s.x - dir * 78, s.y - 2, dir > 0 ? 180.0f : 0.0f, 40 + 90 * fiamma, 15, tempo);
                 arcade::Sprite(tNave, s.x, s.y, 0.75f, 0, tIper > 0.9f ? ConAlfa(WHITE, 0.5f) : WHITE, dir < 0);
             }
         }

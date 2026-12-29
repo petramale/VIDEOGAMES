@@ -105,36 +105,11 @@ public:
         for (int k = 0; k < NTIPI; k++) f += Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0x5ab8ff)));
         if (f == firma && tNem[SATELLITE][1].id) return;
         firma = f;
-        Libera(tNave); tNave = Dipinto(192, 192, [&](K& c) {   // vista dall'alto, punta verso l'alto
-            for (int i = 0; i < 10; i++) { float a = i * TAU / 10; Ovale(c, 96 + std::cos(a) * 52, 104 + std::sin(a) * 52, 22, 11, pe, a); }
-            c.save(); c.translate(96, 100); c.rotate(-PI_F / 2); c.translate(-96, -100);
-            DipingiNave(c, 100, 100, 0.62f, sc, "#e8a020", ve, 1, true);
-            c.restore();
-        });
+        Libera(tNave); tNave = mezzi::Quadro(192, 192, mezzi::NAVETTA, { HexS(sc), HexS(pe), HexS(ve) }, 90, 90, 0.9f, 180);      // vista dall'alto, punta verso l'alto
+        const int MOD[NTIPI] = { mezzi::APE, mezzi::FARFALLA, mezzi::PRISMA, mezzi::SATELLITE };
         for (int k = 0; k < NTIPI; k++) for (int i = 0; i < 2; i++) {
-            std::string col = Esa(ColoreDi(Elem("nemici", k), "colore", Hex(0x5ab8ff)));
-            Libera(tNem[k][i]); tNem[k][i] = Dipinto(128, 128, [&](K& c) {
-                float b = i ? 8.0f : -8.0f;
-                if (k == RONZINO) {
-                    Ovale(c, 34, 50 + b, 26, 14, "rgba(200,240,255,0.7)", -0.5f); Ovale(c, 94, 50 + b, 26, 14, "rgba(200,240,255,0.7)", 0.5f);
-                    Ovale(c, 64, 70, 26, 34, col); for (int s = 0; s < 3; s++) Rett(c, 40, 62.0f + s * 14, 48, 6, 3, sh(col, -0.35f), false);
-                    Tondo(c, 64, 40, 20, sh(col, 0.2f)); Occhi(c, 64, 38, 16, 7, 0, 0.5f, "#2a2a2a");
-                } else if (k == FARFALLA) {
-                    Ovale(c, 34, 50 + b, 30, 26, col, -0.4f); Ovale(c, 94, 50 + b, 30, 26, col, 0.4f);
-                    Ovale(c, 38, 88 - b, 20, 16, sh(col, -0.2f), 0.4f); Ovale(c, 90, 88 - b, 20, 16, sh(col, -0.2f), -0.4f);
-                    Tondo(c, 34, 50 + b, 9, "#ffe14a", false); Tondo(c, 94, 50 + b, 9, "#ffe14a", false);
-                    Ovale(c, 64, 68, 10, 34, "#3a2a4a"); Occhi(c, 64, 40, 12, 6, 0, 0.5f, "#2a2a2a");
-                } else if (k == GEMMA) {
-                    Alone(c, 64, 64, 56, col, 0.4f);
-                    Poli(c, { 64, 10, 108, 50, 64, 118, 20, 50 }, col); Poli(c, { 64, 10, 84, 50, 64, 118, 44, 50 }, sh(col, 0.35f), false);
-                    Occhi(c, 64, 52, 18, 8, 0, 0.3f, "#1a2a1a"); Sopracciglia(c, 64, 40, 18, 10, 0.6f, "#1a2a1a");
-                } else {
-                    Rett(c, 6, 52, 36, 24, 4, "#3a6ad8"); Rett(c, 86, 52, 36, 24, 4, "#3a6ad8");
-                    for (int s = 0; s < 3; s++) { Linea(c, 12.0f + s * 11, 54, 12.0f + s * 11, 74, 2, "#9ad8ff"); Linea(c, 92.0f + s * 11, 54, 92.0f + s * 11, 74, 2, "#9ad8ff"); }
-                    Tondo(c, 64, 64, 26, col); Tondo(c, 64, 64, 12, i ? "#ffe14a" : "#ff5a3a"); Arto(c, 64, 38, 64, 16, 4, "#5a5a6a"); Tondo(c, 64, 14, 6, "#ff5a3a");
-                }
-                Lucido(c, 52, 50, 8, 5);
-            });
+            mezzi::Tinte q; q.corpo = ColoreDi(Elem("nemici", k), "colore", Hex(0x5ab8ff)); q.ali = k == SATELLITE ? (i ? Hex(0xffe14a) : Hex(0xff5a3a)) : Hex(0xffe8a0); q.vetro = Hex(0x2a58b8); q.fase = (float)i;
+            Libera(tNem[k][i]); tNem[k][i] = mezzi::Quadro(128, 128, MOD[k], q, k == GEMMA ? 30.0f * i : 90, k == GEMMA ? 10 : 90, 1.0f, k == GEMMA ? 0 : 180);
         }
     }
 
@@ -329,7 +304,7 @@ public:
         Color pian = ColoreDi(Liv(), "pianeta", Hex(0xc8e8ff));
         float corsa = tBalzo > 0 ? 6.0f : 1.0f;
         if (!SfondoProprio()) {
-            DrawRectangleGradientV(0, 0, 1920, 1080, Hex(0x02020a), Hex(0x0a0820));
+            Nebulosa(Hex(0x02020a), Hex(0x0a0820), ConAlfa(Mescola(pian, Hex(0x5a4ad8), 0.5f), 0.75f), 0, tempo);
             // stelle che corrono verso l'esterno
             for (int i = 0; i < 220; i++) {
                 float a = Hash01(i * 3) * TAU, v = 0.3f + Hash01(i * 3 + 1);
@@ -344,7 +319,7 @@ public:
             int tot = std::max(1, IntDi(Liv(), "ondate", 2));
             float g = 30 + 120 * (ondata + (tBalzo > 0 ? 1.0f - tBalzo / 2.4f : 0)) / tot;
             Bagliore(CXc, CYc, g * 2.2f, ConAlfa(pian, 0.35f));
-            DrawCircleGradient((int)CXc, (int)CYc, g, Mescola(pian, WHITE, 0.4f), Mescola(pian, Hex(0x05031a), 0.5f));
+            Pianeta(CXc, CYc, g, pian, livello % 4 == 3 ? 1 : livello % 5, 20 + livello, livello % 4 == 3 ? 2.1f : 0);
             if (livello == 7) for (int i = 0; i < 12; i++) { float a = i * TAU / 12 + tempo * 0.3f; DrawLineEx({ CXc + std::cos(a) * g, CYc + std::sin(a) * g }, { CXc + std::cos(a) * g * 1.5f, CYc + std::sin(a) * g * 1.5f }, 4, ConAlfa(pian, 0.6f)); }
         }
         // l'orbita
@@ -368,7 +343,7 @@ public:
         if (!InMorte()) {
             Vector2 q = Pos(RE, ang);
             if (!EroeProprio(q, 90, InFesta() ? "festa" : "fermo")) {
-                Bagliore(q.x + std::cos(ang) * 50, q.y + std::sin(ang) * 50, 50, Hex(0x7ad8ff, 160));
+                Scarico(q.x + std::cos(ang) * 44, q.y + std::sin(ang) * 44, ang * RAD2DEG, 60, 13, tempo);
                 arcade::Sprite(tNave, q.x, q.y, 0.62f, ang * RAD2DEG - 90);
             }
         }
