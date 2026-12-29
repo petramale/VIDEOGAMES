@@ -3,6 +3,8 @@
 // consumano a ogni colpo, disco bonus, combo di colore, potenziamenti, eventi che cambiano ogni partita
 // e alieni che imparano dove ti metti di solito.
 #include "arcade.h"
+#include "cose.h"
+#include "sala_guerra.h"
 #include "flusso.h"
 #include "json.hpp"
 #include "raymath.h"
@@ -32,13 +34,14 @@ const int PUNTI_SPECIE[5] = { 400, 300, 200, 200, 100 };
 
 std::string HexS(unsigned c) { char b[8]; std::snprintf(b, sizeof b, "#%06x", c); return b; }
 
-struct Alieno { float ox, oy; int specie; int vita; bool vivo; float lampo = 0; };
+struct Alieno { float ox, oy; int specie; int vita; bool vivo; float lampo = 0; int tuffo = 0; float dx = 0, dy = 0, vx = 0, t = 0; };      // tuffo: 1 si lancia sul cannone, 2 torna al suo posto
 struct Colpo { Vector2 p; float vy; int tipo; bool amico; bool laser = false; float t = 0; };
 struct Capsula { Vector2 p; int tipo; };   // 0 triplo, 1 laser, 2 scudo, 3 rapido, 4 vita
 struct Meteora { Vector2 p, v; float r, rot; int vita; };
 
 // risorse condivise da tutte le partite (gioco e vetrina del menu): si dipingono una volta sola
-Texture2D cieli[6]{}, alieniTex[5][2]{}, cannone{}, disco{}, capsTex[5]{}, meteoraTex{};
+Texture2D cannone{}, disco{}, capsTex[5]{}, meteoraTex[2]{};
+sala::Girevole gAlieni[5];
 std::string gFirma;   // i dati grafici con cui sono state dipinte le texture
 
 class Stellaria : public GiocoArcade {
@@ -50,7 +53,7 @@ public:
     std::string Tappa() const override { return "Ondata " + std::to_string(ondata) + " - " + NomeCielo(Cielo()); }
     std::vector<std::string> Aiuto() const override {
         return { "Frecce, A/D, levetta o mouse: muovi il cannone", "Spazio, J, clic sinistro o pulsante A: spara",
-                 "Colpisci alieni dello stesso colore di fila per la COMBO", "Le capsule danno colpo triplo, laser, scudo, fuoco rapido o una vita" };
+                 "Attento agli alieni che si lanciano su di te: scartano i colpi, ma valgono il doppio", "Colpisci alieni dello stesso colore di fila per la COMBO", "Le capsule danno colpo triplo, laser, scudo, fuoco rapido o una vita" };
     }
     Brano MusicaMenu() const override { return BranoDi(TestoDi(cfg["generale"], "musicaMenu", "Stellaria - Tema")); }
 
@@ -81,7 +84,7 @@ public:
             j["specie"].push_back({ { "nome", nomi[k] }, { "chiaro", HexS(COL_ALIENI[k][0]) }, { "scuro", HexS(COL_ALIENI[k][1]) }, { "forma", k }, { "punti", PUNTI_SPECIE[k] } });
         for (int n = 1; n <= 30; n++)
             j["ondate"].push_back({ { "cielo", (n - 1) / 5 }, { "formazione", n <= 3 ? 1 : 0 }, { "riga1", 0 }, { "riga2", 1 }, { "riga3", 2 }, { "riga4", 3 }, { "riga5", 4 },
-                                    { "evento", n % 5 == 0 ? 2 : n > 2 ? 5 : 0 }, { "velocita", 1.0 }, { "fuoco", 1.0 }, { "barriereNuove", n > 1 && (n - 1) % 5 == 0 },
+                                    { "evento", n % 5 == 0 ? 2 : n > 2 ? 5 : 0 }, { "velocita", 1.0 }, { "fuoco", 1.0 }, { "incursioni", n < 2 ? 0.0 : std::min(2.5, 0.6 + 0.07 * n) }, { "barriereNuove", n > 1 && (n - 1) % 5 == 0 },
                                     { "discesa", (n - 1) % 5 } });
         j["disco"] = { { "ogni", 22 }, { "velocita", 330 }, { "capsula", 0.5 } };
         j["capsule"] = { { "probabilita", 0.035 }, { "triplo", 12 }, { "laser", 7 }, { "rapido", 12 } };
@@ -121,7 +124,7 @@ public:
               Rf("riga1", "Riga 1 (in alto)", "specie", "(vuota)"), Rf("riga2", "Riga 2", "specie", "(vuota)"), Rf("riga3", "Riga 3", "specie", "(vuota)"),
               Rf("riga4", "Riga 4", "specie", "(vuota)"), Rf("riga5", "Riga 5 (in basso)", "specie", "(vuota)"),
               S("evento", "Evento", { "Nessuno", "Pioggia di meteore", "Corazzati in prima fila", "Doppio disco bonus", "Alieni frenetici", "A sorpresa (cambia ogni partita)" }),
-              N("velocita", "Velocita' della formazione", 0.4, 2.5, 0.05, "%.2f"), N("fuoco", "Quanto sparano", 0.2, 3, 0.05, "%.2f"),
+              N("velocita", "Velocita' della formazione", 0.4, 2.5, 0.05, "%.2f"), N("fuoco", "Quanto sparano", 0.2, 3, 0.05, "%.2f"), N("incursioni", "Alieni che si lanciano sul cannone (0 = mai)", 0, 4, 0.1, "%.1f"),
               N("discesa", "Parte piu' in basso (righe)", 0, 6, 1), V("barriereNuove", "Barriere nuove all'inizio"),
               S("effetti", "Effetti speciali", VociEffettiArcade()) }, 1, 99, "Ondata");
         Cat("specie", "Alieni", true, "Le cinque specie di alieni: nome, colori del cristallo, forma e punti. I colori ridipingono gli alieni.",
@@ -174,7 +177,8 @@ public:
     int evento = 0;                       // 0 niente, 1 meteore, 2 corazzati, 3 disco doppio, 4 alieni veloci
     float tMeteore = 0;
     std::string scritta, sottoScritta;
-    float tScosse = 0;
+    float tScosse = 0, pxPrima = 960;
+    static float Hash01S(unsigned h) { return sala::Hash01(h); }
     Particelle part;
     struct Testo { Vector2 p; std::string t; float vita; Color c; };
     std::vector<Testo> testi;
@@ -192,132 +196,65 @@ public:
         std::string firma = cfg["cieli"].dump() + cfg["specie"].dump() + TestoDi(Gen(), "coloreCannone");
         if (cannone.id && firma == gFirma) return;
         if (cannone.id) {   // i colori sono cambiati nello Studio: si ridipinge
-            for (auto& t : cieli) UnloadTexture(t);
-            for (auto& a : alieniTex) for (auto& t : a) UnloadTexture(t);
-            UnloadTexture(cannone); UnloadTexture(disco); UnloadTexture(meteoraTex);
+            UnloadTexture(cannone); UnloadTexture(disco); for (auto& t : meteoraTex) UnloadTexture(t);
             for (auto& t : capsTex) UnloadTexture(t);
         }
         gFirma = firma;
-        for (int k = 0; k < 6; k++) {
-            const json& cj = CieloJ(k);
-            std::string nb[4] = { Esa(ColoreDi(cj, "alto")), Esa(ColoreDi(cj, "medio")), Esa(ColoreDi(cj, "basso")), Esa(ColoreDi(cj, "nebulosa")) };
-            int tipoPianeta = IntDi(cj, "pianeta", 0);
-            std::string colP = Esa(ColoreDi(cj, "colorePianeta", Hex(0xffb06b)));
-            cieli[k] = Dipingi(1280, 720, [&](K& c) {
-                Caso r; r.Semina(100 + k);
-                c.fillStyle(lg(0, 0, 0, 720, { nb[0], nb[1], nb[2] }));
-                c.fillRect(0, 0, 1280, 720);
-                // nebulose morbide
-                for (int i = 0; i < 7; i++) {
-                    float x = r.F(0, 1280), y = r.F(0, 600), rad = r.F(160, 420);
-                    std::string col = i % 2 ? nb[3] : std::string("#4a8aff");
-                    c.lighter();
-                    c.fillStyle(rgs(x, y, 0, rad, { { 0, rgba(col, 0.20f) }, { 0.5f, rgba(col, 0.08f) }, { 1, rgba(col, 0) } }));
-                    c.beginPath(); c.arc(x, y, rad, 0, TAU); c.fill();
-                    c.normal();
-                }
-                // filamenti di polvere
-                for (int i = 0; i < 160; i++) {
-                    float x = r.F(0, 1280), y = r.F(0, 620);
-                    c.fillStyle(V(rgba(nb[3], r.F(0.02f, 0.06f))));
-                    c.beginPath(); c.ellipse(x, y, r.F(20, 90), r.F(4, 14), r.F(-0.6f, 0.6f), 0, TAU); c.fill();
-                }
-                // stelle fisse
-                for (int i = 0; i < 420; i++) {
-                    float x = r.F(0, 1280), y = r.F(0, 700), rr = r.F(0.4f, 1.6f);
-                    c.fillStyle(V(rgba("#ffffff", r.F(0.3f, 0.95f)))); c.beginPath(); c.arc(x, y, rr, 0, TAU); c.fill();
-                }
-                // un pianeta diverso per ogni cielo
-                float qx = k % 2 ? 1080 : 200, qy = 120 + k * 8, qr = 60 + k * 10;
-                if (tipoPianeta == 3) return;
-                if (tipoPianeta == 2) {   // buco nero con disco luminoso
-                    c.lighter();
-                    c.fillStyle(rgs(qx, qy + 40, 0, 260, { { 0, "rgba(255,160,255,0.35)" }, { 1, "rgba(120,40,200,0)" } }));
-                    c.beginPath(); c.ellipse(qx, qy + 40, 260, 60, -0.2f, 0, TAU); c.fill();
-                    c.normal();
-                    c.fillStyle(V("#000000")); c.beginPath(); c.arc(qx, qy + 40, 70, 0, TAU); c.fill();
-                } else {
-                    c.fillStyle(rgs(qx - qr * 0.3f, qy - qr * 0.3f, qr * 0.1f, qr * 1.1f, { { 0, colP }, { 0.6f, sh(colP, -0.35f) }, { 1, sh(colP, -0.8f) } }));
-                    c.beginPath(); c.arc(qx, qy, qr, 0, TAU); c.fill();
-                    if (tipoPianeta == 1) { c.strokeStyle(V(rgba("#ffd0a0", 0.6f))); c.lineWidth(5); c.beginPath(); c.ellipse(qx, qy, qr * 1.8f, qr * 0.35f, -0.25f, 0, TAU); c.stroke(); }
-                }
-            });
+        for (int sp = 0; sp < 5; sp++) {
+            int forma = std::max(0, std::min(4, IntDi(SpecieJ(sp), "forma", sp))); Color a = ColSpecie(sp, 0), b = ColSpecie(sp, 1);
+            CreaAlieno(gAlieni[sp], forma, a, b);
         }
-        // alieni: cinque specie, due fotogrammi, disegnati in grande e rimpiccioliti (bordi netti)
-        for (int sp = 0; sp < 5; sp++)
-            for (int f = 0; f < 2; f++)
-                alieniTex[sp][f] = Dipingi(176, 136, [&](K& c) {
-                    c.translate(88, 70); c.scale(2, 2);
-                    DisegnaAlieno(c, std::max(0, std::min(4, IntDi(SpecieJ(sp), "forma", sp))), f, Esa(ColSpecie(sp, 0)), Esa(ColSpecie(sp, 1)));
-                });
-        std::string cc = Esa(ColoreDi(Gen(), "coloreCannone", Hex(0x5cff9a)));
-        cannone = Dipingi(260, 200, [&](K& c) { c.translate(130, 110); c.scale(1.8f, 1.8f); DisegnaCannone(c, cc); });
-        disco = Dipingi(320, 140, [&](K& c) { c.translate(160, 80); c.scale(1.2f, 1.2f); DisegnaDisco(c); });
-        const char* capCol[5] = { "#ffe14a", "#ff5a5a", "#5ac8ff", "#8aff6a", "#ff7ad0" };
-        const char* capLet[5] = { "3", "L", "S", "R", "+" };
-        for (int i = 0; i < 5; i++)
-            capsTex[i] = Dipingi(96, 96, [&](K& c) {
-                c.glow(14, capCol[i]);
-                c.fillStyle(lg(0, 20, 0, 76, { "#ffffff", capCol[i], sh(capCol[i], -0.5f) }));
-                c.beginPath(); c.ellipse(48, 48, 30, 26, 0, 0, TAU); c.fill(); c.noGlow();
-                c.strokeStyle(V("#ffffff")); c.lineWidth(3); c.stroke();
-                (void)capLet;
-            });
-        meteoraTex = Dipingi(128, 128, [&](K& c) {
-            c.fillStyle(rg(54, 54, 4, 56, { "#c8a080", "#7a5a48", "#3a2820" }));
-            c.beginPath();
-            for (int i = 0; i < 12; i++) { float a = i * TAU / 12, rr = 46 + std::sin(i * 2.3f) * 8; c.lineTo(64 + std::cos(a) * rr, 64 + std::sin(a) * rr); }
-            c.closePath(); c.fill();
-            for (int i = 0; i < 6; i++) { c.fillStyle(V("rgba(40,25,15,0.45)")); c.beginPath(); c.arc(50 + std::cos(i * 1.7f) * 22, 60 + std::sin(i * 2.1f) * 20, 6 + i % 3 * 3, 0, TAU); c.fill(); }
-        });
+        { mezzi::Tinte t; t.corpo = ColoreDi(Gen(), "coloreCannone", Hex(0x5cff9a)); t.ali = Mescola(t.corpo, WHITE, 0.6f); t.vetro = Hex(0x3a7ad8); cannone = mezzi::Quadro(320, 320, mezzi::NAVETTA, t, 0, 78, 0.97f); }
+        { mezzi::Tinte t; t.corpo = Hex(0xd83a34); t.ali = Hex(0xffd870); disco = mezzi::Quadro(384, 200, mezzi::DISCO, t, 0, 12, 0.98f); }
+        for (int i = 0; i < 2; i++) meteoraTex[i] = mezzi::Quadro(192, 192, mezzi::ASTEROIDE, { Hex(i ? 0x8a6a58 : 0x7a7068) }, 80.0f * i, 20 + 40 * i, 0.97f);
+        const unsigned capCol[5] = { 0xffc81a, 0xe8302a, 0x2a8ae8, 0x3ac83a, 0xe84a9a };
+        for (int i = 0; i < 5; i++) capsTex[i] = cose::Fotografa([&](scu::Modello& M) {      // una sfera di vetro colorato in due anelli d'oro
+            M.Nuova(scu::UMIDO, 0.022f, 0.05f, 0.1f).Palla(0, { 0, 0, 0 }, 0.50f, Hex(capCol[i]), 0.02f);
+            scu::Pelle& m = M.Nuova(scu::METALLO, 0.018f, 0.2f, 0.3f); for (int q = 0; q < 24; q++) { float u = q * TAU / 24, w = (q + 1) * TAU / 24; for (float y : { 0.34f, -0.34f }) m.Arto(0, { 0.40f * std::cos(u), y, 0.40f * std::sin(u) }, { 0.40f * std::cos(w), y, 0.40f * std::sin(w) }, 0.05f, 0.05f, { 226, 184, 80, 255 }, 0.01f); }
+        }, 0.58f, 0, 14, 128);
     }
-
-    static void DisegnaAlieno(K& c, int sp, int f, const std::string& a, const std::string& b) {
-        // sagome spigolose senza gambe; il fotogramma 1 apre le "ali" o le punte
-        static const float P[5][16][2] = {
-            { { -12, -30 }, { 12, -30 }, { 30, -12 }, { 30, 8 }, { 18, 8 }, { 18, 22 }, { 6, 22 }, { 6, 10 }, { -6, 10 }, { -6, 22 }, { -18, 22 }, { -18, 8 }, { -30, 8 }, { -30, -12 }, { -12, -30 }, { -12, -30 } },
-            { { 0, -32 }, { 34, -6 }, { 34, 10 }, { 22, 24 }, { 10, 10 }, { -10, 10 }, { -22, 24 }, { -34, 10 }, { -34, -6 }, { 0, -32 }, { 0, -32 }, { 0, -32 }, { 0, -32 }, { 0, -32 }, { 0, -32 }, { 0, -32 } },
-            { { -24, -26 }, { 24, -26 }, { 38, -8 }, { 38, 6 }, { 26, 6 }, { 32, 22 }, { 16, 22 }, { 10, 8 }, { -10, 8 }, { -16, 22 }, { -32, 22 }, { -26, 6 }, { -38, 6 }, { -38, -8 }, { -24, -26 }, { -24, -26 } },
-            { { -8, -32 }, { 8, -32 }, { 8, -18 }, { 34, -18 }, { 34, 4 }, { 22, 22 }, { -22, 22 }, { -34, 4 }, { -34, -18 }, { -8, -18 }, { -8, -32 }, { -8, -32 }, { -8, -32 }, { -8, -32 }, { -8, -32 }, { -8, -32 } },
-            { { 0, -34 }, { 16, -14 }, { 36, -14 }, { 22, 4 }, { 28, 26 }, { 0, 12 }, { -28, 26 }, { -22, 4 }, { -36, -14 }, { -16, -14 }, { 0, -34 }, { 0, -34 }, { 0, -34 }, { 0, -34 }, { 0, -34 }, { 0, -34 } } };
-        float apri = f ? 1.12f : 1.0f;
-        c.glow(16, rgba(a, 0.8f));
-        c.fillStyle(lg(0, -32, 0, 28, { "#ffffff", a, b }));
-        c.beginPath();
-        for (int i = 0; i < 16; i++) c.lineTo(P[sp][i][0] * (std::fabs(P[sp][i][1]) > 10 ? apri : 1), P[sp][i][1]);
-        c.closePath(); c.fill(); c.noGlow();
-        c.strokeStyle(V(rgba("#ffffff", 0.8f))); c.lineWidth(1.6f); c.stroke();
-        // sfaccettature del cristallo
-        c.fillStyle(V(rgba("#ffffff", 0.35f)));
-        c.beginPath(); c.moveTo(-20, -20); c.lineTo(-4, -24); c.lineTo(-16, -12); c.closePath(); c.fill();
-        c.fillStyle(V(rgba(b, 0.5f)));
-        c.beginPath(); c.moveTo(10, 4); c.lineTo(26, -6); c.lineTo(24, 6); c.closePath(); c.fill();
-        // occhi quadrati che si spostano
-        float o = f ? 2 : -2;
-        c.fillStyle(V("#120420")); c.fillRect(-17 + o, -12, 11, 11); c.fillRect(6 + o, -12, 11, 11);
-        c.fillStyle(V("#ffffff")); c.fillRect(-14 + o, -10, 4, 4); c.fillRect(9 + o, -10, 4, 4);
+    // Le cinque creature di Stellaria, scolpite di fronte (il muso guarda chi gioca), sei pose ciascuna.
+    static void CreaAlieno(sala::Girevole& g, int forma, Color a, Color b) {
+        if (g.Uguale(TextFormat("alieno %d %d %d", forma, ColorToInt(a), ColorToInt(b)))) return;
+        g.Butta(); g.dir = 1; g.pose = 6; g.mezzo = 1.15f; g.alto = 0; Color ch = Mescola(a, WHITE, 0.45f), sc = Mescola(b, BLACK, 0.25f);
+        for (int f = 0; f < 6; f++) { float s = std::sin(f * TAU / 6), c = std::cos(f * TAU / 6); g.v.push_back(cose::Fotografa([&](scu::Modello& M) { Scolpisci(M, forma, s, c, a, b, ch, sc); }, 1.15f, 0, 10, 192)); }
     }
-    static void DisegnaCannone(K& c, const std::string& col) {
-        c.glow(22, rgba(col, 0.8f));
-        c.fillStyle(lg(0, -56, 0, 30, { sh(col, 0.8f), col, sh(col, -0.55f) }));
-        c.beginPath();
-        const float P[][2] = { { -4, -56 }, { 4, -56 }, { 6, -40 }, { 14, -40 }, { 14, -22 }, { 50, -14 }, { 62, -4 }, { 62, 28 }, { -62, 28 }, { -62, -4 }, { -50, -14 }, { -14, -22 }, { -14, -40 }, { -6, -40 } };
-        for (auto& p : P) c.lineTo(p[0], p[1]);
-        c.closePath(); c.fill(); c.noGlow();
-        c.strokeStyle(V("#eafff2")); c.lineWidth(2.5f); c.stroke();
-        c.fillStyle(V("rgba(255,255,255,0.35)")); c.fillRect(-56, -6, 112, 6);
-        c.fillStyle(V("#0b3a2a")); c.fillRect(-46, 8, 92, 10);
-        for (int i = 0; i < 6; i++) { c.fillStyle(V(i % 2 ? "#77ffff" : "#ffe14a")); c.fillRect(-42 + i * 15, 10, 9, 6); }
-        c.fillStyle(V("#ffffff")); c.fillRect(-3, -62, 6, 10);
+    static void Bulbo(scu::Modello& M, float x, float y, float z, float r, Color iride, bool fessura) {      // un occhio vero, con la pupilla
+        scu::Pelle& o = M.Nuova(scu::UMIDO, 0.014f, 0.02f, 0.05f); o.Palla(0, { x, y, z }, r, { 244, 240, 226, 255 }, 0.004f);
+        o.dipingi = [=](Vector3 q, Vector3, Color k) { float dx = q.x - x, dy = q.y - y, d = std::hypot(dx, dy) / r, p = fessura ? std::hypot(dx * 3.2f, dy * 0.9f) / r : d; if (q.z < z) return k; if (p < 0.30f) return Color{ 12, 8, 14, 255 }; if (d < 0.62f) return Mescola(iride, BLACK, d > 0.54f ? 0.6f : 0.25f * (1 - d)); return k; };
     }
-    static void DisegnaDisco(K& c) {
-        c.glow(30, "rgba(255,60,60,0.7)");
-        c.fillStyle(lg(0, -40, 0, 0, { "#bff6ff", "#3a8ab0" }));
-        c.beginPath(); c.ellipse(0, -14, 46, 34, 0, 3.14159f, 0); c.fill();
-        c.fillStyle(lg(0, -14, 0, 24, { "#ff8a8a", "#e0202a", "#5a0010" }));
-        c.beginPath(); c.moveTo(-120, 4); c.lineTo(-70, -16); c.lineTo(70, -16); c.lineTo(120, 4); c.lineTo(80, 22); c.lineTo(-80, 22); c.closePath(); c.fill(); c.noGlow();
-        c.strokeStyle(V("#ffd0d0")); c.lineWidth(2); c.stroke();
-        c.fillStyle(V("rgba(255,255,255,0.5)")); c.beginPath(); c.ellipse(-14, -28, 14, 7, -0.3f, 0, TAU); c.fill();
+    static void Scolpisci(scu::Modello& M, int forma, float s, float c, Color a, Color b, Color ch, Color sc) {
+        using namespace scu; Pelle& p = M.Nuova(forma == 0 ? UMIDO : forma == 4 ? PELLE : GUSCIO, 0.022f, forma == 0 ? 0.08f : 0.28f, 0.6f);
+        switch (forma) {
+        case 0: {      // medusa: la cupola pulsa, i tentacoli ondeggiano
+            float k = 1 + 0.07f * s; p.Uovo(0, { 0, 0.22f, 0 }, { 0.62f * k, 0.50f / k, 0.52f * k }, a, 0.05f); for (int i = 0; i < 11; i++) { float u = i * TAU / 11; p.Palla(0, { 0.56f * k * std::cos(u), 0.02f, 0.46f * k * std::sin(u) }, 0.12f, ch, 0.06f); }
+            for (int i = 0; i < 7; i++) { float x = -0.42f + i * 0.14f, z = 0.18f * std::cos(i * 2.0f), w = 0.12f * std::sin(i * 1.3f + s * 1.6f); p.Arto(0, { x, 0.0f, z }, { x + w, -0.42f, z }, 0.055f, 0.045f, b, 0.03f); p.Arto(0, { x + w, -0.42f, z }, { x - w * 0.8f, -0.82f + 0.05f * c, z }, 0.045f, 0.014f, ch, 0.02f); }
+            p.dipingi = [=](Vector3 q, Vector3, Color k2) { float m = std::sin(q.x * 13) * std::sin(q.y * 12 + 1) * std::sin(q.z * 11); return q.y > 0.1f && m > 0.35f ? Mescola(k2, WHITE, 0.55f) : Mescola(k2, b, 0.4f * std::max(0.0f, 0.4f - q.y)); };
+            for (float x : { -0.22f, 0.22f }) Bulbo(M, x, 0.20f, 0.44f, 0.145f, { 255, 214, 60, 255 }, true); break;
+        }
+        case 1: {      // cuneo: uno scarabeo corazzato con le corna, ali che si aprono
+            p.Uovo(0, { 0, 0.02f, 0 }, { 0.46f, 0.40f, 0.40f }, a, 0.04f); p.Uovo(0, { 0, 0.10f, 0.26f }, { 0.32f, 0.26f, 0.26f }, b, 0.05f); float ap = 0.10f + 0.10f * s;
+            for (float k : { 1.0f, -1.0f }) { p.Uovo(0, { k * (0.50f + ap), 0.10f + 0.3f * ap, -0.10f }, { 0.44f, 0.15f, 0.30f }, ch, 0.03f, { 0, 0, k * (18 + 60 * ap) }); p.Arto(0, { k * 0.18f, 0.30f, 0.30f }, { k * 0.40f, 0.66f, 0.34f }, 0.075f, 0.05f, sc, 0.03f); p.Arto(0, { k * 0.40f, 0.66f, 0.34f }, { k * 0.24f, 0.92f, 0.38f }, 0.05f, 0.012f, { 236, 220, 190, 255 }, 0.02f); for (int i = 0; i < 3; i++) { float x = k * (0.26f + 0.15f * i); p.Arto(0, { x * 0.7f, -0.24f, 0.10f }, { x * 1.35f, -0.46f - 0.03f * (i % 2 ? s : -s), 0.24f }, 0.05f, 0.04f, sc, 0.02f); p.Arto(0, { x * 1.35f, -0.46f - 0.03f * (i % 2 ? s : -s), 0.24f }, { x * 1.15f, -0.76f + 0.05f * (i % 2 ? s : -s), 0.26f }, 0.04f, 0.012f, sc, 0.01f); } p.Arto(0, { k * 0.12f, -0.08f, 0.48f }, { k * 0.05f, -0.26f, 0.56f }, 0.045f, 0.012f, { 236, 220, 190, 255 }, 0.01f); }
+            for (float x : { -0.17f, 0.17f }) Bulbo(M, x, 0.14f, 0.45f, 0.11f, { 255, 60, 30, 255 }, true); break;
+        }
+        case 2: {      // granchio: chele che si aprono e chiudono, occhi su peduncoli
+            p.Uovo(0, { 0, 0, 0 }, { 0.54f, 0.30f, 0.42f }, a, 0.04f); for (int i = -2; i <= 2; i++) p.Palla(0, { i * 0.20f, 0.25f - 0.03f * i * i, 0.10f }, 0.085f, ch, 0.05f); float ap = 0.10f + 0.07f * s;
+            for (float k : { 1.0f, -1.0f }) { p.Arto(0, { k * 0.46f, 0, 0.16f }, { k * 0.80f, 0.14f + 0.05f * s * k, 0.24f }, 0.09f, 0.075f, b, 0.03f); p.Uovo(0, { k * 0.86f, 0.30f + 0.05f * s * k, 0.26f }, { 0.13f, 0.19f, 0.12f }, a, 0.03f); p.Arto(0, { k * 0.80f, 0.42f + 0.05f * s * k, 0.26f }, { k * (0.74f - ap), 0.70f, 0.28f }, 0.07f, 0.014f, ch, 0.02f); p.Arto(0, { k * 0.92f, 0.42f + 0.05f * s * k, 0.26f }, { k * (0.90f + ap * 0.6f), 0.68f, 0.28f }, 0.06f, 0.014f, ch, 0.02f);
+                for (int i = 0; i < 3; i++) { float x = k * (0.24f + 0.17f * i), u = 0.05f * std::sin(i * 2.1f + (k > 0 ? 0 : 3.1f)) * c; p.Arto(0, { x, -0.16f, 0 }, { x * 1.5f, -0.30f + u, 0.10f }, 0.05f, 0.045f, b, 0.02f); p.Arto(0, { x * 1.5f, -0.30f + u, 0.10f }, { x * 1.42f, -0.66f + u, 0.12f }, 0.045f, 0.012f, sc, 0.01f); } p.Arto(0, { k * 0.18f, 0.20f, 0.24f }, { k * 0.22f, 0.46f, 0.30f }, 0.055f, 0.05f, b, 0.03f); }
+            for (int i = -3; i <= 3; i++) p.Arto(0, { i * 0.065f, -0.08f, 0.40f }, { i * 0.065f, -0.18f, 0.42f }, 0.026f, 0.008f, { 240, 226, 200, 255 }, 0.004f); for (float x : { -0.22f, 0.22f }) Bulbo(M, x, 0.52f, 0.32f, 0.125f, { 40, 220, 160, 255 }, false); break;
+        }
+        case 3: {      // torre: un grande occhio in un guscio di carne, con quattro occhietti
+            p.Uovo(0, { 0, -0.04f, 0 }, { 0.54f, 0.50f, 0.46f }, a, 0.04f); p.Arto(0, { 0, 0.36f, 0 }, { 0.05f * s, 0.74f, 0 }, 0.17f, 0.10f, b, 0.08f); p.Palla(0, { 0.05f * s, 0.80f, 0 }, 0.13f, ch, 0.04f); p.Togli({ 0, 0.02f, 0.50f }, { 0.27f, 0.20f + 0.02f * c, 0.20f }, 0.05f);
+            for (float k : { 1.0f, -1.0f }) { p.Arto(0, { k * 0.42f, 0.22f, 0.05f }, { k * 0.78f, 0.42f + 0.06f * s * k, 0.10f }, 0.075f, 0.055f, b, 0.04f); for (int i = 0; i < 2; i++) { float x = k * (0.18f + 0.24f * i); p.Arto(0, { x, -0.42f, 0.05f }, { x * 1.25f + 0.05f * s, -0.80f, 0.12f }, 0.10f, 0.02f, b, 0.05f); } }
+            p.dipingi = [=](Vector3 q, Vector3, Color k2) { float m = std::sin(q.x * 17 + std::sin(q.y * 9)) * std::sin(q.y * 15); return m > 0.45f ? Mescola(k2, b, 0.7f) : k2; };
+            Bulbo(M, 0, 0.02f, 0.27f, 0.24f, { 255, 140, 20, 255 }, true); for (float k : { 1.0f, -1.0f }) Bulbo(M, k * 0.80f, 0.46f + 0.06f * s * k, 0.13f, 0.09f, { 255, 220, 40, 255 }, false); break;
+        }
+        default: {      // stella: cinque braccia con le ventose, bocca di denti al centro
+            for (int i = 0; i < 5; i++) { float u = TAU / 4 + i * TAU / 5 + 0.05f * s, w = u + 0.16f * std::sin(s * 1.4f + i); Vector3 m{ 0.44f * std::cos(u), 0.44f * std::sin(u), 0.05f }, e{ 0.90f * std::cos(w), 0.90f * std::sin(w), 0.16f + 0.08f * c }; p.Arto(0, { 0, 0, 0 }, m, 0.27f, 0.17f, a, 0.10f); p.Arto(0, m, e, 0.17f, 0.05f, a, 0.06f); for (int q = 1; q < 5; q++) { float t = q / 5.0f; p.Palla(0, { m.x * (1 - t) + e.x * t, m.y * (1 - t) + e.y * t, 0.20f - 0.08f * t + (e.z - 0.05f) * t }, 0.055f - 0.007f * q, ch, 0.015f); } }
+            p.Togli({ 0, -0.13f, 0.30f }, { 0.17f, 0.07f + 0.025f * s, 0.14f }, 0.03f); for (int i = -2; i <= 2; i++) p.Arto(0, { i * 0.06f, -0.06f, 0.25f }, { i * 0.06f, -0.12f, 0.27f }, 0.024f, 0.006f, { 246, 236, 214, 255 }, 0.004f);
+            for (float x : { -0.14f, 0.14f }) Bulbo(M, x, 0.10f, 0.22f, 0.115f, { 220, 40, 60, 255 }, false); break;
+        }
+        }
     }
 
     // ======================= SUONI =======================
@@ -466,7 +403,31 @@ public:
     }
 
     int VivoContati() const { int n = 0; for (auto& a : alieni) n += a.vivo; return n; }
-    Rectangle BoxAlieno(const Alieno& a) const { return { formX + a.ox - 36, formY - discesaIngresso + a.oy - 28, 72, 56 }; }
+    Vector2 Dove(const Alieno& a) const { return { formX + a.ox + a.dx, formY - discesaIngresso + a.oy + a.dy }; }
+    Rectangle BoxAlieno(const Alieno& a) const { Vector2 q = Dove(a); return { q.x - 36, q.y - 28, 72, 56 }; }
+    // Le incursioni: un alieno lascia la formazione, punta il cannone scartando i colpi, spara da vicino e torna al suo posto dall'alto.
+    float tIncursione = 5;
+    void Incursioni(float dt) {
+        float quante = NumDi(Ond(), "incursioni", ondata < 2 ? 0.0f : 1.0f); int n = VivoContati(), fuori = 0; for (auto& a : alieni) fuori += a.vivo && a.tuffo;
+        tIncursione -= dt * regista.sfida;
+        if (quante > 0 && tIncursione <= 0 && tOndata > 4 && tMorto <= 0 && n > 2 && fuori < 1 + (int)quante) {
+            tIncursione = caso.F(3.5f, 7.0f) / quante; int k = caso.I(0, n - 1); bool coppia = quante > 1.3f && caso.P(0.35f);
+            for (auto& a : alieni) if (a.vivo) { if (k == 0 || (coppia && k == -1)) if (!a.tuffo) { a.tuffo = 1; a.t = 0; a.vx = (px > formX + a.ox ? -1 : 1) * 240.0f; Suona("st_sirena", 0.25f, 1.6f); } k--; }
+        }
+        for (auto& a : alieni) {
+            if (!a.vivo || !a.tuffo) continue;
+            Vector2 q = Dove(a); a.t += dt;
+            if (a.tuffo == 1) {
+                float mira = (px - q.x) * 1.6f + 190 * std::sin(a.t * 3.6f + a.ox); for (auto& c : colpi) if (c.amico && !c.laser && std::fabs(c.p.x - q.x) < 56 && c.p.y > q.y && c.p.y < q.y + 300) mira = (c.p.x > q.x ? -1 : 1) * 520.0f;      // scarta
+                a.vx += (std::max(-430.0f, std::min(430.0f, mira)) - a.vx) * std::min(1.0f, dt * 4); a.dx += a.vx * dt; a.dy += (a.t < 0.5f ? -120.0f : std::min(470.0f, 200 + a.t * 170) * (0.8f + 0.2f * regista.sfida)) * dt;
+                float prima = a.t - dt; for (float ts : { 1.1f, 1.9f }) if (prima < ts && a.t >= ts && q.y < 780) { Colpo c; c.p = { q.x, q.y + 30 }; c.vy = 560 * regista.sfida; c.tipo = 1; c.amico = false; colpi.push_back(c); }
+                if (tMorto <= 0 && tInvulnerabile <= 0 && std::fabs(q.x - px) < 74 && std::fabs(q.y - Y_GIOCATORE) < 56) { ColpisciAlieno(a, q); MortoGiocatore(); continue; }
+                if (q.y > 1140) { a.tuffo = 2; a.dy -= q.y + 60; }
+            } else {
+                float l = std::hypot(a.dx, a.dy), v = 420 * dt; if (l <= v) { a.dx = a.dy = 0; a.tuffo = 0; } else { a.dx -= a.dx / l * v; a.dy -= a.dy / l * v; }
+            }
+        }
+    }
 
     void Punti(int p, Vector2 dove, Color c) {
         punteggio += p;
@@ -542,7 +503,7 @@ public:
         if (a.specie == comboSpecie && tCombo > 0) combo++; else { comboSpecie = a.specie; combo = 1; }
         tCombo = 2.2f;
         int molt = std::min(5, std::max(1, combo - 1));
-        Punti(IntDi(SpecieJ(a.specie), "punti", PUNTI_SPECIE[a.specie]) * molt, { dove.x, dove.y - 30 }, col);
+        Punti(IntDi(SpecieJ(a.specie), "punti", PUNTI_SPECIE[a.specie]) * molt * (a.tuffo == 1 ? 2 : 1), { dove.x, dove.y - 30 }, col);
         if (combo >= 3) { Suona("st_combo", 0.6f, 1 + combo * 0.06f); testi.push_back({ { dove.x, dove.y - 70 }, "COMBO x" + std::to_string(molt), 1.0f, col }); }
         Suona("st_alieno", 0.7f, Vis(0.9f, 1.1f));
         // a volte cade una capsula (piu' spesso a chi fa fatica)
@@ -582,7 +543,7 @@ public:
         const Alieno* migliore = nullptr;
         float best = 1e9f;
         for (auto& a : alieni) {
-            if (!a.vivo) continue;
+            if (!a.vivo || a.tuffo) continue;
             float x = formX + a.ox;
             float d = std::fabs(x - mira) - a.oy * 0.5f;
             if (d < best) { best = d; migliore = &a; }
@@ -643,6 +604,7 @@ public:
         }
 
         MuoviFormazione(dt);
+        Incursioni(dt);
         SparaAlieni(dt);
         for (auto& a : alieni) a.lampo -= dt;
 
@@ -660,14 +622,14 @@ public:
             if (c.laser) {
                 if (c.t > 0.45f || tMorto > 0) via = true;
                 // il laser colpisce tutto lungo la colonna
-                for (auto& a : alieni) if (a.vivo && std::fabs(formX + a.ox - px) < 40) ColpisciAlieno(a, { formX + a.ox, formY - discesaIngresso + a.oy });
+                for (auto& a : alieni) if (a.vivo && std::fabs(Dove(a).x - px) < 40) ColpisciAlieno(a, Dove(a));
                 for (auto& m : meteore) if (std::fabs(m.p.x - px) < m.r) m.vita = 0;
                 if (discoVivo && std::fabs(discoX - px) < 110) ColpisciDisco();
             } else if (c.amico) {
                 if (ColpoBarriere(c.p, true, 2.2f)) via = true;
                 for (auto& a : alieni) {
                     if (via || !a.vivo) continue;
-                    if (CheckCollisionPointRec(c.p, BoxAlieno(a))) { ColpisciAlieno(a, { formX + a.ox, formY - discesaIngresso + a.oy }); via = true; }
+                    if (CheckCollisionPointRec(c.p, BoxAlieno(a))) { ColpisciAlieno(a, Dove(a)); via = true; }
                 }
                 if (!via && discoVivo && std::fabs(c.p.x - discoX) < 110 && std::fabs(c.p.y - 150) < 36) { ColpisciDisco(); via = true; }
                 for (auto& m : meteore) if (!via && m.vita > 0 && Vector2Distance(c.p, m.p) < m.r) { m.vita--; via = true; if (m.vita <= 0) Punti(150, m.p, Hex(0xffc080)); }
@@ -683,7 +645,7 @@ public:
 
         // gli alieni che toccano le barriere le cancellano; se arrivano in fondo e' la fine
         for (auto& a : alieni) {
-            if (!a.vivo) continue;
+            if (!a.vivo || a.tuffo) continue;
             Rectangle r = BoxAlieno(a);
             if (r.y + r.height > Y_BARRIERE)
                 for (int b = 0; b < 4; b++)
@@ -774,11 +736,13 @@ public:
         float best = 1e9f;
         float vel = dir * 20 / std::max(0.03f, intervallo);   // dove sara' la formazione quando arriva il colpo
         for (auto& a : alieni) if (a.vivo) {
+            if (a.tuffo) continue;
             float y = formY - discesaIngresso + a.oy;
             float x = formX + a.ox + vel * (Y_GIOCATORE - y) / 1500;
             float d = std::fabs(x - px) - a.oy * 0.3f;
             if (d < best) { best = d; bersaglio = x; }
         }
+        for (auto& a : alieni) if (a.vivo && a.tuffo == 1) { Vector2 q = Dove(a); if (q.y > 480 && std::fabs(q.x - px) < 130) bersaglio = q.y > 700 ? px + (q.x < px ? 260 : -260) : q.x + a.vx * 0.2f; }
         if (discoVivo) bersaglio = discoX + discoDir * 330 * (Y_GIOCATORE - 150) / 1500;
         for (auto& k : capsule) if (k.p.y > 700) bersaglio = k.p.x;
         for (auto& c : colpi) if (!c.amico && c.p.y > 650 && std::fabs(c.p.x - px) < 70) bersaglio = px + (c.p.x < px ? 220 : -220);
@@ -791,56 +755,48 @@ public:
     // ======================= DISEGNO =======================
     void Disegna() override {
         float sx = tScosse > 0 ? Vis(-8, 8) * tScosse : 0, sy = tScosse > 0 ? Vis(-8, 8) * tScosse : 0;
-        if (!DisegnaSfondo(CieloJ(Cielo()), tempo * 20))
-            DrawTexturePro(cieli[Cielo()], { 0, 0, 1280, 720 }, { sx - 20, sy - 20, 1960, 1120 }, { 0, 0 }, 0, WHITE);
-        // stelle che scorrono e brillano
-        for (int i = 0; i < 140; i++) {
-            unsigned h = (unsigned)i * 2654435761u;
-            float x = (h % 1920);
-            float y = std::fmod((h >> 11) % 1080 + tempo * (12 + (h >> 5) % 50), 1080.0f);
-            float l = 0.4f + 0.6f * (0.5f + 0.5f * std::sin(tempo * 3 + i));
-            DrawCircleV({ x, y }, 1 + (h >> 20) % 2, ConAlfa(WHITE, l * 0.8f));
+        Color cg = ColBarriere();
+        if (!DisegnaSfondo(CieloJ(Cielo()), tempo * 20)) {
+            const json& cj = CieloJ(Cielo()); Color al = ColoreDi(cj, "alto"), me = ColoreDi(cj, "medio"), ba = ColoreDi(cj, "basso"), nu = ColoreDi(cj, "nebulosa"), pi = ColoreDi(cj, "colorePianeta", Hex(0xffb06b)); int tp = IntDi(cj, "pianeta", 0), k = Cielo();
+            sala::Nebulosa(Mescola(al, BLACK, 0.45f), Mescola(ba, BLACK, 0.35f), Mescola(nu, me, 0.25f), tempo * 6, tempo, 0); sala::Stelle(0, tempo * 14, tempo, 190, 0);
+            float qx = k % 2 ? 1590 : 330, qy = 250 + k * 8;
+            if (tp == 2) {      // buco nero: il disco di fuoco gli gira intorno
+                Bagliore(qx, qy, 330, ConAlfa(pi, 0.55f));
+                for (int l = 0; l < 2; l++) { if (l) { DrawCircleV({ qx, qy }, 74, BLACK); DrawRing({ qx, qy }, 73, 78, 0, 360, 60, ConAlfa(Mescola(pi, WHITE, 0.6f), 0.9f)); }
+                    for (int a = 0; a < 40; a++) for (int i = 0; i < 40; i++) { float q = 96 + a * 4.4f, u = l * PI + i * PI / 40 + PI, w = u + PI / 40 + 0.01f; if (l) { u -= PI * 2; w -= PI * 2; } float g = Hash01S(a * 7) * 6, lu = 0.45f + 0.35f * std::sin(u * (2 + a % 3) - tempo * (3.4f - a * 0.05f) + g) + 0.2f * std::sin(u * 7 - tempo * 5 + g); DrawLineEx({ qx + std::cos(u) * q, qy + std::sin(u) * q * 0.22f }, { qx + std::cos(w) * q, qy + std::sin(w) * q * 0.22f }, 3.2f, ConAlfa(Mescola(Hex(0xfff0d0), Hex(0xff6a2a), a / 40.0f), std::max(0.0f, lu) * (1 - a / 44.0f))); } }
+            } else if (tp != 3) sala::Pianeta(qx, qy, 118 + 12 * k, pi, tp == 1 ? 1 : k % 2 ? 3 : 0, 7 + k, tp == 1 ? 2.1f : 0);
+            // il suolo della colonia: terra di un altro mondo che si perde verso l'orizzonte
+            std::vector<Vector2> mm; for (int i = 0; i <= 64; i++) { float x = i * 30.0f; mm.push_back({ x, 884 - 26 - 20 * std::sin(x * 0.006f + k) - 14 * std::sin(x * 0.017f + 2 * k) - 9 * Hash01S(i + k * 70) }); }
+            sala::Terreno(mm, 890, Mescola(Mescola(cg, Hex(0x5a5060), 0.72f), ba, 0.35f), Mescola(ba, BLACK, 0.4f), materia::ROCCIA, 0, 0.5f); Color te = Mescola(cg, Hex(0x7a6a68), 0.70f);
+            for (float y = 884; y < 1080;) { float y2 = std::min(1080.0f, y + std::max(3.0f, (y - 870) * 0.12f)); auto U = [&](float x, float yy) { float z = 26000 / (yy - 862); return Vector2{ (x - 960) * z / 620 + 9000, z * 1.3f }; }; sala::QuadMateria(materia::SABBIA, Mescola(te, Mescola(ba, BLACK, 0.3f), std::max(0.05f, 0.75f - (y - 884) / 110)), { 0, y }, { 1920, y }, { 1920, y2 }, { 0, y2 }, U(0, y), U(1920, y), U(1920, y2), U(0, y2)); y = y2; }
+            Bagliore(960, 884, 900, ConAlfa(cg, 0.16f));
         }
-        // griglia luminosa in basso (scorre verso chi gioca)
-        Color cg = Cielo() == 1 ? Hex(0x3cffb0) : Cielo() == 4 ? Hex(0xffb040) : Hex(0xff50c8);
-        DrawRectangleGradientV(0, 880, 1920, 200, ConAlfa(cg, 0.12f), ConAlfa(Hex(0x14002a), 0.9f));
-        for (int i = -30; i <= 30; i++) DrawLineEx({ 960.0f + i * 40, 880 }, { 960.0f + i * 260, 1080 }, 2, ConAlfa(cg, 0.45f));
-        for (int k = 0; k < 9; k++) {
-            float f = std::fmod(k / 8.0f + tempo * 0.15f, 1.0f);
-            float y = 880 + f * f * 200;
-            DrawLineEx({ 0, y }, { 1920, y }, 2, ConAlfa(cg, 0.35f + f * 0.3f));
-        }
-        DrawRectangle(0, 878, 1920, 3, ConAlfa(cg, 0.9f));
 
         // barriere a mattoncini
         for (int b = 0; b < 4; b++) {
             float bx = BarrieraX(b);
-            Bagliore(bx + BW * CB / 2.0f, Y_BARRIERE + BH * CB / 2.0f, 170, ConAlfa(ColBarriere(), 0.10f));
+            sala::OmbraATerra(bx + BW * CB / 2.0f + 8, Y_BARRIERE + BH * CB + 2, BW * CB * 0.62f, 16, 0.8f);
             for (int j = 0; j < BH; j++)
                 for (int i = 0; i < BW; i++) {
                     int v = barriere[b][j][i];
                     if (!v) continue;
-                    unsigned hh = (unsigned)(b * 997 + j * 31 + i * 7) * 2654435761u;
-                    float l = 0.75f + 0.25f * ((hh >> 12) % 100) / 100.0f;
-                    Color c = ColBarriere();
-                    float scuro = v == 3 ? 1.0f : v == 2 ? 0.78f : 0.5f;
-                    l *= scuro;
-                    c.r = (unsigned char)(c.r * l); c.g = (unsigned char)(c.g * l); c.b = (unsigned char)(c.b * l);
-                    int x = (int)bx + i * CB, y = (int)Y_BARRIERE + j * CB;
-                    DrawRectangle(x, y, CB - 1, CB - 1, c);
-                    DrawRectangle(x, y, CB - 1, 2, ConAlfa(WHITE, v == 3 ? 0.35f : 0.15f));
-                    if (v == 1) DrawRectangle(x + 2, y + 3, 3, 2, ConAlfa(BLACK, 0.5f));
+                    Color c = Mescola(ColBarriere(), Hex(0xa8a49c), 0.62f); float l = (v == 3 ? 1.0f : v == 2 ? 0.74f : 0.48f) * (1.12f - 0.4f * j / BH);
+                    c = { (unsigned char)std::min(255.0f, c.r * l), (unsigned char)std::min(255.0f, c.g * l), (unsigned char)std::min(255.0f, c.b * l), 255 };
+                    float x = bx + i * CB, y = Y_BARRIERE + j * CB; auto Pieno = [&](int jj, int ii) { return jj >= 0 && ii >= 0 && jj < BH && ii < BW && barriere[b][jj][ii]; };
+                    DrawTexturePro(materia::Di(materia::PIETRA), { (float)(b * 90 + i * CB * 2), (float)(j * CB * 2), CB * 2, CB * 2 }, { x, y, CB + 0.6f, CB + 0.6f }, { 0, 0 }, 0, c);
+                    if (!Pieno(j - 1, i)) DrawRectangleRec({ x, y, CB, 3 }, ConAlfa(WHITE, 0.55f)); if (!Pieno(j, i - 1)) DrawRectangleRec({ x, y, 2, CB }, ConAlfa(WHITE, 0.30f)); if (!Pieno(j + 1, i)) DrawRectangleRec({ x, y + CB - 3, CB, 3 }, ConAlfa(BLACK, 0.55f)); if (!Pieno(j, i + 1)) DrawRectangleRec({ x + CB - 2, y, 2, CB }, ConAlfa(BLACK, 0.4f));
+                    if (v == 1) { DrawLineEx({ x, y + 2 }, { x + CB, y + 6 }, 1.5f, ConAlfa(BLACK, 0.6f)); }
                 }
         }
 
         // alieni
         for (auto& a : alieni) {
             if (!a.vivo) continue;
-            float x = formX + a.ox + sx, y = formY - discesaIngresso + a.oy + sy;
+            Vector2 q0 = Dove(a); float x = q0.x + sx, y = q0.y + sy; if (a.tuffo == 1) Bagliore(x, y, 90, Hex(0xff5a2a, 110));
             Color glowC = ConAlfa(ColSpecie(a.specie, 0), 0.22f);
             Bagliore(x, y, 70, glowC);
             if (!DisegnaGrafica(SpecieJ(a.specie), { x, y }, 68, "corsa|fermo", tempo + a.specie * 0.2f, false, WHITE))
-                Sprite(alieniTex[a.specie][fotogramma], x, y, 0.5f, 0, a.lampo > 0 ? Color{ 255, 255, 255, 255 } : WHITE);
+                gAlieni[a.specie].Disegna(x, y + 3 * std::sin(tempo * 3 + a.ox * 0.02f), 41, 0, (tempo * (a.tuffo ? 2.2f : 1.0f) + a.ox * 0.003f + a.oy * 0.002f) * 7, WHITE, a.tuffo == 1 ? std::max(-28.0f, std::min(28.0f, a.vx * -0.07f)) : 0);
             if (a.lampo > 0) Bagliore(x, y, 50, ConAlfa(WHITE, 0.6f));
             if (a.vita > 1) { DrawRingLines({ x, y }, 40, 44, 0, 360, 24, ConAlfa(Hex(0xc0e0ff), 0.6f)); }
         }
@@ -848,23 +804,18 @@ public:
         // disco bonus
         if (discoVivo) {
             Bagliore(discoX, 150, 180, ConAlfa(Hex(0xff3a3a), 0.35f));
-            Sprite(disco, discoX + sx, 150 + sy, 0.75f);
-            for (int i = 0; i < 7; i++) {
-                float lx = discoX - 72 + i * 24, l = 0.5f + 0.5f * std::sin(tempo * 12 + i);
-                DrawCircleV({ lx, 154 }, 5, ConAlfa(i % 2 ? Hex(0xffe14a) : Hex(0x77ffff), 0.6f + 0.4f * l));
-                Bagliore(lx, 154, 16, ConAlfa(i % 2 ? Hex(0xffe14a) : Hex(0x77ffff), 0.5f * l));
-            }
+            Sprite(disco, discoX + sx, 150 + sy, 0.60f, 5 * std::sin(tempo * 3)); for (int i = 0; i < 7; i++) { float l = 0.5f + 0.5f * std::sin(tempo * 12 + i); Bagliore(discoX - 84 + i * 28, 158 + 8 * std::sin((i / 6.0f) * PI), 20, ConAlfa(i % 2 ? Hex(0xffe14a) : Hex(0x77ffff), 0.8f * l)); }
         }
 
         // meteore
-        for (auto& m : meteore) { Bagliore(m.p.x, m.p.y - 20, m.r * 2, ConAlfa(Hex(0xff8040), 0.25f)); Sprite(meteoraTex, m.p.x, m.p.y, m.r / 50, m.rot); }
+        for (auto& m : meteore) { Bagliore(m.p.x, m.p.y - 20, m.r * 2, ConAlfa(Hex(0xff8040), 0.25f)); sala::Scarico(m.p.x - m.v.x * 0.05f, m.p.y - m.r * 0.5f, -90 - m.v.x * 0.1f, m.r * 3.2f, m.r * 0.8f, tempo, Hex(0xff9040)); Sprite(meteoraTex[(int)m.r % 2], m.p.x, m.p.y, m.r / 78, m.rot); }
 
         // capsule
         for (auto& k : capsule) {
             float pul = 1 + 0.08f * std::sin(tempo * 10);
-            Sprite(capsTex[k.tipo], k.p.x, k.p.y, 0.8f * pul);
+            Bagliore(k.p.x, k.p.y, 70, ConAlfa(WHITE, 0.25f)); Sprite(capsTex[k.tipo], k.p.x, k.p.y, 0.56f * pul);
             const char* let[5] = { "3", "L", "S", "R", "+" };
-            Scritta(let[k.tipo], k.p.x, k.p.y + 2, 30, Hex(0x102030), 0, false);
+            Scritta(let[k.tipo], k.p.x, k.p.y, 30, WHITE, 0, true);
         }
 
         // colpi
@@ -897,12 +848,9 @@ public:
             bool vis = tInvulnerabile <= 0 || std::fmod(tempo, 0.2f) < 0.12f;
             if (vis) {
                 Bagliore(px, Y_GIOCATORE + 10, 130, ConAlfa(Hex(0x40ff90), 0.25f));
-                if (!DisegnaGrafica(cfg["generale"], { px + sx, Y_GIOCATORE + sy }, 110, "fermo", tempo)) Sprite(cannone, px + sx, Y_GIOCATORE + sy, 0.55f);
+                if (!DisegnaGrafica(cfg["generale"], { px + sx, Y_GIOCATORE + sy }, 110, "fermo", tempo)) { float in = std::max(-14.0f, std::min(14.0f, (px - pxPrima) * 1.1f)); sala::OmbraATerra(px + 14, Y_GIOCATORE + 62, 60, 14, 0.6f); Sprite(cannone, px + sx, Y_GIOCATORE + sy, 0.46f, -90 + in); } pxPrima += (px - pxPrima) * 0.35f;
                 // fiamme dei motori
-                for (int s2 = -1; s2 <= 1; s2 += 2) {
-                    float h = 26 + 10 * std::sin(tempo * 40 + s2);
-                    DrawTriangle({ px + s2 * 21 - 6, Y_GIOCATORE + 20 }, { px + s2 * 21, Y_GIOCATORE + 20 + h }, { px + s2 * 21 + 6, Y_GIOCATORE + 20 }, ConAlfa(Hex(0x9fffd0), 0.8f));
-                }
+                for (int s2 = -1; s2 <= 1; s2 += 2) sala::Scarico(px + s2 * 13, Y_GIOCATORE + 56, 90, 40, 13, tempo + s2);
                 if (scudo) { DrawCircleLines((int)px, (int)Y_GIOCATORE, 70 + 3 * std::sin(tempo * 8), ConAlfa(Hex(0x5ac8ff), 0.9f)); Bagliore(px, Y_GIOCATORE, 90, ConAlfa(Hex(0x5ac8ff), 0.2f)); }
             }
         }
@@ -917,7 +865,7 @@ public:
         Scritta("RECORD  " + std::to_string(std::max(record, punteggio)), 960, 36, 36, Hex(0xffe38a), 0);
         Scritta("ONDATA " + std::to_string(ondata) + "/" + std::to_string(NOndate()), 1880, 36, 36, Hex(0x77ffff), 1);
         if (altroPunteggio >= 0) Scritta((giocatore == 0 ? "2UP " : "1UP ") + std::to_string(altroPunteggio), 1880, 1040, 26, Hex(0xb0b8e0), 1);
-        for (int i = 0; i < std::min(vite - (tMorto > 0 ? 0 : 1), 8); i++) Sprite(cannone, 70 + i * 74.0f, 1040, 0.25f);
+        for (int i = 0; i < std::min(vite - (tMorto > 0 ? 0 : 1), 8); i++) Sprite(cannone, 70 + i * 74.0f, 1036, 0.20f, -90);
         if (arma) {
             const char* nomi[4] = { "", "COLPO TRIPLO", "LASER", "FUOCO RAPIDO" };
             Scritta(nomi[arma], 960, 1040, 28, Hex(0xffe14a), 0);
