@@ -5,7 +5,7 @@
 // Il radar in alto mostra i nemici: carri Rospi, carri veloci Calabroni, i missili Saetta che arrivano a zig-zag e
 // il Disco del mercante che vale tanti punti. Si gira il carro, si mira e si spara un colpo alla volta.
 // Ogni livello finisce quando si sono abbattuti abbastanza carri.
-#include "sala_spazio.h"
+#include "sala_guerra.h"
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
@@ -22,25 +22,9 @@ const int PUNTI_N[NTIPI] = { 1000, 3000, 2000, 5000 };
 constexpr float WM = 9000;            // il mondo si avvolge ogni WM in x e in z
 constexpr float FOC = 900, ORIZ = 600, OCCHIO = 46;
 
-struct Mesh { std::vector<Vector3> v; std::vector<std::pair<int, int>> e; std::vector<std::vector<int>> f; };
 struct Nem { int tipo; float x, z, h, t = 0, tiro = 3, giro = 0; bool via = false; };
 struct Ost { int forma; float x, z, s, rot; };
 struct Proiettile { float x, z, h, t = 0; bool nemico; bool via = false; };
-
-Mesh Scatola(float w, float hgt, float l, float y0 = 0, float rast = 1) {   // rast < 1: la cima piu' stretta
-    Mesh m;
-    float a = w / 2, b = l / 2, a2 = a * rast, b2 = b * rast;
-    m.v = { { -a, y0, -b }, { a, y0, -b }, { a, y0, b }, { -a, y0, b }, { -a2, y0 + hgt, -b2 }, { a2, y0 + hgt, -b2 }, { a2, y0 + hgt, b2 }, { -a2, y0 + hgt, b2 } };
-    m.e = { { 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 0 }, { 4, 5 }, { 5, 6 }, { 6, 7 }, { 7, 4 }, { 0, 4 }, { 1, 5 }, { 2, 6 }, { 3, 7 } };
-    m.f = { { 0, 1, 5, 4 }, { 1, 2, 6, 5 }, { 2, 3, 7, 6 }, { 3, 0, 4, 7 }, { 4, 5, 6, 7 } };
-    return m;
-}
-void Unisci(Mesh& a, const Mesh& b) {
-    int o = (int)a.v.size();
-    for (auto& v : b.v) a.v.push_back(v);
-    for (auto& e : b.e) a.e.push_back({ e.first + o, e.second + o });
-    for (auto& f : b.f) { std::vector<int> g; for (int i : f) g.push_back(i + o); a.f.push_back(g); }
-}
 
 class Radar : public Sala {
 public:
@@ -114,7 +98,7 @@ public:
     std::vector<Nem> nem;
     std::vector<Ost> ost;
     std::vector<Proiettile> pro;
-    Mesh mCarro, mCalab, mSaetta, mDisco, mCubo, mPiramide;
+    Girevole gNem[NTIPI], gBunker, gRoccia;
     float px = 0, pz = 0, ph = 0, tNasci = 2, tBip = 0, tMotore = 0, crepe = 0, rinculo = 0;
     int abbattuti = 0;
     float aggira = 0, latoAggira = 1;   // solo per il pilota
@@ -123,35 +107,13 @@ public:
 
     // ---------------- grafica ----------------
     void PreparaGrafica() override {
-        if (mCarro.v.empty()) {
-            mCarro = Scatola(110, 34, 170, 0, 0.82f);
-            Unisci(mCarro, Scatola(64, 28, 70, 34, 0.75f));
-            { Mesh c = Scatola(10, 10, 90, 46); for (auto& v : c.v) v.z += 70; Unisci(mCarro, c); }
-            mCalab = Scatola(80, 26, 200, 0, 0.6f);
-            Unisci(mCalab, Scatola(40, 24, 60, 26, 0.6f));
-            { Mesh c = Scatola(8, 8, 110, 34); for (auto& v : c.v) v.z += 80; Unisci(mCalab, c); }
-            mSaetta = Scatola(40, 30, 160, 10, 0.3f);
-            { Mesh c = Scatola(70, 4, 40, 22); for (auto& v : c.v) v.z -= 50; Unisci(mSaetta, c); }
-            // disco: due coni
-            mDisco.v.clear();
-            for (int i = 0; i < 8; i++) { float a = i * PI_F / 4; mDisco.v.push_back({ std::cos(a) * 90, 60, std::sin(a) * 90 }); }
-            mDisco.v.push_back({ 0, 100, 0 }); mDisco.v.push_back({ 0, 40, 0 });
-            for (int i = 0; i < 8; i++) { mDisco.e.push_back({ i, (i + 1) % 8 }); mDisco.e.push_back({ i, 8 }); mDisco.e.push_back({ i, 9 }); mDisco.f.push_back({ i, (i + 1) % 8, 8 }); mDisco.f.push_back({ i, (i + 1) % 8, 9 }); }
-            mCubo = Scatola(160, 160, 160);
-            mPiramide.v = { { -110, 0, -110 }, { 110, 0, -110 }, { 110, 0, 110 }, { -110, 0, 110 }, { 0, 190, 0 } };
-            mPiramide.e = { { 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 0 }, { 0, 4 }, { 1, 4 }, { 2, 4 }, { 3, 4 } };
-            mPiramide.f = { { 0, 1, 4 }, { 1, 2, 4 }, { 2, 3, 4 }, { 3, 0, 4 } };
-        }
-        std::string li = Esa(ColoreDi(Gen(), "linee", Hex(0x5aff8a)));
-        if (li == firma && tVita.id) return;
-        firma = li;
-        Libera(tVita); tVita = Dipinto(128, 96, [&](K& c) {
-            Rett(c, 10, 44, 108, 36, 10, sh(li, -0.35f));
-            Rett(c, 36, 20, 50, 28, 8, li);
-            Rett(c, 80, 28, 44, 8, 3, li);
-            for (int i = 0; i < 5; i++) Tondo(c, 22 + i * 21.0f, 80, 8, "#1a2a1a");
-            Lucido(c, 46, 28, 8, 4);
-        });
+        const int MODELLO[NTIPI] = { mezzi::CARRO, mezzi::CAMMINATORE, mezzi::CUNEO, mezzi::DISCO }; std::string f = Esa(ColoreDi(Gen(), "linee", Hex(0x5aff8a))); Color cn[NTIPI];
+        for (int k = 0; k < NTIPI; k++) { cn[k] = ColoreDi(Elem("nemici", k), "colore", HexS(COL_N[k])); f += Esa(cn[k]); }
+        if (f == firma && tVita.id) return;
+        firma = f;
+        for (int k = 0; k < NTIPI; k++) { mezzi::Tinte t; t.corpo = Mescola(cn[k], Hex(0x5a5e48), 0.38f); t.ali = Mescola(cn[k], Hex(0x2a2c28), 0.6f); t.vetro = Hex(0xff9a4a); gNem[k].Mezzo(MODELLO[k], t, 24, k == CALABRONE ? 1.25f : 1.45f, k == CALABRONE ? 0.75f : k == DISCO ? 0 : 0.35f, 320, k == DISCO ? 9 : 6); }
+        { mezzi::Tinte t; t.corpo = Hex(0x8a8c84); gBunker.Mezzo(mezzi::CASAMATTA, t, 16, 1.5f, 0.45f, 320, 6); } gRoccia.Mezzo(mezzi::ROCCE, { Hex(0x8a8074) }, 8, 1.4f, 0.4f, 288, 7);
+        { mezzi::Tinte t; t.corpo = Mescola(ColoreDi(Gen(), "linee", Hex(0x5aff8a)), Hex(0x4a5a40), 0.45f); Libera(tVita); tVita = mezzi::Quadro(192, 144, mezzi::CARRO, t, 25, 16, 0.98f); }
     }
 
     // ---------------- livello ----------------
@@ -370,29 +332,27 @@ public:
         LineaNeon(Schermo(a), Schermo(b), w, c);
     }
     static void Tri(Vector2 a, Vector2 b, Vector2 c, Color col) { DrawTriangle(a, b, c, col); DrawTriangle(a, c, b, col); }
-    void DisegnaMesh(const Mesh& m, float wx, float wz, float h, float scala, float yAlza, Color linee, Color pieno) const {
-        std::vector<Vector3> v;
-        float c = std::cos(h), s = std::sin(h);
-        float rx = Rel(wx, px), rz = Rel(wz, pz);
-        for (auto& q : m.v) { float lx = q.x * scala, lz = q.z * scala; v.push_back(VistaRel(rx + lx * c + lz * s, q.y * scala + yAlza, rz - lx * s + lz * c)); }
-        for (auto& f : m.f) {
-            bool ok = true; for (int i : f) if (v[i].z < 40) ok = false;
-            if (!ok) continue;
-            Vector2 a = Schermo(v[f[0]]);
-            for (size_t i = 1; i + 1 < f.size(); i++) Tri(a, Schermo(v[f[i]]), Schermo(v[f[i + 1]]), pieno);
-        }
-        float dist = 0; for (auto& q : v) dist += q.z; dist /= v.size();
-        float w = Clamp(3600.0f / std::max(200.0f, dist), 1.5f, 6.0f);
-        for (auto& e : m.e) Linea3(v[e.first], v[e.second], w, linee);
+    // una figura scolpita posata nel mondo: si vede dal lato giusto, con l'ombra e la foschia della distanza
+    void Posa(const Girevole& g, float wx, float wz, float h, float mondo, float alto, Color foschia) const {
+        Vector3 v = Vista(wx, 0, wz); if (v.z < 70) return;
+        float k = FOC / v.z, vh = h - ph, b = std::atan2(v.x, v.z), dx = std::sin(vh - b), dz = std::cos(vh - b), u = mondo * k; Vector2 q = Schermo(v);
+        if (q.x < -u * 2 || q.x > 1920 + u * 2) return;
+        float n = Clamp(v.z / 6500, 0.0f, 0.72f); OmbraATerra(q.x, q.y, u * 1.25f, u * 0.22f, 0.75f * (1 - n) * (alto > 0 ? 0.6f : 1)); g.Disegna(q.x, q.y - alto * k, u, std::atan2(-dz, dx), 0, Mescola(WHITE, foschia, n));
+    }
+    // il terreno in prospettiva, a strisce di uguale distanza
+    void Pianura(float oy, Color c, Color foschia) const {
+        float co = std::cos(ph), si = std::sin(ph); const float K = 512 * 24 / WM;
+        auto U = [&](float x, float y) { float z = OCCHIO * FOC / (y - oy), vx = (x - 960) / FOC * z; return Vector2{ (px + vx * co + z * si) * K, (pz - vx * si + z * co) * K }; };
+        for (float y = oy + 5; y < 1080;) { float y2 = std::min(1080.0f, y + std::max(2.0f, (y - oy) * 0.07f)), n = Clamp(16 / (y - oy), 0.0f, 0.9f); QuadMateria(materia::TERRA, Mescola(c, foschia, n), { 0, y }, { 1920, y }, { 1920, y2 }, { 0, y2 }, U(0, y), U(1920, y), U(1920, y2), U(0, y2)); y = y2; }
     }
     void Scena() override {
         PreparaGrafica();
         Color li = ColoreDi(Gen(), "linee", Hex(0x5aff8a)), cielo = ColoreDi(Gen(), "cielo", Hex(0x0a1a2a)), suolo = ColoreDi(Gen(), "suolo", Hex(0x0a2a1a));
         Color luna = ColoreDi(Liv(), "luna", Hex(0xe8f0d0));
         float oy = ORIZ + std::sin(rinculo * 20) * rinculo * 6;
+        Color foschia = Mescola(Mescola(cielo, li, 0.14f), Hex(0x8a90a0), 0.28f);
         if (!SfondoProprio()) {
-            DrawRectangleGradientV(0, HUD, 1920, (int)(oy - HUD), Mescola(cielo, BLACK, 0.4f), Mescola(cielo, li, 0.12f));
-            DrawRectangleGradientV(0, (int)oy, 1920, (int)(1080 - oy), Mescola(suolo, BLACK, 0.3f), suolo);
+            DrawRectangleGradientV(0, HUD, 1920, (int)(oy - HUD), Mescola(cielo, BLACK, 0.35f), foschia);
             // stelle e luna, legate alla direzione
             float giro = ph / (2 * PI_F) * 5760;
             for (int i = 0; i < 120; i++) {
@@ -401,35 +361,28 @@ public:
                 float y = HUD + 10 + Hash01(i * 5 + 1) * (oy - HUD - 120);
                 DrawCircleV({ x, y }, 1 + 1.5f * Hash01(i * 5 + 2), ConAlfa(WHITE, 0.4f + 0.5f * Hash01(i * 5 + 3)));
             }
-            { float x = Avvolgi(1500 - giro, 5760); if (x < 2100) { Bagliore(x, 230, 160, ConAlfa(luna, 0.35f)); DrawCircleV({ x, 230 }, 56, luna); DrawCircleV({ x + 22, 214 }, 50, Mescola(cielo, BLACK, 0.3f)); } }
-            // montagne e vulcani all'orizzonte (a linee)
-            std::vector<Vector2> mm;
-            for (int i = 0; i <= 96; i++) {
-                float u = i * 60 + giro * 0.999f;
-                float h = 60 + 70 * (0.5f + 0.5f * std::sin(u * 0.0031f)) + 40 * std::sin(u * 0.011f + 2);
-                mm.push_back({ i * 60 - Avvolgi(giro, 60), oy - h });
-            }
-            Terreno(mm, oy, Mescola(cielo, BLACK, 0.2f), Mescola(cielo, BLACK, 0.2f));
-            for (size_t k = 0; k + 1 < mm.size(); k++) LineaNeon(mm[k], mm[k + 1], 2.5f, ConAlfa(li, 0.75f));
-            for (int vv = 0; vv < 3; vv++) {   // vulcani
-                float x = Avvolgi(vv * 1920 + 600 - giro, 5760);
-                if (x > 2100) continue;
-                Vector2 a{ x - 180, oy }, b{ x - 40, oy - 230 }, c{ x + 40, oy - 230 }, d{ x + 180, oy };
-                Tri(a, b, d, Mescola(cielo, BLACK, 0.3f)); Tri(b, c, d, Mescola(cielo, BLACK, 0.3f));
-                LineaNeon(a, b, 3, li); LineaNeon(b, c, 3, li); LineaNeon(c, d, 3, li);
-                for (int k = 0; k < 6; k++) {
-                    float t = std::fmod(tempo * 0.6f + k * 0.37f + vv, 1.0f);
-                    Vector2 q{ x + (Hash01(k + vv * 9) - 0.5f) * 160 * t, oy - 230 - 260 * t + 180 * t * t };
-                    DrawCircleV(q, 4 * (1 - t) + 1, ConAlfa(Hex(0xff8a3a), 1 - t));
+            { float x = Avvolgi(1500 - giro, 5760); if (x < 2100) { Bagliore(x, 230, 160, ConAlfa(luna, 0.35f)); Pianeta(x, 230, 60, luna, 2, 3); } }
+            for (int i = 0; i < 9; i++) { float x = Avvolgi(i * 640 + tempo * 5 - giro, 5760) - 500; if (x < 2300) Nuvola(x, 190 + 170 * Hash01(i * 3), 420 + 200 * Hash01(i), i, 0.32f, Mescola(foschia, WHITE, 0.2f)); }
+            // montagne e vulcani di roccia all'orizzonte: il giro intero fa 5760 pixel
+            for (int l = 0; l < 2; l++) {
+                if (l) for (int vv = 0; vv < 3; vv++) {
+                    float x = Avvolgi(vv * 1920 + 600 - giro, 5760); if (x > 2400) x -= 5760; if (x < -420) continue;
+                    std::vector<Vector2> p; for (int k = -10; k <= 10; k++) { float a = std::fabs(k / 10.0f), h = a < 0.15f ? 236 : 250 * std::pow(1 - (a - 0.15f) / 0.85f, 1.5f); p.push_back({ x + k * 34, oy + 4 - h - (a > 0.15f && a < 1 ? 9 * Hash01(k + 40 + vv * 30) : 0) }); }
+                    for (int k = 0; k < 7; k++) { float t = std::fmod(tempo * 0.09f + k / 7.0f, 1.0f); Sbuffo(x + 90 * t * t + 14 * std::sin(k * 2.0f), oy - 236 - 230 * t, 46 + 120 * t, ConAlfa(Mescola(Hex(0x4a3a3a), foschia, t), 0.55f * (1 - t)), 40 * t + k * 50); }
+                    Bagliore(x, oy - 240, 170 + 14 * std::sin(tempo * 3 + vv), Hex(0xff6a2a, 170)); Terreno(p, oy + 4, Mescola(Hex(0x4a3830), foschia, 0.10f), Mescola(Hex(0x2a2424), foschia, 0.45f), materia::ROCCIA, -x, 0.6f);
+                    for (int k = 0; k < 3; k++) { Vector2 q{ x + (k - 1) * 22.0f, oy - 232 }; for (int m = 0; m < 9; m++) { Vector2 e{ q.x + (k - 1) * 9.0f + 10 * (Hash01(m * 7 + k * 31 + vv) - 0.5f), q.y + 12 + 7 * Hash01(m + k * 9) }; DrawLineEx(q, e, 8 - m * 0.7f, Hex(0xd83a10, 200)); DrawLineEx(q, e, 4 - m * 0.3f, Hex(0xffc050, (unsigned char)(200 + 50 * std::sin(tempo * 4 - m)))); q = e; } }
+                    for (int k = 0; k < 12; k++) { float t = std::fmod(tempo * 0.6f + k * 0.37f + vv, 1.0f); Vector2 q{ x + (Hash01(k + vv * 19) - 0.5f) * 260 * t, oy - 236 - 330 * t + 300 * t * t }; Bagliore(q.x, q.y, 14 * (1 - t) + 4, Hex(0xff8a3a, (unsigned char)(255 * (1 - t)))); }
                 }
+                std::vector<Vector2> mm; float g0 = std::floor(giro / 40) * 40; auto O = [&](float u, int n) { return std::sin(u * 2 * PI_F / 5760 * n); };
+                for (int i = 0; i <= 50; i++) { float u = i * 40 + g0; mm.push_back({ u - giro, oy + 4 - (l ? 34 + 18 * O(u, 17) + 12 * O(u, 41) + 9 * O(u, 97) : 96 + 42 * O(u, 5) + 34 * O(u + 300, 13) + 16 * O(u, 37) + 9 * O(u, 83)) }); }
+                Terreno(mm, oy + 4, Mescola(Mescola(suolo, Hex(0x6a6058), 0.7f), foschia, l ? 0.30f : 0.55f), Mescola(suolo, foschia, l ? 0.6f : 0.8f), materia::ROCCIA, giro, 0.46875f);
             }
-            // puntini sul suolo per sentire il movimento
-            for (int i = -10; i <= 10; i++) for (int j = 1; j <= 14; j++) {
-                float gx = std::floor(px / 300) * 300 + i * 300, gz = std::floor(pz / 300) * 300 + j * 300 - 1500;
-                Vector3 v = Vista(gx, 0, gz);
-                if (v.z < 80 || v.z > 4200) continue;
-                Vector2 s = Schermo(v);
-                if (s.y > oy + 2) DrawCircleV(s, 2 + 160 / v.z * 3, ConAlfa(li, 0.25f));
+            DrawRectangleGradientV(0, (int)oy, 1920, 8, foschia, foschia); Pianura(oy, Mescola(suolo, Hex(0x9a8a6a), 0.55f), foschia); DrawRectangleGradientV(0, (int)oy - 26, 1920, 30, ConAlfa(foschia, 0), ConAlfa(foschia, 0.55f)); DrawRectangleGradientV(0, (int)oy + 4, 1920, 60, ConAlfa(foschia, 0.55f), ConAlfa(foschia, 0));
+            // sassi sparsi: fanno sentire il movimento
+            for (int j = 12; j >= 1; j--) for (int i = -9; i <= 9; i++) {
+                float cx = std::floor(px / 260) + i, cz = std::floor(pz / 260) + j - 6; unsigned h = (unsigned)((int)cx * 73856093) ^ (unsigned)((int)cz * 19349663); if (Hash01(h) < 0.45f) continue;
+                Vector3 v = VistaRel((cx + Hash01(h + 1)) * 260 - px, 0, (cz + Hash01(h + 2)) * 260 - pz); if (v.z < 90 || v.z > 1700) continue;
+                Vector2 q = Schermo(v); gRoccia.Disegna(q.x, q.y, (5 + 9 * Hash01(h + 3)) * FOC / v.z, Hash01(h + 4) * 6, 0, Mescola(Mescola(WHITE, suolo, 0.25f), foschia, v.z / 2400));
             }
         }
         // oggetti in ordine di distanza
@@ -438,14 +391,14 @@ public:
         for (size_t i = 0; i < ost.size(); i++) { Vector3 v = Vista(ost[i].x, 0, ost[i].z); if (v.z > -300 && v.z < 7000) cose.push_back({ v.z, 0, (int)i }); }
         for (size_t i = 0; i < nem.size(); i++) { Vector3 v = Vista(nem[i].x, 0, nem[i].z); if (v.z > -300) cose.push_back({ v.z, 1, (int)i }); }
         std::sort(cose.begin(), cose.end(), [](const Cosa& a, const Cosa& b) { return a.z > b.z; });
-        Color pieno = Mescola(cielo, BLACK, 0.55f);
         for (auto& c : cose) {
-            if (c.k == 0) { auto& o = ost[c.i]; DisegnaMesh(o.forma ? mPiramide : mCubo, o.x, o.z, o.rot, o.s * 0.8f, 0, ConAlfa(li, 0.85f), pieno); }
+            if (c.k == 0) { auto& o = ost[c.i]; Posa(o.forma ? gRoccia : gBunker, o.x, o.z, o.rot, o.s * (o.forma ? 88 : 74), 0, foschia); }
             else {
                 auto& n = nem[c.i];
-                Color col = ColoreDi(Elem("nemici", n.tipo), "colore", Hex(0x5aff8a));
-                const Mesh& m = n.tipo == ROSPO ? mCarro : n.tipo == CALABRONE ? mCalab : n.tipo == SAETTA ? mSaetta : mDisco;
-                DisegnaMesh(m, n.x, n.z, n.h, 1.5f, n.tipo == DISCO ? 30 + std::sin(n.t * 2) * 20 : n.tipo == SAETTA ? std::fabs(std::sin(n.t * 4)) * 20 : 0, col, pieno);
+                const float LU[NTIPI] = { 122, 104, 112, 118 };
+                Posa(gNem[n.tipo], n.x, n.z, n.h + (n.tipo == DISCO ? tempo * 2 : 0), LU[n.tipo], n.tipo == DISCO ? 85 + std::sin(n.t * 2) * 20 : n.tipo == SAETTA ? 24 + std::fabs(std::sin(n.t * 4)) * 20 : 0, foschia);
+                if (n.tipo != DISCO) { Vector3 v = Vista(n.x - std::sin(n.h) * 130, 0, n.z - std::cos(n.h) * 130); if (v.z > 120) for (int k = 0; k < 3; k++) { float t = std::fmod(tempo * 1.4f + k / 3.0f, 1.0f); Vector2 q = Schermo({ v.x, 14 + 40 * t, v.z }); Sbuffo(q.x, q.y, (20 + 60 * t) * FOC / v.z, ConAlfa(Mescola(Hex(0x9a8a70), foschia, 0.4f), 0.35f * (1 - t)), k * 90 + 40 * t); } }
+                if (n.tipo == SAETTA) { Vector3 v = Vista(n.x - std::sin(n.h) * 120, 40, n.z - std::cos(n.h) * 120); if (v.z > 80) { Vector2 q = Schermo(v); Bagliore(q.x, q.y, 90 * FOC / v.z, Hex(0xff8a3a, 180)); } }
             }
         }
         for (auto& q : pro) {
@@ -465,7 +418,9 @@ public:
         LineaNeon({ 880, oy - 120 }, { 1040, oy - 120 }, 3, li); LineaNeon({ 880, oy + 120 }, { 1040, oy + 120 }, 3, li);
         LineaNeon({ 880, oy - 120 }, { 880, oy - 96 }, 3, li); LineaNeon({ 1040, oy - 120 }, { 1040, oy - 96 }, 3, li);
         LineaNeon({ 880, oy + 120 }, { 880, oy + 96 }, 3, li); LineaNeon({ 1040, oy + 120 }, { 1040, oy + 96 }, 3, li);
-        DrawRectangleGradientV(0, 940, 1920, 140, ConAlfa(BLACK, 0), ConAlfa(BLACK, 0.7f));
+        // la feritoia: labbri d'acciaio coi bulloni
+        for (int l = 0; l < 2; l++) { float x = l ? 1868.0f : 0; materia::Lastra(materia::METALLO, { x, HUD, 52, 1080 - HUD }, Hex(0x5a6458), { x, 0 }, 0.7f, 6, 0.2f); DrawRectangleGradientH(l ? 1838 : 52, (int)HUD, 30, 1080 - (int)HUD, ConAlfa(BLACK, l ? 0 : 0.5f), ConAlfa(BLACK, l ? 0.5f : 0)); for (float y = 150; y < 1000; y += 120) { DrawCircleV({ x + 27, y + 2 }, 9, Hex(0x1a201a)); DrawCircleV({ x + 26, y }, 8, Hex(0x8a9488)); DrawCircleV({ x + 24, y - 2 }, 3, Hex(0xd0d8cc)); } }
+        DrawRectangleGradientV(0, 988, 1920, 34, ConAlfa(BLACK, 0), ConAlfa(BLACK, 0.55f)); materia::Lastra(materia::METALLO, { 0, 1022, 1920, 58 }, Hex(0x5a6458), { 0, 0 }, 0.7f, 6, 0.3f); for (float x = 110; x < 1900; x += 155) { DrawCircleV({ x + 1, 1053 }, 9, Hex(0x1a201a)); DrawCircleV({ x, 1051 }, 8, Hex(0x8a9488)); DrawCircleV({ x - 2, 1049 }, 3, Hex(0xd0d8cc)); }
         // radar
         Vector2 rc{ 960, HUD + 110 };
         DrawCircleV(rc, 96, ConAlfa(BLACK, 0.6f));
@@ -504,7 +459,7 @@ public:
         Scritta("CARRI", 430, 26, 22, Hex(0x8affa0), -1);
         Scritta(std::to_string(abbattuti) + " / " + std::to_string(tot), 430, 62, 28, WHITE, -1);
     }
-    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(tVita, x, y, 0.28f * s); }
+    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(tVita, x, y, 0.27f * s); }
 };
 
 }  // namespace

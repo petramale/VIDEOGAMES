@@ -5,7 +5,7 @@
 // cima saltano di corsia in corsia per afferrarti), le Cisterne (che colpite si aprono in due Pinze), le Punte (che
 // lasciano spine di cristallo nella corsia), i Pulsar (che fanno scintillare la corsia) e i Frizzi (che saltano fra
 // le corsie). Il Lampo pulisce il pozzo una volta per livello. Alla fine ci si tuffa nel pozzo: attenti alle spine!
-#include "sala_spazio.h"
+#include "sala_guerra.h"
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
@@ -153,7 +153,18 @@ public:
     }
     int Distanza(int a, int b) const { if (!chiusa) return std::abs(a - b); int d = std::abs(a - b) % NL; return std::min(d, NL - d); }
 
-    void PreparaGrafica() override {}
+    Girevole gRagno; Texture2D tNem[NTIPI]{}, tNave{}, tScoglio[3]{};
+    void PreparaGrafica() override {
+        Color cn[NTIPI], ar = ColoreDi(Gen(), "artiglio", Hex(0xffe14a)); std::string f = Esa(ar);
+        for (int k = 0; k < NTIPI; k++) { cn[k] = ColoreDi(Elem("nemici", k), "colore", Hex(0xff3a5a)); f += Esa(cn[k]); }
+        if (f == firma && tNave.id) return;
+        firma = f;
+        gRagno.Bestia(B_RAGNO, cn[PINZA], Mescola(cn[PINZA], BLACK, 0.6f), 16, 6, 192, 70);
+        const int MO[NTIPI] = { mezzi::SONDA, mezzi::CISTERNA, mezzi::GIRANDOLA, mezzi::CRISTALLO, mezzi::STELLA };
+        for (int k = 1; k < NTIPI; k++) { mezzi::Tinte t; t.corpo = cn[k]; t.ali = Mescola(cn[k], WHITE, 0.5f); t.vetro = WHITE; t.altro = Mescola(cn[k], BLACK, 0.3f); Libera(tNem[k]); tNem[k] = mezzi::Quadro(224, 224, MO[k], t, 20, k == PUNTA ? 60 : 22, 0.96f); }
+        { mezzi::Tinte t; t.corpo = ar; t.ali = Mescola(ar, Hex(0xc05020), 0.45f); t.vetro = Hex(0x5ac8ff); Libera(tNave); tNave = mezzi::Quadro(288, 288, mezzi::NAVETTA, t, 0, 78, 0.96f); }
+        for (int k = 0; k < 3; k++) { Libera(tScoglio[k]); tScoglio[k] = mezzi::Quadro(224, 224, mezzi::ASTEROIDE, { Hex(k == 0 ? 0x8a7a70 : k == 1 ? 0x6a7080 : 0x7a6a8a) }, 70.0f * k, 20 + 30 * k, 0.95f); }
+    }
 
     // ---------------- livello ----------------
     void IniziaLivello() override {
@@ -357,34 +368,36 @@ public:
 
     // ---------------- disegno ----------------
     void Scena() override {
+        PreparaGrafica();
         Color tubo = ColoreDi(Liv(), "tubo", Hex(0x3a7aff));
         if (!SfondoProprio()) {
-            DrawRectangleGradientV(0, 0, 1920, 1080, Hex(0x02020a), Hex(0x0a0620));
-            Stelle(0, 0, tempo, 160);
-            // cristalli che galleggiano
-            for (int i = 0; i < 14; i++) {
-                float x = Hash01(i * 3) * 1920, y = HUD + Hash01(i * 3 + 1) * 980 + std::sin(tempo * 0.4f + i) * 20, r = 30 + 60 * Hash01(i * 3 + 2);
-                float a = tempo * 0.2f * (i % 2 ? 1 : -1) + i;
-                Vector2 v[6]; for (int k = 0; k < 6; k++) { float aa = a + k * TAU / 6; v[k] = { x + std::cos(aa) * r * (k % 2 ? 0.5f : 1.0f), y + std::sin(aa) * r }; }
-                for (int k = 0; k < 6; k++) DrawLineEx(v[k], v[(k + 1) % 6], 2, ConAlfa(Mescola(tubo, WHITE, 0.4f), 0.18f));
-            }
+            Nebulosa(Hex(0x04040e), Hex(0x0c0820), Mescola(tubo, Hex(0x6a3a9a), 0.5f), tempo * 3, tempo); Stelle(0, 0, tempo, 160);
+            for (int i = 0; i < 12; i++) { float x = Hash01(i * 3) * 1920, y = HUD + Hash01(i * 3 + 1) * 980 + std::sin(tempo * 0.4f + i) * 20, g = 0.25f + 0.45f * Hash01(i * 3 + 2); arcade::Sprite(tScoglio[i % 3], x, y, g, tempo * (i % 2 ? 9 : -7) + i * 40, Mescola(Hex(0xa0a0b8), tubo, 0.25f)); }
         }
         float zEroe = tuffo ? zTuffo : 0;
-        // il pozzo: anelli di profondita', bordi delle corsie
-        for (int r = 0; r <= 8; r++) {
-            float z = r / 8.0f;
-            float a = 0.15f + 0.25f * (1 - z);
-            for (int k = 0; k < NL; k++) DrawLineEx(P(k, z), P(k + 1, z), r == 0 ? 3.0f : 1.5f, ConAlfa(tubo, r == 0 ? 0.9f : a));
+        // il pozzo: pareti d'acciaio che si perdono nel buio, con anelli di luce che salgono dal fondo
+        Color nero = Hex(0x02030a);
+        for (int r = 11; r >= 0; r--) {
+            float z0 = r / 12.0f, z1 = (r + 1) / 12.0f, on = tempo * 0.35f - z0; on -= std::floor(on); float lu = std::max(0.0f, 1 - on * 5);
+            for (int k = 0; k < NL; k++) {
+                Vector2 m = Vector2Lerp(P(k, 0), P(k + 1, 0), 0.5f); float a = std::atan2(m.y - CY0, m.x - CX0), s = 0.55f - 0.30f * std::sin(a + 0.7f); Color c = Mescola(Mescola(tubo, Hex(0x707888), 0.25f), nero, Clamp(1 - s * 0.75f * std::pow(1 - z0, 1.3f) - 0.02f, 0.0f, 1.0f)); c = Mescola(c, Mescola(tubo, WHITE, 0.4f), 0.35f * lu);
+                QuadMateria(materia::METALLO, c, P(k, z0), P(k + 1, z0), P(k + 1, z1), P(k, z1), { k * 128.0f, r * 170.0f }, { k * 128.0f + 128, r * 170.0f }, { k * 128.0f + 128, r * 170.0f + 170 }, { k * 128.0f, r * 170.0f + 170 });
+            }
+            for (int k = 0; k < NL; k++) DrawLineEx(P(k, z0), P(k + 1, z0), r ? 1 + 2.5f * (1 - z0) : 5, ConAlfa(r ? nero : Mescola(tubo, WHITE, 0.35f), r ? 0.7f : 1));
         }
-        for (int k = 0; k <= NL; k++) LineaNeon(P(k, 0), P(k, 1), 2.5f, ConAlfa(tubo, 0.85f));
+        if (chiusa) { Vector2 f0{ 0, 0 }; for (int k = 0; k < NL; k++) f0 = Vector2Add(f0, P(k, 1)); f0 = Vector2Scale(f0, 1.0f / NL); for (int k = 0; k < NL; k++) { DrawTriangle(f0, P(k, 1), P(k + 1, 1), nero); DrawTriangle(f0, P(k + 1, 1), P(k, 1), nero); } Bagliore(f0.x, f0.y, 150 + 20 * std::sin(tempo * 2), ConAlfa(tubo, 0.7f)); }
+        for (int k = 0; k <= NL; k++) { DrawLineEx(P(k, 0), P(k, 1), 6, ConAlfa(nero, 0.6f)); LineaNeon(P(k, 0), P(k, 1), 2.5f, ConAlfa(tubo, 0.85f)); if (k < NL) LineaNeon(P(k, 0), P(k + 1, 0), 3, ConAlfa(tubo, 0.9f)); Bagliore(P(k, 0).x, P(k, 0).y, 20, ConAlfa(tubo, 0.7f)); }
         // la corsia dell'artiglio si accende
         {
             Vector2 a = P(corsia, 0), b = P(corsia + 1, 0), c = P(corsia + 1, 1), d = P(corsia, 1);
-            DrawTriangle(a, c, b, ConAlfa(tubo, 0.12f)); DrawTriangle(a, d, c, ConAlfa(tubo, 0.12f));
-            DrawTriangle(a, b, c, ConAlfa(tubo, 0.12f)); DrawTriangle(a, c, d, ConAlfa(tubo, 0.12f));
+            DrawTriangle(a, c, b, ConAlfa(Mescola(tubo, WHITE, 0.4f), 0.17f)); DrawTriangle(a, d, c, ConAlfa(Mescola(tubo, WHITE, 0.4f), 0.17f));
+            DrawTriangle(a, b, c, ConAlfa(Mescola(tubo, WHITE, 0.4f), 0.17f)); DrawTriangle(a, c, d, ConAlfa(Mescola(tubo, WHITE, 0.4f), 0.17f));
         }
         // spine
-        for (int l = 0; l < NL; l++) if (spine[l] < 1) { LineaNeon(Centro(l, 1), Centro(l, spine[l]), 4, Hex(0x4aff8a)); Bagliore(Centro(l, spine[l]).x, Centro(l, spine[l]).y, 14, Hex(0x4aff8a, 200)); }
+        for (int l = 0; l < NL; l++) if (spine[l] < 1) {      // punte di cristallo
+            for (float z = 1; z > spine[l]; z -= 0.09f) { float e = std::max(spine[l], z - 0.12f), w = Vector2Distance(P(l, z), P(l + 1, z)); Vector2 a = Centro(l, z), b = Centro(l, e), n = Vector2Normalize({ -(b.y - a.y), b.x - a.x }), q1{ a.x + n.x * w * 0.20f, a.y + n.y * w * 0.20f }, q2{ a.x - n.x * w * 0.20f, a.y - n.y * w * 0.20f }; DrawTriangle(q1, a, b, Hex(0x1a9a4a)); DrawTriangle(q1, b, a, Hex(0x1a9a4a)); DrawTriangle(q2, a, b, Hex(0x8affb8)); DrawTriangle(q2, b, a, Hex(0x8affb8)); }
+            Bagliore(Centro(l, spine[l]).x, Centro(l, spine[l]).y, 26, Hex(0x4aff8a, 200));
+        }
         // nemici
         for (auto& n : nem) {
             Color col = ColoreDi(Elem("nemici", n.tipo), "colore", Hex(0xff3a5a));
@@ -395,35 +408,18 @@ public:
             float w = Vector2Distance(a, b);
             Vector2 u = Vector2Normalize(Vector2Subtract(b, a)), nn = { -u.y, u.x };
             if (Vector2DotProduct(nn, dz) < 0) nn = { -nn.x, -nn.y };
-            float h = w * 0.35f;
+            Vector2 su{ c.x - nn.x * 0 , c.y }; float an = std::atan2(-nn.y, -nn.x), L = std::max(10.0f, w * 1.35f), no = 1 - 0.55f * z; Color ti = Mescola(Hex(0x202030), WHITE, no);
+            DrawEllipse((int)c.x, (int)c.y, w * 0.42f, w * 0.20f, Hex(0x000000, 90)); Bagliore(su.x, su.y, L * 0.8f, ConAlfa(col, 0.28f));
             switch (n.tipo) {
-            case PINZA: {   // un fiocco: due triangoli
-                Vector2 m = Vector2Add(c, Vector2Scale(nn, h));
-                LineaNeon(a, m, 3, col); LineaNeon(m, b, 3, col); LineaNeon(a, Vector2Add(b, Vector2Scale(nn, h * 2)), 3, col); LineaNeon(b, Vector2Add(a, Vector2Scale(nn, h * 2)), 3, col);
-                break;
-            }
-            case CISTERNA: {
-                Vector2 v1 = Vector2Add(c, Vector2Scale(nn, -h)), v2 = Vector2Add(c, Vector2Scale(u, w * 0.4f)), v3 = Vector2Add(c, Vector2Scale(nn, h)), v4 = Vector2Add(c, Vector2Scale(u, -w * 0.4f));
-                LineaNeon(v1, v2, 3, col); LineaNeon(v2, v3, 3, col); LineaNeon(v3, v4, 3, col); LineaNeon(v4, v1, 3, col);
-                LineaNeon(v1, v3, 2, Mescola(col, WHITE, 0.4f)); LineaNeon(v2, v4, 2, Mescola(col, WHITE, 0.4f));
-                break;
-            }
-            case PUNTA: {
-                Vector2 prev = c;
-                for (int k = 1; k <= 16; k++) { float a2 = k * 0.7f + tempo * 6, r = w * 0.03f * k; Vector2 q{ c.x + std::cos(a2) * r, c.y + std::sin(a2) * r }; LineaNeon(prev, q, 2, col); prev = q; }
-                break;
-            }
+            case PINZA: gRagno.Disegna(su.x, su.y, gRagno.Lato(L * 1.25f), n.salto > 0 ? an + (n.verso >= 0 ? 0.9f : -0.9f) * n.salto : an, std::fmod(tempo * 2.2f + n.corsia * 0.17f, 0.74f), ti); break;
+            case CISTERNA: arcade::Sprite(tNem[CISTERNA], su.x, su.y, L / 224, 14 * std::sin(tempo * 2 + n.corsia), ti); break;
+            case PUNTA: arcade::Sprite(tNem[PUNTA], su.x, su.y, L / 224, tempo * 420, ti); break;
             case PULSAR: {
-                bool pulsa = std::sin(n.t * 5) > 0.6f;
-                Vector2 prev = a;
-                for (int k = 1; k <= 6; k++) { Vector2 q = Vector2Add(Vector2Lerp(a, b, k / 6.0f), Vector2Scale(nn, (k % 2 ? 1 : -1) * h * (pulsa ? 1.2f : 0.5f))); if (k == 6) q = b; LineaNeon(prev, q, 3, pulsa ? WHITE : col); prev = q; }
-                if (pulsa) for (int r = 0; r < 6; r++) { Vector2 a3 = P(n.corsia, r / 6.0f), b3 = P(n.corsia + 1, r / 6.0f); DrawLineEx(a3, b3, 3, ConAlfa(col, 0.5f)); }
-                break;
+                bool pulsa = std::sin(n.t * 5) > 0.6f; float g = pulsa ? 1.22f : 1;
+                if (pulsa) { for (int r = 0; r < 7; r++) { Vector2 p0 = Vector2Lerp(P(n.corsia, r / 7.0f), P(n.corsia + 1, r / 7.0f), Hash01((unsigned)(tempo * 30) + r)), p1 = Vector2Lerp(P(n.corsia, (r + 1) / 7.0f), P(n.corsia + 1, (r + 1) / 7.0f), Hash01((unsigned)(tempo * 30) + r + 1)); LineaNeon(p0, p1, 4, WHITE); } Bagliore(su.x, su.y, L * 1.6f, ConAlfa(col, 0.8f)); }
+                arcade::Sprite(tNem[PULSAR], su.x, su.y, L / 224 * g, 20 * std::sin(tempo * 4), ti); break;
             }
-            default: {
-                for (int k = 0; k < 5; k++) { float a2 = k * TAU / 5 + tempo * 8; Vector2 q{ c.x + std::cos(a2) * w * 0.4f, c.y + std::sin(a2) * w * 0.4f }; LineaNeon(c, q, 3, ColorFromHSV(std::fmod(k * 72 + tempo * 300, 360), 0.7f, 1)); }
-                break;
-            }
+            default: Bagliore(su.x, su.y, L * 1.2f, ConAlfa(ColorFromHSV(std::fmod(tempo * 300, 360), 0.7f, 1), 0.7f)); arcade::Sprite(tNem[FRIZZO], su.x, su.y, L / 224, tempo * 480, ColorFromHSV(std::fmod(tempo * 300, 360), 0.35f, 1)); break;
             }
         }
         // colpi
@@ -442,11 +438,8 @@ public:
             Vector2 inn = Vector2Subtract(Centro(corsia, std::min(1.0f, zEroe + 0.05f)), Centro(corsia, zEroe));
             inn = Vector2Normalize(inn);
             float w = Vector2Distance(a, b);
-            Vector2 out = { -inn.x * w * 0.3f, -inn.y * w * 0.3f };
-            Vector2 k1 = Vector2Add(a, Vector2Scale(out, 0.6f)), k2 = Vector2Add(b, Vector2Scale(out, 0.6f)), tip = Vector2Add(c, Vector2Scale(inn, w * 0.15f));
-            Vector2 back = Vector2Add(c, Vector2Scale(out, 1.4f));
-            LineaNeon(a, k1, 4, ca); LineaNeon(k1, back, 4, ca); LineaNeon(back, k2, 4, ca); LineaNeon(k2, b, 4, ca);
-            LineaNeon(a, tip, 3, ca); LineaNeon(tip, b, 3, ca);
+            Vector2 q{ c.x - inn.x * w * 0.10f, c.y - inn.y * w * 0.10f }; float g = std::atan2(inn.y, inn.x) * RAD2DEG, L = std::max(60.0f, std::min(150.0f, w * 1.0f)); Vector2 co{ q.x - inn.x * L * 0.42f, q.y - inn.y * L * 0.42f };
+            Bagliore(q.x, q.y, L * 0.8f, ConAlfa(ca, 0.35f)); Scarico(co.x, co.y, g + 180, L * (tuffo ? 1.1f : 0.5f), L * 0.20f, tempo); arcade::Sprite(tNave, q.x, q.y, L / 288, g);
             Bagliore(c.x, c.y, w * 0.6f, ConAlfa(ca, 0.35f));
         }
         if (tLampo > 0) DrawRectangle(0, 0, 1920, 1080, ConAlfa(WHITE, tLampo));
@@ -457,9 +450,7 @@ public:
         Scritta("NEMICI " + std::to_string(coda.size() + nem.size()), 1420, 46, 26, Hex(0xff8aa0), 0);
     }
     void DisegnaVita(float x, float y, float s) override {
-        Color ca = ColoreDi(Gen(), "artiglio", Hex(0xffe14a));
-        Vector2 a{ x - 22 * s, y + 8 * s }, b{ x + 22 * s, y + 8 * s }, t{ x, y - 14 * s };
-        DrawLineEx(a, t, 4, ca); DrawLineEx(t, b, 4, ca); DrawLineEx(a, { x, y }, 3, ca); DrawLineEx({ x, y }, b, 3, ca);
+        arcade::Sprite(tNave, x, y, 0.20f * s, -90);
     }
 };
 
