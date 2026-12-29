@@ -2,11 +2,12 @@
 // Gioco originale di Mario Petramale - Elvantis.
 //
 // Brezza, una foca con la sciarpa, vive in un recinto pieno di blocchi di ghiaccio. Spingendo un blocco
-// questo scivola finche' sbatte e schiaccia i Fiocchetti (palle di neve dispettose) che trova sulla strada;
-// se il blocco non puo' muoversi, si rompe. Alcuni blocchi nascondono le uova dei Fiocchetti: rompili
-// prima che si schiudano! Spingendo il muretto di neve del bordo, i Fiocchetti vicini restano storditi.
+// questo scivola finche' sbatte e schiaccia i Draghetti (draghetti di ghiaccio) che trova sulla strada;
+// se il blocco non puo' muoversi, si rompe. Alcuni blocchi nascondono le uova dei Draghetti: rompili
+// prima che si schiudano! Spingendo il muretto di neve del bordo, i Draghetti vicini restano storditi.
 // Mettere in fila i tre CRISTALLI da' un grande bonus e stordisce tutti.
 #include "arcade_sala.h"
+#include "materia.h"
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
@@ -21,7 +22,7 @@ struct Fiocco { Mobile m; int el = 0; float stordito = 0, nascita = 0; bool romp
 struct Scivolo { int tipo; bool uovo; int x, y; float t; int d; int schiacciati = 0; };
 struct Briciola { int x, y; float t; };
 
-const char* NOMI_F[4] = { "Fiocchetto Rosso", "Fiocchetto Verde", "Fiocchetto Arancio", "Fiocchetto Viola" };
+const char* NOMI_F[4] = { "Draghetto Rosso", "Draghetto Verde", "Draghetto Arancio", "Draghetto Viola" };
 const char* COL_F[4] = { "#e83a4a", "#3ab84a", "#ff8a1a", "#9a4ad8" };
 static Color HexS(const std::string& s) { unsigned v = 0; if (s.size() > 1) sscanf(s.c_str() + 1, "%x", &v); return Hex(v); }
 
@@ -30,11 +31,11 @@ public:
     const char* Nome() const override { return "foca"; }
     std::string Titolo() const override { return "Foca Brezza e i Blocchi di Ghiaccio"; }
     std::string NomeEroe() const override { return "Brezza"; }
-    const char* Missione() const override { return "Spingi i blocchi di ghiaccio e schiaccia tutti i Fiocchetti!"; }
+    const char* Missione() const override { return "Spingi i blocchi di ghiaccio e schiaccia tutti i Draghetti!"; }
     std::vector<std::string> Aiuto() const override {
         return { "Frecce, WASD o levetta: Brezza cammina fra i blocchi",
                  "Spazio / A / clic: spingi il blocco davanti (scivola) o rompilo se non puo' muoversi",
-                 "Spingi il muretto del bordo: i Fiocchetti vicini restano storditi (toccali per cacciarli)",
+                 "Spingi il muretto del bordo: i Draghetti vicini restano storditi (toccali per cacciarli)",
                  "Rompi i blocchi con le uova prima che si schiudano. Tre cristalli in fila: grande bonus!" };
     }
     json GeneralePredefinito() const override {
@@ -43,8 +44,8 @@ public:
     }
     json CampiGenerale() const override {
         return json::array({ Cn("colore", "Colore di Brezza"), Cn("sciarpa", "Colore della sciarpa"), N("velocitaEroe", "Velocita' (caselle al secondo)", 2, 12, 0.1, "%.1f"),
-                             N("puntiSchiaccia", "Punti per un Fiocchetto schiacciato (poi raddoppiano)", 0, 5000, 10), N("puntiUovo", "Punti per un uovo rotto", 0, 5000, 10),
-                             N("puntiStordito", "Punti per un Fiocchetto stordito cacciato", 0, 5000, 10), N("puntiCristalli", "Punti per i tre cristalli in fila", 0, 50000, 100),
+                             N("puntiSchiaccia", "Punti per un Draghetto schiacciato (poi raddoppiano)", 0, 5000, 10), N("puntiUovo", "Punti per un uovo rotto", 0, 5000, 10),
+                             N("puntiStordito", "Punti per un Draghetto stordito cacciato", 0, 5000, 10), N("puntiCristalli", "Punti per i tre cristalli in fila", 0, 50000, 100),
                              N("puntiRompi", "Punti per un blocco rotto", 0, 500, 1) });
     }
     json LivelliPredefiniti() const override {
@@ -59,22 +60,22 @@ public:
     }
     json CampiLivello() const override {
         return json::array({ N("pianta", "Pianta del recinto (0 = nuova ogni partita)", 0, 99999, 1), N("uova", "Uova nascoste nei blocchi", 1, 16, 1),
-                             N("attivi", "Fiocchetti in giro insieme", 1, 8, 1), N("rompere", "Quanto spesso i Fiocchetti rompono il ghiaccio (0..1)", 0, 1, 0.05, "%.2f"),
+                             N("attivi", "Draghetti in giro insieme", 1, 8, 1), N("rompere", "Quanto spesso i Draghetti rompono il ghiaccio (0..1)", 0, 1, 0.05, "%.2f"),
                              Cn("pavimento", "Colore del pavimento"), Cn("muro", "Colore del muretto di neve") });
     }
     void AltreCategorie(json& schema, json& pred) const override {
-        schema.push_back(Categoria("fiocchetti", "Fiocchetti", true,
-                                   "Le palle di neve dispettose che nascono dalle uova: nome, colore del berretto, velocita' e furbizia. Nascono a turno nell'ordine della lista.",
+        schema.push_back(Categoria("fiocchetti", "Draghetti", true,
+                                   "I draghetti di ghiaccio che nascono dalle uova: nome, colore delle squame, velocita' e furbizia. Nascono a turno nell'ordine della lista.",
                                    json::array({ Tx("nome", "Nome"), Gr(), Cn("colore", "Colore del berretto"), N("velocita", "Velocita' (% di Brezza)", 30, 200, 5),
                                                  N("furbizia", "Furbizia (0..1)", 0, 1, 0.05, "%.2f") }),
-                                   1, 8, "Fiocchetto"));
+                                   1, 8, "Draghetto"));
         json s = json::array();
         for (int k = 0; k < 4; k++) s.push_back({ { "nome", NOMI_F[k] }, { "colore", COL_F[k] }, { "velocita", 78 + k * 4 }, { "furbizia", 0.55 + k * 0.08 } });
         pred["fiocchetti"] = s;
     }
     std::vector<std::pair<std::string, std::string>> NomiSuoni() const override {
-        return { { "fo_spinta", "Blocco che scivola" }, { "fo_rompe", "Blocco rotto" }, { "fo_schiaccia", "Fiocchetto schiacciato" }, { "fo_uovo", "Uovo rotto" },
-                 { "fo_nasce", "Fiocchetto che nasce" }, { "fo_muro", "Muretto scosso" }, { "fo_cristalli", "Tre cristalli in fila" } };
+        return { { "fo_spinta", "Blocco che scivola" }, { "fo_rompe", "Blocco rotto" }, { "fo_schiaccia", "Draghetto schiacciato" }, { "fo_uovo", "Uovo rotto" },
+                 { "fo_nasce", "Draghetto che nasce" }, { "fo_muro", "Muretto scosso" }, { "fo_cristalli", "Tre cristalli in fila" } };
     }
     void CreaSuoni() override {
         CreaSuono("fo_spinta", 0.35f, [](float t) { static float y = 0; y += (Rumore() - y) * 0.06f; return 0.4f * y * Inviluppo(t, 0, 0.35f, 1.2f) + 0.1f * Onda(0, (1400 - 900 * t) * t) * Inviluppo(t, 0, 0.25f, 2); });
@@ -113,53 +114,24 @@ public:
     bool cristalliFatti = false;
     float cella = 60;
     Vector2 orig{ 0, 0 };
-    Texture2D tGhiaccio{}, tCristallo{}, tFoca[2]{}, tSpinge{}, tFocaKO{}, tFio[4][2]{}, tUovo{};
+    Moviola corre, ferma, spinge, colpita, festa, drago[4], dragoKO[4];
+    Texture2D tGhiaccio{}, tCristallo{}, tUovo{};
     std::string firma;
 
     // ---------------- grafica ----------------
-    static void DipingiFoca(K& c, const std::string& col, const std::string& sciarpa, int fo, int posa) {
-        // di profilo verso destra; posa 0 cammina, 1 spinge, 2 colpita
-        float z = fo ? 6.0f : -6.0f;
-        Ovale(c, 128, 236, 84, 12, "rgba(0,0,0,0.3)", 0, false);
-        // coda
-        Poli(c, { 46, 210, 14, 190 + z, 22, 236, 50, 228 }, sh(col, -0.15f));
-        // corpo a goccia
-        c.beginPath(); c.moveTo(40, 220); c.quadraticCurveTo(50, 120, 140, 96); c.quadraticCurveTo(200, 88, 204, 150); c.quadraticCurveTo(206, 226, 140, 232); c.quadraticCurveTo(80, 236, 40, 220); c.closePath();
-        c.fillStyle(lg(60, 100, 160, 236, { sh(col, 0.25f), col, sh(col, -0.2f) })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(LW); c.stroke();
-        Ovale(c, 150, 190, 44, 34, sh(col, 0.4f), 0, false);   // pancia chiara
-        for (int i = 0; i < 6; i++) Tondo(c, 70.0f + (i * 37 % 80), 150.0f + (i * 23 % 50), 4, sh(col, -0.25f), false);   // macchioline
-        // pinna
-        if (posa == 1) Ovale(c, 214, 170, 30, 12, sh(col, -0.1f), -0.2f);
-        else Ovale(c, 150, 214 + z * 0.5f, 26, 11, sh(col, -0.1f), 0.5f);
-        // sciarpa
-        Rett(c, 128, 120, 74, 22, 10, sciarpa);
-        Poli(c, { 136, 136, 120, 176 + z, 140, 180 + z, 150, 140 }, sh(sciarpa, -0.1f));
-        // testa
-        Tondo(c, 180, 96, 46, col);
-        Ovale(c, 212, 110, 22, 16, sh(col, 0.4f));
-        Ovale(c, 226, 100, 9, 7, "#2a1a1a");
-        for (int s = -1; s <= 1; s += 2) Linea(c, 214, 114, 244, 108.0f + s * 10, 2, OL);
-        if (posa == 2) { Linea(c, 168, 78, 184, 94, 5, OL); Linea(c, 184, 78, 168, 94, 5, OL); }
-        else Occhi(c, 184, 84, 0, 15, 0.7f, 0, "#2a2a3a");
-        Lucido(c, 160, 70, 14, 8);
-    }
-    static void DipingiFiocco(K& c, const std::string& cap, int fo) {
-        float z = fo ? 5.0f : -5.0f;
-        Ovale(c, 128, 236, 64, 12, "rgba(0,0,0,0.3)", 0, false);
-        Ovale(c, 98 - z, 228, 22, 12, "#3a4a6a"); Ovale(c, 158 + z, 228, 22, 12, "#3a4a6a");
-        // braccini di rametto
-        Linea(c, 60, 150, 22, 120 + z * 2, 6, "#6a4020"); Linea(c, 34, 128 + z, 26, 108 + z, 5, "#6a4020");
-        Linea(c, 196, 150, 234, 120 - z * 2, 6, "#6a4020"); Linea(c, 222, 128 - z, 232, 108 - z, 5, "#6a4020");
-        Tondo(c, 128, 160, 72, "#f4f8ff");
-        c.beginPath(); c.arc(128, 160, 72, 0, TAU); c.fillStyle(rg(100, 130, 10, 80, { "rgba(255,255,255,0)", "rgba(150,180,230,0.45)" })); c.fill();
-        // berretto di lana col pompon
-        c.beginPath(); c.moveTo(62, 124); c.quadraticCurveTo(128, 20, 194, 124); c.closePath(); c.fillStyle(lg(0, 40, 0, 124, { sh(cap, 0.25f), cap, sh(cap, -0.2f) })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(LW); c.stroke();
-        Rett(c, 58, 112, 140, 22, 10, sh(cap, 0.35f));
-        Tondo(c, 128, 46, 18, "#ffffff");
-        Occhi(c, 128, 156, 24, 14, z > 0 ? 0.5f : -0.5f, 0.2f, "#1a1a1a");
-        Sopracciglia(c, 128, 136, 24, 20, 0.55f, OL);
-        Poli(c, { 128, 174, 160, 182, 128, 190 }, "#ff8a1a");   // naso a carota
-        Bocca(c, 120, 204, 26, 4);
+    // un cubo di ghiaccio visto un poco dall'alto: la faccia di sopra smussata, quella davanti piu' scura, la luce che passa dentro
+    static Texture2D Cubo(Color t, bool gemma) {
+        const int N = 192; std::vector<Color> o(N * N, Color{ 0, 0, 0, 0 }); const Color* g = materia::Punti(materia::GHIACCIO); const float m = 5, r = 16, alta = 40;
+        auto Bordo = [&](float x, float y, float y0, float y1) { float qx = std::max(std::fabs(x - N / 2.0f) - (N / 2.0f - m - r), 0.0f), cy = (y0 + y1) / 2, qy = std::max(std::fabs(y - cy) - ((y1 - y0) / 2 - r), 0.0f); return r - std::sqrt(qx * qx + qy * qy); };
+        for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) {
+            float d = Bordo(x + 0.5f, y + 0.5f, m, N - m), su = Bordo(x + 0.5f, y + 0.5f, m, N - m - alta); if (d <= 0) continue;
+            float k = g[((y * 5 / 4 + 90) & 511) * 512 + ((x * 5 / 4 + 40) & 511)].g / 255.0f, l, bi = 0;
+            if (su > 0) { float e = std::max(0.0f, 1 - su / 11), dx = (x - N / 2.0f) / N, dy = (y - (N - alta) / 2.0f) / N; l = 0.72f + 0.55f * k * k + 0.16f * (-dx - dy); bi = 0.55f * e * std::max(0.0f, 0.5f - (dx + dy) * 1.2f) + 0.10f; l -= 0.22f * e * std::max(0.0f, dx + dy); }
+            else { float v = (y - (N - m - alta)) / alta; l = 0.60f + 0.34f * k - 0.26f * v; bi = 0.10f * (1 - v); }
+            if (gemma) { float a = std::atan2(y - N * 0.42f, x - N / 2.0f), q = std::fabs(std::sin(a * 4 + 0.4f)), rr = std::sqrt((x - N / 2.0f) * (x - N / 2.0f) + (y - N * 0.42f) * (y - N * 0.42f)) / N; if (su > 0) { l *= 0.72f + 0.5f * q; bi += std::max(0.0f, 0.30f - rr) * 1.6f; } }
+            auto Z = [&](float c) { return (unsigned char)(255 * std::max(0.0f, std::min(1.0f, c / 255.0f * l * 1.05f + bi))); }; o[y * N + x] = { Z(t.r), Z(t.g), Z(t.b), (unsigned char)(255 * std::min(1.0f, d)) };
+        }
+        Image im{ o.data(), N, N, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 }; Texture2D q = LoadTextureFromImage(im); GenTextureMipmaps(&q); SetTextureFilter(q, TEXTURE_FILTER_TRILINEAR); return q;
     }
     void PreparaGrafica() override {
         std::string col = Esa(ColoreDi(Gen(), "colore", Hex(0xc8d4e0))), sc = Esa(ColoreDi(Gen(), "sciarpa", Hex(0xe8342a)));
@@ -167,27 +139,9 @@ public:
         for (int k = 0; k < 4; k++) f += Esa(ColoreDi(Elem("fiocchetti", k), "colore", HexS(COL_F[k])));
         if (f == firma && tUovo.id) return;
         firma = f;
-        for (int fo = 0; fo < 2; fo++) { Libera(tFoca[fo]); tFoca[fo] = Dipinto(256, 256, [&](K& c) { DipingiFoca(c, col, sc, fo, 0); }); }
-        Libera(tSpinge); tSpinge = Dipinto(256, 256, [&](K& c) { DipingiFoca(c, col, sc, 0, 1); });
-        Libera(tFocaKO); tFocaKO = Dipinto(256, 256, [&](K& c) { DipingiFoca(c, col, sc, 0, 2); });
-        for (int k = 0; k < 4; k++) {
-            std::string cap = Esa(ColoreDi(Elem("fiocchetti", k), "colore", HexS(COL_F[k])));
-            for (int fo = 0; fo < 2; fo++) { Libera(tFio[k][fo]); tFio[k][fo] = Dipinto(256, 256, [&](K& c) { DipingiFiocco(c, cap, fo); }); }
-        }
-        Libera(tGhiaccio); tGhiaccio = Dipinto(128, 128, [](K& c) {
-            c.beginPath(); c.moveTo(10, 4); c.lineTo(118, 4); c.quadraticCurveTo(124, 4, 124, 10); c.lineTo(124, 118); c.quadraticCurveTo(124, 124, 118, 124); c.lineTo(10, 124); c.quadraticCurveTo(4, 124, 4, 118); c.lineTo(4, 10); c.quadraticCurveTo(4, 4, 10, 4); c.closePath();
-            c.fillStyle(lg(0, 0, 128, 128, { "#e8fbff", "#9fe0f8", "#5ab8e8", "#3a8ad0" })); c.fill(); c.strokeStyle(V("#1a4a7a")); c.lineWidth(5); c.stroke();
-            Poli(c, { 14, 14, 114, 14, 98, 30, 30, 30 }, "rgba(255,255,255,0.55)", false);
-            Poli(c, { 14, 14, 30, 30, 30, 98, 14, 114 }, "rgba(255,255,255,0.35)", false);
-            Poli(c, { 114, 114, 98, 98, 98, 30, 114, 14 }, "rgba(20,60,120,0.25)", false);
-            Linea(c, 40, 60, 70, 76, 2, "rgba(255,255,255,0.7)"); Linea(c, 70, 76, 84, 100, 2, "rgba(255,255,255,0.7)"); Linea(c, 70, 76, 96, 66, 2, "rgba(255,255,255,0.6)");
-            Lucido(c, 40, 40, 16, 6, -0.7f, 0.7f); });
-        Libera(tCristallo); tCristallo = Dipinto(128, 128, [](K& c) {
-            c.beginPath(); c.moveTo(10, 4); c.lineTo(118, 4); c.lineTo(124, 10); c.lineTo(124, 118); c.lineTo(118, 124); c.lineTo(10, 124); c.lineTo(4, 118); c.lineTo(4, 10); c.closePath();
-            c.fillStyle(lg(0, 0, 128, 128, { "#fff0ff", "#ff9ad8", "#b84ae8", "#6a2ac8" })); c.fill(); c.strokeStyle(V("#3a1a6a")); c.lineWidth(5); c.stroke();
-            Poli(c, { 64, 18, 106, 64, 64, 110, 22, 64 }, "rgba(255,255,255,0.4)");
-            Poli(c, { 64, 18, 106, 64, 64, 64 }, "rgba(255,255,255,0.5)", false);
-            Alone(c, 50, 44, 24, "#ffffff", 0.7f); });
+        { Color a = HexS(col), b = HexS(sc); corre.Bestia(B_FOCA, a, b, 1); ferma.Bestia(B_FOCA, a, b, 0); spinge.Bestia(B_FOCA, a, b, 6, 6); colpita.Bestia(B_FOCA, a, b, 8); festa.Bestia(B_FOCA, a, b, 4); }
+        for (int k = 0; k < 4; k++) { Color a = ColoreDi(Elem("fiocchetti", k), "colore", HexS(COL_F[k])); drago[k].Bestia(B_DRAGO, a, Hex(0xd8f4ff), 1); dragoKO[k].Bestia(B_DRAGO, a, Hex(0xd8f4ff), 8, 6); }
+        Libera(tGhiaccio); tGhiaccio = Cubo(Hex(0x86cdf0), false); Libera(tCristallo); tCristallo = Cubo(Hex(0xe07ad8), true);
         Libera(tUovo); tUovo = Dipinto(128, 128, [](K& c) { Ovale(c, 64, 68, 34, 44, "#fff8e8"); Tondo(c, 50, 56, 6, "#9ad8ff", false); Tondo(c, 76, 80, 8, "#9ad8ff", false); Tondo(c, 66, 40, 5, "#9ad8ff", false); Lucido(c, 50, 44, 10, 16); });
     }
 
@@ -247,7 +201,7 @@ public:
         eroe = Mobile{}; eroe.x = L / 2; eroe.y = A / 2; eroe.d = -1; vista = 1;
         scivoli.clear();
         for (auto& t : tMuro) t = 0;
-        // i Fiocchetti in giro tornano nelle uova? no: si spostano lontano da Brezza
+        // i Draghetti in giro tornano nelle uova? no: si spostano lontano da Brezza
         for (auto& f : fio) {
             f.m.t = 0; f.m.d = -1; f.stordito = 0;
             if (std::abs(f.m.x - eroe.x) + std::abs(f.m.y - eroe.y) < 5) {
@@ -258,7 +212,7 @@ public:
     }
     int UovaRimaste() const { int n = 0; for (auto u : uova) n += u; return n; }
     void Schiudi() {
-        // fa nascere un Fiocchetto da un uovo (il blocco sparisce)
+        // fa nascere un Draghetto da un uovo (il blocco sparisce)
         int scelto = -1, meglio = -1;
         for (int i = 0; i < L * A; i++) {
             if (!uova[i]) continue;
@@ -320,7 +274,7 @@ public:
                 if (s.t < 1) break;
                 s.x = nx; s.y = ny; s.t -= 1;
             }
-            // schiaccia i Fiocchetti che tocca
+            // schiaccia i Draghetti che tocca
             Vector2 qb = PosS(s);
             for (auto& f : fio) {
                 if (f.m.x < -50) continue;
@@ -347,7 +301,7 @@ public:
             tNascita -= dt;
             if (tNascita <= 0) { Schiudi(); tNascita = fio.size() < 1 ? 0.6f : 1.6f; }
         }
-        // Fiocchetti
+        // Draghetti
         int ex = eroe.x + (eroe.d >= 0 && eroe.t > 0.5f ? DX[eroe.d] : 0), ey = eroe.y + (eroe.d >= 0 && eroe.t > 0.5f ? DY[eroe.d] : 0);
         float rompere = NumDi(Liv(), "rompere", 0.3f) * (1 + tLiv / 90.0f);
         for (auto& f : fio) {
@@ -458,7 +412,7 @@ public:
             for (int i = 0; i < L * A; i++) if (d[i] >= 0) peri[i] = std::min(peri[i], d[i]);
         }
         auto Passa = [&](int x, int y) { return Vuota(x, y) && peri[Idx(x, y)] > 1; };
-        // 1) un colpo pronto da qui: blocco davanti e Fiocchetto sulla stessa linea oltre il blocco
+        // 1) un colpo pronto da qui: blocco davanti e Draghetto sulla stessa linea oltre il blocco
         for (int d = 0; d < 4; d++) {
             int bx = ex + DX[d], by = ey + DY[d];
             if (Cella(bx, by) == VUOTO || Cella(bx, by) == 255) continue;
@@ -466,11 +420,11 @@ public:
             for (int k = 0; k < 12 && Dentro(x, y) && campo[Idx(x, y)] == VUOTO; k++, x += DX[d], y += DY[d])
                 for (auto& f : fio) if (f.nascita <= 0 && f.m.Cx() == x && f.m.Cy() == y) { p.x = (float)DX[d]; p.y = (float)DY[d]; p.fuoco = p.fuocoP = true; return p; }
         }
-        // 2) un Fiocchetto stordito vicino: vai a prenderlo
+        // 2) un Draghetto stordito vicino: vai a prenderlo
         auto dist = gg.Distanze(ex, ey, Passa);
         int best = -1, bv = 1 << 30, dirColpo = -1;
         for (auto& f : fio) if (f.stordito > 1.0f) { int v = dist[Idx(f.m.Cx(), f.m.Cy())]; if (v >= 0 && v < bv) { bv = v; best = Idx(f.m.Cx(), f.m.Cy()); } }
-        // 3) posizioni da cui spingere un blocco verso un Fiocchetto
+        // 3) posizioni da cui spingere un blocco verso un Draghetto
         if (best < 0)
             for (auto& f : fio) {
                 if (f.nascita > 0) continue;
@@ -500,13 +454,15 @@ public:
         if (best >= 0) dir = VersoCasella(gg, ex, ey, best % L, best / L, Passa);
         if (dir < 0 || peri[Idx(ex, ey)] <= 2) {
             int m = -1; for (int k = 0; k < 4; k++) { int nx = ex + DX[k], ny = ey + DY[k]; if (!Vuota(nx, ny)) continue; int v = peri[Idx(nx, ny)]; if (v > m) { m = v; dir = k; } }
-            // in trappola: spingi o rompi il blocco verso il Fiocchetto vicino
+            // in trappola: spingi o rompi il blocco verso il Draghetto vicino
             if (m <= 1) for (int k = 0; k < 4; k++) { if (Cella(ex + DX[k], ey + DY[k]) == GHIACCIO) { p.x = (float)DX[k]; p.y = (float)DY[k]; p.fuoco = p.fuocoP = true; return p; } }
         }
         if (dir >= 0) { p.x = (float)DX[dir]; p.y = (float)DY[dir]; }
         return p;
     }
 
+    int LuogoSala() const override { return amb::GHIACCIO; }
+    float VeloSala() const override { return 0.25f; }
     // ---------------- disegno ----------------
     void Scena() override {
         PreparaGrafica();
@@ -520,23 +476,25 @@ public:
         // muretto di neve (si scuote)
         float sx[4] = { 0, 0, 0, 0 };
         for (int k = 0; k < 4; k++) sx[k] = tMuro[k] > 0 ? std::sin(tempo * 80) * 6 * tMuro[k] * 2 : 0;
-        float b = cella * 0.45f;
-        DrawRectangleRounded({ orig.x - b, orig.y - b, L * cella + 2 * b, A * cella + 2 * b }, 0.04f, 8, muro);
-        DrawRectangleRec({ orig.x - b + sx[2], orig.y, b * 0.4f, A * cella }, Lerp(muro, Hex(0x9ad8ff), 0.4f));
-        DrawRectangleRec({ orig.x + L * cella + b * 0.6f + sx[0], orig.y, b * 0.4f, A * cella }, Lerp(muro, Hex(0x9ad8ff), 0.4f));
-        DrawRectangleRec({ orig.x, orig.y - b + sx[3], L * cella, b * 0.4f }, Lerp(muro, Hex(0x9ad8ff), 0.4f));
-        DrawRectangleRec({ orig.x, orig.y + A * cella + b * 0.6f + sx[1], L * cella, b * 0.4f }, Lerp(muro, Hex(0x9ad8ff), 0.4f));
-        DrawRectangleGradientV((int)orig.x, (int)orig.y, (int)(L * cella), (int)(A * cella), Lerp(pav, WHITE, 0.15f), Lerp(pav, BLACK, 0.2f));
-        for (int y = 0; y < A; y++) for (int x = 0; x < L; x++) if ((x + y) % 2) DrawRectangleV({ orig.x + x * cella, orig.y + y * cella }, { cella, cella }, Hex(0xffffff, 10));
+        float b = cella * 0.45f, lx = L * cella, ly = A * cella; Color gh = Lerp(pav, WHITE, 0.30f);
+        materia::Ombra({ orig.x - b, orig.y - b, lx + 2 * b, ly + 2 * b + 16 }, 0.5f, 40);
+        materia::Lastra(materia::GHIACCIO, { orig.x, orig.y, lx, ly }, gh, { 0, 0 }, 1.5f, 0);
+        materia::Ombra({ orig.x, orig.y - 2, lx, 2 }, 0.45f, 22);
+        materia::Lastra(materia::GHIACCIO, { orig.x - b + sx[2], orig.y - b, b, ly + 2 * b }, muro, { 70, 30 }, 0.8f, 9);
+        materia::Lastra(materia::GHIACCIO, { orig.x + lx + sx[0], orig.y - b, b, ly + 2 * b }, muro, { 10, 90 }, 0.8f, 9);
+        materia::Lastra(materia::GHIACCIO, { orig.x - b, orig.y - b + sx[3], lx + 2 * b, b }, muro, { 0, 0 }, 0.8f, 9);
+        materia::Lastra(materia::GHIACCIO, { orig.x - b, orig.y + ly + sx[1], lx + 2 * b, b + 14 }, muro, { 40, 60 }, 0.8f, 9, 0.25f);
+        materia::Ciglio(materia::NEVE, orig.x - b, orig.x + lx + b, orig.y - b + sx[3] + 4, 0, WHITE, 26);
+        materia::Ciglio(materia::NEVE, orig.x - b, orig.x + lx + b, orig.y + ly + sx[1] + 3, 330, WHITE, 22);
         // blocchi
-        float s = cella / 128.0f;
+        float s = cella / 192.0f * 1.06f;
         for (int y = 0; y < A; y++)
             for (int x = 0; x < L; x++) {
                 unsigned char c = campo[Idx(x, y)];
                 if (c == VUOTO) continue;
                 Vector2 q = Centro((float)x, (float)y);
                 arcade::Sprite(c == CRISTALLO ? tCristallo : tGhiaccio, q.x, q.y, s);
-                if (uova[Idx(x, y)] && tMostraUova > 0 && ((int)(tempo * 6)) % 2) arcade::Sprite(tUovo, q.x, q.y, s * 0.8f);
+                if (uova[Idx(x, y)] && tMostraUova > 0 && ((int)(tempo * 6)) % 2) cose::Disegna(cose::UOVO, q, cella * 0.7f);
                 if (c == CRISTALLO && cristalliFatti) Bagliore(q.x, q.y, cella * 0.8f, Hex(0xff9ad8, (unsigned char)(120 + 80 * std::sin(tempo * 8))));
             }
         for (auto& sc : scivoli) { Vector2 q = PosS(sc); arcade::Sprite(sc.tipo == CRISTALLO ? tCristallo : tGhiaccio, q.x, q.y, s); }
@@ -545,16 +503,15 @@ public:
             float k = br.t / 0.5f;
             for (int i = 0; i < 6; i++) { float a = i * 1.05f; DrawRectanglePro({ q.x + std::cos(a) * (1 - k) * cella * 0.5f, q.y + std::sin(a) * (1 - k) * cella * 0.5f, cella * 0.25f * k, cella * 0.25f * k }, { 0, 0 }, a * 57, Hex(0xbfe8ff, (unsigned char)(255 * k))); }
         }
-        // Fiocchetti
+        // Draghetti
         for (size_t i = 0; i < fio.size(); i++) {
             const Fiocco& f = fio[i];
             Vector2 q = PosM(f.m);
-            int fo = ((int)(tempo * 7) + (int)i) % 2;
             float sc = cella / 256.0f * 1.45f;
             if (f.nascita > 0) sc *= 1 - f.nascita * 0.7f;
             Color t = f.stordito > 0 ? Hex(0xa8c8ff) : WHITE;
             if (!DisegnaGrafica(Elem("fiocchetti", f.el), q, cella * 1.1f, f.stordito > 0 ? "colpito" : "corsa|fermo", tempo, f.vista == 2))
-                arcade::Sprite(tFio[f.el % 4][f.stordito > 0 ? 0 : fo], q.x, q.y - cella * 0.12f, sc, f.stordito > 0 ? std::sin(tempo * 10) * 10 : 0, t, f.vista == 2);
+                arcade::Sprite(f.stordito > 0 ? dragoKO[f.el % 4].A(tempo, 8) : drago[f.el % 4].A(tempo + i * 0.17f, 13), q.x, q.y - cella * 0.12f, sc, 0, t, f.vista == 2);
             if (f.stordito > 0) for (int k = 0; k < 3; k++) { float a = tempo * 5 + k * 2.1f; DrawCircleV({ q.x + std::cos(a) * cella * 0.4f, q.y - cella * 0.55f + std::sin(a) * 6 }, cella * 0.08f, Hex(0xffe14a)); }
         }
         // Brezza
@@ -562,7 +519,7 @@ public:
         float sc = cella / 256.0f * 1.55f;
         const char* an = InMorte() ? "colpito" : InFesta() ? "festa" : tSpinta > 0 ? "attacco" : eroe.d >= 0 ? "corsa" : "fermo";
         if (!EroeProprio(pe, cella * 1.1f, an, sinistra)) {
-            Texture2D t = InMorte() ? tFocaKO : tSpinta > 0 ? tSpinge : tFoca[eroe.d >= 0 ? ((int)(tempo * 9)) % 2 : 0];
+            Texture2D t = InMorte() ? colpita.A(tempo, 9) : InFesta() ? festa.A(tempo, 11) : tSpinta > 0 ? spinge.A(tempo, 14) : eroe.d >= 0 ? corre.A(tempo, 13) : ferma.A(tempo, 6);
             float salto = InFesta() ? std::fabs(std::sin(tempo * 10)) * cella * 0.3f : 0;
             arcade::Sprite(t, pe.x, pe.y - cella * 0.12f - salto, sc, 0, WHITE, sinistra);
         }
@@ -570,9 +527,9 @@ public:
     static Color Lerp(Color a, Color b, float k) { return { (unsigned char)(a.r + (b.r - a.r) * k), (unsigned char)(a.g + (b.g - a.g) * k), (unsigned char)(a.b + (b.b - a.b) * k), 255 }; }
     void HudExtra() override {
         Scritta("UOVA " + std::to_string(UovaRimaste()), 1300, 24, 26, Hex(0xfff0c0), -1);
-        Scritta("FIOCCHETTI " + std::to_string(fio.size()), 1300, 62, 26, Hex(0x9ad8ff), -1);
+        Scritta("DRAGHETTI " + std::to_string(fio.size()), 1300, 62, 26, Hex(0x9ad8ff), -1);
     }
-    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(tFoca[0], x, y - 4, 0.22f * s); }
+    void DisegnaVita(float x, float y, float s) override { arcade::Sprite(ferma.A(0), x, y - 4, 0.22f * s); }
 };
 
 }  // namespace

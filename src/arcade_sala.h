@@ -73,7 +73,7 @@ void DipingiPersona(K& c, const Persona& p, int anim, float f);
 
 // Le bestie e i mostri in 3D dei giochi della Sala (gli stessi della libreria "Personaggi realistici").
 enum Specie { B_ORSO, B_CANE, B_TOPO, B_GATTO, B_LUPO, B_CINGHIALE, B_PANTERA, B_CORVO, B_RAGNO, B_SERPENTE, B_RANA, B_ROSPO, B_PIPISTRELLO,
-              B_SCARABEO, B_RICCIO, B_GOBLIN, B_SPETTRO, B_DRAGO, B_VOLPE, SPECIE };
+              B_SCARABEO, B_RICCIO, B_GOBLIN, B_SPETTRO, B_DRAGO, B_VOLPE, B_FOCA, SPECIE };
 // anim come per le persone (0 fermo, 1 corsa o volo, 2 salto, 3 colpito, 4 festa, 6 attacco) e in piu' 8 stordito, 9 ruggito, 10 spavento.
 // Riempie la tela di lato 'lato' con i piedi in basso (chi vola sta al centro). f = fase 0..1.
 void DipingiBestia(K& c, int specie, Color a, Color b, int anim, float f, float lato = 256);

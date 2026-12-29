@@ -29,7 +29,7 @@ SALA_INFO("zappetta", "Zappetta e il Sottosuolo Gommoso", "Labirinto: scava le g
 
 SALA_GIOCO(CreaFoca)
 SALA_INFO("foca", "Foca Brezza e i Blocchi di Ghiaccio", "Labirinto: spingi il ghiaccio",
-          "Una foca con la sciarpa spinge i blocchi di ghiaccio per schiacciare i Fiocchetti. Uova nascoste nei blocchi, muretto da scuotere, tre cristalli da mettere in fila.", 1, CreaFoca)
+          "Una foca con la sciarpa spinge i blocchi di ghiaccio per schiacciare i draghetti di ghiaccio. Uova nascoste nei blocchi, muretto da scuotere, tre cristalli da mettere in fila.", 1, CreaFoca)
 
 SALA_GIOCO(CreaSepolcro)
 SALA_INFO("sepolcro", "Il Sepolcro di Sabbiadoro", "Labirinto: la tomba a scorrimento",

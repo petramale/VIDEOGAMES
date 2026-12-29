@@ -518,7 +518,8 @@ public:
                 Vector2 q = Schermo({ x + 0.5f, y + 0.5f });
                 if (g.At(x, y) == PORTA) arcade::Sprite(tPorta, q.x, q.y, cella / 128.0f);
                 unsigned char o = cose[Idx(x, y)];
-                if (o) arcade::Sprite(tCose[o], q.x, q.y + (o == BOTOLA ? 0 : std::sin(tempo * 4 + x) * 3), cella / 128.0f * (o == BOTOLA ? 1.0f : 0.8f));
+                if (o && o != BOTOLA) { static const int cosa[6] = { 0, ::cose::COSCIOTTO, ::cose::CHIAVE, ::cose::AMPOLLA_BLU, ::cose::SCRIGNO, 0 }; DrawEllipse((int)q.x, (int)(q.y + cella * 0.34f), cella * 0.28f, cella * 0.08f, Hex(0x000000, 90)); if (o == CHIAVE || o == POZIONE) Bagliore(q.x, q.y, cella * 0.6f, o == CHIAVE ? Hex(0xffe08a, 90) : Hex(0x7a9aff, 90)); ::cose::Disegna(cosa[o], { q.x, q.y + std::sin(tempo * 4 + x) * 3 }, cella * 0.78f); }
+                else if (o) arcade::Sprite(tCose[o], q.x, q.y + (o == BOTOLA ? 0 : std::sin(tempo * 4 + x) * 3), cella / 128.0f * (o == BOTOLA ? 1.0f : 0.8f));
             }
         for (auto& cv : covi) { Vector2 q = Schermo({ cv.x + 0.5f, cv.y + 0.5f }); arcade::Sprite(tCovo[cv.tipo], q.x, q.y, cella / 128.0f * 1.05f); }
         for (size_t i = 0; i < mostri.size(); i++) {

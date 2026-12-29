@@ -677,6 +677,7 @@ static std::unique_ptr<bestie::Vivo> CreaSpecie(int sp, Color a, Color b, float 
     case B_RICCIO: return CreaRiccio(a, S);
     case B_GOBLIN: return CreaGoblin(a, b, S);
     case B_SPETTRO: return CreaSpettro(a, S);
+    case B_FOCA: return CreaFoca(a, b, S);
     case B_VOLPE: return CreaVolpe(a, S);
     case B_DRAGO: { ColoriDrago d; d.dorso = a; d.fianco = Mischia(a, Color{ 240, 210, 120, 255 }, 0.3f); d.pancia = Mischia(b, WHITE, 0.4f); d.macchie = scuro; d.vela = b; return CreaDrago(d, S, 0); }
     default: return CreaAnimale(std::max(0, std::min((int)ANIMALI - 1, sp)), a, b, S);      // ORSO .. PANTERA nello stesso ordine

@@ -233,6 +233,60 @@ private:
     std::shared_ptr<Modello> M;
 };
 template <class C> std::unique_ptr<Vivo> Fa(const std::string& n, float s, const std::function<void(Modello&)>& f) { return std::unique_ptr<Vivo>(new C(Condiviso(n, f), s)); }
+
+// =====================================================================================================
+// LA FOCA: pelo raso e bagnato a macchie, pinne, baffi, occhioni scuri e una sciarpa di lana. Avanza a balzi sulla pancia.
+// =====================================================================================================
+namespace fo { enum { COR, DIE, COD, PET, COL, TES, MAN, PAL, PD, PD2, PS, PS2, TOT }; }
+void ModellaFoca(Modello& M, Color ma, Color sci) {
+    using namespace fo; M.ossa.assign(TOT, { -1, { 0, 0, 0 } }); auto O = [&](int i, int p, float x, float y, float z = 0) { M.ossa[i] = { p, { x, y, z } }; };
+    O(COR, -1, 0, 0.17f); O(DIE, COR, -0.18f, 0.14f); O(COD, DIE, -0.40f, 0.075f); O(PET, COR, 0.12f, 0.20f); O(COL, PET, 0.20f, 0.33f); O(TES, COL, 0.235f, 0.46f); O(MAN, TES, 0.27f, 0.445f); O(PAL, TES, 0.30f, 0.51f);
+    for (int l = 0; l < 2; l++) { float z = l ? -1.0f : 1.0f; O(l ? PS : PD, PET, 0.13f, 0.13f, 0.125f * z); O(l ? PS2 : PD2, l ? PS : PD, 0.17f, 0.045f, 0.20f * z); }
+    const Color scuro = Mescola(ma, { 40, 44, 54, 255 }, 0.62f), chiaro = Mescola(ma, { 250, 246, 236, 255 }, 0.62f);
+    auto dip = [=](Vector3 q, Vector3 n, Color) {
+        float r = Rumore(q), mc = std::sin(q.x * 31 + 2.2f * std::sin(q.z * 27 + q.y * 9)) * std::sin(q.y * 33 + 2 * std::sin(q.x * 21) + q.z * 24);
+        Color c = Mescola(ma, scuro, Lim(n.y * 0.45f + 0.05f + r * 0.05f, 0, 0.42f)); c = Mescola(c, scuro, Lim((mc - 0.52f) * 5, 0, 0.75f) * Lim(n.y + 0.55f, 0, 1)); c = Mescola(c, chiaro, Lim((-n.y - 0.10f) * 1.6f, 0, 0.9f));
+        if (q.x > 0.20f && q.y > 0.40f) c = Mescola(c, chiaro, Lim((0.475f - q.y) * 24, 0, 0.7f)); return c;
+    };
+    Pelle& p = M.Nuova(scu::PELO, 0.0130f, 0.42f, 0.9f);
+    p.Uovo(COR, { -0.02f, 0.165f, 0 }, { 0.250f, 0.160f, 0.168f }, ma, 0.10f, { 0, 0, 5 }); p.Uovo(PET, { 0.13f, 0.215f, 0 }, { 0.140f, 0.170f, 0.150f }, ma, 0.10f, { 0, 0, -12 });
+    p.Arto(DIE, { -0.18f, 0.135f, 0 }, { -0.42f, 0.065f, 0 }, 0.118f, 0.042f, ma, 0.08f); p.Arto(COL, { 0.165f, 0.29f, 0 }, { 0.235f, 0.45f, 0 }, 0.122f, 0.096f, ma, 0.08f);
+    p.Uovo(TES, { 0.250f, 0.500f, 0 }, { 0.115f, 0.104f, 0.108f }, ma, 0.03f); p.Uovo(TES, { 0.345f, 0.472f, 0.026f }, { 0.050f, 0.038f, 0.038f }, ma, 0.022f); p.Uovo(TES, { 0.345f, 0.472f, -0.026f }, { 0.050f, 0.038f, 0.038f }, ma, 0.022f);
+    p.Uovo(TES, { 0.315f, 0.548f, 0 }, { 0.050f, 0.026f, 0.080f }, ma, 0.03f, { 0, 0, -30 });
+    for (float z : { 1.0f, -1.0f }) p.Togli({ 0.342f, 0.520f, 0.066f * z }, { 0.026f, 0.020f, 0.022f }, 0.014f);
+    // pinne davanti (con le dita) e di dietro
+    for (int l = 0; l < 2; l++) { float z = l ? -1.0f : 1.0f; int a = l ? PS : PD;
+        p.Arto(a, { 0.12f, 0.14f, 0.115f * z }, { 0.165f, 0.050f, 0.195f * z }, 0.046f, 0.032f, ma, 0.03f);
+        for (int k = 0; k < 5; k++) p.Arto(a + 1, { 0.150f + 0.010f * k, 0.040f, 0.195f * z }, { 0.115f + 0.050f * k, 0.013f, (0.300f - 0.010f * std::abs(k - 1)) * z }, 0.019f, 0.010f, ma, 0.020f);
+        for (int k = 0; k < 4; k++) p.Arto(COD, { -0.405f, 0.062f, 0.018f * z }, { -0.535f + 0.012f * k, 0.040f + 0.010f * k, (0.030f + 0.034f * k) * z }, 0.022f, 0.009f, ma, 0.018f); }
+    p.dipingi = dip;
+    Pelle& j = M.Nuova(scu::PELO, 0.0085f, 0.45f, 0.7f); j.Uovo(MAN, { 0.325f, 0.438f, 0 }, { 0.044f, 0.020f, 0.036f }, chiaro, 0.01f); j.dipingi = [=](Vector3, Vector3, Color b) { return b; };
+    Pelle& u = M.Nuova(scu::UMIDO, 0.0062f, 0.10f, 0.4f); u.Uovo(TES, { 0.388f, 0.497f, 0 }, { 0.018f, 0.015f, 0.024f }, { 26, 22, 24, 255 }, 0.003f); u.Uovo(MAN, { 0.335f, 0.449f, 0 }, { 0.034f, 0.007f, 0.022f }, { 186, 84, 92, 255 }, 0.003f);
+    Pelle& b = M.Nuova(scu::CORNO, 0.0040f, 0.4f); for (float z : { 1.0f, -1.0f }) for (int k = 0; k < 5; k++) b.Arto(TES, { 0.362f + 0.004f * (k % 2), 0.486f - 0.008f * k, 0.052f * z }, { 0.345f - 0.006f * k, 0.500f - 0.024f * k, 0.150f * z }, 0.0024f, 0.0008f, { 240, 236, 226, 255 }, 0.001f);
+    for (float z : { 1.0f, -1.0f }) u.Palla(TES, { 0.3290f, 0.5200f, 0.0650f * z }, 0.0245f, { 18, 13, 14, 255 }, 0.001f);      // occhi tutti neri e lucidi, come le foche vere
+    Pelle& e = M.Nuova(scu::PELO, 0.0055f, 0.6f, 0.6f); for (float z : { 1.0f, -1.0f }) e.Palla(PAL, { 0.3275f, 0.5205f, 0.0645f * z }, 0.0268f, scuro, 0.001f); e.Togli({ 0.354f, 0.517f, 0 }, { 0.042f, 0.0245f, 0.4f }, 0.002f);
+    // la sciarpa: due giri di lana e un capo che pende con la frangia
+    Pelle& w = M.Nuova(scu::PELO, 0.0080f, 0.95f, 1.1f); const Color s2 = Mescola(sci, WHITE, 0.55f);
+    for (int g = 0; g < 2; g++) for (int i = 0; i < 16; i++) { float a = i * TAU / 16, c = (i + 1) * TAU / 16, R = 0.128f - 0.012f * g, y = 0.335f + 0.042f * g, xx = 0.183f + 0.020f * g; w.Arto(COL, { xx + R * std::cos(a), y - 0.035f * std::cos(a), R * std::sin(a) }, { xx + R * std::cos(c), y - 0.035f * std::cos(c), R * std::sin(c) }, 0.030f, 0.030f, sci, 0.010f); }
+    for (int i = 0; i < 4; i++) w.Uovo(COL, { 0.285f + 0.006f * i, 0.285f - 0.040f * i, 0.062f + 0.004f * i }, { 0.016f, 0.030f, 0.036f }, sci, 0.008f, { 0, 0, 6 }); for (int i = -2; i <= 2; i++) w.Arto(COL, { 0.306f, 0.142f, 0.075f + i * 0.013f }, { 0.308f, 0.105f, 0.076f + i * 0.015f }, 0.0055f, 0.003f, s2, 0.002f);
+    w.dipingi = [=](Vector3 q, Vector3, Color c) { float ma2 = std::sin(q.y * 260 + 2 * std::sin(q.x * 200 + q.z * 200)); c = Mescola(c, BLACK, Lim(-ma2 * 0.22f, 0, 0.22f)); return q.y < 0.255f && std::sin(q.y * 78) > 0.35f ? s2 : c; };
+}
+class Foca : public Vivo {
+public:
+    Foca(std::shared_ptr<Modello> mo, float s) : M(mo) { scala = s; lunghezzaPasso = 0.42f; giro = 32; pupilla = 1.25f; }
+    const Modello& Mod() const override { return *M; }
+    void Riquadro(scu::Attore& a) const override { a.centro = { -0.05f, 0.31f }; a.mezzo = 0.62f; a.inclina = 9; }
+    void Anima(float) override {
+        using namespace fo; auto& R = posa.rot; auto& S = posa.sposta; float k = Lim(corsa * 1.6f, 0, 1), f = passo * TAU, on = std::sin(f), att = m.azione == ATTACCO ? std::sin(Lim(m.tAzione / 0.3f, 0, 1) * PI) : 0, ko = m.azione == STORDITO || m.azione == COLPITO ? 1.0f : 0, fe = m.azione == FESTA ? 1.0f : 0;
+        S[COR] = { 0.05f * att, k * 0.045f * std::max(0.0f, on) + 0.05f * fe * std::fabs(std::sin(m.tAzione * 9)), 0 }; R[COR].z = k * 7 * std::cos(f) + 14 * fe - 5 * att; posa.scala[COR] = { 1, 1 + 0.018f * std::sin(t * 2.4f), 1 + 0.018f * std::sin(t * 2.4f) };
+        R[PET].z = -k * 10 * std::cos(f - 0.6f) + 3 * std::sin(t * 2.0f) + 8 * fe; R[COL].z = k * 8 * std::cos(f - 1.1f) - 26 * att - 30 * ko + 3 * std::sin(t * 1.6f); R[TES].z = -R[COL].z * 0.5f + 12 * fe; R[TES].y = (1 - k) * 16 * std::sin(t * 0.9f); R[TES].x = ko * 16 * std::sin(m.tAzione * 7);
+        R[DIE].z = -k * 14 * std::cos(f - 1.6f) - 6 * fe; R[COD].z = 12 * std::sin(t * 2.2f) + k * 30 * std::cos(f - 2.4f); R[COD].y = 9 * std::sin(t * 1.7f);
+        for (int l = 0; l < 2; l++) { float z = l ? -1.0f : 1.0f; int a = l ? PS : PD; R[a] = { (k * 20 * std::max(0.0f, on) + fe * (45 + 25 * std::sin(m.tAzione * 18)) + 14 * aria) * -z, 0, k * 34 * std::cos(f) + 62 * att }; R[a + 1] = { -k * 14 * on * z, 0, k * 12 * std::cos(f - 0.7f) + 20 * att }; }
+        R[MAN].z = m.azione == RUGGITO || fe > 0 ? -22.0f : ko > 0 ? -12.0f : -2 - 2 * std::sin(t * 2.4f); R[PAL].z = -2 - 58 * std::max(chiusi, ko * 0.75f);
+    }
+private:
+    std::shared_ptr<Modello> M;
+};
 }  // namespace
 std::unique_ptr<Vivo> CreaAnimale(int q, Color ma, Color se, float s) {
     const Forma F = FormaDi(q); auto M = Condiviso("animale" + std::to_string(q) + Chiave(ma) + Chiave(se), [&](Modello& M) { ModellaAnimale(M, q, ma, se); });
@@ -240,5 +294,6 @@ std::unique_ptr<Vivo> CreaAnimale(int q, Color ma, Color se, float s) {
 }
 std::unique_ptr<Vivo> CreaUccello(Color p, Color a, Color b, float s) { return Fa<Uccello>("uccello" + Chiave(p) + Chiave(a) + Chiave(b), s, [&](Modello& M) { ModellaUccello(M, p, a, b); }); }
 std::unique_ptr<Vivo> CreaRagno(Color c, Color g, float s) { return Fa<Ragno>("ragno" + Chiave(c) + Chiave(g), s, [&](Modello& M) { ModellaRagno(M, c, g); }); }
+std::unique_ptr<Vivo> CreaFoca(Color c, Color sc, float s) { return Fa<Foca>("foca" + Chiave(c) + Chiave(sc), s, [&](Modello& M) { ModellaFoca(M, c, sc); }); }
 std::unique_ptr<Vivo> CreaSerpente(Color d, Color p, Color g, float s) { return Fa<Serpente>("serpente" + Chiave(d) + Chiave(p) + Chiave(g), s, [&](Modello& M) { ModellaSerpente(M, d, p, g); }); }
 }  // namespace bestie

@@ -7,6 +7,7 @@
 // le stordiscono; le porte magiche liberano un'onda di luce che spazza via tutte le volpi del piano.
 // Prendere due oggetti uguali di fila vale doppio.
 #include "arcade_sala.h"
+#include "materia.h"
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
@@ -118,23 +119,10 @@ public:
     bool volponeFuori = false;
     float u = 56, x0 = 0, yTop = 0, hPiano = 170;
     Moviola riccio, salta, colpito, festa, volpe[3], stordita[3];
-    Texture2D tCose[6]{}, tPortaT{}, tPortaM{};
+    Texture2D tPortaT{}, tPortaM{};
     std::string firma;
 
     // ---------------- grafica ----------------
-    static void DipingiCosa(K& c, int k) {
-        Ovale(c, 64, 118, 40, 8, "rgba(0,0,0,0.3)", 0, false);
-        switch (k) {
-        case 0: Rett(c, 16, 20, 96, 80, 6, "#c8a040"); Rett(c, 28, 32, 72, 56, 3, "#6ab0e8"); Poli(c, { 28, 88, 54, 56, 70, 72, 86, 52, 100, 88 }, "#3a9a4a", false); Tondo(c, 82, 46, 8, "#ffe04a", false); break;   // quadro
-        case 1: Rett(c, 40, 92, 48, 22, 4, "#8a8a9a"); Ovale(c, 64, 70, 18, 24, "#e8e0d0"); Tondo(c, 64, 38, 14, "#e8e0d0"); break;   // statua
-        case 2: c.beginPath(); c.moveTo(48, 20); c.lineTo(80, 20); c.quadraticCurveTo(70, 40, 96, 70); c.quadraticCurveTo(104, 110, 64, 114); c.quadraticCurveTo(24, 110, 32, 70); c.quadraticCurveTo(58, 40, 48, 20); c.closePath();
-            c.fillStyle(lg(30, 0, 100, 0, { "#3a5ad8", "#8ab0ff", "#2a3a9a" })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(5); c.stroke(); Linea(c, 36, 78, 92, 78, 4, "#ffffff"); break;   // vaso
-        case 3: Tondo(c, 64, 64, 44, "#ffd23a"); Tondo(c, 64, 64, 34, "#fff8e0"); Linea(c, 64, 64, 64, 38, 4, OL); Linea(c, 64, 64, 82, 70, 4, OL); break;   // orologio
-        case 4: Rett(c, 18, 50, 92, 60, 10, "#8a4a1a"); c.beginPath(); c.moveTo(18, 56); c.quadraticCurveTo(64, 10, 110, 56); c.closePath(); c.fillStyle(V("#a85a2a")); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(5); c.stroke(); Rett(c, 56, 52, 16, 20, 3, "#ffd23a"); break;   // scrigno
-        default: Poli(c, { 20, 100, 20, 46, 42, 70, 64, 30, 86, 70, 108, 46, 108, 100 }, "#ffd23a"); Tondo(c, 64, 84, 9, "#e83a5a"); break;   // corona
-        }
-        Lucido(c, 44, 40, 10, 6);
-    }
     void PreparaGrafica() override {
         std::string col = Esa(ColoreDi(Gen(), "colore", Hex(0x8a5a3a))), cap = Esa(ColoreDi(Gen(), "berretto", Hex(0x2a4ab0)));
         std::string f = col + cap;
@@ -147,15 +135,14 @@ public:
             std::string gc = Esa(ColoreDi(Elem("volpi", k), "colore", HexS(COL_V[k])));
             Color a = HexS(gc.c_str()); volpe[k].Bestia(B_VOLPE, a, WHITE, 1); stordita[k].Bestia(B_VOLPE, a, WHITE, 8, 6);
         }
-        for (int k = 0; k < 6; k++) { Libera(tCose[k]); tCose[k] = Dipinto(128, 128, [&](K& c) { DipingiCosa(c, k); }); }
-        auto Porta_ = [](K& c, bool magica) {
-            Rett(c, 10, 6, 44, 180, 6, magica ? "#5a8aff" : "#a8682a");
-            Rett(c, 18, 20, 28, 60, 4, magica ? "#9ad8ff" : "#8a5020"); Rett(c, 18, 100, 28, 70, 4, magica ? "#9ad8ff" : "#8a5020");
-            Tondo(c, 44, 96, 5, "#ffd23a");
-            if (magica) Alone(c, 32, 96, 40, "#bfe8ff", 0.5f);
-        };
-        Libera(tPortaT); tPortaT = Dipinto(64, 192, [&](K& c) { Porta_(c, false); });
-        Libera(tPortaM); tPortaM = Dipinto(64, 192, [&](K& c) { Porta_(c, true); });
+
+        auto Porta_ = [](bool magica) { return ::cose::Fotografa([=](scu::Modello& M) {
+            Color le = magica ? Color{ 58, 96, 170, 255 } : Color{ 128, 76, 38, 255 }, oro{ 214, 166, 70, 255 };
+            auto& p = M.Nuova(scu::CUOIO, 0.018f, 0.5f, 0.8f); p.Cassa(0, { 0, 0, 0 }, { 0.21f, 0.58f, 0.045f }, 0.02f, le, 0.01f); for (float y : { -0.28f, 0.10f, 0.42f }) { float h = y > 0.3f ? 0.09f : 0.15f; p.Togli({ 0, y, 0.055f }, { 0.145f, h, 0.022f }, 0.006f); p.Cassa(0, { 0, y, 0.030f }, { 0.105f, h * 0.72f, 0.018f }, 0.012f, le, 0.004f); }
+            p.dipingi = [=](Vector3 q, Vector3, Color b) { float v = std::sin(q.x * 95 + 1.3f * std::sin(q.y * 4)) * 0.35f + 0.4f * std::sin(q.x * 37 + 0.9f * std::sin(q.y * 3 + 1)); float k = std::max(0.0f, std::min(0.5f, 0.2f + 0.3f * v)); return Color{ (unsigned char)(b.r * (1 - k)), (unsigned char)(b.g * (1 - k)), (unsigned char)(b.b * (1 - k)), 255 }; };
+            auto& m = M.Nuova(scu::METALLO, 0.012f, 0.25f, 0.5f); m.Palla(0, { 0.155f, -0.07f, 0.085f }, 0.034f, oro, 0.01f); m.Cassa(0, { 0.155f, -0.07f, 0.048f }, { 0.026f, 0.070f, 0.010f }, 0.008f, oro, 0.004f); for (float y : { -0.42f, 0.36f }) m.Cassa(0, { -0.17f, y, 0.045f }, { 0.055f, 0.022f, 0.012f }, 0.006f, oro, 0.004f);
+        }, 0.64f, 14, 0, 256); };
+        Libera(tPortaT); tPortaT = Porta_(false); Libera(tPortaM); tPortaM = Porta_(true);
     }
 
     // ---------------- livello ----------------
@@ -461,41 +448,45 @@ public:
         return p;
     }
 
+    int LuogoSala() const override { return amb::CITTA; }
+    float VeloSala() const override { return 0.35f; }
     // ---------------- disegno ----------------
     void Scena() override {
         PreparaGrafica();
         Color muro = ColoreDi(Liv(), "muro", Hex(0xe8d8b8));
-        if (!SfondoProprio()) {
-            DrawRectangleGradientV(0, 0, 1920, 1080, Hex(0x2a3a5a), Hex(0x14182a));
-            // tetto del museo
-            DrawRectangleRec({ x0 - 24, HUD + 6, W * u + 48, 26 }, Hex(0xb03a2a));
-            DrawRectangleRec({ x0 - 24, HUD + 6, W * u + 48, 6 }, Hex(0xe86a4a));
-        }
-        // pareti con quadri decorativi e colonne
+        bool nostro = !SfondoProprio(); float xa = x0 - 26, la = W * u + 52, base = YTrampolino() + 60;
+        if (nostro) DrawRectangleGradientV(0, 0, 1920, 1080, Hex(0x2a3a5a), Hex(0x14182a));
+        // l'edificio in sezione: muri di pietra ai lati, cornicione, sale con parquet, zoccolo di legno, quadri illuminati e lesene
+        materia::Ombra({ xa, HUD, la, base - HUD }, 0.5f, 46);
+        materia::Lastra(materia::LASTRICO, { xa, HUD + 6, la, base - HUD }, Hex(0x6a6258), { 0, 0 }, 0.8f, 6);
+        materia::Lastra(materia::TRONCHI, { xa - 14, HUD + 2, la + 28, 24 }, Hex(0xb0563c), { 0, 0 }, 0.5f, 5);
         for (int j = 0; j < P; j++) {
-            float y1 = YPiano((float)j - 1) + 14, y2 = YPiano((float)j);
-            Color m2 = { (unsigned char)(muro.r * (0.92f - j * 0.02f)), (unsigned char)(muro.g * (0.92f - j * 0.02f)), (unsigned char)(muro.b * (0.92f - j * 0.02f)), 255 };
-            DrawRectangleGradientV((int)x0, (int)y1, (int)(W * u), (int)(y2 - y1), m2, muro);
+            float y1 = YPiano((float)j - 1) + 14, y2 = YPiano((float)j), h = y2 - y1;
+            materia::Lastra(materia::SABBIA, { x0, y1, W * u, h }, Mescola(muro, Hex(0x8a5a4a), 0.25f), { j * 137.0f, j * 61.0f }, 2.2f, 0, 0.16f);
+            materia::Lastra(materia::ASSI, { x0, y2 - h * 0.18f, W * u, h * 0.18f }, Hex(0x4c3326), { j * 90.0f, 0 }, 0.42f, 3, 0.2f);
+            materia::Asta({ x0, y2 - h * 0.18f }, { x0 + W * u, y2 - h * 0.18f }, 6, Hex(0xa87848));
+            materia::Ombra({ x0, y1 - 2, W * u, 2 }, 0.55f, 26);
             for (int k = 0; k < W; k += 4) {
-                float cx = XS(k + 2.0f);
-                if (SopraPozzo(k + 2.0f)) continue;
-                Rectangle q = { cx - u * 0.6f, y1 + 22, u * 1.2f, (y2 - y1) * 0.35f };
-                static const unsigned tinte[5] = { 0x6a9ad8, 0xd88a5a, 0x7ac86a, 0xc87ab8, 0xe8c85a };
-                DrawRectangleGradientV((int)q.x, (int)q.y, (int)q.width, (int)q.height, Hex(tinte[(k / 4 + j) % 5], 150), Hex(0x3a3a4a, 150));
-                DrawRectangleLinesEx(q, 5, Hex(0xc8a040));
+                float cx = XS(k + 2.0f); bool cop = false; for (int pz : pozzi) if (std::fabs(k + 2.0f - pz) < 1.75f) cop = true; if (cop) continue;
+                Rectangle q = { cx - u * 0.62f, y1 + 16, u * 1.24f, h * 0.42f }; int n = (k / 4 + j * 3) % 5;
+                DrawTriangle({ cx, y1 - 14 }, { cx - u * 1.2f, y2 - h * 0.24f }, { cx + u * 1.2f, y2 - h * 0.24f }, Hex(0xffe0a0, 20));
+                materia::Ombra({ q.x + 4, q.y + 6, q.width, q.height }, 0.35f, 10);
+                materia::Lastra(materia::METALLO, q, Hex(0xb8903a), { cx, 0 }, 0.25f, 4);
+                Rectangle t = { q.x + 7, q.y + 7, q.width - 14, q.height - 14 };
+                static const unsigned alto[5] = { 0x4a78b0, 0xe09a5a, 0x2a3050, 0x9ac0d8, 0xb86a5a }, basso[5] = { 0xd8c8a0, 0x7a3a3a, 0x5a5078, 0x3a6a8a, 0x3a2a3a }, colle[5] = { 0x3a5a34, 0x4a2a2a, 0x181c30, 0x2a4a5a, 0x5a3a2a };
+                DrawRectangleGradientV((int)t.x, (int)t.y, (int)t.width, (int)t.height, Hex(alto[n]), Hex(basso[n]));
+                DrawCircleV({ t.x + t.width * (0.25f + 0.12f * n), t.y + t.height * 0.32f }, t.height * 0.10f, Hex(0xfff0c8, 220));
+                for (int l = 0; l < 2; l++) for (int i = 0; i < (int)t.width; i += 2) { float s = i / t.width * 6 + n * 2 + l * 3, a = t.height * (0.30f - 0.12f * l + 0.09f * std::sin(s) + 0.05f * std::sin(s * 2.7f + 1)); DrawRectangleRec({ t.x + i, t.y + t.height - a, 2, a }, Mescola(Hex(colle[n]), Hex(basso[n]), l ? 0.0f : 0.45f)); }
+                DrawRectangleLinesEx(t, 2, Hex(0x000000, 110));
             }
-            for (int k = 0; k <= W; k += 8) DrawRectangleRec({ XS((float)k) - 8, y1, 16, y2 - y1 }, Hex(0xffffff, 60));
+            for (int k = 0; k <= W; k += 8) { float cx = XS((float)k); materia::Asta({ cx, y2 - 8 }, { cx, y1 + 12 }, 20, Hex(0xd8d0c0)); materia::Lastra(materia::CEMENTO, { cx - 16, y1, 32, 14 }, Hex(0xd8d0c0), { cx, 0 }, 0.6f, 3); materia::Lastra(materia::CEMENTO, { cx - 16, y2 - 12, 32, 12 }, Hex(0xd8d0c0), { cx, 9 }, 0.6f, 3); }
         }
+        // i pozzi: vani scuri di mattoni
+        for (int pz : pozzi) { float cx = XS((float)pz), a = YPiano(0) - hPiano + 14; materia::Lastra(materia::MATTONI, { cx - u * 0.95f, a, u * 1.9f, base - 14 - a }, Hex(0x86706a), { cx, 0 }, 0.5f, 0, 0.35f); DrawRectangleGradientH((int)(cx - u * 0.95f), (int)a, (int)(u * 0.5f), (int)(base - 14 - a), Hex(0x000000, 150), Hex(0x000000, 0)); DrawRectangleGradientH((int)(cx + u * 0.45f), (int)a, (int)(u * 0.5f) + 1, (int)(base - 14 - a), Hex(0x000000, 0), Hex(0x000000, 150)); }
         // pavimenti (con i buchi dei pozzi)
         for (int j = 0; j < P; j++) {
-            float y = YPiano((float)j);
-            float a = 0;
-            for (size_t i = 0; i <= pozzi.size(); i++) {
-                float b = i < pozzi.size() ? pozzi[i] - 0.95f : (float)W;
-                DrawRectangleRec({ XS(a), y, (b - a) * u, 14 }, Hex(0x6a4a3a));
-                DrawRectangleRec({ XS(a), y, (b - a) * u, 5 }, Hex(0xb89a7a));
-                if (i < pozzi.size()) a = pozzi[i] + 0.95f;
-            }
+            float y = YPiano((float)j), a = 0;
+            for (size_t i = 0; i <= pozzi.size(); i++) { float b = i < pozzi.size() ? pozzi[i] - 0.95f : (float)W; if (b > a) materia::Lastra(materia::ASSI, { XS(a), y, (b - a) * u, 16 }, Hex(0xd09a5e), { j * 50.0f, j * 20.0f }, 0.30f, 4); if (i < pozzi.size()) a = pozzi[i] + 0.95f; }
         }
         // pozzi e trampolini
         int maxR = std::max(2, IntDi(Gen(), "rimbalziMax", 4));
@@ -513,12 +504,12 @@ public:
         for (auto& d : porte) {
             float y = YPiano((float)d.piano);
             float sc = (hPiano * 0.8f) / 192.0f;
-            if (!d.aperta) arcade::Sprite(d.magica ? tPortaM : tPortaT, XS(d.x), y - 96 * sc, sc);
+            if (!d.aperta) { float hh = 192 * sc; if (d.magica) Bagliore(XS(d.x), y - hh / 2, u * 1.5f, Hex(0x6ab0ff, 110)); const Texture2D& t = d.magica ? tPortaM : tPortaT; DrawTexturePro(t, { 0, 0, (float)t.width, (float)t.height }, { XS(d.x) - hh / 2, y - hh, hh, hh }, { 0, 0 }, 0, WHITE); }
             else { float w = 64 * sc * 0.25f; DrawRectangleRec({ XS(d.x) + (d.verso > 0 ? 0 : -w), y - 192 * sc, w, 192 * sc }, d.magica ? Hex(0x5a8aff) : Hex(0x7a4a1a)); }
             if (d.anim > 0) Bagliore(XS(d.x) + d.verso * u, y - hPiano * 0.4f, u * 1.4f, Hex(0xffffff, (unsigned char)(120 * d.anim)));
         }
         // oggetti
-        for (auto& c : cose) if (!c.presa) arcade::Sprite(tCose[c.tipo], XS(c.x), YPiano((float)c.piano) - u * 0.55f + std::sin(tempo * 3 + c.x) * 3, u / 128.0f * 1.0f);
+        for (auto& c : cose) if (!c.presa) { Vector2 q{ XS(c.x), YPiano((float)c.piano) - u * 0.62f + std::sin(tempo * 3 + c.x) * 3 }; DrawEllipse((int)q.x, (int)YPiano((float)c.piano) - 2, u * 0.36f, 4, Hex(0x000000, 90)); Bagliore(q.x, q.y, u * 0.95f, Hex(0xffe8a0, 60)); ::cose::Disegna(::cose::QUADRO + std::max(0, std::min(5, c.tipo)), q, u * 1.05f); }
         // onde
         for (auto& o : onde) { float y = YPiano((float)o.piano) - hPiano * 0.4f; Bagliore(XS(o.x), y, u * 1.6f, Hex(0x9ad8ff, 200)); DrawEllipse((int)XS(o.x), (int)y, u * 0.4f, hPiano * 0.4f, Hex(0xffffff, 180)); }
         // volpi

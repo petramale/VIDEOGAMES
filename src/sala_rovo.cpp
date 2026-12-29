@@ -23,6 +23,7 @@ constexpr int GC = 30, GR = 15;
 constexpr float CE = 64, OX = 0, OY = HUD + 4;
 constexpr int ZONA = 11;   // prima riga della zona dello gnomo
 
+static Color HexS(const std::string& s) { unsigned v = 0; if (s.size() > 1) sscanf(s.c_str() + 1, "%x", &v); return Hex(v); }
 struct Seg { int c = 0, r = 0, tc = 0, tr = 0, dir = 1, vdir = 1; float t = 1; bool testa = false, tuffo = false, via = false; };
 struct Bestia { int tipo; float x, y, vx, vy, t; int vita; bool via = false; };
 
@@ -105,7 +106,7 @@ public:
     bool goccia = false; float gx = 0, gy = 0;
     int rimastiSeg = 0, testeExtra = 0;
     Moviola ragno, scarabeo, rospo;
-    Texture2D tGnomo[3]{}, tTesta[2]{}, tCorpo{}, tFungo[2]{}, tGoccia{};
+    Texture2D tGnomo[3]{}, tTesta{}, tCorpo{}, tFungo[2]{}, tGoccia{};
     std::string firma;
 
     static float CX(float c) { return OX + c * CE + CE / 2; }
@@ -121,33 +122,34 @@ public:
         Persona p; p.maglia = ma; p.cappello = "gnomo"; p.coloreCappello = ca; p.pantaloni = "#6b4423"; p.capelli = "#eeeeee"; p.baffi = true; p.oggetto = "spruzzino"; p.grosso = 1.1f;
         for (int a = 0; a < 3; a++) { Libera(tGnomo[a]); tGnomo[a] = Dipinto(256, 256, [&](K& c) { DipingiPersona(c, p, a == 0 ? 0 : a == 1 ? 1 : 6, a == 1 ? 0.3f : 0); }); }
         std::string cb = Esa(ColoreDi(Elem("nemici", BRUCO), "colore", Hex(0x5cc04a)));
-        for (int i = 0; i < 2; i++) {
-            Libera(tTesta[i]); tTesta[i] = Dipinto(96, 96, [&](K& c) {
-                Curva(c, 40, 22, 34, 6, 26, 4, 3, OL); Curva(c, 56, 22, 62, 6, 70, 4, 3, OL);
-                Tondo(c, 26, 4, 4, "#ffd23a", false); Tondo(c, 70, 4, 4, "#ffd23a", false);
-                Tondo(c, 48, 52, 32, sh(cb, -0.08f));
-                Occhi(c, 48, 46, 24, 10, i ? 0.6f : -0.6f, 0.2f, "#d82a2a");
-                Sopracciglia(c, 48, 32, 24, 14, 0.6f, "#1a3a10");
-                Bocca(c, 48, 70, 20, 4);
-                Lucido(c, 34, 32, 9, 5);
-            });
-        }
-        Libera(tCorpo); tCorpo = Dipinto(96, 96, [&](K& c) {
-            for (int i = 0; i < 4; i++) { float a = -PI_F / 2 + (i - 1.5f) * 0.55f; Poli(c, { 48 + std::cos(a) * 22, 48 + std::sin(a) * 22, 48 + std::cos(a + 0.1f) * 42, 48 + std::sin(a + 0.1f) * 42, 48 + std::cos(a + 0.25f) * 22, 48 + std::sin(a + 0.25f) * 22 }, "#a02050"); }
-            Tondo(c, 48, 52, 30, cb);
-            Ovale(c, 48, 60, 18, 10, sh(cb, 0.3f), 0, false);
-            Lucido(c, 36, 38, 9, 5);
-            Arto(c, 30, 78, 26, 92, 5, "#3a2a1a"); Arto(c, 66, 78, 70, 92, 5, "#3a2a1a");
-        });
+        // il bruco: segmenti pelosi con le zampette, testa lucida con mandibole e antenne
+        Color vb = HexS(cb); auto Mix = [](Color a, Color b, float k) { return Color{ (unsigned char)(a.r + (b.r - a.r) * k), (unsigned char)(a.g + (b.g - a.g) * k), (unsigned char)(a.b + (b.b - a.b) * k), 255 }; };
+        Libera(tTesta); tTesta = cose::Fotografa([=](scu::Modello& M) {
+            Color q = Mix(vb, { 120, 40, 20, 255 }, 0.55f), nero{ 24, 16, 14, 255 };
+            auto& p = M.Nuova(scu::PELLE, 0.017f, 0.35f, 0.8f); p.Uovo(0, { 0, 0, 0 }, { 0.36f, 0.33f, 0.36f }, q, 0.02f); p.Uovo(0, { 0.14f, 0.14f, 0 }, { 0.20f, 0.12f, 0.28f }, q, 0.05f, { 0, 0, -20 });
+            p.dipingi = [=](Vector3 v, Vector3 n, Color b) { float r = std::sin(v.x * 23 + 2 * std::sin(v.y * 17)) * std::sin(v.z * 21); return Mix(Mix(b, nero, std::max(0.0f, std::min(0.6f, r * 0.5f + 0.1f))), vb, std::max(0.0f, std::min(0.8f, -n.x * 1.5f))); };
+            auto& c = M.Nuova(scu::CORNO, 0.011f, 0.25f, 0.3f); for (float z : { 1.0f, -1.0f }) { c.Arto(0, { 0.27f, -0.12f, 0.15f * z }, { 0.44f, -0.17f, 0.13f * z }, 0.055f, 0.035f, nero, 0.01f); c.Arto(0, { 0.44f, -0.17f, 0.13f * z }, { 0.50f, -0.22f, 0.02f * z }, 0.034f, 0.008f, nero, 0.01f);
+                c.Arto(0, { 0.14f, 0.26f, 0.12f * z }, { 0.24f, 0.46f, 0.20f * z }, 0.020f, 0.014f, nero, 0.01f); c.Arto(0, { 0.24f, 0.46f, 0.20f * z }, { 0.38f, 0.52f, 0.26f * z }, 0.014f, 0.018f, nero, 0.01f); }
+            auto& o = M.Nuova(scu::UMIDO, 0.011f, 0.05f, 0.3f); for (float z : { 1.0f, -1.0f }) { o.Uovo(0, { 0.24f, 0.10f, 0.19f * z }, { 0.085f, 0.105f, 0.075f }, { 150, 22, 16, 255 }, 0.002f); for (int k = 0; k < 3; k++) o.Palla(0, { 0.30f - 0.03f * k, -0.03f - 0.02f * k, (0.13f + 0.05f * k) * z }, 0.022f, { 20, 10, 10, 255 }, 0.002f); }
+        }, 0.56f, 30, 16);
+        Libera(tCorpo); tCorpo = cose::Fotografa([=](scu::Modello& M) {
+            Color sc = Mix(vb, BLACK, 0.45f), ch = Mix(vb, { 240, 240, 150, 255 }, 0.55f);
+            auto& p = M.Nuova(scu::PELO, 0.017f, 0.45f, 0.9f); p.Uovo(0, { 0, 0, 0 }, { 0.36f, 0.35f, 0.37f }, vb, 0.02f); p.Uovo(0, { 0, 0.02f, 0 }, { 0.20f, 0.385f, 0.40f }, vb, 0.08f);
+            for (float z : { 1.0f, -1.0f }) for (float x : { -0.13f, 0.13f }) { p.Arto(0, { x, -0.24f, 0.20f * z }, { x + 0.03f, -0.44f, 0.26f * z }, 0.075f, 0.045f, sc, 0.03f); }
+            p.dipingi = [=](Vector3 v, Vector3 n, Color b) { float an = std::atan2(v.y, v.z); Color c = Mix(b, sc, std::max(0.0f, std::min(0.7f, std::fabs(v.x) * 2.6f - 0.35f))); float mx = std::hypot(v.x * 1.3f, (an - 0.7f) * 0.30f); c = Mix(c, { 226, 120, 30, 255 }, std::max(0.0f, std::min(1.0f, (0.10f - mx) * 30))); c = Mix(c, { 30, 22, 16, 255 }, std::max(0.0f, std::min(1.0f, (0.045f - mx) * 40))); return Mix(c, ch, std::max(0.0f, std::min(0.6f, -n.y * 0.8f))); };
+            p.aculei.push_back({ 900, 0.13f, 0.0055f, { -0.3f, 0.5f, 0 }, 0.35f, { 0, 0, 0, 0 }, { 236, 226, 180, 255 }, [](Vector3 v, Vector3 n) { return n.y > -0.2f && std::fabs(v.x) < 0.22f ? 1.0f : 0.0f; } });
+        }, 0.56f, 30, 16);
+        // funghi: gambo con l'anello, lamelle sotto, cappello bagnato con le verruche
         for (int v = 0; v < 2; v++) {
-            std::string cap = v ? "#8a3ad8" : fu;
-            Libera(tFungo[v]); tFungo[v] = Dipinto(96, 96, [&](K& c) {
-                Rett(c, 34, 50, 28, 38, 10, "#f4f0e0");
-                c.beginPath(); c.ellipse(48, 54, 42, 38, 0, PI_F, 0); c.closePath();
-                c.fillStyle(lg(0, 16, 0, 54, { sh(cap, 0.3f), cap, sh(cap, -0.25f) })); c.fill(); c.strokeStyle(V(OL)); c.lineWidth(4); c.stroke();
-                Tondo(c, 30, 36, 7, "#ffffff", false); Tondo(c, 56, 28, 6, "#ffffff", false); Tondo(c, 70, 44, 5, "#ffffff", false);
-                if (v) { Tondo(c, 40, 72, 3, "#2a1a1a", false); Tondo(c, 56, 72, 3, "#2a1a1a", false); }
-            });
+            Color cap = v ? Color{ 96, 60, 160, 255 } : HexS(fu);
+            Libera(tFungo[v]); tFungo[v] = cose::Fotografa([=](scu::Modello& M) {
+                Color g{ 236, 226, 204, 255 };
+                auto& p = M.Nuova(scu::PELLE, 0.015f, 0.7f, 1); p.Arto(0, { 0, -0.46f, 0 }, { 0.02f, 0.05f, 0 }, 0.125f, 0.085f, g, 0.02f); p.Uovo(0, { 0, -0.44f, 0 }, { 0.17f, 0.10f, 0.17f }, g, 0.05f); p.Uovo(0, { 0.01f, -0.10f, 0 }, { 0.155f, 0.030f, 0.155f }, g, 0.02f);
+                p.dipingi = [=](Vector3 q, Vector3, Color b) { float r = std::sin(std::atan2(q.z, q.x) * 14 + q.y * 9); return Mix(b, { 150, 130, 100, 255 }, std::max(0.0f, std::min(0.6f, r * 0.2f + (-0.30f - q.y) * 2.4f))); };
+                auto& c = M.Nuova(scu::UMIDO, 0.016f, 0.22f, 0.6f); c.Uovo(0, { 0.02f, 0.10f, 0 }, { 0.48f, 0.34f, 0.48f }, cap, 0.02f); c.Togli({ 0.02f, -0.16f, 0 }, { 0.46f, 0.24f, 0.46f }, 0.03f);
+                c.dipingi = [=](Vector3 q, Vector3 n, Color b) { float a = std::atan2(q.z, q.x - 0.02f); if (n.y < -0.1f) return Mix(Color{ 230, 214, 184, 255 }, Color{ 130, 104, 80, 255 }, 0.5f + 0.5f * std::sin(a * 46)); float r = std::hypot(q.x - 0.02f, q.z); return Mix(Mix(b, BLACK, 0.25f * std::max(0.0f, 1 - r * 3)), { 236, 170, 120, 255 }, std::max(0.0f, std::min(0.45f, (r - 0.36f) * 5))); };
+                auto& w = M.Nuova(scu::PELLE, 0.012f, 0.8f, 1.4f); for (int k = 0; k < 13; k++) { float a = k * 2.399f, r = 0.44f * std::sqrt((k + 0.5f) / 13), y = 0.10f + 0.34f * std::sqrt(std::max(0.0f, 1 - r * r / 0.2304f)); w.Uovo(0, { 0.02f + r * std::cos(a), y, r * std::sin(a) }, { 0.030f + 0.018f * ((k * 7) % 5) / 5.0f, 0.020f, 0.032f + 0.012f * ((k * 3) % 4) / 4.0f }, v ? Color{ 170, 230, 90, 255 } : Color{ 240, 232, 214, 255 }, 0.004f, { 0, a * 57, -r * 90 }); }
+            }, 0.60f, 25, 14);
         }
         ragno.Bestia(B_RAGNO, ColoreDi(Elem("nemici", RAGNO), "colore", Hex(0x5a3a4a)), Hex(0xd84a3a), 1);
         scarabeo.Bestia(B_SCARABEO, ColoreDi(Elem("nemici", PULCE), "colore", Hex(0xb8863a)), WHITE, 1);
@@ -369,15 +371,16 @@ public:
         PreparaGrafica();
         Color terra = ColoreDi(Liv(), "terra", Hex(0x3a2a1a));
         if (!SfondoProprio()) {
-            DrawRectangleGradientV(0, (int)HUD, 1920, 1080 - (int)HUD, Mescola(terra, Hex(0x1a3a1a), 0.35f), terra);
-            for (int r = 0; r < GR; r++) DrawRectangle(0, (int)(OY + r * CE + CE - 4), 1920, 3, ConAlfa(Mescola(terra, Hex(0x000000), 0.4f), 0.5f));
-            for (int i = 0; i < 160; i++) { float x = Hash01(i * 3) * 1920, y = OY + Hash01(i * 3 + 1) * (1080 - OY); DrawEllipse((int)x, (int)y, 3 + 4 * Hash01(i), 2, ConAlfa(Mescola(terra, WHITE, 0.25f), 0.5f)); }
-            for (int i = 0; i < 60; i++) { float x = Hash01(i * 5 + 9) * 1920, y = OY + Hash01(i * 5 + 8) * (1080 - OY); for (int k = -1; k <= 1; k++) DrawLineEx({ x, y }, { x + k * 6, y - 14 }, 2, Hex(0x4a8a3a, 160)); }
+            // l'orto visto dall'alto: terra zappata a solchi, erba ai bordi
+            materia::Lastra(materia::TERRA, { 0, HUD, 1920, 1080 - HUD }, Mescola(terra, Hex(0xb08458), 0.62f), { 0, 0 }, 1.15f, 0);
+            for (int r = 0; r < GR; r++) { int y = (int)(OY + r * CE), m = (int)(CE * 0.5f); DrawRectangleGradientV(0, y, 1920, m, Hex(0x000000, 60), Hex(0xfff0d0, 16)); DrawRectangleGradientV(0, y + m, 1920, (int)CE - m, Hex(0xfff0d0, 16), Hex(0x000000, 60)); }
+            for (int i = 0; i < 90; i++) { float x = Hash01(i * 5 + 9) * 1920, y = OY + Hash01(i * 5 + 8) * (1080 - OY); for (int k = -3; k <= 3; k++) DrawLineEx({ x + k * 2.0f, y }, { x + k * 5.0f + 2, y - 17 + std::abs(k) * 2.5f }, 2, Mescola(Hex(0x3e6a2a), Hex(0x86a84a), Hash01(i * 7 + k + 5))); }
+            DrawRectangleGradientV(0, (int)HUD, 1920, 220, Hex(0x000000, 90), Hex(0x000000, 0));
             DrawRectangle(0, (int)(OY + ZONA * CE), 1920, 4, Hex(0xffd23a, 60));
         }
         for (int r = 0; r < GR; r++) for (int c = 0; c < GC; c++) if (fungo[r][c]) {
             float s = 0.45f * (0.55f + 0.45f * fungo[r][c] / 4.0f);
-            arcade::Sprite(tFungo[veleno[r][c] ? 1 : 0], CX(c), CY(r), s * 1.33f);
+            arcade::Sprite(tFungo[veleno[r][c] ? 1 : 0], CX(c), CY(r), s * 0.62f);
         }
         // bruco (dalla coda alla testa)
         for (int i = (int)seg.size() - 1; i >= 0; i--) {
@@ -386,8 +389,8 @@ public:
             if (q.x < -40 || q.x > 1960) continue;
             float bob = std::sin(tempo * 12 + i) * 3;
             if (DisegnaGrafica(Elem("nemici", BRUCO), { q.x, q.y }, 50, s.testa ? "attacco|corsa" : "corsa|fermo", tempo, s.tc < s.c)) continue;
-            if (s.testa) arcade::Sprite(tTesta[s.dir > 0 ? 0 : 1], q.x, q.y + bob, 0.8f);
-            else arcade::Sprite(tCorpo, q.x, q.y + bob, 0.75f);
+            if (s.testa) arcade::Sprite(tTesta, q.x, q.y + bob, 0.34f, 0, WHITE, s.dir <= 0);
+            else arcade::Sprite(tCorpo, q.x, q.y + bob, 0.33f, std::sin(tempo * 12 + i) * 5, WHITE, s.dir <= 0);
         }
         for (auto& b : bestie) {
             if (DisegnaGrafica(Elem("nemici", b.tipo), { b.x, b.y }, b.tipo == SCORPIONE ? 70.0f : 60.0f, "corsa|fermo", tempo, b.vx < 0)) continue;

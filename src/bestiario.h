@@ -85,6 +85,7 @@ enum Animale { ORSO, CANE, TOPO, GATTO, LUPO, CINGHIALE, PANTERA, ANIMALI };
 std::unique_ptr<Vivo> CreaAnimale(int quale, Color manto, Color segno, float scala);
 std::unique_ptr<Vivo> CreaUccello(Color piume, Color ali, Color becco, float scala);   // corvo, gabbiano, aquila
 std::unique_ptr<Vivo> CreaRagno(Color corpo, Color segno, float scala);
+std::unique_ptr<Vivo> CreaFoca(Color pelo, Color sciarpa, float statura);
 std::unique_ptr<Vivo> CreaSerpente(Color dorso, Color pancia, Color segno, float scala);
 void Congeda();      // libera i modelli condivisi (alla chiusura)
 

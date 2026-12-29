@@ -6,7 +6,8 @@
 #include "scultura.h"
 
 namespace cose {
-enum Cosa { CILIEGIE, BANANA, ANGURIA, MELA, UVA, ARANCIA, PERA, FRAGOLA, GEMMA_ROSSA, GEMMA_BLU, GEMMA_VERDE, PIETRA, AMPOLLA_ROSSA, AMPOLLA_BLU, AMPOLLA_ORO, COSE };
+enum Cosa { CILIEGIE, BANANA, ANGURIA, MELA, UVA, ARANCIA, PERA, FRAGOLA, GEMMA_ROSSA, GEMMA_BLU, GEMMA_VERDE, PIETRA, AMPOLLA_ROSSA, AMPOLLA_BLU, AMPOLLA_ORO,
+            QUADRO, STATUA, VASO, OROLOGIO, SCRIGNO, CORONA, CHIAVE, COSCIOTTO, UOVO, BIDONE, CHIAVE_INGLESE, TUBO, LAPIDE, PIGNA, CAMPANA, COSE };
 const char* NomeCosa(int c);
 // la figura della cosa (quadrata, centrata). Si crea alla prima richiesta e resta in memoria.
 const Texture2D& Figura(int cosa);

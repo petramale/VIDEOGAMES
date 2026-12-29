@@ -418,7 +418,7 @@ public:
             if (o.x < 0) continue;
             Vector2 q = Schermo(Mondo((float)o.x, (float)o.y));
             if (!Vis(q.x + camX)) continue;
-            arcade::Sprite(o.tipo == 0 ? tChiave : tTesori[(o.tipo - 1) % 4], q.x, q.y + std::sin(tempo * 4 + o.x) * 4, cella / 128.0f * 0.85f);
+            { static const int cosa[5] = { cose::CHIAVE, cose::GEMMA_BLU, cose::GEMMA_ROSSA, cose::VASO, cose::CORONA }; int k = o.tipo == 0 ? 0 : 1 + (o.tipo - 1) % 4; Bagliore(q.x, q.y, cella * 0.7f, Hex(0xffe08a, 100)); cose::Disegna(cosa[k], { q.x, q.y + std::sin(tempo * 4 + o.x) * 4 }, cella * 0.8f); }
         }
         for (auto& r : raggi) {
             float y = Mondo(0, (float)r.y).y;
@@ -459,7 +459,7 @@ public:
         float k = std::max(0.0f, std::min(1.0f, olio / tot));
         DrawRectangleRounded({ bb.x + 3, bb.y + 3, (bb.width - 6) * k, bb.height - 6 }, 0.4f, 8, k > 0.25f ? Hex(0xffc23a) : Hex(0xff5a3a));
         Scritta("LAMPI " + std::to_string(lampi), 1440, 24, 24, Hex(0xffffff), -1);
-        if (chiave) arcade::Sprite(tChiave, 1600, 46, 0.45f);
+        if (chiave) cose::Disegna(cose::CHIAVE, { 1600, 46 }, 52);
         else Scritta("CHIAVE ?", 1440, 62, 22, Hex(0xb0a080), -1);
     }
     void DisegnaVita(float x, float y, float s) override { arcade::Sprite(tFermo, x, y - 4, 0.24f * s); }
