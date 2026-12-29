@@ -1,0 +1,91 @@
+ELVANTIS-SALVATAGGIO 1
+CRC32 90f6619c BYTE 1487
+{
+ "destino": {
+  "evento": "nebbia",
+  "rng": "4cee5e06c3a33f10",
+  "seme": "00005eed1234abcd"
+ },
+ "entita": [],
+ "formato": "elvantis-salvataggio",
+ "gioco": {
+  "data": "29/12/2026 18:47",
+  "impronta": "2cb2777ffe3602fa",
+  "mappa": "",
+  "Punteggio": 0,
+  "tempo": 10.0,
+  "titolo": "Avventura"
+ },
+ "mappe": {},
+ "multi": {
+  "giocatori": 1,
+  "punti": [
+   0,
+   0
+  ],
+  "turno": 0
+ },
+ "oggettiBase": [],
+ "partita": {
+  "appoggio": -1,
+  "checkpoint": [
+   56.0,
+   62.0
+  ],
+  "creati": 0,
+  "dialogo": -1,
+  "energia": 3,
+  "energiaMax": 3,
+  "eroe": {
+   "dir": 1,
+   "vx": 0.0,
+   "vy": 97.75,
+   "x": 618.989990234375,
+   "y": 89.1766357421875
+  },
+  "finito": false,
+  "gemme": 0,
+  "inventario": {},
+  "mappa": 0,
+  "mappaNome": "Inizio",
+  "monete": 0,
+  "mosse": 0,
+  "moto": {
+   "aTerra": true,
+   "aTerraPrima": true,
+   "bufferSalto": 0.0,
+   "camX": 160.0,
+   "camY": 0.0,
+   "coyote": 0.0,
+   "fineScorrimento": true,
+   "lampeggio": 0.0,
+   "portaBloccata": false,
+   "saltiFatti": 0,
+   "saltoTagliato": false,
+   "stato": 1,
+   "tFineScorrimento": 0.0,
+   "tPassoPuzzle": 0.0,
+   "tSparo": 0.0,
+   "tStato": 10.000019073486328,
+   "zoom": 1.0
+  },
+  "notificate": [],
+  "ora": 0.39166364073753357,
+  "pieta": 0.0,
+  "pioggia": 0,
+  "proiettili": [],
+  "punteggio": 0,
+  "regole": {
+   "condizioni": [],
+   "timer": []
+  },
+  "tempo": 10.000019073486328,
+  "variabili": {
+   "monete": 0.0
+  },
+  "vinto": false,
+  "vite": 3
+ },
+ "sapere": {},
+ "versione": 1
+}

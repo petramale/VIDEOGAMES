@@ -613,8 +613,23 @@ L'IA scelta (Claude o una gratuita, capitolo 12) e' sempre a portata di mano:
 
 ## 9. Librerie
 
-In alto la **libreria del gioco** (tutto quello che il gioco contiene, per categoria). Sotto le **23 raccolte pronte** (nuova: *Suoni speciali*):
-aggiungi un singolo elemento o l'intera raccolta. Ogni raccolta esiste in pixel art fine e in alta definizione.
+A sinistra la **libreria del gioco** (tutto quello che il gioco contiene, per categoria). A destra le **librerie pronte**:
+aggiungi un singolo elemento con un clic o tutta la libreria con **Aggiungi tutto**.
+
+Le librerie pronte **non sono dentro il programma**: sono file `.libreria` nella cartella **Librerie** accanto a
+`StudioVideogiochi.exe`. Di serie sono 24 e se ne possono aggiungere quante se ne vuole, senza ricompilare nulla.
+
+- **Carica...**: scegli uno o più file `.libreria` dal disco (oppure trascinali sulla finestra). Lo Studio li copia nella
+  cartella Librerie e da quel momento ci sono sempre. Se c'è già una libreria con lo stesso nome viene aggiornata;
+  la versione di prima resta accanto come file `.bak`.
+- **Salva il gioco...**: fa una libreria con tutti i personaggi, gli oggetti, gli scenari, le caselle, le musiche e gli effetti del gioco aperto
+  (non le regole e le mappe).
+- **In libreria...** (passando con il mouse su un elemento a sinistra) oppure **Salva in una libreria...** nei menu Personaggio, Oggetto,
+  Scenario, Musica ed Effetti: mette quell'elemento in una libreria nuova o in una che c'è già.
+- **Rileggi**: rilegge la cartella, se hai copiato o tolto dei file a mano. **Cartella**: la apre.
+
+Quando sposti lo Studio, sposta insieme anche la cartella Librerie. Se manca, all'avvio lo Studio lo dice e la fa caricare.
+I **giochi creati** invece restano un solo `.exe`: hanno già dentro tutto quello che usano.
 
 ## 10. Comandi
 

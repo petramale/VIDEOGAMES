@@ -1,0 +1,30 @@
+{
+"formato": "studio-videogiochi/libreria-1",
+"nome": "Suoni speciali",
+"descrizione": "Venti effetti speciali: grande esplosione, tuono, vento, fulmine, teletrasporto, gong, lanterna, scudo",
+"autore": "Studio Videogiochi",
+"effetti": [
+{"autore":"Suoni speciali","durata":1.4,"duty":0.5,"f0":900.0,"f1":25.0,"nome":"Grande esplosione","onda":4,"rumore":1.0,"vibrato":0.04,"vibratoHz":6.0,"volume":0.8},
+{"autore":"Suoni speciali","durata":2.0,"duty":0.5,"f0":260.0,"f1":30.0,"nome":"Tuono","onda":4,"rumore":1.0,"vibrato":0.2,"vibratoHz":3.0,"volume":0.75},
+{"autore":"Suoni speciali","durata":1.8,"duty":0.5,"f0":500.0,"f1":700.0,"nome":"Vento","onda":4,"rumore":1.0,"vibrato":0.3,"vibratoHz":1.5,"volume":0.3},
+{"autore":"Suoni speciali","durata":0.35,"duty":0.5,"f0":4000.0,"f1":200.0,"nome":"Fulmine","onda":4,"rumore":0.8,"vibrato":0.3,"vibratoHz":40.0,"volume":0.6},
+{"autore":"Suoni speciali","durata":0.8,"duty":0.5,"f0":200.0,"f1":2400.0,"nome":"Teletrasporto","onda":3,"rumore":0.0,"vibrato":0.15,"vibratoHz":22.0,"volume":0.4},
+{"autore":"Suoni speciali","durata":0.9,"duty":0.5,"f0":1200.0,"f1":3200.0,"nome":"Incantesimo","onda":1,"rumore":0.0,"vibrato":0.1,"vibratoHz":16.0,"volume":0.35},
+{"autore":"Suoni speciali","durata":0.9,"duty":0.5,"f0":1760.0,"f1":1760.0,"nome":"Campanella","onda":3,"rumore":0.0,"vibrato":0.004,"vibratoHz":5.0,"volume":0.4},
+{"autore":"Suoni speciali","durata":2.2,"duty":0.5,"f0":110.0,"f1":100.0,"nome":"Gong","onda":3,"rumore":0.1,"vibrato":0.02,"vibratoHz":3.0,"volume":0.6},
+{"autore":"Suoni speciali","durata":0.6,"duty":0.5,"f0":300.0,"f1":900.0,"nome":"Fiamma accesa","onda":4,"rumore":0.8,"vibrato":0.05,"vibratoHz":9.0,"volume":0.4},
+{"autore":"Suoni speciali","durata":0.35,"duty":0.5,"f0":660.0,"f1":990.0,"nome":"Lanterna","onda":1,"rumore":0.1,"vibrato":0.02,"vibratoHz":8.0,"volume":0.35},
+{"autore":"Suoni speciali","durata":0.6,"duty":0.5,"f0":990.0,"f1":200.0,"nome":"Luce che si spegne","onda":3,"rumore":0.0,"vibrato":0.03,"vibratoHz":6.0,"volume":0.35},
+{"autore":"Suoni speciali","durata":0.5,"duty":0.5,"f0":2400.0,"f1":1800.0,"nome":"Raggio laser","onda":2,"rumore":0.0,"vibrato":0.02,"vibratoHz":30.0,"volume":0.3},
+{"autore":"Suoni speciali","durata":0.7,"duty":0.5,"f0":300.0,"f1":600.0,"nome":"Scudo","onda":3,"rumore":0.0,"vibrato":0.2,"vibratoHz":12.0,"volume":0.4},
+{"autore":"Suoni speciali","durata":0.9,"duty":0.3,"f0":400.0,"f1":2000.0,"nome":"Power-up","onda":0,"rumore":0.0,"vibrato":0.08,"vibratoHz":18.0,"volume":0.4},
+{"autore":"Suoni speciali","durata":1.2,"duty":0.5,"f0":523.0,"f1":2093.0,"nome":"Livello superato","onda":1,"rumore":0.0,"vibrato":0.02,"vibratoHz":8.0,"volume":0.45},
+{"autore":"Suoni speciali","durata":0.9,"duty":0.5,"f0":880.0,"f1":660.0,"nome":"Allarme","onda":0,"rumore":0.0,"vibrato":0.3,"vibratoHz":4.0,"volume":0.35},
+{"autore":"Suoni speciali","durata":0.5,"duty":0.5,"f0":700.0,"f1":500.0,"nome":"Cigolio","onda":2,"rumore":0.15,"vibrato":0.15,"vibratoHz":25.0,"volume":0.3},
+{"autore":"Suoni speciali","durata":0.5,"duty":0.5,"f0":1200.0,"f1":300.0,"nome":"Splash","onda":4,"rumore":0.9,"vibrato":0.1,"vibratoHz":20.0,"volume":0.5},
+{"autore":"Suoni speciali","durata":0.25,"duty":0.5,"f0":400.0,"f1":1200.0,"nome":"Bolle","onda":3,"rumore":0.0,"vibrato":0.3,"vibratoHz":30.0,"volume":0.3},
+{"autore":"Suoni speciali","durata":0.25,"duty":0.5,"f0":70.0,"f1":45.0,"nome":"Cuore battito","onda":3,"rumore":0.0,"vibrato":0.0,"vibratoHz":0.0,"volume":0.7}
+],
+"pixel": {
+}
+}

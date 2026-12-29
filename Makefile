@@ -37,7 +37,7 @@ RAYLIB_OBJ := $(addprefix $(OBJ_DIR)/raylib/,$(addsuffix .o,$(RAYLIB_SRC)))
 STUDIO_SRC := $(wildcard src/*.cpp)
 STUDIO_OBJ := $(patsubst src/%.cpp,$(OBJ_DIR)/%.o,$(STUDIO_SRC))
 
-all: $(ESEGUIBILE)
+all: $(ESEGUIBILE) $(BIN_DIR)/Librerie
 
 $(ESEGUIBILE): $(RAYLIB_OBJ) $(STUDIO_OBJ) $(RISORSE)
 	@mkdir -p $(BIN_DIR)
@@ -56,7 +56,23 @@ $(OBJ_DIR)/studio_rc.o: risorse/studio.rc risorse/elvantis.ico
 	@mkdir -p $(dir $@)
 	$(WINDRES) -I . -i $< -o $@
 
+# Le librerie dello Studio (personaggi, oggetti, musiche...) sono file esterni: accanto all'exe servono nella cartella Librerie.
+$(BIN_DIR)/Librerie: $(wildcard risorse/librerie/*.libreria)
+	@mkdir -p $@
+	cp risorse/librerie/*.libreria $@/
+	@touch $@
+
+# Ridisegna da capo le librerie di serie (di solito non serve: i file sono gia' in risorse/librerie).
+# Usa le funzioni dello Studio: main.cpp si ricompila con un altro nome per main().
+$(BIN_DIR)/crea_librerie: strumenti/crea_librerie.cpp $(RAYLIB_OBJ) $(STUDIO_OBJ)
+	@mkdir -p $(BIN_DIR)
+	$(CXX) $(CXXFLAGS) -Dmain=main_studio -c src/main.cpp -o $(OBJ_DIR)/main_studio.obj
+	$(CXX) $(CXXFLAGS) -o $@ $< $(OBJ_DIR)/main_studio.obj $(RAYLIB_OBJ) $(filter-out $(OBJ_DIR)/main.o,$(STUDIO_OBJ)) $(filter-out -mwindows,$(LDFLAGS))
+
+librerie: $(BIN_DIR)/crea_librerie
+	$(BIN_DIR)/crea_librerie risorse/librerie
+
 clean:
 	rm -rf build bin
 
-.PHONY: all clean
+.PHONY: all librerie clean

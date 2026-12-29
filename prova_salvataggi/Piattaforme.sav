@@ -1,0 +1,91 @@
+ELVANTIS-SALVATAGGIO 1
+CRC32 6df15f49 BYTE 1543
+{
+ "destino": {
+  "evento": "nebbia",
+  "rng": "4cee5e06c3a33f10",
+  "seme": "00005eed1234abcd"
+ },
+ "entita": [],
+ "formato": "elvantis-salvataggio",
+ "gioco": {
+  "data": "29/12/2026 18:47",
+  "impronta": "d7534d687a14398f",
+  "mappa": "",
+  "Punteggio": 0,
+  "tempo": 10.0,
+  "titolo": "Piattaforme"
+ },
+ "mappe": {},
+ "multi": {
+  "giocatori": 1,
+  "punti": [
+   0,
+   0
+  ],
+  "turno": 0
+ },
+ "oggettiBase": [],
+ "partita": {
+  "appoggio": -1,
+  "checkpoint": [
+   40.0,
+   272.0
+  ],
+  "creati": 0,
+  "dialogo": -1,
+  "energia": 3,
+  "energiaMax": 3,
+  "eroe": {
+   "dir": 1,
+   "vx": 115.0,
+   "vy": -40.0,
+   "x": 844.6968994140625,
+   "y": 257.25006103515625
+  },
+  "finito": false,
+  "gemme": 0,
+  "inventario": {},
+  "mappa": 0,
+  "mappaNome": "Inizio",
+  "monete": 0,
+  "mosse": 0,
+  "moto": {
+   "aTerra": false,
+   "aTerraPrima": false,
+   "bufferSalto": -0.11666666716337204,
+   "camX": 624.8628540039063,
+   "camY": 50.0,
+   "coyote": -0.11666666716337204,
+   "fineScorrimento": true,
+   "lampeggio": 0.0,
+   "portaBloccata": false,
+   "saltiFatti": 0,
+   "saltoTagliato": true,
+   "stato": 2,
+   "tFineScorrimento": 0.0,
+   "tPassoPuzzle": 0.0,
+   "tSparo": 0.0,
+   "tStato": 0.13333334028720856,
+   "zoom": 1.0
+  },
+  "notificate": [],
+  "ora": 0.3499999940395355,
+  "pieta": 0.0,
+  "pioggia": 0,
+  "proiettili": [],
+  "punteggio": 0,
+  "regole": {
+   "condizioni": [],
+   "timer": []
+  },
+  "tempo": 10.000019073486328,
+  "variabili": {
+   "monete": 0.0
+  },
+  "vinto": false,
+  "vite": 3
+ },
+ "sapere": {},
+ "versione": 1
+}
