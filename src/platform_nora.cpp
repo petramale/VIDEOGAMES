@@ -1,6 +1,6 @@
 // Gioco B: "Nora e Bullone: gli Ingranaggi del Tempo".
 // Nora, giovane inventrice, e Bullone, il suo robot, inseguono il Dottor Clessidra attraverso
-// sei epoche per recuperare gli ingranaggi della Grande Macchina del Tempo. Pixel art fine.
+// sei epoche per recuperare gli ingranaggi della Grande Macchina del Tempo. Personaggi e luoghi in 3D (platform_veste.cpp).
 #include "platform_tre.h"
 #include <cmath>
 

@@ -1,15 +1,19 @@
-// Fotografa i modelli in 3D dello Studio e li scrive in quattro librerie esterne, che lo Studio legge dalla cartella Librerie:
+// Fotografa i modelli in 3D dello Studio e li scrive in cinque librerie esterne, che lo Studio legge dalla cartella Librerie:
 //   25-PersonaggiRealistici   creature (bestiario.h) e oggetti (cose.h)
 //   26-PersoneRealistiche     le persone dei giochi della Sala (Persona, arcade_sala.h)
 //   27-MezziEScenari          carri, aerei, astronavi, insetti, alberi, case (mezzi.h)
 //   28-GiochiDiPiattaforme    i personaggi e gli oggetti di Lumina, Nora e Bullone, Nilo (personaggi_piattaforme.h)
+//   29-GiochiArcade           i personaggi di Nocciola, Sciame, Polvere, Lince, Querciaverde (personaggi_arcade.h)
 // Serve solo quando nasce o cambia un modello.
 //
-//   make personaggi        (oppure: bin/crea_personaggi file.libreria creature|persone|mezzi|piattaforme [foglio.png [solo]])
+//   make personaggi        (oppure: bin/crea_personaggi file.libreria creature|persone|mezzi|piattaforme|arcade [foglio.png [solo]])
 #include "../src/bestiario.h"
 #include "../src/cose.h"
 #include "../src/ambiente.h"
 #include "../src/lince_forme.h"
+#include "../src/frutteto_forme.h"
+#include "../src/sciame_forme.h"
+#include "../src/polvere_forme.h"
 #include "../src/querciaverde_forme.h"
 #include "../src/platform_forme.h"
 #include "../src/platform_luoghi.h"
@@ -184,6 +188,7 @@ Color C(unsigned h) { return { (unsigned char)(h >> 16), (unsigned char)(h >> 8)
 mezzi::Tinte Ti(unsigned a, unsigned b = 0xebebf0, unsigned v = 0x3c5a78, unsigned al = 0x2a8ae8) { mezzi::Tinte t; t.corpo = C(a); t.ali = C(b); t.vetro = C(v); t.altro = C(al); return t; }
 
 #include "personaggi_piattaforme.h"
+#include "personaggi_arcade.h"
 
 void Persone(Raccolta& r) {
     using arcade::sala::Persona; using T = TipoComportamento;
@@ -243,7 +248,7 @@ void MezziEScenari(Raccolta& r) {
 } // namespace
 
 int main(int argc, char** argv) {
-    if (argc < 2) { std::fprintf(stderr, "Uso: crea_personaggi file.libreria creature|persone|mezzi|piattaforme [foglio.png [solo]]\n"); return 1; }
+    if (argc < 2) { std::fprintf(stderr, "Uso: crea_personaggi file.libreria creature|persone|mezzi|piattaforme|arcade [foglio.png [solo]]\n"); return 1; }
     SetTraceLogLevel(LOG_WARNING); SetConfigFlags(FLAG_WINDOW_HIDDEN); InitWindow(64, 64, "Personaggi");
     using T = TipoComportamento; const float S = SCALA;
     const std::vector<Ricetta> R = {
@@ -278,6 +283,7 @@ int main(int argc, char** argv) {
     if (quale == "persone") { r.nome = "Persone realistiche"; r.descrizione = "Gente in 3D con tutte le animazioni: mestieri, soldati, cavalieri, atleti."; Persone(r); }
     else if (quale == "mezzi") { r.nome = "Mezzi e scenari"; r.descrizione = "Carri, aerei, astronavi, insetti, alberi, case e ortaggi scolpiti in 3D."; MezziEScenari(r); }
     else if (quale == "piattaforme") { r.nome = "Giochi di piattaforme"; r.descrizione = "I personaggi, gli oggetti e i luoghi in 3D di Lumina, Nora e Bullone, Nilo."; const std::string solo = argc > 4 ? argv[4] : ""; Piattaforme(r, solo); OggettiPiattaforme(r, solo); if (solo.empty()) LuoghiPiattaforme(r); }
+    else if (quale == "arcade") { r.nome = "Personaggi dei giochi arcade"; r.descrizione = "Nocciola, i robot di Lince, pistoleri e macchine a vapore, la gente e i mostri di Querciaverde."; PersonaggiArcade(r, argc > 4 ? argv[4] : ""); }
     else { r.nome = "Personaggi realistici"; r.descrizione = "Creature scolpite in 3D, tutte animate, e oggetti veri."; }
     if (quale == "creature") for (auto& x : R) r.personaggi.push_back(Componi(x));
     using F = FunzioneOggetto;

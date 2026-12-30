@@ -1,7 +1,7 @@
 // Gioco C: "Nilo e il Regno Capovolto".
 // Il Mago Rovescio ha capovolto il regno: le isole volano, i giocattoli si ribellano, il castello
 // sta a testa in giu'. Nilo, con la sua fionda di stelle, e il pinguino Fiocco rimettono le cose
-// al loro posto in sei mondi. Pixel art fine, colori allegri.
+// al loro posto in sei mondi. Personaggi e luoghi in 3D (platform_veste.cpp).
 #include "platform_tre.h"
 #include <cmath>
 

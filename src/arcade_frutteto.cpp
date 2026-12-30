@@ -1,7 +1,7 @@
 // NOCCIOLA E IL FRUTTETO SOTTERRANEO - scava gallerie, raccogli i frutti, fai cadere i pesi sui bruchi.
 // Gioco originale di Mario Petramale - Elvantis.
 //
-// Nocciola, il ghiro minatore (elmetto con la lampada e sciarpa a foglia), scende dalla sua tana nel
+// Nocciola, il scoiattolo minatore (elmetto con la lampada e sciarpa a foglia), scende dalla sua tana nel
 // terreno sotto il frutteto: dove cammina scava una galleria. Deve raccogliere tutti i frutti sepolti
 // (o fermare tutti i bruchi). Dal vecchio ceppo in mezzo al campo escono i Bruchi Brontoloni, che
 // camminano solo nelle gallerie e la inseguono; i Ruspini (scarabei con la pala) scavano gallerie nuove

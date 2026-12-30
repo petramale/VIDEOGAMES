@@ -220,6 +220,12 @@ crolli, salvataggi e un minuto di gioco a caso).
   per cambiare scenario a una mappa usa "Usa nella mappa aperta" oppure la scelta **Scenario** nelle Proprietà della mappa
   (sezione Mondi). Con "(sfondo della mappa)" la mappa torna al suo sfondo semplice.
 - Scheda **Caselle**: disegni le caselle del terreno (solida, piattaforma, pericolo, decorazione…) con lo stesso editor di disegno.
+- **Paesaggi in 3D**: uno strato di tipo **paesaggio** riempie lo sfondo con un luogo scolpito (bosco con cascata, canyon, spiaggia,
+  città, castello, fonderia, fondo del mare...: si sceglie nel campo del nome); uno strato **arredi** ripete in lontananza gli oggetti
+  di tipo Decorazione del gioco (nomi separati da `|`, per esempio `Palma alta|Rupe`).
+- **Terreno in 3D**: per il terreno (#), i blocchi (=) e le piattaforme (-) scegli una materia (muschio, tronco, roccia, corallo, mattoni,
+  metallo, marmo, terra, ghiaccio, castello), la tinta e la **Copertura** (erba, sabbia, neve, senza erba). Con "Caselle disegnate"
+  restano le caselle della scheda Caselle.
 
 ## 7. Audio
 
@@ -628,8 +634,14 @@ Spazzacamino, Cuoco, Postino, Velocista, Acrobata, Pilota, Astronauta, Soldato, 
 Elicottero, Carro armato, Disco volante...) e gli oggetti per costruire i luoghi: alberi, case, faro, lampioni, automobili,
 camion, navette, casse, cristalli, ortaggi.
 
+**Giochi di piattaforme** contiene tutto quello che si vede in Lumina, Nora e Bullone, Nilo: 96 personaggi con le animazioni (eroi,
+nemici e 18 guardiani), circa 110 oggetti (porte, chiavi, molle, lanterne, pedane, alberi, rovine, giocattoli) e i 18 luoghi in 3D.
+
+**Personaggi dei giochi arcade** contiene Nocciola con bruchi, ruspini e api, gli insetti di Orione, i robot di Agente Lince, i pistoleri,
+i banditi e le macchine a vapore di Polvere da Sparo, l'eroe, la gente e i mostri di Querciaverde.
+
 Le librerie pronte **non sono dentro il programma**: sono file `.libreria` nella cartella **Librerie** accanto a
-`StudioVideogiochi.exe`. Di serie sono 27 e se ne possono aggiungere quante se ne vuole, senza ricompilare nulla.
+`StudioVideogiochi.exe`. Di serie sono 29 e se ne possono aggiungere quante se ne vuole, senza ricompilare nulla.
 
 - **Carica...**: scegli uno o più file `.libreria` dal disco (oppure trascinali sulla finestra). Lo Studio li copia nella
   cartella Librerie e da quel momento ci sono sempre. Se c'è già una libreria con lo stesso nome viene aggiornata;
@@ -798,13 +810,13 @@ gli oggetti della libreria da raccogliere con la variabile `gemme`; l'uscita si 
 Nel menu **Gioco → Apri** ci sono tre giochi completi, in fondo all'elenco (**Grandi giochi di piattaforme**).
 Si aprono come qualsiasi altro gioco: si provano con **F5**, si cambiano in tutte le sezioni, si salvano con
 **Ctrl+S** e si trasformano in .exe con **Ctrl+E**. Ognuno ha 6 mondi con 3 livelli e un guardiano (24 mappe),
-30 nemici e 6 boss disegnati apposta, 8 musiche, effetti sonori propri e due eroi (il secondo è quello del giocatore 2).
+24 nemici e 6 guardiani scolpiti in 3D, paesaggi e terreno in 3D per ogni mondo, 8 musiche, effetti sonori propri e due eroi (il secondo è quello del giocatore 2).
 
 | Gioco | Stile | Eroi | Mondi |
 | --- | --- | --- | --- |
-| **Lumina: le Lanterne del Mondo Spento** | disegnato HD | Lia e la lucciola Pip | Bosco delle Lucciole, Miniere di Cristallo, Città dei Tetti, Ghiacciaio dell'Aurora, Fonderia dei Vapori, Torre dell'Eclissi |
-| **Nora e Bullone: gli Ingranaggi del Tempo** | pixel art fine | Nora e il robot Bullone | Preistoria, Antico Egitto, Medioevo, Caraibi, Far West, Anno 3000 |
-| **Nilo e il Regno Capovolto** | pixel art fine | Nilo e il pinguino Fiocco | Isole del Vento, Giardino dei Giganti, Abissi di Corallo, Fabbrica dei Giocattoli, Cuore del Vulcano, Castello Sottosopra |
+| **Lumina: le Lanterne del Mondo Spento** | 3D, notte e luci | Lia e la lucciola Pip | Bosco delle Lucciole, Miniere di Cristallo, Città dei Tetti, Ghiacciaio dell'Aurora, Fonderia dei Vapori, Torre dell'Eclissi |
+| **Nora e Bullone: gli Ingranaggi del Tempo** | 3D, sei epoche | Nora e il robot Bullone | Preistoria, Antico Egitto, Medioevo, Caraibi, Far West, Anno 3000 |
+| **Nilo e il Regno Capovolto** | 3D, mondi fantastici | Nilo e il pinguino Fiocco | Isole del Vento, Giardino dei Giganti, Abissi di Corallo, Fabbrica dei Giocattoli, Cuore del Vulcano, Castello Sottosopra |
 
 Come si gioca: frecce o levetta per correre, **Spazio** salta (premuto di nuovo in aria fa il **doppio salto**),
 **X** lancia (raggio di luce, chiave inglese, stelle...). Le **lanterne / i lampioni / le bandierine** sono punti di
@@ -822,6 +834,7 @@ Novità del motore usate da questi giochi, disponibili anche nei tuoi:
 
 Gli stessi giochi si possono creare anche da riga di comando:
 `StudioVideogiochi --crea-platform A|B|C file.gioco [Gioco.exe]` (A Lumina, B Nora e Bullone, C Nilo).
+I tre giochi prendono personaggi e luoghi dalla libreria **28-GiochiDiPiattaforme**: serve la cartella Librerie accanto allo Studio.
 
 ## 15. I giochi arcade
 
@@ -878,13 +891,13 @@ opzioni, crediti, salvataggi; si giocano con tastiera, mouse o joypad.
 
 | Gioco | Genere | Contenuto |
 | --- | --- | --- |
-| **Stellaria: l'Invasione dei Prismi** | sparatutto a ondate, disegnato HD | 30 ondate in 6 cieli, alieni di cristallo, disco bonus, potenziamenti, combo di colore |
-| **Sciame di Orione** | sparatutto a formazioni, disegnato HD | 15 livelli in 5 settori, insetti che entrano in volo e si tuffano, un boss ogni 3 livelli, armi bonus |
-| **Polvere da Sparo: Commando del West** | run-and-gun in pixel art fine | 10 missioni con boss, due pistoleri (giocatore 2), ostaggi che danno armi, carro corazzato "Bisonte", dinamite |
-| **Il Regno di Querciaverde** | avventura isometrica dipinta | 12 capitoli e 60 località, missioni "!", mercato, ricette, combattimenti, zaino, mappa |
-| **Agente Lince: la Torre di Cobalto** | infiltrazione a stanze, disegnato HD | 6 settori di una torre, stanze con ascensori, 5 robot di guardia, 10 mobili da perquisire, frammenti del codice da ricomporre a tempo |
+| **Stellaria: l'Invasione dei Prismi** | sparatutto a ondate, 3D | 30 ondate in 6 cieli, alieni di cristallo che lasciano la formazione e si lanciano sul cannone, disco bonus, potenziamenti, combo di colore |
+| **Sciame di Orione** | sparatutto a formazioni, insetti in 3D | 15 livelli in 5 settori, insetti che entrano in volo e si tuffano, un boss ogni 3 livelli, armi bonus |
+| **Polvere da Sparo: Commando del West** | run-and-gun, personaggi e macchine in 3D | 10 missioni con boss, due pistoleri (giocatore 2), ostaggi che danno armi, carro corazzato "Bisonte", dinamite |
+| **Il Regno di Querciaverde** | avventura in scene 3D viste di tre quarti | 12 capitoli e 60 località, missioni "!", mercato, ricette, combattimenti, zaino, mappa |
+| **Agente Lince: la Torre di Cobalto** | infiltrazione a stanze, 3D | 6 settori di una torre, stanze con ascensori, 5 robot di guardia, 10 mobili da perquisire, frammenti del codice da ricomporre a tempo |
 | **Barrito e la Piramide degli Elementi** | salti su una piramide di pietra, personaggi e paesaggi in 3D | 24 livelli in 6 mondi (giardino, spiaggia, ghiaccio, fonderia, isole, castello), gradini che cambiano colore con 4 regole, 5 nemici, nuvolette di fuga, fuoco, ghiaccio, fulmine e terremoto |
-| **Nocciola e il Frutteto Sotterraneo** | scava e raccogli, disegnato HD | 24 livelli in 4 mondi (frutteto di primavera, vigna d'autunno, bosco dei funghi di notte, serra di cristallo), gallerie da scavare, pesi che cadono, bruchi e ruspini, seme rimbalzino, Ape Regina |
+| **Nocciola e il Frutteto Sotterraneo** | scava e raccogli, 3D | 24 livelli in 4 mondi (frutteto di primavera, vigna d'autunno, bosco dei funghi di notte, serra di cristallo), gallerie da scavare, pesi che cadono, bruchi e ruspini, seme rimbalzino, Ape Regina |
 
 **Come si gioca a Querciaverde.** Tutto si fa con un clic: sugli alberi, le rocce, i campi e i pesci per
 raccogliere (serve l'attrezzo giusto e costa energia), sulle persone con il **!** per avere una missione e con
@@ -949,7 +962,7 @@ di ogni tipo in campo insieme, secondi fra un arrivo e l'altro, velocità, bonus
 salto, vite, vite extra, punti, secondi di blocco di ghiaccio e fulmine, scritte, musiche) ed
 **Effetti sonori**. Con **Gioco nuovo (1 livello da riempire)** parti da una sola piramide e aggiungi i livelli con **+ Nuovo**.
 
-**Come si gioca a Nocciola e il Frutteto Sotterraneo.** Nocciola, il ghiro minatore con l'elmetto e la lampada,
+**Come si gioca a Nocciola e il Frutteto Sotterraneo.** Nocciola, lo scoiattolo minatore con l'elmetto e la lampada,
 scende sotto il frutteto: dove cammina **scava una galleria**. Il livello finisce quando ha raccolto **tutti i frutti**
 sepolti oppure quando ha fermato **tutti i nemici** del livello (in alto vedi quanti frutti e quanti nemici mancano). Otto frutti presi uno dopo
 l'altro senza fermarsi danno un bonus.
@@ -970,6 +983,11 @@ miele, bonus, gallerie nuove ogni partita, musica, effetti speciali, sfondo tuo)
 fuco: colori, velocità, punti, pazienza prima di arrabbiarsi, grafica tua), **Nocciola e regole** (colori del pelo,
 dell'elmetto e della sciarpa, velocità, vite, vite extra, punti, il seme rimbalzino, petali per una vita, scritte,
 musiche) ed **Effetti sonori**. Con **Gioco nuovo (1 livello da riempire)** parti da un solo campo e aggiungi i livelli con **+ Nuovo**.
+
+**Nemici che ragionano.** In Sciame, Nocciola, Agente Lince, Polvere da Sparo e Querciaverde c'è il campo **Astuzia** (nelle regole
+generali del gioco): più è alto, più i nemici tagliano la strada, schivano i colpi, attaccano in coppia e si avvisano fra loro; a 0
+fanno solo il loro giro. In Querciaverde i nemici ti vedono arrivare, ti inseguono e il combattimento è un duello a turni animato. In Stellaria
+ogni ondata ha il campo **Alieni che si lanciano sul cannone** (0 = mai).
 
 **Ogni partita è diversa.** Il seme della partita cambia le formazioni, i nemici, le capsule, i prezzi del
 mercato e le borse di monete perse. Il **regista** (IA adattiva) osserva come giochi (precisione, vite perse,

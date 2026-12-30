@@ -139,7 +139,7 @@ src/
   arcade.h, arcade_comune.cpp, arcade_flusso.cpp, arcade_registro.cpp   motore e flusso dei giochi arcade
   arcade_stellaria.cpp  Stellaria: l'Invasione dei Prismi (sparatutto a ondate)
   arcade_sciame.cpp     Sciame di Orione (sparatutto a formazioni con boss)
-  arcade_polvere.cpp    Polvere da Sparo: Commando del West (run-and-gun in pixel art)
+  arcade_polvere.cpp    Polvere da Sparo: Commando del West (run-and-gun, personaggi e macchine in 3D)
   arcade_querciaverde.cpp  Il Regno di Querciaverde (avventura isometrica dipinta)
   officina_arcade.cpp   sezione Gioco arcade dello Studio (dati, anteprima, prova, crea .exe)
   mondo.*               mondi e mappe in JSON

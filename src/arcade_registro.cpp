@@ -34,7 +34,7 @@ const std::vector<InfoArcade>& Elenco() {
     e.push_back({ "stellaria", "Stellaria: l'Invasione dei Prismi", "Sparatutto a ondate", "Il cannone in basso, gli alieni a ondate, barriere e bonus: 30 ondate in 6 cieli.", 0, CreaStellaria });
     e.push_back({ "sciame", "Sciame di Orione", "Sparatutto a formazioni", "Insetti che scendono in picchiata, boss, armi bonus: 15 livelli in 5 settori.", 0, CreaSciame });
     e.push_back({ "polvere", "Polvere da Sparo: Commando del West", "Corri e spara (run-and-gun)", "Un eroe che corre e salta, banditi, boss e ostaggi: 10 missioni in 3D nel Far West a vapore.", 0, CreaPolvere });
-    e.push_back({ "querciaverde", "Il Regno di Querciaverde", "Avventura isometrica", "Scene dipinte, missioni, raccolta, mercato, combattimenti: 12 capitoli.", 0, CreaQuerciaverde });
+    e.push_back({ "querciaverde", "Il Regno di Querciaverde", "Avventura isometrica", "Scene in 3D, missioni, raccolta, mercato, combattimenti: 12 capitoli.", 0, CreaQuerciaverde });
     e.push_back({ "lince", "Agente Lince: la Torre di Cobalto", "Infiltrazione a stanze", "Un'agente acrobatica, stanze e ascensori, robot di guardia, mobili da perquisire, codice e tempo limite.", 0, CreaLince });
     e.push_back({ "piramide", "Barrito e la Piramide degli Elementi", "Salti sulla piramide", "Salti in diagonale su una piramide che cambia colore, un mastino a molla che ti insegue; fuoco, ghiaccio, fulmini e terremoto.", 0, CreaPiramide });
     e.push_back({ "frutteto", "Nocciola e il Frutteto Sotterraneo", "Scava e raccogli", "Gallerie da scavare, frutti da raccogliere, pesi che cadono sui nemici, un seme che rimbalza: 24 livelli in 4 mondi.", 0, CreaFrutteto });
