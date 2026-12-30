@@ -28,7 +28,7 @@ Folders=raylib,studio
 IncludeVersionInfo=0
 SupportXPThemes=0
 CompilerSet=0
-UnitCount=210
+UnitCount=211
 
 [Unit1]
 FileName=src\audio.cpp
@@ -2122,6 +2122,16 @@ BuildCmd=
 
 [Unit210]
 FileName=src\mezzi3.cpp
+CompileCpp=1
+Folder=studio
+Compile=1
+Link=1
+Priority=1000
+OverrideBuildCmd=0
+BuildCmd=
+
+[Unit211]
+FileName=src\platform_veste.cpp
 CompileCpp=1
 Folder=studio
 Compile=1

@@ -74,7 +74,7 @@ struct Aspetto {
     std::string oggetto;        // rullo, zappa, lanterna, spada, arco, ampolla, chiave, scopino, spargifarina, pala, lancia, ascia, fucile, blaster, coltello, granita, spruzzino, martello, lettera, bastone, pistola, mitra, lanciafiamme, razzi, dinamite, piccone, falce, canna, secchio
     Color coloreCappello{ 242, 193, 46, 255 }, pennacchio{ 216, 52, 42, 255 }, guanti{ 90, 70, 50, 255 }, cintura{ 90, 60, 34, 255 }, scudo{ 200, 52, 42, 255 };
     bool conGuanti = false, conCintura = false, conScudo = false, conSalopette = false, gambeNude = false, bracciaNude = false, baffi = false, sporco = false, macchie = false;
-    bool conMantello = false, barba = false, conVeste = false, scheletro = false;      // mantello sulle spalle, barba piena, veste lunga fino ai piedi (monaci, maghi, dame), ossa animate
+    bool conMantello = false, barba = false, conVeste = false, scheletro = false, bende = false;      // mantello sulle spalle, barba piena, veste lunga fino ai piedi (monaci, maghi, dame), ossa animate, bende da mummia
     Color mantello{ 122, 74, 34, 255 }, lama{ 206, 212, 222, 255 };      // lama = il metallo della spada
     int taglio = -1;            // capelli: 0 corti, 1 coda, 2 lunghi, 3 spettinati, 4 niente (-1 = secondo 'donna')
     std::string Firma() const;

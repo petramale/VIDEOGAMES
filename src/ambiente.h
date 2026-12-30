@@ -19,6 +19,7 @@ enum Luogo { STAGNO, CASCATA, GROTTA, MARE, MULINI, FONDERIA, ISOLE, GIARDINO, G
 const char* NomeLuogo(int l);
 enum Roba { R_MUSCHIO, R_TRONCO, R_ROCCIA, R_CORALLO, R_MATTONI, R_METALLO, R_MARMO, R_TERRA, R_GHIACCIO, R_CASTELLO, ROBE };
 
+const char* NomeRoba(int r);
 // Le luci adatte ai personaggi in quel luogo (per Palco::luci).
 scu::Luci LuciDi(int luogo);
 
@@ -45,9 +46,11 @@ public:
     ~Terreno() { Libera(); }
     // celle: l x a, 0 = vuoto, altrimenti pieno (2 = piattaforma, 1 = muro); 'cella' = lato in pixel; origine in pixel.
     void Prepara(const std::vector<unsigned char>& celle, int l, int a, float cella, Vector2 origine, int roba, float seme, Color tinta, int L = 1920, int A = 1080);
-    void Disegna() const;         // terreno (con la sua ombra gia' sotto)
+    void Disegna(Color tinta = WHITE) const;         // terreno (con la sua ombra gia' sotto)
     void Ombra(Vector2 sposta, float forza) const;
     void Libera();
+    float forza = 0.35f;          // quanto conta la tinta (0..1)
+    int manto = 0;                // la copertura: 0 quella della materia, 1 erba, 2 sabbia, 3 neve, 4 senza erba
 private:
     RenderTexture2D tela{}; Texture2D mappa{};
 };

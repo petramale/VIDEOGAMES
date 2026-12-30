@@ -615,6 +615,7 @@ void Gioco::RicollegaRisorse() {
     if (!conLibreria) { livello.caselleLibreria.clear(); return; }
     std::string sc = mappaAttuale >= 0 && mappaAttuale < (int)mondo.mappe.size() ? mondo.mappe[mappaAttuale].scenarioLibreria : "";
     livello.caselleLibreria = lib.CaselleScenario(sc);
+    sfondo.ColleghiArredi(lib);
 }
 
 std::string Gioco::NomeEventoPartita() const {

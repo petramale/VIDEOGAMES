@@ -105,6 +105,8 @@ ProgettoGioco CreaLumina();
 ProgettoGioco CreaNilo();
 // Effetti speciali realistici d'atmosfera (pioggia, neve, lucciole, calore, sott'acqua...) scelti dal nome di ogni mappa.
 void AggiungiAtmosfera(ProgettoGioco& p);
+// Personaggi, oggetti e luoghi in 3D dalla libreria "Giochi di piattaforme" (platform_veste.cpp); false se la libreria manca.
+bool Vesti3D(ProgettoGioco& p);
 
 }  // namespace piatt
 

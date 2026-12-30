@@ -180,7 +180,8 @@ void EditorMondo::Ricostruisci() {
     std::string errore;
     if (!vista.DaMappa(M(), errore)) Avvisa("Mappa non valida: " + errore);
     vista.caselleLibreria.clear();
-    if (progetto) vista.caselleLibreria = progetto->CaselleScenario(M().scenarioLibreria);
+    if (progetto) { vista.caselleLibreria = progetto->CaselleScenario(M().scenarioLibreria); sfondo.ColleghiArredi(*progetto); }
+    vista.terreno = TerrenoVero{}; sfondo.larga = M().larghezza * (float)TILE;
     sfondo.tema = M().tema; sfondo.ora = M().ora;
     sfondo.generato = M().sfondoGenerato;
     sfondo.cieloPersonale = M().cieloPersonale;
@@ -190,7 +191,7 @@ void EditorMondo::Ricostruisci() {
     if (const Scenario* s = (progetto && !M().scenarioLibreria.empty()) ? progetto->TrovaScenario(M().scenarioLibreria) : nullptr) {
         sfondo.tema = s->tema; sfondo.ora = s->ora; sfondo.generato = s->sfondoGenerato;
         sfondo.cieloPersonale = s->cieloPersonale; sfondo.cieloAlto = s->cieloAlto; sfondo.cieloBasso = s->cieloBasso;
-        sfondo.strati = s->strati;
+        sfondo.strati = s->strati; vista.terreno = s->terreno;
     }
     if (selezionato >= (int)M().oggetti.size()) selezionato = -1;
 }
@@ -1435,7 +1436,7 @@ std::vector<std::string> NomiBrani() { std::vector<std::string> v; for (auto b :
 std::vector<std::string> NomiModi() { std::vector<std::string> v; for (int i = 0; i < (int)ModoTelecamera::Totale; i++) v.push_back(NomeModoTelecamera((ModoTelecamera)i)); return v; }
 std::vector<std::string> NomiGeneri() { std::vector<std::string> v; for (int i = 0; i < (int)Genere::Totale; i++) v.push_back(NomeGenere((Genere)i)); return v; }
 const std::vector<std::string>& TipiStrato() {
-    static const std::vector<std::string> v = { "montagne", "colline", "foresta", "nuvole", "stelle", "fascia", "immagine" };
+    static const std::vector<std::string> v = { "montagne", "colline", "foresta", "nuvole", "stelle", "fascia", "immagine", "paesaggio", "arredi" };
     return v;
 }
 }
@@ -1796,11 +1797,18 @@ void EditorMondo::PannelloStrati(Rectangle r) {
             if (L.Prendi(hr, q)) c |= Ui::Campo("simm", q, st.immagine, 80);
             if (L.Prendi(hr, q)) c |= Ui::Numero("ssc", q, "Scala", st.scala, 0.05f, 10, 0.05f, "%.2f");
             if (L.Prendi(hr, q)) c |= Ui::Interruttore(q, "Ripetuta in orizzontale", st.ripeti);
+        } else if (st.tipo == "paesaggio") {
+            int lu = LuogoPaesaggio(st.immagine); if (L.Prendi(hr, q) && Ui::Scelta(q, "Paesaggio", lu, NomiPaesaggi())) { st.immagine = NomiPaesaggi()[lu]; c = true; }
+        } else if (st.tipo == "arredi") {
+            L.Nota("Oggetti decorazione, separati da |", Ui::TestoSpento());
+            if (L.Prendi(hr, q)) c |= Ui::Campo("sarr", q, st.immagine, 200);
+            if (L.Prendi(hr, q)) c |= Ui::Numero("sasc", q, "Scala", st.scala, 0.05f, 10, 0.05f, "%.2f");
+            if (L.Prendi(hr, q)) c |= Ui::Colore("scol", q, "Colore", st.colore);
         } else if (L.Prendi(hr, q)) c |= Ui::Colore("scol", q, "Colore", st.colore);
         if (L.Prendi(hr, q)) c |= Ui::Numero("spx", q, "Parallasse X", st.parallasseX, 0, 1.5f, 0.05f, "%.2f");
         if (L.Prendi(hr, q)) c |= Ui::Numero("spy", q, "Parallasse Y", st.parallasseY, 0, 1.5f, 0.05f, "%.2f");
         if (L.Prendi(hr, q)) c |= Ui::Numero("sal", q, "Altezza (0-1)", st.altezza, -0.5f, 1.5f, 0.05f, "%.2f");
-        if (st.tipo == "montagne" || st.tipo == "colline" || st.tipo == "foresta")
+        if (st.tipo == "montagne" || st.tipo == "colline" || st.tipo == "foresta" || st.tipo == "arredi")
             if (L.Prendi(hr, q)) c |= Ui::Numero("sam", q, "Ampiezza", st.ampiezza, 0, 200, 5);
         if (st.tipo != "fascia" && st.tipo != "immagine")
             if (L.Prendi(hr, q)) c |= Ui::Numero("sse", q, "Forma (seme)", st.seme, 0, 999, 1);

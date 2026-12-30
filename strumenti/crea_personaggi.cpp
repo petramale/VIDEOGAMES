@@ -1,18 +1,26 @@
-// Fotografa i modelli in 3D dello Studio e li scrive in tre librerie esterne, che lo Studio legge dalla cartella Librerie:
+// Fotografa i modelli in 3D dello Studio e li scrive in quattro librerie esterne, che lo Studio legge dalla cartella Librerie:
 //   25-PersonaggiRealistici   creature (bestiario.h) e oggetti (cose.h)
 //   26-PersoneRealistiche     le persone dei giochi della Sala (Persona, arcade_sala.h)
 //   27-MezziEScenari          carri, aerei, astronavi, insetti, alberi, case (mezzi.h)
+//   28-GiochiDiPiattaforme    i personaggi e gli oggetti di Lumina, Nora e Bullone, Nilo (personaggi_piattaforme.h)
 // Serve solo quando nasce o cambia un modello.
 //
-//   make personaggi        (oppure: bin/crea_personaggi file.libreria creature|persone|mezzi [foglio.png])
+//   make personaggi        (oppure: bin/crea_personaggi file.libreria creature|persone|mezzi|piattaforme [foglio.png [solo]])
 #include "../src/bestiario.h"
 #include "../src/cose.h"
+#include "../src/ambiente.h"
+#include "../src/lince_forme.h"
+#include "../src/querciaverde_forme.h"
+#include "../src/platform_forme.h"
+#include "../src/platform_luoghi.h"
 #include "../src/raccolte.h"
 #include "../src/sala_guerra.h"
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdio>
 #include <functional>
+#include <thread>
 
 namespace arcade { namespace sala { bestie::Aspetto VesteDi(const Persona& p); } }      // arcade_sala.cpp
 
@@ -33,6 +41,8 @@ struct Ricetta {
     bool vola, calpestabile;
     float corsa;                  // unita' al secondo quando corre (posa della corsa)
     float giroAli;                // chi vola: secondi di un battito (0 = cammina)
+    float mira = 999;             // persone: l'attacco punta l'arma avanti (0) invece di colpire
+    bool festa = true;            // con l'animazione "vittoria"
 };
 
 struct Ripresa { std::string nome; float fps; bool ripeti; std::vector<int> ordine; std::vector<Image> foto; int giu = 0; };
@@ -70,9 +80,9 @@ std::vector<Ripresa> Riprendi(const Ricetta& r) {
     }
     auto Azione_ = [&](const char* nome, Azione az, bool terra, float vy, int n, float passo, float salta, bool ripeti) {
         auto v = Nuovo(m, terra ? 0 : r.corsa * SCALA * 0.5f, 0, terra || !r.vola ? true : false);
-        m.azione = az; m.tAzione = 0; m.aTerra = terra; m.vel.y = vy; Avanza(*v, m, salta);
+        m.azione = az; m.tAzione = 0; m.aTerra = terra; m.vel.y = vy; if (az == ATTACCO && r.mira < 500) { m.mira = r.mira; m.azione = FERMO; } Avanza(*v, m, salta);
         Ripresa a{ nome, 1 / passo, ripeti, {}, {} };
-        for (int i = 0; i < n; i++) { a.foto.push_back(Scatta(*v)); a.ordine.push_back(i); Avanza(*v, m, passo); }
+        for (int i = 0; i < n; i++) { if (m.mira < 500) { m.rinculo = i == 1 ? 1 : i == 2 ? 0.5f : 0; if (i == 0) Avanza(*v, m, 0.12f); } a.foto.push_back(Scatta(*v)); a.ordine.push_back(i); Avanza(*v, m, passo); }
         tutte.push_back(std::move(a));
     };
     if (!r.vola) {
@@ -81,22 +91,27 @@ std::vector<Ripresa> Riprendi(const Ricetta& r) {
     }
     Azione_("attacco", ATTACCO, !r.vola, 0, 4, 0.09f, 0.05f, false);
     Azione_("colpito", COLPITO, !r.vola, 0, 2, 0.12f, 0.06f, false);
-    Azione_("vittoria", FESTA, !r.vola, 0, 8, 0.12f, 0.12f, true);
+    if (r.festa) Azione_("vittoria", FESTA, !r.vola, 0, 8, 0.12f, 0.12f, true);
     return tutte;
 }
 
+bool gLeggero = false;      // colori a 6 bit: il file pesa molto meno e a occhio e' uguale
 Fotogramma DaImmagine(const Image& im) {
     Fotogramma f; f.Nuovo(im.width, im.height); const Color* c = (const Color*)im.data;
-    for (size_t i = 0; i < f.px.size(); i++) f.px[i] = c[i].a < 6 ? BLANK : c[i];
+    for (size_t i = 0; i < f.px.size(); i++) f.px[i] = c[i].a < 6 ? BLANK : gLeggero ? Color{ (unsigned char)(c[i].r & 0xFC), (unsigned char)(c[i].g & 0xFC), (unsigned char)(c[i].b & 0xFC), (unsigned char)(c[i].a > 247 ? 255 : c[i].a & 0xF8) } : c[i];
     return f;
 }
 
+PersonaggioDef ComponiDa(const Ricetta& r, std::vector<Ripresa> tutte, float mezzoFoto, float centroX);
 PersonaggioDef Componi(const Ricetta& r) {
-    auto tutte = Riprendi(r);
     auto vivo = r.crea(); scu::Attore at; { Moto m; vivo->Aggiorna(0.01f, m); at = vivo->Attore(); }
+    return ComponiDa(r, Riprendi(r), at.mezzo, at.centro.x);
+}
+// Dalle foto delle pose al personaggio dello Studio: ritaglio comune, misura nel mondo, animazioni.
+PersonaggioDef ComponiDa(const Ricetta& r, std::vector<Ripresa> tutte, float mezzoFoto, float centroX) {
     // il riquadro comune a tutte le pose: i piedi restano fermi in basso al centro
-    int lato = tutte[0].foto[0].width; float ppu = lato / (at.mezzo * 2);     // pixel della foto per unita'
-    float piedeX = lato * 0.5f - at.centro.x * ppu;
+    int lato = tutte[0].foto[0].width; float ppu = lato / (mezzoFoto * 2);     // pixel della foto per unita'
+    float piedeX = lato * 0.5f - centroX * ppu;
     int x0 = lato, x1 = 0, y0 = lato, y1 = 0, suolo = 0;
     for (size_t k = 0; k < tutte.size(); k++) for (auto& im : tutte[k].foto) {
         const Color* c = (const Color*)im.data;
@@ -168,6 +183,8 @@ OggettoDef Posato(int mezzo, const char* nome, mezzi::Tinte t, float mondo, floa
 Color C(unsigned h) { return { (unsigned char)(h >> 16), (unsigned char)(h >> 8), (unsigned char)h, 255 }; }
 mezzi::Tinte Ti(unsigned a, unsigned b = 0xebebf0, unsigned v = 0x3c5a78, unsigned al = 0x2a8ae8) { mezzi::Tinte t; t.corpo = C(a); t.ali = C(b); t.vetro = C(v); t.altro = C(al); return t; }
 
+#include "personaggi_piattaforme.h"
+
 void Persone(Raccolta& r) {
     using arcade::sala::Persona; using T = TipoComportamento;
     auto Vesti = [](const std::function<void(Persona&)>& f) { Persona p; p.pelle = "#e8b48c"; f(p); return p; };
@@ -226,7 +243,7 @@ void MezziEScenari(Raccolta& r) {
 } // namespace
 
 int main(int argc, char** argv) {
-    if (argc < 2) { std::fprintf(stderr, "Uso: crea_personaggi file.libreria creature|persone|mezzi [foglio.png]\n"); return 1; }
+    if (argc < 2) { std::fprintf(stderr, "Uso: crea_personaggi file.libreria creature|persone|mezzi|piattaforme [foglio.png [solo]]\n"); return 1; }
     SetTraceLogLevel(LOG_WARNING); SetConfigFlags(FLAG_WINDOW_HIDDEN); InitWindow(64, 64, "Personaggi");
     using T = TipoComportamento; const float S = SCALA;
     const std::vector<Ricetta> R = {
@@ -260,6 +277,7 @@ int main(int argc, char** argv) {
     Raccolta r; r.autore = "Studio Videogiochi"; const std::string quale = argc > 2 ? argv[2] : "creature";
     if (quale == "persone") { r.nome = "Persone realistiche"; r.descrizione = "Gente in 3D con tutte le animazioni: mestieri, soldati, cavalieri, atleti."; Persone(r); }
     else if (quale == "mezzi") { r.nome = "Mezzi e scenari"; r.descrizione = "Carri, aerei, astronavi, insetti, alberi, case e ortaggi scolpiti in 3D."; MezziEScenari(r); }
+    else if (quale == "piattaforme") { r.nome = "Giochi di piattaforme"; r.descrizione = "I personaggi, gli oggetti e i luoghi in 3D di Lumina, Nora e Bullone, Nilo."; const std::string solo = argc > 4 ? argv[4] : ""; Piattaforme(r, solo); OggettiPiattaforme(r, solo); if (solo.empty()) LuoghiPiattaforme(r); }
     else { r.nome = "Personaggi realistici"; r.descrizione = "Creature scolpite in 3D, tutte animate, e oggetti veri."; }
     if (quale == "creature") for (auto& x : R) r.personaggi.push_back(Componi(x));
     using F = FunzioneOggetto;

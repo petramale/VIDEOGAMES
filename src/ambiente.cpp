@@ -55,7 +55,7 @@ void main(){
 const char* FS_TERRENO = R"GLSL(
 #version 330
 in vec2 fragTexCoord; in vec4 fragColor; out vec4 uscita;
-uniform sampler2D texture0; uniform vec2 uRis; uniform vec2 uGri; uniform vec2 uOri; uniform float uC; uniform int uRoba; uniform float uSeme; uniform vec3 uTinta;
+uniform sampler2D texture0; uniform vec2 uRis; uniform vec2 uGri; uniform vec2 uOri; uniform float uC; uniform int uRoba; uniform float uSeme; uniform vec3 uTinta; uniform float uForza; uniform int uManto;
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
@@ -90,7 +90,7 @@ void colore(vec2 p,float d,float h,float id,vec3 n,out vec3 c,out float sp,out f
  else if(uRoba==7){c=mix(vec3(.055,.04,.035),vec3(.20,.14,.10),f)*(.7+.6*g);c=mix(c,vec3(.24,.22,.22),step(.72,id)*.8);sp=.12;}
  else if(uRoba==8){c=mix(vec3(.16,.42,.62),vec3(.62,.84,.95),f*.7+.3*h+id*.2);float cr=smoothstep(.03,.0,abs(fb(p*2.4+uSeme,4)-.46));c+=cr*.25;c*=.8+.25*smoothstep(-.6,0.,d);sp=1.;em=.10;}
  else {c=mix(vec3(.17,.16,.165),vec3(.38,.355,.34),id*.6+f*.4)*(.7+.6*g);}
- c*=.72+.56*fb(p*.32+uSeme*2.,3);if(uRoba==0||uRoba==2||uRoba==7||uRoba==9){float mu=smoothstep(.52,.70,fb(p*.7+uSeme*5.,4)+.10*g);c=mix(c,(uRoba==2?vec3(.09,.10,.16):uRoba==9?vec3(.10,.12,.07):vec3(.09,.13,.04))*(.6+.9*g),mu*.8);}c=mix(c,c*uTinta*2.,.35);}
+ c*=.72+.56*fb(p*.32+uSeme*2.,3);if(uRoba==0||uRoba==2||uRoba==7||uRoba==9){float mu=smoothstep(.52,.70,fb(p*.7+uSeme*5.,4)+.10*g);c=mix(c,(uRoba==2?vec3(.09,.10,.16):uRoba==9?vec3(.10,.12,.07):vec3(.09,.13,.04))*(.6+.9*g),mu*.8);}c=mix(c,c*uTinta*2.,uForza);}
 void main(){
  vec2 px=vec2(gl_FragCoord.x,uRis.y-gl_FragCoord.y);vec2 p=(px-uOri)/uC;
  float br=bordoRuv();vec2 w=vec2(fb(p*2.6+uSeme,3)-.45,fb(p*2.6+17.+uSeme,3)-.45)*br*1.6;
@@ -111,21 +111,23 @@ void main(){
  float al=smoothstep(.7/uC,-.7/uC,d);
  // ---- la copertura del piano: muschio, corteccia, erba, neve, velluto... ----
  float m=0.;vec3 cm=vec3(0);bool cop=uRoba==0||uRoba==1||uRoba==6||uRoba==7||uRoba==8||uRoba==9||uRoba==4||uRoba==3;
+ int R=uManto==1?0:uManto==3?8:uManto==2?20:uRoba;if(uManto==4&&(R==0||R==1||R==6||R==7))R=30;
  for(int s=0;s<2;s++){   // s=0 dentro la casella piena, s=1 fili che spuntano sopra il piano
   vec2 k=s==0?ce:ce+vec2(0,1);if(V(ivec2(k))<.5||V(ivec2(k-vec2(0,1)))>.5)continue;float y=p.y-k.y;   // y>0 sotto il piano
-  if(uRoba==0||uRoba==1||uRoba==7||uRoba==6){
-   float sp0=uRoba==6?.13:.17;float fr=sp0+.20*fb(vec2(p.x*2.2,uSeme+k.y),3)+.13*n2(vec2(p.x*7.,k.y))+.05*n2(vec2(p.x*22.,k.y));float bl=0.;
-   for(int q=0;q<3;q++){float D=11.+float(q)*4.;float x=p.x*D+float(q)*.37;float c0=floor(x);float rr=h21(vec2(c0,k.y*7.+float(q)));float al2=(.10+.20*rr)*(uRoba==1?.6:1.);float yy=-y/al2;float cx=fract(x)-.5-(rr-.5)*.9*yy*yy;float ww=.42*(1.-clamp(yy,0.,1.));if(yy>-1.&&yy<1.&&abs(cx)<ww)bl=max(bl,.5+.5*clamp(yy,0.,1.)*rr+.1);}
-   float dentro=smoothstep(fr+.02,fr-.02,y)*step(-.03,y);float t=max(dentro,step(.01,bl)*step(y,.03));if(t>m){m=t;float ff=fb(p*vec2(14.,9.),3);vec3 A=uRoba==7?vec3(.03,.12,.10):vec3(.045,.085,.015),B=uRoba==7?vec3(.05,.23,.20):vec3(.16,.21,.055);cm=mix(A,B,clamp(ff*.9+bl*.55-y*1.4,0.,1.))*(1.15-.9*smoothstep(0.,fr,max(y,0.))*.8);
-     vec2 fc=floor(vec2(p.x*3.,k.y));float fx=h21(fc+uSeme);if(fx>.80&&uRoba!=1){vec2 q=vec2((fract(p.x*3.)-.5)/3.,y+.05+.08*h21(fc+3.));float an=atan(q.y,q.x);float ra=.035+.012*cos(an*5.);if(length(q)<ra){vec3 fiore=fx>.93?vec3(.95,.90,.80):fx>.87?vec3(.92,.45,.60):vec3(.95,.72,.25);cm=length(q)<.012?vec3(.9,.6,.1):fiore;m=1.;if(uRoba==7)cm=cm*vec3(.6,.9,1.2);}}}
-  }else if(uRoba==8){float fr=.16+.18*fb(vec2(p.x*1.8,uSeme+k.y),3);float to=-.035-.05*n2(vec2(p.x*1.7,k.y+uSeme));float t=smoothstep(fr+.02,fr-.02,y)*smoothstep(to-.015,to+.015,y);if(t>m){m=t;cm=mix(vec3(.62,.74,.90),vec3(1.02,1.03,1.05),smoothstep(fr,to,y))*(.93+.1*n2(p*30.));}}
-  else if(uRoba==9){float t=smoothstep(.17,.155,y)*smoothstep(-.02,.0,y);if(t>m){m=t;float fg=step(.12,y);cm=mix(vec3(.50,.47,.44),vec3(.30,.28,.27),smoothstep(0.,.16,y))*(.8+.4*fb(p*7.,3))*(1.-.35*smoothstep(.45,.5,abs(fract(p.x)-.5)));}}
-  else if(uRoba==4){float t=smoothstep(.20,.19,y)*smoothstep(-.02,0.,y);if(t>m){m=t;float w2=fb(vec2(p.x*2.,y*40.+floor(p.x/2.)*5.),4);cm=mix(vec3(.20,.12,.06),vec3(.52,.35,.19),w2)*(1.25-2.8*max(0.,y))*(1.-.6*smoothstep(.47,.5,abs(fract(p.x/2.)-.5)));}}
-  else if(uRoba==3){float fr=.10+.22*fb(vec2(p.x*3.,uSeme+k.y),3);float x=p.x*15.;float rr=h21(vec2(floor(x),k.y));float yy=-y/(.08+.12*rr);float bl=step(abs(fract(x)-.5-.2*sin(yy*3.+rr*6.)),.32*(1.-clamp(yy,0.,1.)))*step(-1.,yy)*step(yy,1.)*step(.35,n2(vec2(p.x*.8,k.y+uSeme)));float t=max(bl,smoothstep(fr+.02,fr-.02,y)*step(-.01,y));if(t>m){m=t;cm=mix(vec3(.10,.22,.14),mix(vec3(.70,.30,.45),vec3(.30,.55,.35),rr),bl*clamp(yy+.3,0.,1.));cm*=.7+.6*g_(p);}}
+  if(R==0||R==1||R==7||R==6){
+   float sp0=R==6?.13:.17;float fr=sp0+.20*fb(vec2(p.x*2.2,uSeme+k.y),3)+.13*n2(vec2(p.x*7.,k.y))+.05*n2(vec2(p.x*22.,k.y));float bl=0.;
+   for(int q=0;q<3;q++){float D=11.+float(q)*4.;float x=p.x*D+float(q)*.37;float c0=floor(x);float rr=h21(vec2(c0,k.y*7.+float(q)));float al2=(.10+.20*rr)*(R==1?.6:1.);float yy=-y/al2;float cx=fract(x)-.5-(rr-.5)*.9*yy*yy;float ww=.42*(1.-clamp(yy,0.,1.));if(yy>-1.&&yy<1.&&abs(cx)<ww)bl=max(bl,.5+.5*clamp(yy,0.,1.)*rr+.1);}
+   float dentro=smoothstep(fr+.02,fr-.02,y)*step(-.03,y);float t=max(dentro,step(.01,bl)*step(y,.03));if(t>m){m=t;float ff=fb(p*vec2(14.,9.),3);vec3 A=R==7?vec3(.03,.12,.10):vec3(.045,.085,.015),B=R==7?vec3(.05,.23,.20):vec3(.16,.21,.055);cm=mix(A,B,clamp(ff*.9+bl*.55-y*1.4,0.,1.))*(1.15-.9*smoothstep(0.,fr,max(y,0.))*.8);
+     vec2 fc=floor(vec2(p.x*3.,k.y));float fx=h21(fc+uSeme);if(fx>.80&&R!=1){vec2 q=vec2((fract(p.x*3.)-.5)/3.,y+.05+.08*h21(fc+3.));float an=atan(q.y,q.x);float ra=.035+.012*cos(an*5.);if(length(q)<ra){vec3 fiore=fx>.93?vec3(.95,.90,.80):fx>.87?vec3(.92,.45,.60):vec3(.95,.72,.25);cm=length(q)<.012?vec3(.9,.6,.1):fiore;m=1.;if(R==7)cm=cm*vec3(.6,.9,1.2);}}}
+  }else if(R==8){float fr=.16+.18*fb(vec2(p.x*1.8,uSeme+k.y),3);float to=-.035-.05*n2(vec2(p.x*1.7,k.y+uSeme));float t=smoothstep(fr+.02,fr-.02,y)*smoothstep(to-.015,to+.015,y);if(t>m){m=t;cm=mix(vec3(.62,.74,.90),vec3(1.02,1.03,1.05),smoothstep(fr,to,y))*(.93+.1*n2(p*30.));}}
+  else if(R==20){float fr=.17+.22*fb(vec2(p.x*1.6,uSeme+k.y),3)+.03*n2(vec2(p.x*9.,k.y));float to=-.02-.05*n2(vec2(p.x*1.3,k.y+uSeme));float t=smoothstep(fr+.02,fr-.02,y)*smoothstep(to-.015,to+.015,y);if(t>m){m=t;float on=.5+.5*sin((y+.05*n2(p*3.))*70.+4.*n2(vec2(p.x*1.5,uSeme)));vec3 sa=pow(uTinta,vec3(2.2));cm=sa*mix(.42,1.02,smoothstep(fr,to,y))*(.86+.10*on+.16*n2(p*46.));}}
+  else if(R==9){float t=smoothstep(.17,.155,y)*smoothstep(-.02,.0,y);if(t>m){m=t;float fg=step(.12,y);cm=mix(vec3(.50,.47,.44),vec3(.30,.28,.27),smoothstep(0.,.16,y))*(.8+.4*fb(p*7.,3))*(1.-.35*smoothstep(.45,.5,abs(fract(p.x)-.5)));}}
+  else if(R==4){float t=smoothstep(.20,.19,y)*smoothstep(-.02,0.,y);if(t>m){m=t;float w2=fb(vec2(p.x*2.,y*40.+floor(p.x/2.)*5.),4);cm=mix(vec3(.20,.12,.06),vec3(.52,.35,.19),w2)*(1.25-2.8*max(0.,y))*(1.-.6*smoothstep(.47,.5,abs(fract(p.x/2.)-.5)));}}
+  else if(R==3){float fr=.10+.22*fb(vec2(p.x*3.,uSeme+k.y),3);float x=p.x*15.;float rr=h21(vec2(floor(x),k.y));float yy=-y/(.08+.12*rr);float bl=step(abs(fract(x)-.5-.2*sin(yy*3.+rr*6.)),.32*(1.-clamp(yy,0.,1.)))*step(-1.,yy)*step(yy,1.)*step(.35,n2(vec2(p.x*.8,k.y+uSeme)));float t=max(bl,smoothstep(fr+.02,fr-.02,y)*step(-.01,y));if(t>m){m=t;cm=mix(vec3(.10,.22,.14),mix(vec3(.70,.30,.45),vec3(.30,.55,.35),rr),bl*clamp(yy+.3,0.,1.));cm*=.7+.6*g_(p);}}
  }
  if(m>0.){r=mix(r,cm*vec3(1.35,1.25,1.1),m);al=max(al,m);}
  // radici, stalattiti, ghiaccioli e gocce sotto le piattaforme
- {vec2 k=ce-vec2(0,1);if(V(ivec2(ce))<.5&&V(ivec2(k))>.5&&ce.y>=1.){float y=sopra;float D=uRoba==8?5.:uRoba==2?3.2:6.;float x=p.x*D;float c0=floor(x);float rr=h21(vec2(c0,k.y+uSeme));bool si=uRoba==0||uRoba==1||uRoba==7||uRoba==8||uRoba==2;if(si&&rr>.42){float lun=(rr-.35)*(uRoba==8?1.05:uRoba==2?.9:.95);float cx=(fract(x)-.5)/D+(uRoba==8||uRoba==2?0.:.03*sin(y*11.+rr*20.));float ww=(uRoba==8?.055:uRoba==2?.10:.016)*(1.-y/lun);if(y<lun&&abs(cx)<ww){float z=cx/ww;vec3 q=uRoba==8?mix(vec3(.45,.72,.88),vec3(.95,1.,1.05),pow(1.-abs(z+.3),3.)):uRoba==2?vec3(.20,.18,.19)*(1.2-z*.6):uRoba==7?vec3(.10,.20,.15):vec3(.16,.17,.06)*(1.2-z*.5);float a2=smoothstep(1.,.7,abs(z));r=mix(q,r,al);al=max(al,a2);}}}}
+ {vec2 k=ce-vec2(0,1);if(V(ivec2(ce))<.5&&V(ivec2(k))>.5&&ce.y>=1.){float y=sopra;float D=uRoba==8?5.:uRoba==2?3.2:6.;float x=p.x*D;float c0=floor(x);float rr=h21(vec2(c0,k.y+uSeme));bool si=(uRoba==0||uRoba==1||uRoba==7||uRoba==8||uRoba==2)&&uManto<2||uRoba==8;if(si&&rr>.42){float lun=(rr-.35)*(uRoba==8?1.05:uRoba==2?.9:.95);float cx=(fract(x)-.5)/D+(uRoba==8||uRoba==2?0.:.03*sin(y*11.+rr*20.));float ww=(uRoba==8?.055:uRoba==2?.10:.016)*(1.-y/lun);if(y<lun&&abs(cx)<ww){float z=cx/ww;vec3 q=uRoba==8?mix(vec3(.45,.72,.88),vec3(.95,1.,1.05),pow(1.-abs(z+.3),3.)):uRoba==2?vec3(.20,.18,.19)*(1.2-z*.6):uRoba==7?vec3(.10,.20,.15):vec3(.16,.17,.06)*(1.2-z*.5);float a2=smoothstep(1.,.7,abs(z));r=mix(q,r,al);al=max(al,a2);}}}}
  float bordo=smoothstep(-.10,.0,d)*(1.-m);r*=1.-.35*bordo;
  r=pow(clamp((r*(2.51*r+.03))/(r*(2.43*r+.59)+.14),0.,1.),vec3(1./2.2));
  uscita=vec4(r,al);}
@@ -324,10 +326,11 @@ void Terreno::Prepara(const std::vector<unsigned char>& c, int l, int a, float c
     if (!tela.id) tela = NuovaTela(L, A);
     Carica(gTerreno, FS_TERRENO);
     gTerreno.V2("uRis", (float)L, (float)A); gTerreno.V2("uGri", (float)l, (float)a); gTerreno.V2("uOri", o.x, o.y); gTerreno.F("uC", cella);
-    gTerreno.I("uRoba", roba); gTerreno.F("uSeme", s); gTerreno.V3("uTinta", tinta.r / 255.0f, tinta.g / 255.0f, tinta.b / 255.0f);
+    gTerreno.I("uRoba", roba); gTerreno.F("uSeme", s); gTerreno.F("uForza", forza); gTerreno.I("uManto", manto); gTerreno.V3("uTinta", tinta.r / 255.0f, tinta.g / 255.0f, tinta.b / 255.0f);
     Cuoci(tela, gTerreno, mappa, 12);
 }
-void Terreno::Disegna() const { if (tela.id) DrawTextureRec(tela.texture, { 0, 0, (float)tela.texture.width, -(float)tela.texture.height }, { 0, 0 }, WHITE); }
+void Terreno::Disegna(Color tinta) const { if (tela.id) DrawTextureRec(tela.texture, { 0, 0, (float)tela.texture.width, -(float)tela.texture.height }, { 0, 0 }, tinta); }
+const char* NomeRoba(int r) { static const char* n[ROBE] = { "Pietra col muschio", "Tronchi", "Roccia di grotta", "Corallo", "Mattoni", "Metallo coi bulloni", "Marmo", "Terra e radici", "Ghiaccio", "Pietra da castello" }; return r >= 0 && r < ROBE ? n[r] : ""; }
 void Terreno::Ombra(Vector2 s, float f) const {
     if (!tela.id) return;
     Carica(gOmbra, FS_OMBRA);

@@ -83,7 +83,7 @@ int Gioco::GemmeRimaste() const {
 bool Gioco::CaricaMondo(const Mondo& m, std::string& errore) {
     std::string problema = m.Controlla();
     if (!problema.empty()) { errore = problema; return false; }
-    if (&m != &lib.mondo) { conLibreria = false; eroeDef = -1; livello.caselleLibreria.clear(); }
+    if (&m != &lib.mondo) { conLibreria = false; eroeDef = -1; livello.caselleLibreria.clear(); livello.terreno = TerrenoVero{}; sfondo.arredi.clear(); }
     Mondo copia = m;   // m potrebbe essere proprio 'mondo'
     mondo = copia;
     fisica = mondo.fisica;

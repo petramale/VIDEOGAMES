@@ -82,6 +82,7 @@ personaggi: $(BIN_DIR)/crea_personaggi
 	$(BIN_DIR)/crea_personaggi risorse/librerie/25-PersonaggiRealistici.libreria creature
 	$(BIN_DIR)/crea_personaggi risorse/librerie/26-PersoneRealistiche.libreria persone
 	$(BIN_DIR)/crea_personaggi risorse/librerie/27-MezziEScenari.libreria mezzi
+	$(BIN_DIR)/crea_personaggi risorse/librerie/28-GiochiDiPiattaforme.libreria piattaforme
 
 clean:
 	rm -rf build bin

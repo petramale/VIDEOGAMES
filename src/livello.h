@@ -44,10 +44,22 @@ constexpr int NUM_TIPI_OGGETTO = 15;
 struct Mappa;
 struct Disegno;
 
+// Il terreno in 3D: roccia, mattoni, ghiaccio... calcolati dalla scheda grafica (ambiente.h) al posto delle caselle disegnate.
+// suolo = '#', blocchi = '=', piattaforme = '-': numero della materia (amb::Roba), -1 = caselle normali.
+struct TerrenoVero {
+    int suolo = -1, blocchi = -1, piattaforme = -1;
+    Color tSuolo = WHITE, tBlocchi = WHITE;
+    int manto = 0;      // la copertura: 0 quella della materia, 1 erba, 2 sabbia, 3 neve, 4 senza erba
+    float forza = 0.35f;           // quanto la tinta cambia la materia (0..1)
+    int Materia(char c) const { return c == '#' ? suolo : c == '=' ? blocchi : c == '-' ? piattaforme : -1; }
+    bool Acceso() const { return suolo >= 0 || blocchi >= 0 || piattaforme >= 0; }
+};
+
 class Livello {
 public:
     // Caselle disegnate nella libreria del gioco (carattere -> disegno); le altre sono quelle del motore.
     std::vector<std::pair<char, const Disegno*>> caselleLibreria;
+    TerrenoVero terreno;
     bool Carica(const std::string& testo, std::string& errore);
     bool DaMappa(const Mappa& m, std::string& errore);   // nuovo formato
     char Cella(int x, int y) const;
@@ -71,6 +83,7 @@ private:
     std::vector<Oggetto> oggetti;
     Vector2 partenza{ 32, 200 };
     bool bordiChiusi = false;   // vista dall'alto: anche sopra e sotto la mappa c'e' il muro
+    void DisegnaTerreno(float camX, float camY, float larghezza, float altezza, float notte) const;
     void DisegnaTile(int tx, int ty, float sx, float sy, float tempo, float notte, bool dallAlto) const;
 };
 

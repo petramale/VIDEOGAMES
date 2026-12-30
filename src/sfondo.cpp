@@ -1,5 +1,15 @@
 #include "sfondo.h"
+#include "ambiente.h"
+#include "progetto_gioco.h"
+#include "rlgl.h"
+#include <memory>
 #include "immagini.h"
+
+// I paesaggi in 3D gia' calcolati: due alla volta (il gioco e l'anteprima)
+namespace { struct Vista3D { int luogo = -1; float seme = 0; int uso = 0; std::unique_ptr<amb::Fondale> f; }; Vista3D gViste[2]; int gUsoViste = 0; }
+const std::vector<std::string>& NomiPaesaggi() { static const std::vector<std::string> v = [] { std::vector<std::string> x; for (int i = 0; i < amb::LUOGHI; i++) x.push_back(amb::NomeLuogo(i)); return x; }(); return v; }
+int LuogoPaesaggio(const std::string& nome) { auto& v = NomiPaesaggi(); for (size_t i = 0; i < v.size(); i++) if (v[i] == nome) return (int)i; return 0; }
+void Sfondo::ColleghiArredi(const ProgettoGioco& p) { arredi.clear(); for (auto& o : p.oggetti) if (o.funzione == FunzioneOggetto::Decorazione) arredi.push_back({ o.nome, &o.disegno }); }
 
 const std::vector<TemaSfondo>& Sfondo::Temi() {
     static const std::vector<TemaSfondo> temi = {
@@ -177,7 +187,22 @@ void Sfondo::DisegnaStrato(const StratoSfondo& s, float camX, float dy) const {
     float off = camX * s.parallasseX - tempo * s.vento;
     float base = VH * s.altezza + dy * s.parallasseY;
     float sem = s.seme * 53.0f;
-    if (s.tipo == "fascia") {
+    if (s.tipo == "paesaggio") {
+        const int l = LuogoPaesaggio(s.immagine); Vista3D* v = nullptr; gUsoViste++;
+        for (auto& x : gViste) if (x.f && x.luogo == l && x.seme == s.seme) v = &x;
+        if (!v) { v = gViste[0].uso <= gViste[1].uso ? &gViste[0] : &gViste[1]; if (!v->f) v->f.reset(new amb::Fondale); v->luogo = l; v->seme = s.seme; v->f->Prepara(l, s.seme); }
+        v->uso = gUsoViste; v->f->Affina();
+        // un po' piu' grande dello schermo: cosi' puo' scendere quando la telecamera sale
+        const float g = 1.08f, k = VW * g / 1920, giu = std::min(VH * (g - 1), std::max(0.0f, dy * s.parallasseY)); rlDrawRenderBatchActive(); rlPushMatrix(); rlTranslatef(-VW * (g - 1) / 2, -VH * (g - 1) + giu, 0); rlScalef(k, k, 1);
+        v->f->Disegna(tempo, { Limita(camX / std::max(600.0f, larga - VW) * 2 - 1, -1.2f, 1.2f), 0 }, 0.10f, Mescola(s.colore, Hex(0x0a0d24), notte * 0.4f)); rlDrawRenderBatchActive(); rlPopMatrix();
+    } else if (s.tipo == "arredi") {
+        std::vector<const Disegno*> d; std::string n; for (char ch : s.immagine + "|") if (ch == '|') { for (auto& a : arredi) if (a.first == n) d.push_back(a.second); n.clear(); } else n += ch;
+        if (d.empty()) return; const float passo = std::max(12.0f, s.ampiezza);
+        for (int i = (int)std::floor((off - 160) / passo); i <= (int)std::floor((off + VW + 160) / passo); i++) {
+            float h1 = Hash1(i * 13 + (int)sem), h2 = Hash1(i * 29 + (int)sem + 5), h3 = Hash1(i * 47 + (int)sem + 9); const Disegno& q = *d[(int)(h1 * d.size()) % d.size()];
+            float sc = s.scala * (0.78f + 0.40f * h2); q.DisegnaBase(0, tempo + i, { i * passo - off + (h3 - 0.5f) * passo * 0.7f, base + 5 * h2 }, h3 > 0.5f, c, sc);
+        }
+    } else if (s.tipo == "fascia") {
         DrawRectangle(0, (int)base, VW, VH - (int)base + (int)std::fabs(dy) + 1, c);
     } else if (s.tipo == "montagne" || s.tipo == "colline") {
         bool colline = s.tipo == "colline";

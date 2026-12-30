@@ -13,6 +13,12 @@ struct TemaSfondo {
     float seme;
 };
 
+struct ProgettoGioco;
+struct Disegno;
+// I paesaggi in 3D (ambiente.h) per gli strati di tipo "paesaggio"
+const std::vector<std::string>& NomiPaesaggi();
+int LuogoPaesaggio(const std::string& nome);
+
 class Sfondo {
 public:
     float ora = 0.35f;        // 0 = mezzanotte, 0.25 = alba, 0.5 = mezzogiorno, 0.75 = tramonto
@@ -30,6 +36,10 @@ public:
     Color cieloAlto = Hex(0x3f8ff0), cieloBasso = Hex(0xb9e3ff);
     std::vector<StratoSfondo> strati;
     Color ColoreOrizzonte() const;
+    // gli oggetti "decorazione" del gioco, per gli strati di tipo "arredi" (nomi separati da |)
+    std::vector<std::pair<std::string, const Disegno*>> arredi;
+    void ColleghiArredi(const ProgettoGioco& p);
+    float larga = 4000;       // larghezza della mappa, per la profondita' dei paesaggi
     float Notte() const;      // 0 di giorno, 1 a notte fonda
 
 private:

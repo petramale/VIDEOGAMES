@@ -2,6 +2,7 @@
 //   StudioVideogiochi --crea-platform A|B|C file.gioco [Gioco.exe [base.exe]]
 //   StudioVideogiochi --foto-gioco file.gioco cartella   (una foto di ogni mappa, per controllo)
 #include "platform_tre.h"
+#include "ambiente.h"
 #include "gioco.h"
 #include "pacchetto.h"
 #include "audio.h"
@@ -52,7 +53,7 @@ int FotoGiocoDaRigaDiComando(int argc, char** argv) {
     if (!p.DaJson(testo, errore)) { std::fprintf(stderr, "%s\n", errore.c_str()); return 1; }
     SetConfigFlags(FLAG_WINDOW_HIDDEN);
     InitWindow(1280, 720, "foto");
-    MakeDirectory(argv[3]);
+    MakeDirectory(argv[3]); amb::CalcolaSubito(1280);      // i paesaggi in 3D tutti subito, in buona qualita'
     int solo = argc > 4 ? std::atoi(argv[4]) : -1;
     for (size_t m = 0; m < p.mondo.mappe.size(); m++) {
         if (solo >= 0 && (int)m != solo) continue;
@@ -69,7 +70,7 @@ int FotoGiocoDaRigaDiComando(int argc, char** argv) {
             for (int i = 0; i < 90; i++) g.Aggiorna(1 / 60.0f, fermo);
         }
         RenderTexture2D rt{};
-        g.DisegnaHD(rt, 3);
+        g.DisegnaHD(rt, 3); g.DisegnaHD(rt, 3);
         Image img = LoadImageFromTexture(rt.texture);
         ImageFlipVertical(&img);
         ImageResize(&img, 1280, 720);

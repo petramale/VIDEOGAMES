@@ -453,6 +453,7 @@ ProgettoGioco CreaNilo() {
     n.energiaBoss = 10; n.seme = 3;
     CostruisciMondi(p, resa, mondi, n);
     AggiungiAtmosfera(p);   // effetti speciali realistici adatti a ogni mondo
+    Vesti3D(p);             // la veste in 3D
     return p;
 }
 

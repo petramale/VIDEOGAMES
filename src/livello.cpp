@@ -1,3 +1,6 @@
+#include "ambiente.h"
+#include "rlgl.h"
+#include <memory>
 #include "livello.h"
 #include "progetto_gioco.h"
 #include "mondo.h"
@@ -245,12 +248,47 @@ void Livello::DisegnaPavimento(float camX, float camY, int tema, float larghezza
         }
 }
 
+// Il terreno in 3D si calcola a pezzi di 20 x 12 caselle, la prima volta che si vedono; i pezzi vicini si preparano in anticipo.
+// I pezzi stanno in un magazzino comune: se una casella cambia (un blocco che si rompe) si rifa' solo il suo pezzo.
+namespace {
+struct PezzoTerreno { uint64_t firma = 0; int uso = 0; std::unique_ptr<amb::Terreno> t; };
+std::vector<PezzoTerreno> gPezzi; int gUso = 0;
+}
+void Livello::DisegnaTerreno(float camX, float camY, float larghezza, float altezza, float notte) const {
+    const int PX = 20, PY = 12; const int q = std::max(2, std::min(6, (int)std::ceil(gScalaHD))), C = TILE * q; gUso++;
+    int x0 = std::max(0, (int)std::floor(camX / (TILE * PX))), x1 = std::min((w - 1) / PX, (int)std::floor((camX + larghezza) / (TILE * PX)));
+    int y0 = std::max(0, (int)std::floor(camY / (TILE * PY))), y1 = std::min((h - 1) / PY, (int)std::floor((camY + altezza) / (TILE * PY)));
+    bool fatto = false; const Color tinta = Mescola(WHITE, Hex(0x3a4070), notte * 0.45f);
+    for (int giro = 0; giro < 3; giro++) {      // prima le piattaforme, poi il suolo, poi i blocchi
+        const char chi = giro == 0 ? '-' : giro == 1 ? '#' : '='; const int roba = terreno.Materia(chi); if (roba < 0) continue;
+        for (int py = y0; py <= y1; py++) for (int px = x0; px <= x1 + 1; px++) {
+            const bool avanti = px > x1; if (avanti && (fatto || px > (w - 1) / PX)) continue;      // il prossimo pezzo: uno per fotogramma
+            uint64_t f = 1469598103934665603ull; auto M = [&](uint64_t v) { f = (f ^ v) * 1099511628211ull; }; bool c_e = false;
+            for (int y = py * PY - 4; y < py * PY + PY + 2; y++) for (int x = px * PX - 2; x < px * PX + PX + 2; x++) { char c = x < 0 || x >= w || y < 0 || y >= h ? ' ' : celle[(size_t)y * w + x]; bool si = c == chi || (chi == '#' && c == '='); M(si ? 1 : 2); c_e = c_e || (c == chi && x >= px * PX - 1 && x <= px * PX + PX && y >= py * PY - 1 && y <= py * PY + PY); }
+            if (!c_e) continue;
+            const Color t = chi == '=' ? terreno.tBlocchi : terreno.tSuolo; M(roba); M(q); M(px * 4096 + py); M(((uint64_t)t.r << 16) | (t.g << 8) | t.b); M((uint64_t)(terreno.forza * 100)); M(giro); M(w * 1000 + h); M(terreno.manto);
+            PezzoTerreno* p = nullptr; for (auto& g : gPezzi) if (g.firma == f) p = &g;
+            if (!p) {
+                if (gPezzi.size() < 18) { gPezzi.push_back({}); p = &gPezzi.back(); p->t.reset(new amb::Terreno); }
+                else { p = &gPezzi[0]; for (auto& g : gPezzi) if (g.uso < p->uso) p = &g; }
+                std::vector<unsigned char> v((size_t)w * h, 0); for (int i = 0; i < w * h; i++) if (celle[i] == chi || (chi == '#' && celle[i] == '=')) v[i] = 2;
+                p->t->forza = terreno.forza; p->t->manto = terreno.manto; p->t->Prepara(v, w, h, (float)C, { -(float)px * PX * C, -(float)py * PY * C + C }, roba, 3.3f + giro * 7.1f, t, PX * C, (PY + 1) * C); p->firma = f; fatto = true;
+            }
+            p->uso = gUso; if (avanti) continue;
+            rlDrawRenderBatchActive(); rlPushMatrix(); rlTranslatef(px * PX * (float)TILE - camX, (py * PY - 1) * (float)TILE - camY, 0); rlScalef(1.0f / q, 1.0f / q, 1);
+            p->t->Disegna(tinta); rlDrawRenderBatchActive(); rlPopMatrix();
+        }
+    }
+}
+
 void Livello::Disegna(float camX, float camY, float tempo, float notte, bool dallAlto, float larghezza, float altezza) const {
     int x0 = (int)std::floor(camX / TILE) - 6, x1 = x0 + (int)(larghezza / TILE) + 14;
     int y0 = (int)std::floor(camY / TILE) - 6, y1 = y0 + (int)(altezza / TILE) + 14;
+    const bool vero = terreno.Acceso() && !dallAlto;
+    if (vero) DisegnaTerreno(camX, camY, larghezza, altezza, notte);
     for (int ty = y0; ty <= y1; ty++)
         for (int tx = x0; tx <= x1; tx++)
-            if (Cella(tx, ty) != ' ' && tx >= 0 && tx < w && ty >= 0 && ty < h)
+            if (Cella(tx, ty) != ' ' && (!vero || terreno.Materia(Cella(tx, ty)) < 0) && tx >= 0 && tx < w && ty >= 0 && ty < h)
                 DisegnaTile(tx, ty, tx * TILE - camX, ty * TILE - camY, tempo, notte, dallAlto);
 }
 

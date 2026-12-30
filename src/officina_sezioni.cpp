@@ -1,4 +1,5 @@
 // Le sezioni dell'officina: Mondi, Personaggi, Oggetti, Scenari (con le caselle).
+#include "ambiente.h"
 #include "officina.h"
 #include "audio.h"
 #include "claude_progetto.h"
@@ -820,6 +821,7 @@ void Officina::Scenari(Rectangle r, float dt) {
     }
     terrenoScenario.caselleLibreria.clear();
     terrenoScenario.caselleLibreria = progetto.CaselleScenario(sc.nome);
+    terrenoScenario.terreno = sc.terreno; anteprimaScenario.ColleghiArredi(progetto); anteprimaScenario.larga = 120.0f * TILE;
     float salva = gScalaHD;
     gScalaHD = pw / VW;
     Ui::Ritaglia((int)prev.x, (int)prev.y, (int)prev.width, (int)prev.height);
@@ -882,6 +884,17 @@ void Officina::Scenari(Rectangle r, float dt) {
     if (col.Vede(q) && Ui::Scelta(q, "Meteo", sc.pioggia, { "Sereno", "Pioggia", "Neve", "Lucciole", "Braci", "Polvere", "Bolle", "Foglie", "Polline", "Coriandoli", "Magia" })) cambiato = true;
     q = col.Riga(28); if (col.Vede(q) && Ui::Numero("s_buio", q, "Buio (0-1)", sc.buio, 0, 1, 0.05f, "%.2f")) cambiato = true;
     Leva("Sott'acqua (si nuota)", sc.acqua);
+    {   // terreno in 3D
+        static const std::vector<std::string> robe = [] { std::vector<std::string> v{ "Caselle disegnate" }; for (int i = 0; i < amb::ROBE; i++) v.push_back(amb::NomeRoba(i)); return v; }();
+        auto Roba = [&](const char* et, int& r) { int k = r + 1; Rectangle rr = col.Riga(28); if (col.Vede(rr) && Ui::Scelta(rr, et, k, robe)) { r = k - 1; cambiato = true; } };
+        Roba("Terreno (#)", sc.terreno.suolo); Roba("Blocchi (=)", sc.terreno.blocchi); Roba("Piattaforme (-)", sc.terreno.piattaforme);
+        if (sc.terreno.Acceso()) {
+            q = col.Riga(28); if (col.Vede(q) && Ui::Colore("s_ts", q, "Tinta terreno", sc.terreno.tSuolo)) cambiato = true;
+            q = col.Riga(28); if (col.Vede(q) && Ui::Colore("s_tb", q, "Tinta blocchi", sc.terreno.tBlocchi)) cambiato = true;
+            q = col.Riga(28); if (col.Vede(q) && Ui::Numero("s_tf", q, "Forza della tinta", sc.terreno.forza, 0, 1, 0.05f, "%.2f")) cambiato = true;
+            q = col.Riga(28); if (col.Vede(q) && Ui::Scelta(q, "Copertura", sc.terreno.manto, { "Della materia", "Erba", "Sabbia", "Neve", "Senza erba" })) cambiato = true;
+        }
+    }
     col.Sezione("STRATI");
     for (int i = 0; i < (int)sc.strati.size(); i++) {
         q = col.Riga(28);
@@ -904,13 +917,15 @@ void Officina::Scenari(Rectangle r, float dt) {
         StratoSfondo& st = sc.strati[stratoScelto];
         col.Sezione("STRATO SCELTO");
         q = col.Riga(28); if (col.Vede(q) && Ui::Campo("st_nome", q, st.nome, 30)) cambiato = true;
-        static const std::vector<std::string> tipi = { "montagne", "colline", "foresta", "nuvole", "stelle", "fascia", "immagine" };
+        static const std::vector<std::string> tipi = { "montagne", "colline", "foresta", "nuvole", "stelle", "fascia", "immagine", "paesaggio", "arredi" };
         int t = Indice(tipi, st.tipo);
         q = col.Riga(28); if (col.Vede(q) && Ui::Scelta(q, "Tipo", t, tipi)) { st.tipo = tipi[t]; cambiato = true; }
         q = col.Riga(28); if (col.Vede(q) && Ui::Colore("st_col", q, "Colore", st.colore)) cambiato = true;
         auto Num = [&](const char* id, const char* et, float& v, float lo, float hi, float passo, const char* f) {
             Rectangle rr = col.Riga(28); if (col.Vede(rr) && Ui::Numero(id, rr, et, v, lo, hi, passo, f)) cambiato = true;
         };
+        if (st.tipo == "paesaggio") { int lu = LuogoPaesaggio(st.immagine); q = col.Riga(28); if (col.Vede(q) && Ui::Scelta(q, "Paesaggio", lu, NomiPaesaggi())) { st.immagine = NomiPaesaggi()[lu]; cambiato = true; } }
+        if (st.tipo == "arredi") { q = col.Riga(28); if (col.Vede(q) && Ui::Campo("st_arr", q, st.immagine, 200)) cambiato = true; Num("st_scala", "Scala", st.scala, 0.1f, 8, 0.1f, "%.1f"); }
         Num("st_px", "Parallasse X", st.parallasseX, 0, 1, 0.05f, "%.2f");
         Num("st_py", "Parallasse Y", st.parallasseY, 0, 1, 0.05f, "%.2f");
         Num("st_alt", "Altezza", st.altezza, 0, 1, 0.05f, "%.2f");

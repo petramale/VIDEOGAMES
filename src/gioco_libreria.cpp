@@ -123,6 +123,8 @@ void Gioco::EntitaDellaMappa(const Mappa& m) {
     }
     // Caselle: quelle dello scenario della mappa (terreni diversi per ogni mondo), poi quelle comuni
     livello.caselleLibreria = lib.CaselleScenario(m.scenarioLibreria);
+    { const Scenario* sv = lib.TrovaScenario(m.scenarioLibreria); livello.terreno = sv ? sv->terreno : TerrenoVero{}; }
+    sfondo.ColleghiArredi(lib); sfondo.larga = m.larghezza * (float)TILE;
     // Scenario della libreria
     if (const Scenario* s = m.scenarioLibreria.empty() ? nullptr : lib.TrovaScenario(m.scenarioLibreria)) {
         sfondo.tema = s->tema; sfondo.ora = s->ora; sfondo.generato = s->sfondoGenerato;

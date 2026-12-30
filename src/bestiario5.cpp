@@ -88,7 +88,7 @@ void Attrezzo(Modello& M, const Aspetto& A) {
 
 std::string Aspetto::Firma() const {
     std::string s = "|" + cappello + "|" + oggetto + "|" + std::to_string(taglio); for (Color c : { coloreCappello, pennacchio, guanti, cintura, scudo }) s += Chiave(c);
-    for (bool b : { conGuanti, conCintura, conScudo, conSalopette, gambeNude, bracciaNude, baffi, sporco, macchie }) s += b ? "1" : "0"; if (conMantello) s += "M" + Chiave(mantello); if (barba) s += "B"; if (conVeste) s += "V"; if (scheletro) s += "S"; if (oggetto == "spada") s += Chiave(lama); return s;
+    for (bool b : { conGuanti, conCintura, conScudo, conSalopette, gambeNude, bracciaNude, baffi, sporco, macchie }) s += b ? "1" : "0"; if (conMantello) s += "M" + Chiave(mantello); if (barba) s += "B"; if (conVeste) s += "V"; if (scheletro) s += "S"; if (bende) s += "F"; if (oggetto == "spada") s += Chiave(lama); return s;
 }
 
 void Corredo(Modello& M, const Aspetto& A) {

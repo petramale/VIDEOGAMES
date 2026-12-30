@@ -5,6 +5,7 @@
 #pragma once
 #include "comune.h"
 #include "mondo.h"
+#include "livello.h"
 #include "mente.h"
 #include "sensazioni.h"
 #include <map>
@@ -180,6 +181,7 @@ struct Scenario {
     int pioggia = 0;               // 0 niente, 1 pioggia, 2 neve, 3.. atmosfere (lucciole, braci, polvere...)
     float buio = 0;                // 0 luce del giorno .. 1 buio pesto: si vede solo vicino alle luci
     bool acqua = false;            // sott'acqua: si nuota (gravita' bassa, salti infiniti)
+    TerrenoVero terreno;           // terreno in 3D al posto delle caselle disegnate
 };
 
 // Aspetto personalizzato di un tipo di casella ('#', '=', '-', '^', '.').

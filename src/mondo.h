@@ -30,7 +30,7 @@ struct Telecamera {
 };
 
 // Uno strato dello sfondo (o del primo piano).
-//   tipo: "montagne", "colline", "foresta", "nuvole", "stelle", "fascia" (colore pieno), "immagine"
+//   tipo: "montagne", "colline", "foresta", "nuvole", "stelle", "fascia" (colore pieno), "immagine", "paesaggio" (in 3D), "arredi" (decorazioni ripetute)
 struct StratoSfondo {
     std::string nome, tipo = "montagne", immagine;
     Color colore = Hex(0x6b86b3);

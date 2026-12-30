@@ -687,6 +687,7 @@ json ScenarioJson(const Scenario& s) {
     if (!s.autore.empty()) j["autore"] = s.autore;
     if (s.buio > 0) j["buio"] = R(s.buio);
     if (s.acqua) j["acqua"] = true;
+    if (s.terreno.Acceso()) j["terreno"] = { { "suolo", s.terreno.suolo }, { "blocchi", s.terreno.blocchi }, { "piattaforme", s.terreno.piattaforme }, { "tintaSuolo", ColoreInTesto(s.terreno.tSuolo) }, { "tintaBlocchi", ColoreInTesto(s.terreno.tBlocchi) }, { "forza", R(s.terreno.forza) }, { "manto", s.terreno.manto } };
     if (s.cieloPersonale) j["cielo"] = { { "alto", ColoreInTesto(s.cieloAlto) }, { "basso", ColoreInTesto(s.cieloBasso) } };
     json st = json::array();
     for (auto& x : s.strati) st.push_back(StratoJson(x));
@@ -706,6 +707,12 @@ bool ScenarioDaJson(const json& j, Scenario& s, std::string& errore) {
     if (j.contains("cielo") && j["cielo"].is_object()) {
         s.cieloPersonale = true;
         LeggiColore(j["cielo"], "alto", s.cieloAlto); LeggiColore(j["cielo"], "basso", s.cieloBasso);
+    }
+    if (j.contains("terreno") && j["terreno"].is_object()) {
+        const json& t = j["terreno"]; TerrenoVero& v = s.terreno; v = TerrenoVero{};
+        Leggi(t, "suolo", v.suolo); Leggi(t, "blocchi", v.blocchi); Leggi(t, "piattaforme", v.piattaforme); LeggiColore(t, "tintaSuolo", v.tSuolo); LeggiColore(t, "tintaBlocchi", v.tBlocchi); Leggi(t, "forza", v.forza); Leggi(t, "manto", v.manto); v.manto = std::max(0, std::min(4, v.manto));
+        for (int* m : { &v.suolo, &v.blocchi, &v.piattaforme }) if (*m < -1 || *m > 9) *m = -1;
+        v.forza = Limita(v.forza, 0, 1);
     }
     s.strati.clear();
     if (j.contains("strati") && j["strati"].is_array()) for (auto& js : j["strati"]) if (js.is_object()) s.strati.push_back(StratoDaJson(js));
