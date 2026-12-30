@@ -1,648 +1,48 @@
-// POLVERE DA SPARO: COMMANDO DEL WEST - run and gun in pixel art (384x216 ingrandito 5 volte).
-// Gioco originale di Mario Petramale - Elvantis. Corri e spara nel Far West a vapore: dinamite,
-// armi raccolte dagli ostaggi liberati e dalle casse, il carro armato a vapore "Bisonte" da guidare,
-// banditi-robot, cavalieri meccanici, girocotteri e 10 missioni con un boss ciascuna.
+// POLVERE DA SPARO: COMMANDO DEL WEST - corri e spara nel Far West a vapore, in alta risoluzione e in 3D.
+// Gioco originale di Mario Petramale - Elvantis. Dinamite, armi raccolte dagli ostaggi liberati e dalle casse, il carro armato
+// a vapore "Bisonte" da guidare, banditi che si riparano dietro i sacchi, schivano e accerchiano, robot, cavalieri meccanici,
+// girocotteri e 10 missioni con un boss ciascuna. Le regole contano in unita' di gioco (384 x 216); il disegno e' 5 volte piu' grande.
 // Tutto il contenuto (missioni, ambienti, nemici, boss, armi, musica, suoni) sta nei dati del progetto.
 #include "arcade.h"
+#include "ambiente.h"
+#include "bestiario.h"
+#include "cose.h"
 #include "flusso.h"
 #include "json.hpp"
+#include "materia.h"
+#include "polvere_forme.h"
+#include "rlgl.h"
 #include <algorithm>
 #include <cmath>
 #include <fstream>
+#include <map>
 
 using nlohmann::json;
 
 namespace arcade {
 namespace {
 
-constexpr int LW = 384, LH = 216;
+constexpr int LW = 384, LH = 216;     // lo schermo in unita' di gioco
 constexpr float TERRA = 184;          // y dei piedi sul terreno
 constexpr float PIg = 3.14159265f;
+constexpr float SG = 5;               // pixel per unita'
+constexpr float ALTA = 218;           // pixel per unita' dei modelli delle persone (alte 1)
 
 Color C(unsigned v, int a = 255) { return Hex(v, (unsigned char)a); }
 Color Sc(Color c, float k) {
     auto f = [&](unsigned char v) { return (unsigned char)std::max(0.0f, std::min(255.0f, v * k)); };
     return Color{ f(c.r), f(c.g), f(c.b), c.a };
 }
-int Ar(float v) { return (int)std::floor(v + 0.5f); }
-
-// --- Tela a pixel: le stesse operazioni dell'anteprima approvata (parti ombreggiate e contorno) ---
-struct Pix {
-    int w, h;
-    std::vector<Color> d;
-    Pix(int w_, int h_) : w(w_), h(h_), d((size_t)w_ * h_, Color{ 0, 0, 0, 0 }) {}
-    bool Op(int x, int y) const { return x >= 0 && y >= 0 && x < w && y < h && d[(size_t)y * w + x].a > 100; }
-    void P(int x, int y, Color c) {
-        if (x < 0 || y < 0 || x >= w || y >= h || c.a == 0) return;
-        Color& o = d[(size_t)y * w + x];
-        if (c.a == 255 || o.a == 0) { o = c; return; }
-        float a = c.a / 255.0f;
-        o.r = (unsigned char)(o.r + (c.r - o.r) * a); o.g = (unsigned char)(o.g + (c.g - o.g) * a); o.b = (unsigned char)(o.b + (c.b - o.b) * a);
-        o.a = std::max(o.a, c.a);
-    }
-    void R(float x, float y, float ww, float hh, Color c) {
-        int x0 = Ar(x), y0 = Ar(y), x1 = x0 + Ar(ww), y1 = y0 + Ar(hh);
-        for (int yy = y0; yy < y1; yy++) for (int xx = x0; xx < x1; xx++) P(xx, yy, c);
-    }
-    void Disc(float cx, float cy, int r, Color c) {
-        for (int y = -r; y <= r; y++) { int xx = (int)std::floor(std::sqrt((float)(r * r - y * y)) + 0.3f); R(cx - xx, cy + y, xx * 2 + 1, 1, c); }
-    }
-    void Ell(float cx, float cy, int rx, int ry, Color c) {
-        if (ry <= 0) { R(cx - rx, cy, rx * 2 + 1, 1, c); return; }
-        for (int y = -ry; y <= ry; y++) { int xx = (int)std::floor(rx * std::sqrt(std::max(0.0f, 1 - (float)(y * y) / (ry * ry))) + 0.3f); R(cx - xx, cy + y, xx * 2 + 1, 1, c); }
-    }
-    void Poly(std::vector<Vector2> p, Color c) {
-        if (p.size() < 3) return;
-        float y0 = 1e9f, y1 = -1e9f;
-        for (auto& q : p) { y0 = std::min(y0, q.y); y1 = std::max(y1, q.y); }
-        for (int y = (int)std::floor(y0); y <= (int)std::ceil(y1); y++) {
-            float sy = y + 0.5f;
-            std::vector<float> xs;
-            for (size_t i = 0; i < p.size(); i++) {
-                Vector2 a = p[i], b = p[(i + 1) % p.size()];
-                if ((a.y <= sy && b.y > sy) || (b.y <= sy && a.y > sy)) xs.push_back(a.x + (sy - a.y) / (b.y - a.y) * (b.x - a.x));
-            }
-            std::sort(xs.begin(), xs.end());
-            for (size_t i = 0; i + 1 < xs.size(); i += 2)
-                for (int x = (int)std::ceil(xs[i] - 0.5f); x + 0.5f <= xs[i + 1]; x++) P(x, y, c);
-        }
-    }
-    void Line(float x0, float y0, float x1, float y1, Color c, int wd = 1) {
-        int n = (int)std::max(std::fabs(x1 - x0), std::fabs(y1 - y0));
-        for (int i = 0; i <= n; i++) { float t = n ? (float)i / n : 0; R(x0 + (x1 - x0) * t - (wd - 1) / 2.0f, y0 + (y1 - y0) * t - (wd - 1) / 2.0f, wd, wd, c); }
-    }
-    // Una "parte" disegnata a parte e ombreggiata (luce da sinistra in alto), poi incollata.
-    void Part(const std::function<void(Pix&)>& fn, float hi = 0.32f, float lo = 0.34f, bool rnd = false) {
-        Pix t(w, h);
-        fn(t);
-        for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++) {
-                Color c = t.d[(size_t)y * w + x];
-                if (c.a <= 100) continue;
-                float k = 1;
-                if (!t.Op(x, y - 1) || !t.Op(x - 1, y)) k = 1 + hi; else if (!t.Op(x, y - 2) || !t.Op(x - 2, y)) k = 1 + hi * 0.4f;
-                if (!t.Op(x, y + 1) || !t.Op(x + 1, y)) k = 1 - lo; else if (!t.Op(x, y + 2) || !t.Op(x + 2, y)) k = 1 - lo * 0.5f;
-                else if (rnd && !t.Op(x + 3, y)) k = 1 - lo * 0.25f;
-                auto f = [&](unsigned char v) { return (unsigned char)std::min(255.0f, v * k + (k > 1 ? 14 : 0)); };
-                P(x, y, Color{ f(c.r), f(c.g), f(c.b), 255 });
-            }
-    }
-    void Contorno(Color col = Color{ 28, 16, 12, 255 }) {
-        std::vector<Color> o = d;
-        for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++) {
-                if (Op(x, y)) continue;
-                if (Op(x - 1, y) || Op(x + 1, y) || Op(x, y - 1) || Op(x, y + 1)) o[(size_t)y * w + x] = col;
-            }
-        d = o;
-    }
-    // grana arcade: colori a gradini con un leggero retino ordinato
-    void Grana(float forza = 7) {
-        static const int BM[4][4] = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
-        for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++) {
-                Color& c = d[(size_t)y * w + x];
-                if (!c.a) continue;
-                float t = (BM[y % 4][x % 4] / 16.0f - 0.5f) * forza;
-                auto f = [&](unsigned char v) { return (unsigned char)std::max(0.0f, std::min(255.0f, std::round((v + t) / 8) * 8)); };
-                c.r = f(c.r); c.g = f(c.g); c.b = f(c.b);
-            }
-    }
-    Texture2D Tex() const {
-        Image im{ (void*)d.data(), w, h, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 };
-        Texture2D t = LoadTextureFromImage(im);
-        SetTextureFilter(t, TEXTURE_FILTER_POINT);
-        return t;
-    }
-};
-
-struct Spr { Texture2D t{}; int ax = 0, ay = 0; };
-Spr FaiSpr(int w, int h, int ax, int ay, const std::function<void(Pix&)>& f, bool contorno = true, bool grana = true) {
-    Pix p(w, h);
-    f(p);
-    if (contorno) p.Contorno();
-    if (grana) p.Grana(5);
-    Spr s; s.t = p.Tex(); s.ax = ax; s.ay = ay;
-    return s;
-}
-void DisegnaSpr(const Spr& s, float x, float y, bool flip = false, Color tinta = WHITE, float rot = 0) {
-    if (!s.t.id) return;
-    Rectangle src = { 0, 0, (float)(flip ? -s.t.width : s.t.width), (float)s.t.height };
-    if (rot == 0) {
-        float px = flip ? std::round(x - (s.t.width - s.ax)) : std::round(x - s.ax);
-        DrawTextureRec(s.t, src, { px, std::round(y - s.ay) }, tinta);
-    } else DrawTexturePro(s.t, src, { std::round(x), std::round(y), (float)s.t.width, (float)s.t.height }, { (float)(flip ? s.t.width - s.ax : s.ax), (float)s.ay }, rot, tinta);
-}
-void Libera(Spr& s) { if (s.t.id) UnloadTexture(s.t); s.t = Texture2D{}; }
-
-// ============================== DISEGNI ==============================
-const Color PELLE = C(0xf2b888), STIVALE = C(0x4a2e1a), ACCIAIO = C(0x80808e);
-
-// L'eroe: gambe 0 fermo, 1-4 corsa, 5 salto; mira 0 avanti, 1 su, 2 giu'; grande = arma pesante.
-void Eroe(Pix& c, float x, float y, Color giacca, Color cappello, Color calzoni, int gambe, int mira, bool grande) {
-    const float piedi[6][4] = { { -6, 0, 6, 0 }, { -10, -1, 9, 0 }, { -3, -4, 2, 0 }, { 9, 0, -10, -2 }, { 2, 0, -3, -5 }, { -9, -6, 5, -5 } };
-    auto Gamba = [&](float hx, float fx, float fy, Color col) {
-        c.Part([&](Pix& t) { t.Poly({ { x + hx - 3, y - 15 }, { x + hx + 3, y - 15 }, { x + fx + 2, y + fy - 3 }, { x + fx - 3, y + fy - 1 } }, col); });
-        c.Part([&](Pix& t) { t.R(x + fx - 3, y + fy - 3, 8, 4, STIVALE); });
-    };
-    Gamba(-3, piedi[gambe][0], piedi[gambe][1], Sc(calzoni, 0.9f));
-    Gamba(3, piedi[gambe][2], piedi[gambe][3], calzoni);
-    float b = (gambe == 2 || gambe == 4) ? -1 : 0;   // il busto sobbalza nella corsa
-    y += b;
-    c.Part([&](Pix& t) { t.Poly({ { x - 8, y - 30 }, { x + 7, y - 30 }, { x + 8, y - 14 }, { x - 8, y - 14 } }, giacca); });
-    c.Part([&](Pix& t) { t.R(x - 8, y - 17, 16, 3, C(0x4a2a14)); }, 0.2f);
-    c.R(x - 1, y - 17, 3, 3, C(0xe8c050));
-    for (int k = 0; k < 6; k++) c.R(x - 6 + k * 2, y - 29 + k * 2, 2, 2, k % 2 ? C(0xf0d060) : C(0xb08a30));
-    c.Part([&](Pix& t) { t.Ell(x + 1, y - 37, 8, 8, PELLE); }, 0.32f, 0.34f, true);
-    c.R(x - 6, y - 34, 14, 4, C(0xc8302a)); c.R(x - 6, y - 34, 14, 1, C(0xee5a48));
-    c.R(x + 3, y - 40, 2, 3, C(0x2a1a10)); c.R(x + 3, y - 40, 1, 1, WHITE); c.R(x - 1, y - 40, 1, 2, C(0x2a1a10)); c.R(x + 1, y - 43, 4, 1, C(0x6a3a20));
-    c.Part([&](Pix& t) { t.R(x - 11, y - 46, 24, 3, cappello); t.Poly({ { x - 6, y - 46 }, { x + 7, y - 46 }, { x + 5, y - 53 }, { x - 4, y - 53 } }, cappello); });
-    c.R(x - 6, y - 48, 13, 1, C(0x2a1a10));
-    if (mira == 0) {
-        c.Part([&](Pix& t) { t.R(x, y - 27, 8, 5, giacca); });
-        c.Part([&](Pix& t) { t.Ell(x + 9, y - 23, 3, 3, PELLE); });
-        if (grande) {
-            c.Part([&](Pix& t) { t.R(x + 3, y - 28, 24, 6, ACCIAIO); t.R(x + 26, y - 27, 6, 4, C(0x5a5a68)); t.R(x + 8, y - 22, 6, 5, C(0x6a4a2a)); t.Ell(x + 12, y - 31, 4, 3, C(0xa07030)); }, 0.4f);
-            c.R(x + 12, y - 28, 10, 1, C(0xd0d0e0));
-            for (int k = 0; k < 3; k++) c.R(x + 14 + k * 4, y - 26, 1, 3, C(0x3a3a48));
-        } else {
-            c.Part([&](Pix& t) { t.R(x + 7, y - 28, 11, 4, C(0x6a6a78)); t.R(x + 8, y - 25, 3, 4, C(0x5a3a20)); }, 0.4f);
-            c.R(x + 7, y - 28, 11, 1, C(0xb0b0c0));
-        }
-    } else if (mira == 1) {
-        c.Part([&](Pix& t) { t.R(x + 2, y - 35, 5, 9, giacca); });
-        c.Part([&](Pix& t) { t.Ell(x + 5, y - 37, 3, 3, PELLE); });
-        if (grande) {
-            c.Part([&](Pix& t) { t.R(x + 2, y - 60, 6, 24, ACCIAIO); t.R(x + 3, y - 63, 4, 4, C(0x5a5a68)); t.R(x - 3, y - 42, 5, 6, C(0x6a4a2a)); t.Ell(x + 11, y - 46, 3, 4, C(0xa07030)); }, 0.4f);
-            c.R(x + 2, y - 58, 1, 10, C(0xd0d0e0));
-        } else c.Part([&](Pix& t) { t.R(x + 3, y - 52, 4, 13, C(0x6a6a78)); t.R(x, y - 41, 4, 3, C(0x5a3a20)); }, 0.4f);
-    } else {
-        c.Part([&](Pix& t) { t.R(x + 1, y - 27, 5, 9, giacca); });
-        c.Part([&](Pix& t) { t.Ell(x + 3, y - 17, 3, 3, PELLE); });
-        if (grande) c.Part([&](Pix& t) { t.R(x + 1, y - 20, 6, 23, ACCIAIO); t.R(x + 7, y - 16, 5, 5, C(0x6a4a2a)); t.Ell(x - 3, y - 12, 3, 4, C(0xa07030)); }, 0.4f);
-        else c.Part([&](Pix& t) { t.R(x + 2, y - 16, 4, 13, C(0x6a6a78)); }, 0.4f);
-    }
-}
-// punto da cui escono i colpi dell'eroe (rispetto ai piedi, guardando a destra)
-Vector2 Canna(int mira, bool grande) {
-    if (mira == 1) return grande ? Vector2{ 5, -63 } : Vector2{ 5, -53 };
-    if (mira == 2) return grande ? Vector2{ 4, 4 } : Vector2{ 4, -3 };
-    return grande ? Vector2{ 33, -25 } : Vector2{ 19, -26 };
-}
-
-// Il bandito guarda a SINISTRA. posa: 0-3 cammina, 4 spara, 5 dinamite, 6 scappa
-void Bandito(Pix& c, float x, float y, Color giacca, Color cappello, int posa) {
-    auto L = [&](float px, float ww) { return x - px - ww; };
-    float d1 = 0, d2 = 0, s1 = 0, s2 = 0;
-    if (posa < 4) { const float o[4] = { 0, 2, 0, -2 }; d1 = o[posa]; d2 = -o[posa]; s1 = posa == 1 ? -1 : 0; s2 = posa == 3 ? -1 : 0; }
-    c.Part([&](Pix& t) { t.R(L(-5, 4) - d1, y - 12 + s1, 4, 10, C(0x5c4c3a)); t.R(L(1, 4) - d2, y - 12 + s2, 4, 10, C(0x5c4c3a)); });
-    c.Part([&](Pix& t) { t.R(L(-6, 6) - d1, y - 3 + s1, 6, 3, C(0x2a1a10)); t.R(L(1, 6) - d2, y - 3 + s2, 6, 3, C(0x2a1a10)); });
-    c.Part([&](Pix& t) { t.Poly({ { L(-8, 0), y - 29 }, { L(8, 0), y - 29 }, { L(10, 0), y - 9 }, { L(-10, 0), y - 9 } }, giacca); });
-    c.R(L(0, 1), y - 28, 1, 16, Color{ 0, 0, 0, 77 });
-    c.Part([&](Pix& t) { t.Ell(x, y - 35, 7, 7, C(0xe2a878)); }, 0.32f, 0.34f, true);
-    c.R(L(-7, 14), y - 35, 14, 5, C(0x3a4c70)); c.R(L(-7, 14), y - 35, 14, 1, C(0x5a6c90)); c.R(L(2, 2), y - 38, 2, 2, C(0x1a1010));
-    c.Part([&](Pix& t) { t.R(L(-11, 22), y - 42, 22, 3, cappello); t.R(L(-6, 12), y - 49, 12, 7, cappello); });
-    c.R(L(-6, 12), y - 44, 12, 1, C(0x8a3020));
-    if (posa == 4) {
-        c.Part([&](Pix& t) { t.R(L(2, 16), y - 26, 16, 4, C(0x3e3e4c)); t.Ell(x - 4, y - 23, 3, 3, C(0xe2a878)); });
-        c.R(L(4, 12), y - 26, 12, 1, C(0x8a8a98));
-    } else if (posa == 5) {
-        c.Part([&](Pix& t) { t.R(L(5, 4), y - 46, 4, 18, giacca); });
-        c.Part([&](Pix& t) { t.R(L(4, 6), y - 50, 6, 4, C(0xc83028)); });
-        c.R(L(6, 1), y - 53, 1, 3, C(0x3a2a1a));
-    } else if (posa == 6) {
-        c.Part([&](Pix& t) { t.R(L(-12, 4), y - 42, 4, 12, C(0xe2a878)); t.R(L(8, 4), y - 44, 4, 14, C(0xe2a878)); });
-    } else {
-        c.Part([&](Pix& t) { t.R(L(-2, 5), y - 27 + (posa % 2), 5, 11, giacca); });
-        c.Part([&](Pix& t) { t.R(L(4, 8), y - 20, 8, 3, C(0x3e3e4c)); });
-    }
-}
-// Bandito-robot a vapore (guarda a sinistra). posa 0-3 cammina, 4 soffia vapore
-void Robot(Pix& c, float x, float y, Color corpo, Color cappello, int posa) {
-    const float o[4] = { 0, 2, 0, -2 };
-    float d = posa < 4 ? o[posa] : 0;
-    c.Part([&](Pix& t) { t.R(x - 6 - d, y - 14, 5, 12, C(0x50505a)); t.R(x + 2 + d, y - 14, 5, 12, C(0x50505a)); });
-    c.Part([&](Pix& t) { t.R(x - 9 - d, y - 4, 8, 4, C(0x3a3a44)); t.R(x + 1 + d, y - 4, 8, 4, C(0x3a3a44)); });
-    c.Part([&](Pix& t) { t.Ell(x, y - 24, 12, 11, corpo); }, 0.35f, 0.4f, true);
-    for (int k = 0; k < 4; k++) c.R(x - 8 + k * 5, y - 28, 1, 1, C(0xe0d8c0));
-    c.R(x - 10, y - 20, 20, 1, Sc(corpo, 0.6f));
-    c.Part([&](Pix& t) { t.R(x - 7, y - 44, 14, 10, Sc(corpo, 1.1f)); }, 0.35f, 0.4f);
-    c.R(x - 6, y - 40, 4, 3, C(0xff3a2a)); c.R(x - 6, y - 40, 2, 1, C(0xffd0a0));
-    c.Part([&](Pix& t) { t.R(x - 11, y - 46, 22, 3, cappello); t.R(x - 4, y - 56, 8, 10, cappello); });
-    c.R(x - 4, y - 49, 8, 1, C(0xc09040));
-    c.Part([&](Pix& t) { t.R(x - 22, y - 28, 12, 6, C(0x6a6a74)); t.Ell(x - 22, y - 25, 3, 4, C(0xa07030)); }, 0.4f);
-    if (posa == 4) for (int k = 0; k < 5; k++) c.Disc(x - 26 - k * 3, y - 25 - k, 1 + k / 2, Color{ 240, 240, 240, 180 });
-}
-// Cavaliere su cavallo meccanico (guarda a sinistra), f = 0/1 galoppo
-void Cavaliere(Pix& c, float x, float y, Color giacca, Color cappello, int f) {
-    Color met = C(0x7a6a5a), sc = C(0x4a3e34);
-    float a = f ? 5 : -5;
-    for (int k = 0; k < 2; k++) {
-        float lx = k ? x + 12 : x - 12;
-        c.Part([&](Pix& t) { t.Line(lx, y - 16, lx + (k ? a : -a), y - 2, sc, 3); t.R(lx + (k ? a : -a) - 2, y - 3, 5, 3, C(0x2a2a2a)); });
-    }
-    c.Part([&](Pix& t) { t.Ell(x, y - 21, 17, 7, met); }, 0.35f, 0.35f, true);
-    for (int k = 0; k < 5; k++) c.R(x - 12 + k * 6, y - 22, 1, 1, C(0xe0d0b0));
-    c.Part([&](Pix& t) { t.Poly({ { x - 14, y - 24 }, { x - 20, y - 38 }, { x - 28, y - 36 }, { x - 30, y - 30 }, { x - 22, y - 28 }, { x - 18, y - 20 } }, met); });
-    c.R(x - 25, y - 35, 2, 2, C(0xff4020));
-    c.Part([&](Pix& t) { t.R(x + 14, y - 30, 4, 10, C(0x3a3a40)); });
-    c.Disc(x + 16, y - 33 - f, 2, Color{ 230, 230, 230, 170 });
-    Bandito(c, x + 2, y - 18, giacca, cappello, 4);
-}
-// Girocottero dei banditi (guarda a sinistra), f = elica
-void Girocottero(Pix& c, float x, float y, Color corpo, int f) {
-    c.Part([&](Pix& t) { t.Ell(x - 4, y, 17, 8, corpo); t.R(x + 12, y - 2, 18, 3, Sc(corpo, 0.85f)); t.R(x + 28, y - 7, 3, 10, Sc(corpo, 0.7f)); }, 0.32f, 0.34f, true);
-    c.Part([&](Pix& t) { t.Ell(x - 12, y - 1, 5, 4, C(0xa8d4e4)); }, 0.5f);
-    c.R(x - 2, y - 12, 2, 4, C(0x3a3a2a));
-    if (f) c.R(x - 28, y - 14, 54, 2, C(0x2a2a22)); else c.R(x - 14, y - 14, 26, 2, C(0x2a2a22));
-    c.R(x - 8, y + 8, 1, 5, C(0x3a3a2a)); c.R(x + 6, y + 8, 1, 5, C(0x3a3a2a)); c.R(x - 14, y + 12, 26, 2, C(0x3a3a2a));
-    c.R(x - 2, y - 1, 2, 2, C(0xe0c050));
-}
-// Prigioniero: posa 0/1 legato al palo (si dimena), 2/3 libero che corre, 4 saluta
-void Ostaggio(Pix& c, float x, float y, int posa) {
-    bool legato = posa < 2;
-    if (legato) c.Part([&](Pix& t) { t.R(x - 2, y - 48, 4, 48, C(0x6e4a2a)); });
-    float dx = legato ? (posa ? 1 : 0) : 0;
-    if (legato || posa == 4) c.Part([&](Pix& t) { t.R(x - 6, y - 12, 5, 10, C(0x6a6a8c)); t.R(x + 1, y - 12, 5, 10, C(0x6a6a8c)); });
-    else { float o = posa == 2 ? 3 : -3; c.Part([&](Pix& t) { t.R(x - 6 + o, y - 12, 5, 10, C(0x6a6a8c)); t.R(x + 1 - o, y - 12, 5, 10, C(0x6a6a8c)); }); }
-    c.R(x - 7, y - 3, 6, 3, C(0x4a3020)); c.R(x + 1, y - 3, 6, 3, C(0x4a3020));
-    c.Part([&](Pix& t) { t.Poly({ { x - 7 + dx, y - 28 }, { x + 7 + dx, y - 28 }, { x + 8, y - 12 }, { x - 8, y - 12 } }, C(0xece0c4)); });
-    c.Part([&](Pix& t) { t.Ell(x + dx, y - 34, 6, 6, PELLE); }, 0.32f, 0.34f, true);
-    c.Part([&](Pix& t) { t.R(x - 7 + dx, y - 40, 14, 3, C(0xc8a060)); t.R(x - 4 + dx, y - 44, 8, 4, C(0xc8a060)); });
-    c.R(x - 3 + dx, y - 35, 2, 2, C(0x2a1a10)); c.R(x + 2 + dx, y - 35, 2, 2, C(0x2a1a10)); c.R(x - 2 + dx, y - 31, 4, 1, C(0x8a3a2a));
-    if (legato) { for (float yy : { y - 24.0f, y - 18.0f }) c.R(x - 9, yy, 18, 2, C(0xa87838)); }
-    else if (posa == 4) c.Part([&](Pix& t) { t.R(x + 6, y - 46, 3, 14, PELLE); });
-    else c.Part([&](Pix& t) { t.R(x - 10, y - 30, 3, 10, PELLE); t.R(x + 7, y - 30, 3, 10, PELLE); });
-}
-// Il carro armato a vapore "Bisonte" (guarda a destra), f = cingoli, conPilota
-void Bisonte(Pix& c, float x, float y, int f, bool conPilota, Color cappello) {
-    Color scafo = C(0x7a6a3a), ottone = C(0xc09040);
-    c.Part([&](Pix& t) { t.Ell(x, y - 7, 22, 7, C(0x3a342c)); }, 0.2f, 0.3f, true);
-    for (int k = 0; k < 5; k++) { c.Disc(x - 16 + k * 8, y - 7, 3, C(0x6a6458)); c.R(x - 17 + k * 8 + (f ? 1 : 0), y - 8, 2, 2, C(0x2a2620)); }
-    for (int k = 0; k < 11; k++) c.R(x - 21 + k * 4 + (f ? 2 : 0), y - 1, 2, 1, C(0x1a1814));
-    c.Part([&](Pix& t) { t.Poly({ { x - 22, y - 14 }, { x + 20, y - 14 }, { x + 24, y - 20 }, { x + 14, y - 26 }, { x - 18, y - 26 }, { x - 24, y - 20 } }, scafo); });
-    for (int k = 0; k < 6; k++) c.R(x - 16 + k * 6, y - 17, 1, 1, C(0xe0d0a0));
-    c.R(x - 20, y - 15, 40, 1, Sc(scafo, 0.6f));
-    if (conPilota) {
-        c.Part([&](Pix& t) { t.Ell(x - 6, y - 32, 4, 4, PELLE); }, 0.3f, 0.3f, true);
-        c.Part([&](Pix& t) { t.R(x - 12, y - 36, 13, 2, cappello); t.R(x - 9, y - 40, 7, 4, cappello); });
-    }
-    c.Part([&](Pix& t) { t.Ell(x + 2, y - 29, 10, 6, ottone); }, 0.4f, 0.35f, true);
-    c.Part([&](Pix& t) { t.R(x + 10, y - 32, 20, 5, C(0x5a5a64)); t.R(x + 28, y - 33, 4, 7, C(0x44444e)); }, 0.4f);
-    c.Part([&](Pix& t) { t.R(x - 20, y - 40, 5, 14, C(0x3a3a40)); t.R(x - 21, y - 41, 7, 2, C(0x2a2a30)); });
-}
-void Cassa(Pix& c, float x, float y) {
-    c.Part([&](Pix& t) { t.R(x, y, 15, 13, C(0xa0703c)); });
-    c.R(x + 1, y + 6, 13, 1, C(0x5a3a1a)); c.Line(x + 1, y + 1, x + 13, y + 11, C(0x6a4424)); c.R(x + 5, y + 2, 5, 2, C(0x3a2a1a));
-}
-void Barile(Pix& c, float x, float y, bool polvere) {
-    c.Part([&](Pix& t) { t.R(x, y, 10, 14, polvere ? C(0xb03028) : C(0x8a5a2a)); t.Ell(x + 5, y, 5, 2, polvere ? C(0x80201a) : C(0x6a4220)); }, 0.32f, 0.34f, true);
-    c.R(x, y + 3, 10, 1, C(0x3a3a40)); c.R(x, y + 10, 10, 1, C(0x3a3a40));
-    if (polvere) { c.R(x + 3, y + 5, 4, 4, C(0xf0e0b0)); c.R(x + 4, y + 6, 2, 2, C(0x2a1a10)); }
-}
-// Le icone delle armi raccolte (cassetta con la lettera)
-void Icona(Pix& c, float x, float y, Color col) {
-    c.Part([&](Pix& t) { t.R(x, y, 14, 12, col); }, 0.4f, 0.4f);
-    c.R(x + 2, y + 2, 10, 8, Sc(col, 0.55f));
-}
-
-// --- I dieci boss (guardano a sinistra). f = fotogramma 0/1 ---
-struct Misura { int w, h; };
-const Misura MISURE_BOSS[10] = { { 120, 80 }, { 70, 100 }, { 110, 64 }, { 130, 90 }, { 130, 70 }, { 120, 80 }, { 120, 64 }, { 110, 90 }, { 130, 80 }, { 90, 120 } };
-void DisegnaBoss(Pix& c, int aspetto, Color col, int f) {
-    float x = c.w / 2.0f, y = (float)c.h - 2;   // in basso al centro (la tela ha un margine intorno)
-    Color scuro = Sc(col, 0.55f), chiaro = Sc(col, 1.3f), rosso = C(0xc03028), ottone = C(0xc09040), ferro = C(0x4a4a52);
-    auto Ruota = [&](float cx, float cy, int r) {
-        c.Part([&](Pix& t) { t.Disc(cx, cy, r, C(0x2e2e2c)); }, 0.3f, 0.3f, true);
-        c.Disc(cx, cy, std::max(1, r / 2), C(0x7a7a70));
-        float a = f * 0.8f;
-        c.R(cx + std::cos(a) * r * 0.6f - 1, cy + std::sin(a) * r * 0.6f - 1, 2, 2, rosso);
-    };
-    auto Fumaiolo = [&](float fx, float fy, int w, int h) {
-        c.Part([&](Pix& t) { t.R(fx - w / 2.0f, fy - h, w, h, ferro); t.R(fx - w / 2.0f - 2, fy - h - 3, w + 4, 4, Sc(ferro, 0.7f)); });
-    };
-    switch (aspetto) {
-        case 0: {   // Treno Corazzato
-            c.Part([&](Pix& t) { t.R(x - 50, y - 50, 100, 38, col); t.R(x - 30, y - 64, 40, 14, scuro); }, 0.25f, 0.3f);
-            for (int k = 0; k < 10; k++) c.R(x - 46 + k * 10, y - 48, 1, 34, Sc(col, 0.7f));
-            for (int k = 0; k < 9; k++) { c.R(x - 45 + k * 11, y - 49, 1, 1, C(0xc0b8a0)); c.R(x - 45 + k * 11, y - 15, 1, 1, C(0xc0b8a0)); }
-            c.R(x - 30, y - 36, 50, 5, rosso); c.R(x - 29, y - 36, 48, 1, C(0xe86048));
-            c.Part([&](Pix& t) { t.Poly({ { x - 50, y - 14 }, { x - 62, y - 2 }, { x - 50, y - 2 } }, ferro); });
-            c.Part([&](Pix& t) { t.R(x - 70, y - 60, 42, 6, ferro); }, 0.3f);
-            Fumaiolo(x + 34, y - 50, 9, 18);
-            for (int k = 0; k < 5; k++) Ruota(x - 40 + k * 20, y - 8, 7);
-            c.R(x - 20, y - 58, 6, 5, C(0xffd040));
-            break;
-        }
-        case 1: {   // Sceriffo d'Acciaio
-            float g = f ? 3 : -3;
-            c.Part([&](Pix& t) { t.R(x - 18 + g, y - 34, 12, 32, ferro); t.R(x + 6 - g, y - 34, 12, 32, ferro); });
-            c.Part([&](Pix& t) { t.R(x - 22 + g, y - 6, 18, 6, C(0x2a2a30)); t.R(x + 4 - g, y - 6, 18, 6, C(0x2a2a30)); });
-            c.Part([&](Pix& t) { t.Ell(x, y - 54, 24, 22, col); }, 0.35f, 0.4f, true);
-            c.Part([&](Pix& t) { t.Poly({ { x - 4, y - 66 }, { x + 1, y - 58 }, { x + 9, y - 58 }, { x + 3, y - 52 }, { x + 6, y - 44 }, { x - 2, y - 49 }, { x - 9, y - 44 }, { x - 7, y - 52 }, { x - 13, y - 58 }, { x - 6, y - 58 } }, ottone); }, 0.45f);
-            c.Part([&](Pix& t) { t.R(x - 12, y - 84, 22, 14, chiaro); }, 0.35f, 0.4f);
-            c.R(x - 10, y - 80, 6, 4, C(0xff3a2a)); c.R(x + 1, y - 80, 6, 4, C(0xff3a2a));
-            c.Part([&](Pix& t) { t.R(x - 30, y - 88, 58, 5, C(0x3a2a20)); t.R(x - 14, y - 99, 26, 12, C(0x3a2a20)); });
-            c.R(x - 14, y - 90, 26, 2, rosso);
-            c.Part([&](Pix& t) { t.R(x - 34, y - 62, 10, 22, scuro); t.R(x - 34, y - 46, 6, 6, ferro); }, 0.35f);
-            for (int k = 0; k < 3; k++) c.Part([&](Pix& t) { t.R(x - 38 + k * 2, y - 40 + k * 3, 10, 2, C(0x5a5a64)); });
-            c.Part([&](Pix& t) { t.R(x + 22, y - 62, 10, 22, scuro); });
-            break;
-        }
-        case 2: {   // Talpa Trivella
-            c.Part([&](Pix& t) { t.Ell(x + 10, y - 10, 38, 8, C(0x3a342c)); }, 0.2f, 0.3f, true);
-            for (int k = 0; k < 7; k++) { c.Disc(x - 22 + k * 11, y - 10, 4, C(0x6a6458)); }
-            c.Part([&](Pix& t) { t.R(x - 20, y - 46, 66, 30, col); }, 0.3f, 0.35f);
-            for (int k = 0; k < 6; k++) c.R(x - 16 + k * 11, y - 44, 1, 26, Sc(col, 0.7f));
-            c.Part([&](Pix& t) { t.Poly({ { x - 20, y - 50 }, { x - 20, y - 12 }, { x - 54, y - 31 } }, ottone); }, 0.45f, 0.4f);
-            for (int k = 0; k < 5; k++) c.Line(x - 22 - k * 6, y - 48 + k * 4 + (f ? 2 : 0), x - 22 - k * 6, y - 14 - k * 4 - (f ? 2 : 0), Sc(ottone, 0.6f));
-            c.Part([&](Pix& t) { t.R(x + 8, y - 60, 26, 14, scuro); }, 0.3f);
-            c.R(x + 12, y - 56, 8, 6, C(0x9ad0e0));
-            Fumaiolo(x + 38, y - 46, 6, 12);
-            break;
-        }
-        case 3: {   // Battello a Ruota da Guerra
-            c.Part([&](Pix& t) { t.Poly({ { x - 64, y - 30 }, { x + 60, y - 30 }, { x + 54, y - 6 }, { x - 52, y - 6 } }, col); }, 0.3f, 0.35f);
-            c.R(x - 60, y - 22, 112, 2, rosso);
-            c.Part([&](Pix& t) { t.R(x - 40, y - 52, 70, 22, C(0xe0d0b0)); t.R(x - 34, y - 64, 50, 12, C(0xd0c0a0)); }, 0.25f, 0.3f);
-            for (int k = 0; k < 6; k++) c.R(x - 36 + k * 11, y - 46, 6, 8, C(0x4a3a3a));
-            Fumaiolo(x - 18, y - 64, 7, 22); Fumaiolo(x + 2, y - 64, 7, 22);
-            c.Part([&](Pix& t) { t.Disc(x + 46, y - 30, 22, C(0x8a5a2a)); }, 0.3f, 0.35f, true);
-            for (int k = 0; k < 8; k++) { float a = k * PIg / 4 + f * 0.4f; c.Line(x + 46, y - 30, x + 46 + std::cos(a) * 21, y - 30 + std::sin(a) * 21, C(0x4a3018), 2); }
-            c.Disc(x + 46, y - 30, 4, ferro);
-            c.Part([&](Pix& t) { t.R(x - 62, y - 40, 22, 5, ferro); t.R(x - 44, y - 38, 6, 8, scuro); }, 0.3f);
-            break;
-        }
-        case 4: {   // Dirigibile Bandito
-            c.Part([&](Pix& t) { t.Ell(x, y - 48, 62, 20, col); }, 0.3f, 0.35f, true);
-            for (int k = 0; k < 7; k++) c.R(x - 48 + k * 16, y - 66, 1, 36, Sc(col, 0.75f));
-            c.Part([&](Pix& t) { t.Poly({ { x + 52, y - 52 }, { x + 66, y - 66 }, { x + 66, y - 30 }, { x + 52, y - 44 } }, scuro); });
-            c.Part([&](Pix& t) { t.R(x - 26, y - 24, 52, 14, C(0x6a4a2a)); }, 0.3f);
-            for (int k = 0; k < 5; k++) c.R(x - 22 + k * 10, y - 20, 5, 4, C(0xffd070));
-            c.R(x - 20, y - 29, 1, 6, C(0x2a1a10)); c.R(x + 20, y - 29, 1, 6, C(0x2a1a10));
-            c.Part([&](Pix& t) { t.R(x + 26, y - 20, 6, 6, ferro); });
-            if (f) c.R(x + 32, y - 26, 2, 18, C(0x2a2a22)); else c.R(x + 30, y - 18, 8, 2, C(0x2a2a22));
-            c.R(x - 8, y - 10, 16, 4, C(0x3a3a40));
-            c.R(x - 40, y - 56, 34, 7, C(0xf0e0c0)); c.R(x - 37, y - 54, 28, 3, rosso);
-            break;
-        }
-        case 5: {   // Cannone Gigante
-            for (int k = 0; k < 2; k++) Ruota(x - 14 + k * 34, y - 14, 14);
-            c.Part([&](Pix& t) { t.Poly({ { x - 30, y - 22 }, { x + 40, y - 22 }, { x + 52, y - 6 }, { x - 30, y - 6 } }, C(0x6a4a2a)); });
-            c.Part([&](Pix& t) { t.Poly({ { x + 10, y - 50 }, { x + 30, y - 36 }, { x - 52, y - 66 }, { x - 58, y - 54 } }, col); }, 0.4f, 0.4f);
-            c.Part([&](Pix& t) { t.Ell(x - 56, y - 60, 5, 8, scuro); });
-            c.Disc(x - 57, y - 60, 3, C(0x101010));
-            for (int k = 0; k < 4; k++) c.R(x - 40 + k * 16, y - 60 + k * 6, 3, 9, ottone);
-            c.Part([&](Pix& t) { t.R(x + 22, y - 56, 30, 34, C(0x8a6a4a)); t.Poly({ { x + 18, y - 56 }, { x + 37, y - 70 }, { x + 56, y - 56 } }, C(0x6a4430)); });
-            c.R(x + 30, y - 46, 10, 8, C(0x2a1a14));
-            break;
-        }
-        case 6: {   // Scorpione Meccanico
-            for (int k = 0; k < 4; k++) {
-                float lx = x - 30 + k * 18, a = ((k + f) % 2) ? 3 : -3;
-                c.Part([&](Pix& t) { t.Line(lx, y - 20, lx - 6 + a, y - 2, ferro, 3); });
-            }
-            c.Part([&](Pix& t) { t.Ell(x, y - 24, 36, 10, col); }, 0.35f, 0.4f, true);
-            for (int k = 0; k < 5; k++) c.R(x - 28 + k * 12, y - 30, 1, 14, scuro);
-            for (int k = 0; k < 5; k++) c.Part([&](Pix& t) { t.Disc(x + 34 + k * 4, y - 30 - k * 8, 6 - k / 2, k % 2 ? col : chiaro); }, 0.35f, 0.35f, true);
-            c.Part([&](Pix& t) { t.Poly({ { x + 48, y - 64 }, { x + 30, y - 58 }, { x + 34, y - 70 } }, ottone); }, 0.45f);
-            c.Part([&](Pix& t) { t.Poly({ { x - 34, y - 26 }, { x - 52, y - 34 + (f ? 2 : 0) }, { x - 58, y - 26 }, { x - 50, y - 20 } }, chiaro); });
-            c.Part([&](Pix& t) { t.Poly({ { x - 34, y - 18 }, { x - 52, y - 14 }, { x - 58, y - 6 + (f ? -2 : 0) }, { x - 46, y - 8 } }, chiaro); });
-            c.R(x - 30, y - 30, 3, 3, C(0xff3020)); c.R(x - 24, y - 31, 3, 3, C(0xff3020));
-            break;
-        }
-        case 7: {   // Mammut a Vapore
-            float g = f ? 3 : -3;
-            for (int k = 0; k < 4; k++) { float lx = x - 30 + k * 18 + (k % 2 ? g : -g); c.Part([&](Pix& t) { t.R(lx - 6, y - 28, 12, 28, Sc(col, 0.8f)); t.R(lx - 7, y - 4, 14, 4, C(0x2a2a30)); }); }
-            c.Part([&](Pix& t) { t.Ell(x + 4, y - 46, 42, 24, col); }, 0.35f, 0.4f, true);
-            for (int k = 0; k < 6; k++) c.R(x - 28 + k * 12, y - 66, 1, 40, scuro);
-            c.Part([&](Pix& t) { t.Ell(x - 36, y - 54, 16, 16, chiaro); }, 0.35f, 0.4f, true);
-            c.Part([&](Pix& t) { t.R(x - 54, y - 50, 8, 34, ferro); t.R(x - 56, y - 18, 10, 4, C(0x3a3a40)); });
-            c.Part([&](Pix& t) { t.Poly({ { x - 44, y - 42 }, { x - 64, y - 36 }, { x - 68, y - 44 }, { x - 50, y - 46 } }, C(0xf0e8d0)); }, 0.4f);
-            c.R(x - 42, y - 60, 4, 4, C(0xff3a20));
-            Fumaiolo(x + 18, y - 68, 8, 16);
-            c.Part([&](Pix& t) { t.R(x - 6, y - 80, 22, 12, C(0x6a4a2a)); }, 0.3f);
-            break;
-        }
-        case 8: {   // Locomotiva Drago
-            c.Part([&](Pix& t) { t.R(x - 40, y - 52, 96, 38, col); }, 0.3f, 0.35f);
-            for (int k = 0; k < 8; k++) c.Part([&](Pix& t) { t.Poly({ { x - 34 + k * 12, y - 52 }, { x - 28 + k * 12, y - 62 }, { x - 22 + k * 12, y - 52 } }, ottone); }, 0.4f);
-            c.Part([&](Pix& t) { t.Poly({ { x - 40, y - 50 }, { x - 64, y - 46 }, { x - 66, y - 36 }, { x - 44, y - 34 } }, chiaro); }, 0.4f);
-            c.Part([&](Pix& t) { t.Poly({ { x - 40, y - 32 }, { x - 62, y - 30 + (f ? 4 : 0) }, { x - 58, y - 22 }, { x - 40, y - 22 } }, chiaro); }, 0.4f);
-            for (int k = 0; k < 4; k++) c.R(x - 62 + k * 5, y - 34, 2, 3, C(0xffffff));
-            c.R(x - 50, y - 46, 4, 4, C(0xffd020));
-            c.R(x - 36, y - 30, 88, 3, rosso);
-            Fumaiolo(x + 40, y - 52, 9, 16);
-            for (int k = 0; k < 5; k++) Ruota(x - 32 + k * 20, y - 9, 8);
-            break;
-        }
-        default: {  // Robot Gigante del Barone Ruggine
-            float g = f ? 3 : -3;
-            c.Part([&](Pix& t) { t.R(x - 20 + g, y - 44, 15, 42, ferro); t.R(x + 5 - g, y - 44, 15, 42, ferro); });
-            c.Part([&](Pix& t) { t.R(x - 24 + g, y - 7, 22, 7, C(0x2a2a30)); t.R(x + 2 - g, y - 7, 22, 7, C(0x2a2a30)); });
-            c.Part([&](Pix& t) { t.R(x - 28, y - 86, 56, 44, col); }, 0.35f, 0.4f);
-            for (int k = 0; k < 5; k++) c.R(x - 24 + k * 12, y - 84, 1, 40, scuro);
-            c.R(x - 20, y - 60, 40, 4, rosso);
-            c.Part([&](Pix& t) { t.Ell(x, y - 98, 16, 12, C(0x9ad0e0)); }, 0.5f, 0.3f, true);
-            c.Part([&](Pix& t) { t.Ell(x, y - 96, 5, 5, PELLE); });
-            c.Part([&](Pix& t) { t.R(x - 7, y - 104, 14, 3, C(0x2a2028)); t.R(x - 4, y - 112, 8, 8, C(0x2a2028)); });
-            c.R(x - 4, y - 96, 2, 1, C(0x2a1a10)); c.R(x - 5, y - 92, 10, 2, C(0x6a4a30));
-            c.Part([&](Pix& t) { t.R(x - 44, y - 82, 16, 14, scuro); t.R(x - 44, y - 68, 10, 18, ferro); }, 0.35f);
-            for (int k = 0; k < 3; k++) c.Part([&](Pix& t) { t.R(x - 54, y - 54 + k * 4, 16, 2, C(0x5a5a64)); });
-            c.Part([&](Pix& t) { t.R(x + 28, y - 82, 16, 14, scuro); t.R(x + 32, y - 68, 10, 20, ferro); }, 0.35f);
-            Fumaiolo(x + 16, y - 86, 6, 12); Fumaiolo(x - 16, y - 86, 6, 12);
-            break;
-        }
-    }
-}
-
-// --- Gli ambienti: cielo e sfondo lontano, strato medio con la scena, suolo ripetuto ---
-const char* NOMI_SCENE[10] = { "Canyon", "Citta'", "Miniera", "Fiume", "Ponte", "Forte", "Deserto", "Neve", "Ferrovia nel cielo", "Fortezza di ferro" };
-constexpr int LS = 768;   // larghezza degli strati che si ripetono
-constexpr int Y_SUOLO = 148;
-
 struct Rnd { uint32_t s; float F() { s = s * 1664525u + 1013904223u; return (s >> 8) / 16777216.0f; } float F(float a, float b) { return a + (b - a) * F(); } int I(int a, int b) { return a + (int)(F() * (b - a + 1) * 0.9999f); } };
 
-Color Mix(Color a, Color b, float t) { return Mescola(a, b, Limita(t, 0, 1)); }
-
-void Ambiente(int scena, Color cA, Color cB, Color roc, Color ter, Pix& lon, Pix& med, Pix& suo) {
-    Rnd r{ (uint32_t)(1234 + scena * 77) };
-    auto W = [&](Pix& p, float x, float y, float w, float h, Color c) { for (int k = -1; k <= 1; k++) p.R(x + k * LS, y, w, h, c); };
-    auto WP = [&](Pix& p, std::vector<Vector2> pts, Color c) { for (int k = -1; k <= 1; k++) { auto q = pts; for (auto& v : q) v.x += k * LS; p.Poly(q, c); } };
-    auto WD = [&](Pix& p, float x, float y, int rr, Color c) { for (int k = -1; k <= 1; k++) p.Disc(x + k * LS, y, rr, c); };
-    auto WPart = [&](Pix& p, const std::function<void(Pix&, float)>& f, float hi = 0.25f, float lo = 0.3f) { p.Part([&](Pix& t) { for (int k = -1; k <= 1; k++) f(t, (float)k * LS); }, hi, lo); };
-    bool caverna = scena == 2;
-    // cielo
-    for (int y = 0; y < LH; y++) lon.R(0, y, LS, 1, Mix(cA, cB, y / 140.0f));
-    if (caverna) {
-        for (int i = 0; i < 70; i++) { float x = r.F(0, LS), y = r.F(0, 140); WD(lon, x, y, r.I(6, 18), Sc(cA, r.F(0.75f, 1.2f))); }
-        for (int i = 0; i < 5; i++) { float x = r.F(0, LS); for (int y = 0; y < 150; y++) W(lon, x + y * 0.3f, y, 14, 1, Color{ 255, 230, 170, (unsigned char)(26 - y / 8) }); }
-    } else {
-        // nuvole a bande
-        for (int i = 0; i < 12; i++) {
-            float x = r.F(0, LS), y = r.F(14, 64), L = r.F(40, 90);
-            for (int k = 0; k < 4; k++) { W(lon, x + k * 6, y + k * 2, L - k * 10, 2, Color{ 240, 232, 215, (unsigned char)(140 - k * 25) }); W(lon, x + k * 6 + 4, y + k * 2 + 2, L - k * 14, 1, Color{ 190, 170, 150, 90 }); }
-        }
-        if (scena == 6) { lon.Disc(300, 40, 14, C(0xfff0c0)); lon.Disc(300 + LS / 2, 40, 0, C(0xfff0c0)); }
-    }
-    // rilievi lontani
-    Color lontane = Mix(roc, cB, 0.35f);
-    if (scena == 7) lontane = Mix(C(0xe8eef4), cB, 0.2f);
-    if (scena == 8) {
-        // mare di nuvole sotto l'orizzonte
-        for (int i = 0; i < 60; i++) WD(lon, r.F(0, LS), r.F(120, 150), r.I(8, 20), Mix(C(0xffffff), cB, r.F(0, 0.4f)));
-        lon.R(0, 140, LS, 76, Mix(C(0xf4f0ff), cB, 0.3f));
-    } else if (scena == 9) {
-        for (int i = 0; i < 12; i++) { float x = r.F(0, LS), w = r.F(20, 50), h = r.F(30, 80); W(lon, x, 140 - h, w, h, Sc(lontane, 0.6f)); W(lon, x + w * 0.3f, 140 - h - 20, 5, 20, Sc(lontane, 0.5f)); }
-        for (int i = 0; i < 30; i++) WD(lon, r.F(0, LS), r.F(20, 90), r.I(4, 9), Color{ 60, 50, 50, 90 });
-    } else if (!caverna) {
-        for (int i = 0; i < 4; i++) {
-            float x = i * 192 + r.F(0, 60), w = r.F(90, 150), top = r.F(52, 80);
-            WP(lon, { { x, 130 }, { x + 8, top + 4 }, { x + 18, top }, { x + w - 16, top - 2 }, { x + w - 6, top + 8 }, { x + w + 12, 130 } }, Sc(lontane, r.F(0.95f, 1.05f)));
-            if (scena != 7) for (int k = 0; k < 8; k++) W(lon, x + 10, top + 6 + k * 6, w - 10, 1, Color{ 130, 90, 70, 90 });
-            else W(lon, x + 8, top, w - 16, 5, C(0xffffff));
-        }
-        for (int i = 0; i < 300; i++) lon.R(r.F(0, LS), r.F(56, 128), 1, 1, r.F() < 0.5f ? Color{ 255, 230, 200, 46 } : Color{ 90, 60, 50, 46 });
-    }
-    // colline medie (strato medio, piu' vicino)
-    Color colline = Mix(roc, ter, 0.5f);
-    if (scena == 7) colline = C(0xdfe8f0);
-    if (!caverna && scena != 8) {
-        std::vector<Vector2> pts{ { 0, 150 } };
-        for (int x = 0; x <= LS; x += 48) pts.push_back({ (float)x, 106 + 8 * std::sin(x * 0.02f + scena) + 5 * std::sin(x * 0.07f) });
-        pts.push_back({ (float)LS, 150 });
-        med.Poly(pts, colline);
-        for (int i = 0; i < 400; i++) med.R(r.F(0, LS), r.F(112, 150), r.F(1, 3), 1, Sc(colline, r.F(0.85f, 1.15f)));
-    }
-    Color legno = C(0x8a6640), legnoS = C(0x4a3020);
-    auto Trave = [&](float x, float y, float w, float h) { W(med, x, y, w, h, C(0x6e4a2a)); W(med, x, y, 1, h, C(0xa07448)); W(med, x + w - 1, y, 1, h, C(0x3a2414)); };
-    switch (scena) {
-        case 0:   // canyon: pilastri di roccia e ponte di corda
-            for (int i = 0; i < 4; i++) {
-                float x = 40 + i * 190 + r.F(0, 40), w = r.F(26, 44), top = r.F(40, 70);
-                WPart(med, [&](Pix& t, float o) { t.Poly({ { x + o, 150 }, { x + 4 + o, top }, { x + w - 4 + o, top - 3 }, { x + w + o, 150 } }, roc); });
-                for (int k = 0; k < 14; k++) W(med, x + 3, top + 4 + k * 7, w - 4, 1, Color{ 110, 60, 45, 110 });
-                if (i % 2 == 0) for (int k = 0; k < 14; k++) W(med, x + w + k * 7, top + 10 + std::sin(k / 13.0f * PIg) * 9, 5, 2, legno);
-            }
-            break;
-        case 1:   // citta': saloon, banca, emporio, torre dell'acqua
-            for (int i = 0; i < 3; i++) {
-                float x = 30 + i * 250, w = r.F(80, 100), h = r.F(46, 62), y = 152 - h;
-                Color muro = i == 0 ? C(0xa8805c) : i == 1 ? C(0x9a7a64) : C(0xb08a62);
-                WPart(med, [&](Pix& t, float o) { t.R(x + o, y, w, h, muro); t.Poly({ { x - 4 + o, y }, { x + w / 2 + o, y - 12 }, { x + w + 4 + o, y } }, C(0x7a5438)); }, 0.2f, 0.25f);
-                for (int k = 0; k < h / 4; k++) W(med, x, y + 2 + k * 4, w, 1, Color{ 60, 40, 25, 110 });
-                for (int k = 0; k < 3; k++) { W(med, x + 8 + k * 28, y + 8, 12, 14, C(0x2a1a14)); W(med, x + 8 + k * 28, y + 8, 12, 1, C(0xd0a878)); W(med, x + 13 + k * 28, y + 8, 1, 14, C(0x6a4a30)); }
-                W(med, x + w / 2 - 8, y + h - 26, 16, 26, C(0x2a1a14));
-                W(med, x - 4, y + 28, w + 8, 3, C(0x6a4628));
-                W(med, x + 10, y - 8, w - 20, 9, C(0xd8c08a));
-                for (int k = 0; k < 6; k++) W(med, x + 16 + k * ((w - 32) / 6), y - 5, 3, 3, C(0x7a2a1a));
-            }
-            WPart(med, [&](Pix& t, float o) { t.Ell(220 + o, 60, 15, 13, C(0x8a5e38)); t.Poly({ { 205 + o, 56 }, { 220 + o, 44 }, { 235 + o, 56 } }, C(0x6a4426)); }, 0.3f, 0.3f);
-            for (float x0 : { 210.0f, 230.0f }) for (int k = -1; k <= 1; k++) med.Line(x0 + k * LS, 72, x0 + (x0 < 220 ? -6 : 6) + k * LS, 150, legnoS, 2);
-            break;
-        case 2:   // miniera: travi di sostegno e lanterne
-            for (int i = 0; i < 6; i++) {
-                float x = i * 128.0f + 20;
-                Trave(x, 40, 5, 112); Trave(x + 60, 40, 5, 112); W(med, x - 4, 36, 74, 6, C(0x7a5434)); W(med, x - 4, 36, 74, 1, C(0xb08050));
-                W(med, x + 30, 44, 4, 6, C(0x3a3a40)); WD(med, x + 32, 53, 3, C(0xffd070));
-                for (int y = 50; y < 70; y++) W(med, x + 32 - (y - 50), y, (y - 50) * 2, 1, Color{ 255, 210, 120, 18 });
-            }
-            for (int i = 0; i < 40; i++) WD(med, r.F(0, LS), r.F(0, 30), r.I(4, 10), Sc(cA, 0.8f));
-            break;
-        case 3:   // fiume con battelli lontani e pontili
-            W(med, 0, 128, LS, 22, Mix(C(0x3a7aa0), cB, 0.3f));
-            for (int i = 0; i < 80; i++) W(med, r.F(0, LS), r.F(129, 148), r.F(4, 14), 1, Color{ 220, 240, 255, 110 });
-            for (int i = 0; i < 2; i++) {
-                float x = 100 + i * 380;
-                WPart(med, [&](Pix& t, float o) { t.R(x + o, 116, 50, 10, C(0xe0d0b0)); t.R(x + 6 + o, 106, 30, 10, C(0xd0c0a0)); t.R(x + 14 + o, 92, 4, 14, C(0x3a3a40)); t.R(x + 24 + o, 92, 4, 14, C(0x3a3a40)); t.Poly({ { x - 6 + o, 126 }, { x + 56 + o, 126 }, { x + 50 + o, 132 }, { x + o, 132 } }, C(0x6a3a28)); });
-            }
-            for (int i = 0; i < 4; i++) { float x = 40 + i * 190; for (int k = 0; k < 6; k++) W(med, x + k * 8, 140, 6, 3, legno); W(med, x, 143, 2, 8, legnoS); W(med, x + 40, 143, 2, 8, legnoS); }
-            break;
-        case 4:   // ponte: piloni del grande ponte di legno sull'abisso
-            for (int i = 0; i < 6; i++) {
-                float x = i * 128.0f;
-                Trave(x + 10, 90, 4, 62); Trave(x + 60, 90, 4, 62);
-                for (int k = -1; k <= 1; k++) { med.Line(x + 12 + k * LS, 96, x + 62 + k * LS, 150, legnoS, 2); med.Line(x + 62 + k * LS, 96, x + 12 + k * LS, 150, legnoS, 2); }
-                W(med, x, 86, 128, 5, C(0x7a5434));
-            }
-            break;
-        case 5:   // forte: palizzata con torri e bandiere
-            for (int x = 0; x < LS; x += 7) { float h = 40 + (x / 7 % 3) * 2; WPart(med, [&](Pix& t, float o) { t.R(x + o, 150 - h, 6, h, C(0x8a5e38)); t.Poly({ { x + o, 150 - h }, { x + 3 + o, 145 - h }, { x + 6 + o, 150 - h } }, C(0x8a5e38)); }, 0.25f, 0.3f); }
-            for (int i = 0; i < 2; i++) {
-                float x = 120 + i * 384;
-                WPart(med, [&](Pix& t, float o) { t.R(x + o, 60, 40, 90, C(0x7a5434)); t.Poly({ { x - 6 + o, 60 }, { x + 20 + o, 42 }, { x + 46 + o, 60 } }, C(0x5a3a22)); });
-                W(med, x + 14, 80, 12, 10, C(0x2a1a14)); W(med, x + 19, 20, 1, 24, C(0x3a2a1a)); W(med, x + 20, 20, 14, 8, C(0xc03028)); W(med, x + 20, 24, 14, 1, C(0xf0e0c0));
-            }
-            break;
-        case 6:   // deserto: dune, cactus, teschio
-            for (int i = 0; i < 5; i++) { float x = i * 160 + r.F(0, 40); WP(med, { { x, 152 }, { x + 50, 122 + r.F(0, 10) }, { x + 120, 152 } }, Sc(ter, 1.08f)); }
-            for (int i = 0; i < 5; i++) {
-                float x = 60 + i * 150 + r.F(0, 30), h = r.F(20, 34);
-                WPart(med, [&](Pix& t, float o) { t.R(x + o, 150 - h, 6, h, C(0x4e7a3e)); t.R(x - 8 + o, 150 - h + 8, 8, 4, C(0x4e7a3e)); t.R(x - 8 + o, 150 - h + 2, 4, 8, C(0x4e7a3e)); t.R(x + 6 + o, 150 - h + 12, 7, 4, C(0x4e7a3e)); t.R(x + 9 + o, 150 - h + 5, 4, 9, C(0x4e7a3e)); }, 0.3f, 0.3f);
-            }
-            WPart(med, [&](Pix& t, float o) { t.Ell(500 + o, 146, 7, 5, C(0xf0e8d8)); }, 0.3f, 0.3f);
-            W(med, 496, 145, 2, 2, C(0x2a1a10)); W(med, 501, 145, 2, 2, C(0x2a1a10));
-            break;
-        case 7:   // neve: abeti innevati
-            for (int i = 0; i < 12; i++) {
-                float x = i * 64 + r.F(0, 30), h = r.F(30, 50);
-                WPart(med, [&](Pix& t, float o) { t.Poly({ { x + o, 150 - h }, { x - 14 + o, 150 }, { x + 14 + o, 150 } }, C(0x2e5a44)); }, 0.3f, 0.35f);
-                for (int k = 0; k < 3; k++) WP(med, { { x, 150 - h + k * 10 }, { x - 5 - k * 3, 150 - h + 6 + k * 10 }, { x + 5 + k * 3, 150 - h + 6 + k * 10 } }, C(0xf4f8ff));
-                W(med, x - 1, 150, 3, 2, C(0x4a3020));
-            }
-            break;
-        case 8:   // ferrovia nel cielo: isole volanti e tralicci
-            for (int i = 0; i < 4; i++) {
-                float x = i * 192 + r.F(0, 40), y = r.F(60, 100), w = r.F(30, 60);
-                WPart(med, [&](Pix& t, float o) { t.Poly({ { x + o, y }, { x + w + o, y }, { x + w * 0.6f + o, y + 26 }, { x + w * 0.3f + o, y + 20 } }, roc); }, 0.3f, 0.35f);
-                W(med, x, y - 2, w, 3, C(0x5a9a4a));
-            }
-            for (int i = 0; i < 6; i++) { float x = i * 128.0f + 30; Trave(x, 150, 4, 66); for (int k = -1; k <= 1; k++) med.Line(x + 2 + k * LS, 160, x + 64 + k * LS, 216, legnoS, 2); }
-            break;
-        case 9:   // fortezza di ferro: mura, tubi e ingranaggi
-            for (int i = 0; i < 4; i++) {
-                float x = i * 192.0f;
-                WPart(med, [&](Pix& t, float o) { t.R(x + o, 70, 150, 80, C(0x5a5a62)); }, 0.2f, 0.25f);
-                for (int k = 0; k < 10; k++) W(med, x + 4 + k * 15, 74, 1, 72, C(0x3a3a42));
-                for (int k = 0; k < 9; k++) { W(med, x + 8 + k * 16, 76, 1, 1, C(0xc0c0c8)); W(med, x + 8 + k * 16, 144, 1, 1, C(0xc0c0c8)); }
-                W(med, x, 96, 150, 5, C(0x8a5a30)); W(med, x, 96, 150, 1, C(0xc08a50));
-                WD(med, x + 110, 120, 14, C(0x6a6a72)); WD(med, x + 110, 120, 5, C(0x3a3a42));
-                W(med, x + 30, 40, 10, 30, C(0x3a3a42));
-                for (int k = 0; k < 5; k++) WD(med, x + 35 + k * 3, 34 - k * 6, 4 + k, Color{ 70, 60, 60, 120 });
-            }
-            break;
-    }
-    // suolo (si ripete ogni 384 pixel)
-    int sh = LH - Y_SUOLO;
-    for (int y = 0; y < sh; y++) { float t = y / (float)sh; suo.R(0, y, LW, 1, Mix(ter, Sc(ter, 0.45f), t)); }
-    suo.R(0, 0, LW, 2, Sc(ter, 1.2f));
-    Rnd q{ (uint32_t)(99 + scena) };
-    for (int i = 0; i < 900; i++) suo.R(q.F(0, LW), q.F(2, (float)sh), q.F(1, 3), 1, Sc(ter, q.F(0.6f, 1.2f)));
-    if (scena == 2 || scena == 8 || scena == 1) {   // binari
-        int yb = (int)(TERRA - Y_SUOLO) + 2;
-        for (int x = 0; x < LW; x += 10) { suo.R(x, yb, 7, 4, C(0x4a2e18)); suo.R(x, yb, 7, 1, C(0x7a5434)); }
-        suo.R(0, yb - 3, LW, 2, C(0xa8a8b4)); suo.R(0, yb - 1, LW, 1, C(0x4a4a58));
-    }
-    if (scena == 4) { for (int x = 0; x < LW; x += 8) { suo.R(x, 0, 7, 10, C(0x8a6640)); suo.R(x, 0, 7, 1, C(0xb89060)); } suo.R(0, 10, LW, 3, C(0x3a2414)); }
-    if (scena == 7) { suo.R(0, 0, LW, 4, C(0xf4f8ff)); for (int x = 0; x < LW; x += 3) suo.R(x, 4, 2, q.I(0, 3), C(0xe0e8f4)); }
-    if (scena == 9) { for (int x = 0; x < LW; x += 32) { suo.R(x, 0, 1, sh, C(0x2a2a30)); suo.R(x + 4, 4, 1, 1, C(0xc0c0c8)); } }
-    if (scena == 3) for (int i = 0; i < 40; i++) suo.R(q.F(0, LW), 0, 1, 2, C(0x6a8a3a));
+// Da dove esce il colpo (rispetto ai piedi, guardando a destra), con le braccia puntate a 'gradi'.
+Vector2 Canna(float gradi, int arma) {
+    const float L[5] = { 22, 29, 31, 30, 31 }; float a = gradi * DEG2RAD;
+    return { 1 + L[arma] * std::cos(a), -34.5f - L[arma] * std::sin(a) };
 }
-
-// Oggetti del mondo disegnati una volta
-void Impalcatura(Pix& c, float x, float y) {   // piedi in (x, y), piattaforma 74 pixel sopra
-    auto Tr = [&](float tx, float ty, float w, float h) { c.R(tx, ty, w, h, C(0x6e4a2a)); c.R(tx, ty, 1, h, C(0xa07448)); c.R(tx + w - 1, ty, 1, h, C(0x3a2414)); };
-    Tr(x - 22, y - 74, 4, 74); Tr(x + 18, y - 74, 4, 74); Tr(x - 1, y - 74, 3, 74);
-    for (int k = 0; k < 3; k++) { c.Line(x - 19, y - 62 + k * 20, x + 19, y - 44 + k * 20, C(0x5a3a20), 2); c.Line(x + 19, y - 62 + k * 20, x - 19, y - 44 + k * 20, C(0x5a3a20), 2); }
-    c.R(x - 28, y - 80, 56, 7, C(0x8a6640)); for (int k = 0; k < 8; k++) c.R(x - 27 + k * 7, y - 80, 1, 7, C(0x4a3020)); c.R(x - 28, y - 80, 56, 1, C(0xb89060));
-}
-void Sacchi(Pix& c, float x, float y) {
-    for (int k = 0; k < 4; k++) c.Part([&](Pix& t) { t.Ell(x - 15 + k * 10, y - 4, 6, 4, C(0xbca476)); }, 0.25f);
-    for (int k = 0; k < 3; k++) c.Part([&](Pix& t) { t.Ell(x - 10 + k * 10, y - 10, 6, 4, C(0xc8b080)); }, 0.25f);
-}
-void Roccia(Pix& c, float x, float y, int r) {
-    c.Part([&](Pix& t) { t.Ell(x, y, r + 3, r, C(0x8a7866)); t.Ell(x + r * 0.6f, y + 1, (int)(r * 0.7f), (int)(r * 0.7f), C(0x7a6858)); }, 0.32f, 0.34f, true);
-}
+struct Misura { int w, h; };
+const Misura MISURE_BOSS[10] = { { 120, 80 }, { 70, 100 }, { 110, 64 }, { 130, 90 }, { 130, 70 }, { 120, 80 }, { 120, 64 }, { 110, 90 }, { 130, 80 }, { 90, 120 } };
+const char* NOMI_SCENE[10] = { "Canyon", "Citta'", "Miniera", "Fiume", "Ponte", "Forte", "Deserto", "Neve", "Ferrovia nel cielo", "Fortezza di ferro" };
 
 // ============================== IL GIOCO ==============================
 const char* NOMI_ASPETTI[10] = { "Treno Corazzato", "Sceriffo d'Acciaio", "Talpa Trivella", "Battello a Ruota", "Dirigibile", "Cannone Gigante",
@@ -654,10 +54,11 @@ std::string Hx(unsigned c) { char b[8]; std::snprintf(b, sizeof b, "#%06x", c); 
 
 struct Ogg { int tipo; float x, y; float hp; bool vivo = true; int premio = 0; };   // 0 cassa, 1 barile, 2 barile di polvere, 3 impalcatura, 4 sacchi, 5 roccia
 struct Piatt { float x0, x1, y; bool solida; int ogg; };
-struct Prig { float x, y; int stato = 0; float t = 0; int dono = 0; bool sopra = false; };   // 0 legato, 1 corre, 2 dona, 3 se ne va
+struct Prig { float x, y; int stato = 0; float t = 0; int dono = 0; bool sopra = false; int id = 0; };   // 0 legato, 1 corre, 2 dona, 3 se ne va
 struct Nemico {
     int tipo, comp; float x, y, vx = 0, vy = 0, hp; int dir = -1; bool aTerra = true;
     int stato = 0; float t = 0, tFuoco = 1, tAnim = 0, yPiatt = TERRA, lampo = 0; float baseY = 0;
+    int id = 0; float giu = 0, mira = 0, xMira = 0, yMira = 0, tMostra = 0, tSchiva = 0; bool aggira = false, riparo = false; float xRiparo = 0;      // riparo, mira e astuzie
 };
 struct Proiettile { float x, y, vx, vy; int tipo; float vita, danno; bool nemico; float r = 2; float t = 0; };
 struct Premio { float x, y, vy = -90; int tipo; float t = 0; };   // 1-4 armi, 5 bombe, 6 oro, 7 vita
@@ -674,12 +75,11 @@ class Polvere : public GiocoArcade {
 public:
     const char* Nome() const override { return "polvere"; }
     std::string Titolo() const override { return "Polvere da Sparo: Commando del West"; }
-    int L() const override { return LW; }
-    int A() const override { return LH; }
-    bool PixelArt() const override { return true; }
+    int L() const override { return 1920; }
+    int A() const override { return 1080; }
     const char* ChiaveEffetti() const override { return "missioni"; }
     int IndiceEffetti() const override { return missione; }
-    float TerraEffetti() const override { return TERRA; }
+    float TerraEffetti() const override { return TERRA * SG; }
     std::string Tappa() const override { return "Missione " + std::to_string(missione + 1) + " - " + TestoDi(Mis(), "nome", "Missione"); }
     std::vector<std::string> Aiuto() const override {
         return { "Frecce, A/D o levetta: corri; Su: mira in alto; Giu' in volo: spara in basso",
@@ -710,7 +110,7 @@ public:
     }
     json Predefiniti() const override {
         json j;
-        j["generale"] = { { "vite", 3 }, { "bombe", 10 }, { "vitaExtra", 20000 }, { "vitaOgni", 60000 }, { "velocita", 72 }, { "salto", 1.0 },
+        j["generale"] = { { "vite", 3 }, { "bombe", 10 }, { "vitaExtra", 20000 }, { "vitaOgni", 60000 }, { "velocita", 72 }, { "salto", 1.0 }, { "astuzia", 0.6 },
                           { "giacca1", "#9a7040" }, { "cappello1", "#6e4a28" }, { "calzoni1", "#55668c" },
                           { "giacca2", "#3e6e4e" }, { "cappello2", "#5a3a20" }, { "calzoni2", "#5a5a7a" },
                           { "musicaMenu", "Polvere - Tema" }, { "fine", "IL BARONE RUGGINE E' SCONFITTO!" } };
@@ -800,7 +200,7 @@ public:
               B("musica", "Musica") }, 1, 20, "Boss");
         Cat("generale", "Eroi e regole", false, "Le regole della partita e i colori dei due eroi (il giocatore 2 gioca a turni).",
             { G, N("vite", "Vite all'inizio", 1, 9, 1), N("bombe", "Dinamite all'inizio", 0, 99, 1), N("vitaExtra", "Prima vita extra a", 0, 300000, 1000),
-              N("vitaOgni", "Poi una vita ogni", 1000, 500000, 1000), N("velocita", "Velocita' dell'eroe", 40, 140, 2), N("salto", "Altezza del salto", 0.6, 1.8, 0.05, "%.2f"),
+              N("vitaOgni", "Poi una vita ogni", 1000, 500000, 1000), N("velocita", "Velocita' dell'eroe", 40, 140, 2), N("salto", "Altezza del salto", 0.6, 1.8, 0.05, "%.2f"), N("astuzia", "Astuzia dei banditi (0 = ingenui)", 0, 1, 0.05, "%.2f"),
               Co("giacca1", "Giocatore 1: giacca"), Co("cappello1", "Giocatore 1: cappello"), Co("calzoni1", "Giocatore 1: calzoni"),
               Co("giacca2", "Giocatore 2: giacca"), Co("cappello2", "Giocatore 2: cappello"), Co("calzoni2", "Giocatore 2: calzoni"),
               B("musicaMenu", "Musica del menu"), T("fine", "Scritta della vittoria") });
@@ -887,75 +287,78 @@ public:
     }
 
     // ======================= GRAFICA =======================
-    static Spr gEroe[2][6][3][2], gNem[12][7], gOst[5], gCarro[2][2], gBossS[20][2];
-    static Spr gCassa, gBarile, gBarileP, gImpalc, gSacchi, gRoccia, gIcona;
-    static Texture2D gLon[20], gMed[20], gSuo[20];
-    static std::string gFirma, gFirmaAmb[20], gFirmaBoss[20];
+    // I pezzi condivisi fra le partite: macchine in posa, arredi, il paesaggio.
+    enum Arredo { A_CACTUS, A_CACTUS2, A_MASSO, A_MASSO2, A_TESCHIO, A_ABETE, A_ABETE2, A_INGRANAGGIO, A_PALLA, A_CASSA, A_BARILE, A_BARILEP, A_SACCHI, ARREDI };
+    static polvere::Serie gNem[12], gCarro, gBossS;
+    static Texture2D gArredi[ARREDI];
+    static amb::Fondale gFondale;
+    static const float* MisuraArredo(int k) { static const float M[ARREDI][2] = { { 0.62f, 0.52f }, { 0.62f, 0.52f }, { 0.75f, 0.32f }, { 0.75f, 0.32f }, { 0.60f, 0.36f }, { 1.06f, 0.98f }, { 1.06f, 0.98f }, { 0.58f, 0 }, { 0.60f, 0 }, { 0.62f, 0.45f }, { 0.62f, 0.5f }, { 0.62f, 0.5f }, { 0.90f, 0.30f } }; return M[k]; }
+    static const Texture2D& Arr(int k) {
+        if (gArredi[k].id) return gArredi[k];
+        auto f = [k](scu::Modello& M) { switch (k) { case A_CACTUS: polvere::Cactus(M, 0.6f); break; case A_CACTUS2: polvere::Cactus(M, -0.4f); break; case A_MASSO: polvere::Masso(M, 1); break; case A_MASSO2: polvere::Masso(M, 4); break; case A_TESCHIO: polvere::Teschio(M); break;
+            case A_ABETE: polvere::Abete(M, 1); break; case A_ABETE2: polvere::Abete(M, 3); break; case A_INGRANAGGIO: polvere::Ingranaggio(M); break; case A_PALLA: polvere::PallaFerro(M); break; case A_CASSA: polvere::Cassa(M); break; case A_BARILE: polvere::Barile(M, false); break; case A_BARILEP: polvere::Barile(M, true); break; default: polvere::Sacchi(M); } };
+        const float giri[ARREDI] = { 24, -18, 20, 70, 14, 0, 30, 0, 0, 0, 0, 0, 0 };
+        gArredi[k] = polvere::Foto(f, MisuraArredo(k)[0], MisuraArredo(k)[1], giri[k], 9, k == A_ABETE || k == A_ABETE2 ? 512 : k >= A_CASSA ? 224 : 384); return gArredi[k];
+    }
+    // arredo coi piedi in p, 'u' pixel per unita' del modello
+    static void Metti(int k, Vector2 p, float u, Color c = WHITE, bool gira = false, float rot = 0) { const Texture2D& q = Arr(k); const float* m = MisuraArredo(k); float L = 2 * m[0] * u; DrawTexturePro(q, { 0, 0, (gira ? -1.0f : 1.0f) * q.width, (float)q.height }, { p.x, p.y - m[1] * u, L, L }, { L / 2, L / 2 }, rot, c); }
 
-    void PreparaGrafica() {
-        std::string firma = Gen().dump() + cfg["nemici"].dump();
-        if (firma != gFirma) {
-            bool prima = gFirma.empty();
-            gFirma = firma;
-            if (!prima) { for (auto& a : gEroe) for (auto& b : a) for (auto& c : b) for (auto& d : c) Libera(d); for (auto& a : gNem) for (auto& b : a) Libera(b); }
-            for (int g = 0; g < 2; g++) {
-                std::string n = std::to_string(g + 1);
-                Color gi = ColoreDi(Gen(), ("giacca" + n).c_str(), g ? C(0x3e6e4e) : C(0x9a7040));
-                Color ca = ColoreDi(Gen(), ("cappello" + n).c_str(), g ? C(0x5a3a20) : C(0x6e4a28));
-                Color cz = ColoreDi(Gen(), ("calzoni" + n).c_str(), C(0x55668c));
-                for (int l = 0; l < 6; l++) for (int m = 0; m < 3; m++) for (int a = 0; a < 2; a++)
-                    gEroe[g][l][m][a] = FaiSpr(64, 70, 22, 66, [&](Pix& c) { Eroe(c, 22, 66, gi, ca, cz, l, m, a == 1); });
-            }
-            for (int k = 0; k < std::min(12, NNem()); k++) {
-                const json& e = NemJ(k);
-                int comp = IntDi(e, "comportamento", 0);
-                Color gi = ColoreDi(e, "giacca", C(0x9a3c2c)), ca = ColoreDi(e, "cappello", C(0x2c2228));
-                for (int f = 0; f < 7; f++) {
-                    if (comp <= 2) gNem[k][f] = FaiSpr(64, 60, 32, 57, [&](Pix& c) { Bandito(c, 32, 57, gi, ca, f); });
-                    else if (comp == 3 && f < 5) gNem[k][f] = FaiSpr(64, 64, 34, 62, [&](Pix& c) { Robot(c, 34, 62, gi, ca, f); });
-                    else if (comp == 4 && f < 2) gNem[k][f] = FaiSpr(80, 74, 40, 70, [&](Pix& c) { Cavaliere(c, 40, 70, gi, ca, f); });
-                    else if (comp == 5 && f < 2) gNem[k][f] = FaiSpr(76, 40, 38, 18, [&](Pix& c) { Girocottero(c, 38, 18, gi, f); });
-                }
-            }
-            if (prima) {
-                for (int f = 0; f < 5; f++) gOst[f] = FaiSpr(40, 58, 20, 55, [&](Pix& c) { Ostaggio(c, 20, 55, f); });
-                for (int f = 0; f < 2; f++) for (int p = 0; p < 2; p++) gCarro[f][p] = FaiSpr(70, 50, 30, 47, [&](Pix& c) { Bisonte(c, 30, 47, f, p == 1, C(0x6e4a28)); });
-                gCassa = FaiSpr(20, 18, 2, 15, [](Pix& c) { Cassa(c, 2, 2); });
-                gBarile = FaiSpr(16, 20, 3, 18, [](Pix& c) { Barile(c, 3, 3, false); });
-                gBarileP = FaiSpr(16, 20, 3, 18, [](Pix& c) { Barile(c, 3, 3, true); });
-                gImpalc = FaiSpr(64, 86, 32, 84, [](Pix& c) { Impalcatura(c, 32, 84); }, false);
-                gSacchi = FaiSpr(40, 20, 20, 18, [](Pix& c) { Sacchi(c, 20, 18); });
-                gRoccia = FaiSpr(24, 14, 12, 11, [](Pix& c) { Roccia(c, 12, 7, 4); });
-                gIcona = FaiSpr(18, 16, 9, 14, [](Pix& c) { Icona(c, 2, 2, C(0x7a6a5a)); });
-            }
+    struct Figura { std::unique_ptr<bestie::Vivo> v; std::string firma; bool usata = false, nuova = true; Vector2 prima{ 0, 0 }; };
+    std::map<int, Figura> figure; scu::Palco palco; float tVisto = 0, faseBoss = 0, xBoss = 0; int prossimoId = 100;
+    std::vector<std::unique_ptr<bestie::Vivo>> riserva;      // tiene pronti i modelli delle armi
+
+    bestie::Aspetto AspettoEroe(int g, int arma_) const {
+        bestie::Aspetto a; std::string n = std::to_string(g + 1); static const char* og[5] = { "pistola", "mitra", "fucile", "lanciafiamme", "razzi" };
+        a.giacca = ColoreDi(Gen(), ("giacca" + n).c_str(), g ? C(0x3e6e4e) : C(0x9a7040)); a.coloreCappello = ColoreDi(Gen(), ("cappello" + n).c_str(), g ? C(0x5a3a20) : C(0x6e4a28)); a.pantaloni = ColoreDi(Gen(), ("calzoni" + n).c_str(), C(0x55668c));
+        a.donna = g == 1; a.taglio = g ? 1 : 0; a.capelli = g ? C(0x7a3418) : C(0x3a2618); a.camicia = C(0xe6dcc4); a.sciarpa = g ? C(0x2a7a9a) : C(0xb8322a); a.stivali = C(0x5a3820); a.cappello = "cowboy"; a.oggetto = og[arma_]; a.conBorsa = false; a.conCintura = true; a.conGuanti = true; return a;
+    }
+    bestie::Aspetto AspettoBandito(int tipo, int comp, int id) const {
+        const json& e = NemJ(tipo); bestie::Aspetto a; a.donna = false; a.giacca = ColoreDi(e, "giacca", C(0x9a3c2c)); a.coloreCappello = ColoreDi(e, "cappello", C(0x2c2228)); a.pantaloni = Mescola(a.giacca, C(0x3a3230), 0.72f); a.stivali = C(0x2e1e14); a.conBorsa = false; a.conCintura = true; a.sporco = true;
+        a.cappello = comp == 1 ? "sombrero" : comp == 2 ? "bombetta" : "cowboy"; a.oggetto = comp == 1 ? "dinamite" : comp == 2 ? "fucile" : comp == 4 ? "pistola" : "pistola"; a.baffi = comp == 1 || comp == 2; a.taglio = 0; a.sciarpa = comp == 0 ? C(0x34507c) : comp == 1 ? C(0xc86a20) : comp == 4 ? C(0xb0282a) : C(0x5a2a5a); a.camicia = comp == 1 ? C(0xe8dcb8) : C(0x9a8e7a); a.capelli = C(0x2a1c14); a.pelle = comp == 1 ? C(0xb87a50) : C(0xd29a72); (void)id; return a;
+    }
+    static bestie::Aspetto AspettoOstaggio(int id) {
+        bestie::Aspetto a; a.donna = id % 2 != 0; a.conGiacca = false; a.conSciarpa = false; a.conBorsa = false; a.sporco = true; a.camicia = id % 2 ? C(0xd8a8a0) : C(0xe4dcc8); a.pantaloni = id % 2 ? C(0x6a4a5a) : C(0x5c5646); a.conSalopette = id % 2 == 0; a.baffi = id % 2 == 0; a.capelli = id % 2 ? C(0xa8642c) : C(0x8a8078); a.taglio = id % 2 ? 2 : 0; a.stivali = C(0x5a4030); return a;
+    }
+    // una persona sul palco: 'w' = piedi in pixel del mondo
+    int Persona(int id, const bestie::Aspetto& a, bestie::Moto q, Vector2 w, float dt, float misura = 1, float rolla = 0, Color tinta = WHITE, float mischia = 0) {
+        Figura& f = figure[id]; std::string fi = a.Firma(); if (!f.v || f.firma != fi) { float gia = f.v ? 1.0f : 0.0f; (void)gia; f.v = bestie::CreaUmano(a, ALTA * misura); f.firma = fi; f.nuova = true; } f.usata = true;
+        if (f.nuova) { f.prima = w; f.nuova = false; } if (dt > 1e-5f) { Vector2 v{ (w.x - f.prima.x) / dt, (w.y - f.prima.y) / dt }; if (std::fabs(v.x) > 1500 || std::fabs(v.y) > 3000) v = { 0, 0 }; q.vel = v; }
+        f.prima = w; q.pos = { w.x - camX * SG, w.y }; if (q.haBersaglio) q.bersaglio.x -= camX * SG; f.v->scala = ALTA * misura; f.v->Aggiorna(dt, q); if (f.v->PassoOra() && q.aTerra && std::fabs(q.vel.x) > 120) Polverone({ w.x, w.y - 4 }, 2, 60, 14);
+        auto at = f.v->Attore(); at.rolla += rolla; at.tinta = tinta; at.mischia = mischia; return palco.Aggiungi(at);
+    }
+    void Posa(int id, int k, Vector2 schermo, float alfa = 1, float disteso = 0) { auto a = figure[id].v->Attore(); float alto = a.centro.y * a.unita * (1 - disteso) + 0.10f * a.unita * disteso; palco.Posa_(k, { schermo.x + a.centro.x * a.unita, schermo.y - alto }, alfa); }
+
+    void PreparaMacchine() {      // le macchine che servono in questa missione (i conti si fanno mentre si gioca)
+        auto Una = [&](int k) {
+            if (k < 0 || k >= NNem() || k >= 12) return; const json& e = NemJ(k); int comp = IntDi(e, "comportamento", 0); if (comp < 3) return; Color g = ColoreDi(e, "giacca", C(0x8a8a94)), c = ColoreDi(e, "cappello", C(0x2a2a30)); std::string f = std::to_string(comp) + Esa(g) + Esa(c);
+            if (comp == 3) gNem[k].Avvia(f, 14, [=](scu::Modello& M, float q) { polvere::Robot(M, g, c, q, q < 0.0001f); }, 0.34f, 0.29f, -22, 8, 380);
+            else if (comp == 4) gNem[k].Avvia(f, 12, [=](scu::Modello& M, float q) { polvere::Cavallo(M, g, q); }, 0.44f, 0.30f, -14, 7, 480);
+            else gNem[k].Avvia(f, 6, [=](scu::Modello& M, float q) { polvere::Girocottero(M, g, q); }, 0.37f, 0.03f, -20, 5, 420); };
+        for (const char* k : { "nemico1", "nemico2", "nemico3" }) Una(IntDi(Mis(), k, -1));
+        if (Mis().value("carro", false) || inCarro) gCarro.Avvia("bisonte", 4, [](scu::Modello& M, float q) { polvere::Bisonte(M, C(0x7a5230), q); }, 0.34f, 0.17f, 18, 8, 380);
+        int b = IndBoss(); if (b >= 0) { const json& j = BossJ(b); int asp = std::max(0, std::min(9, IntDi(j, "aspetto", b % 10))); Color col = ColoreDi(j, "colore", C(0x5e5e54)); float mz = std::max(MISURE_BOSS[asp].w, MISURE_BOSS[asp].h) / 200.0f * 1.24f; gBossS.Avvia(std::to_string(asp) + Esa(col), 14, [=](scu::Modello& M, float q) { polvere::Boss(M, asp, col, q); }, mz, MISURE_BOSS[asp].h / 200.0f * 1.04f, -20, 8, std::min(900, (int)(mz * 1000))); }
+        riserva.clear(); for (int a = 0; a < 5; a++) riserva.push_back(bestie::CreaUmano(AspettoEroe(giocatore, a), ALTA)); for (int i = 0; i < 2; i++) riserva.push_back(bestie::CreaUmano(AspettoOstaggio(i), ALTA));
+        for (int k = 0; k < NNem() && k < 12; k++) { int comp = IntDi(NemJ(k), "comportamento", 0); if (comp == 3 || comp == 5) continue; bool serve = comp <= 1; for (const char* m : { "nemico1", "nemico2", "nemico3" }) serve = serve || IntDi(Mis(), m, -1) == k; if (serve) riserva.push_back(bestie::CreaUmano(AspettoBandito(k, comp, 0), ALTA)); }
+    }
+    void Prepara() override { PreparaSuoni(); }
+    // --- effetti in 3D e fisica dei detriti (pixel del mondo) ---
+    struct Rottame { Vector2 p, v; float ang, gira, vita, a, b; int tipo; Color c; };      // tipo 0 legno, 1 bossolo, 2 lamiera
+    std::vector<Rottame> rottami; Particelle part;
+    void Spargi(Vector2 p, int n, int tipo, Color c, float forza) { for (int i = 0; i < n && rottami.size() < 220; i++) { float s = tipo == 1 ? 1 : Vis(0.6f, 1.5f); rottami.push_back({ { p.x + Vis(-10, 10), p.y + Vis(-10, 10) }, { Vis(-1, 1) * forza, Vis(-1.4f, -0.3f) * forza }, Vis(0, 360), Vis(-900, 900), Vis(1.6f, 3.4f), tipo == 1 ? 13.0f : tipo == 0 ? 34 * s : 22 * s, tipo == 1 ? 5.0f : tipo == 0 ? 8 * s : 13 * s, tipo, Mescola(c, Vis() < 0.5f ? BLACK : WHITE, Vis(0, 0.25f)) }); } }
+    void AggiornaRottami(float dt) {
+        for (auto& r : rottami) {
+            r.vita -= dt; r.v.y += 1500 * dt; float y0 = r.p.y / SG; r.p.x += r.v.x * dt; r.p.y += r.v.y * dt; r.ang += r.gira * dt; float t = Atterra(r.p.x / SG, y0, (r.p.y + 3) / SG, false);
+            if (t >= 0 && r.v.y > 0) { r.p.y = t * SG - 3; if (r.v.y > 160) { r.v.y *= -0.42f; r.gira *= 0.7f; } else { r.v.y = 0; r.gira = 0; r.ang = std::round(r.ang / 180) * 180 + 4; } r.v.x *= 0.62f; }
         }
+        rottami.erase(std::remove_if(rottami.begin(), rottami.end(), [](const Rottame& r) { return r.vita <= 0; }), rottami.end());
     }
-    void PreparaAmbiente(int k) {
-        if (k < 0 || k >= 20) return;
-        std::string f = Amb(k).dump();
-        if (f == gFirmaAmb[k] && gLon[k].id) return;
-        if (gLon[k].id) { UnloadTexture(gLon[k]); UnloadTexture(gMed[k]); UnloadTexture(gSuo[k]); }
-        gFirmaAmb[k] = f;
-        const json& a = Amb(k);
-        Pix lon(LS, LH), med(LS, LH), suo(LW, LH - Y_SUOLO);
-        Ambiente(std::max(0, std::min(9, IntDi(a, "scena", k % 10))), ColoreDi(a, "cielo", C(0x96a8aa)), ColoreDi(a, "orizzonte", C(0xe2c496)),
-                 ColoreDi(a, "rocce", C(0xb8967c)), ColoreDi(a, "terreno", C(0xba8c60)), lon, med, suo);
-        lon.Grana(); med.Grana(); suo.Grana();
-        gLon[k] = lon.Tex(); gMed[k] = med.Tex(); gSuo[k] = suo.Tex();
+    void Polverone(Vector2 p, int n, float forza, float r, Color c = Color{ 206, 178, 138, 120 }) { for (int i = 0; i < n; i++) part.Aggiungi({ { p.x + Vis(-r, r), p.y + Vis(-4, 4) }, { Vis(-forza, forza), Vis(-forza * 0.7f, 0) }, Vis(0.4f, 0.9f), 0.9f, r * Vis(0.8f, 1.5f), c, 0.94f, -30, false, 6 }); }
+    void Scintille(Vector2 p, int n, Color c, float forza) { for (int i = 0; i < n; i++) part.Aggiungi({ p, { Vis(-forza, forza), Vis(-forza, forza * 0.4f) }, Vis(0.15f, 0.4f), 0.4f, Vis(3, 7), c, 0.96f, 900, true, 3 }); }
+    void Scoppio(Vector2 p, float r) {      // palla di fuoco, onda d'urto, fumo nero, scintille
+        for (int i = 0; i < 16; i++) { float a = Vis(0, 6.28f), v = Vis(0.2f, 1) * r * 5; part.Aggiungi({ { p.x + std::cos(a) * r * 0.2f, p.y + std::sin(a) * r * 0.2f }, { std::cos(a) * v, std::sin(a) * v - 60 }, Vis(0.7f, 1.5f), 1.5f, r * Vis(0.32f, 0.6f), Color{ 44, 36, 34, 190 }, 0.92f, -120, false, 6 }); }
+        for (int i = 0; i < 26; i++) { float a = Vis(0, 6.28f), v = Vis(0.1f, 1) * r * 6; Color c = i % 3 == 0 ? Color{ 255, 226, 130, 230 } : i % 3 == 1 ? Color{ 255, 140, 40, 220 } : Color{ 220, 60, 20, 210 }; part.Aggiungi({ p, { std::cos(a) * v, std::sin(a) * v - 40 }, Vis(0.25f, 0.6f), 0.6f, r * Vis(0.22f, 0.5f), c, 0.90f, -80, true, 6 }); }
+        part.Aggiungi({ p, { 0, 0 }, 0.35f, 0.35f, r * 1.7f, Color{ 255, 220, 170, 200 }, 1, 0, true, 4 }); Scintille(p, 22, Color{ 255, 200, 90, 255 }, r * 9);
     }
-    void PreparaBoss(int k) {
-        if (k < 0 || k >= 20) return;
-        const json& b = BossJ(k);
-        int asp = std::max(0, std::min(9, IntDi(b, "aspetto", k % 10)));
-        Color col = ColoreDi(b, "colore", C(0x5e5e54));
-        std::string f = std::to_string(asp) + Esa(col);
-        if (f == gFirmaBoss[k] && gBossS[k][0].t.id) return;
-        Libera(gBossS[k][0]); Libera(gBossS[k][1]);
-        gFirmaBoss[k] = f;
-        int W = MISURE_BOSS[asp].w + 80, H = MISURE_BOSS[asp].h + 40;
-        for (int fr = 0; fr < 2; fr++) gBossS[k][fr] = FaiSpr(W, H, W / 2, H - 2, [&](Pix& c) { DisegnaBoss(c, asp, col, fr); });
-    }
-    void Prepara() override { PreparaSuoni(); PreparaGrafica(); }
 
     // ======================= STATO =======================
     Caso caso;
@@ -964,7 +367,7 @@ public:
     int missione = 0, vite = 3, bombe = 10, prossimaVita = 20000, record = 0;
     int arma = 0, munizioni = 0;
     bool inCarro = false; float vitaCarro = 0;
-    float ex = 60, ey = TERRA, evx = 0, evy = 0; bool aTerra = true; int dir = 1, mira = 0;
+    float ex = 60, ey = TERRA, evx = 0, evy = 0; bool aTerra = true; int dir = 1, mira = 0; float gradiMira = 0, miraVista = 0, tMostra = 0;
     float tSparo = 0, tInv = 0, tMorto = 0, tAnim = 0, tLancio = 0, tCannone = 0, tDiscesa = 0;
     float camX = 0, lunghezza = 2000; bool alBoss = false, arena = false;
     float timer = 60, tSecondo = 0, tFine = -1, tScritta = 0, tScosse = 0, tMissione = 0, tLampo = 0;
@@ -1022,7 +425,7 @@ public:
         alBoss = alBossOra; arena = false;
         tMissione = 0; tFine = -1; timer = (float)IntDi(Mis(), "tempo", 60); tSecondo = 0;
         oggetti.clear(); piatt.clear(); prigionieri.clear(); nemici.clear(); colpi.clear(); premi.clear(); boom.clear(); fumo.clear(); arrivi.clear(); testi.clear();
-        boss = BossP{};
+        boss = BossP{}; part.v.clear(); rottami.clear(); PreparaMacchine();
         if (!alBossOra) { inCarro = false; vitaCarro = 0; ostaggiLiberati = 0; }
         int sch = std::max(3, std::min(40, IntDi(Mis(), "schermi", 10)));
         lunghezza = (float)sch * LW;
@@ -1049,7 +452,7 @@ public:
         }
         int no = std::max(0, std::min(20, IntDi(Mis(), "ostaggi", 4)));
         ostaggiTotali = no;
-        for (int i = 0; i < no; i++) prigionieri.push_back({ 220 + (lunghezza - 720) * (i + 0.5f) / no + caso.F(-40, 40), TERRA });
+        for (int i = 0; i < no; i++) prigionieri.push_back({ 220 + (lunghezza - 720) * (i + 0.5f) / no + caso.F(-40, 40), TERRA }), prigionieri.back().id = prossimoId++;
         carroLibero = Mis().value("carro", false) && !inCarro;
         carroX = 520 + caso.F(0, 120); carroY = TERRA;
         if (!alBossOra) {
@@ -1059,7 +462,7 @@ public:
         } else InizioArena();
     }
     void InizioArena() {
-        arena = true;
+        arena = true; for (auto& a : arrivi) a.fatto = true;      // chi non e' ancora arrivato non entra nell'arena
         camX = lunghezza - LW;
         if (ex < camX + 20 || !alBoss) { ex = camX + 60; ey = TERRA; evx = evy = 0; aTerra = true; }
         tMorto = 0; tInv = 1.5f;
@@ -1114,6 +517,7 @@ public:
 
     // --- effetti ---
     void Esplosione(float x, float y, float r, bool grande = false) {
+        Scoppio({ x * SG, y * SG }, r * SG * 0.55f); Spargi({ x * SG, y * SG }, grande ? 16 : 7, grande ? 2 : 0, grande ? C(0x7a7a84) : C(0x7a5434), grande ? 620.0f : 420.0f);
         boom.push_back({ x, y, 0, grande ? 1.1f : 0.6f + r / 80, r, (unsigned)(x * 13 + y * 7 + tempo * 1000) });
         tScosse = std::max(tScosse, grande ? 0.5f : 0.22f);
         Suona(grande ? "ps_boom" : "ps_esplosione");
@@ -1150,8 +554,7 @@ public:
         if (inCarro) {
             if (pad.fuoco && tSparo <= 0) {
                 tSparo = 0.09f;
-                if (mira == 1) Colpo(ex + sx * 2, ey - 44, Vis(-8, 8), -330, 1, 1.2f, 1, false);
-                else Colpo(ex + sx * 32, ey - 30 + Vis(-2, 2), sx * 330, 0, 1, 1.2f, 1, false);
+                Vector2 cn = Canna(gradiMira, 1); float a = gradiMira * DEG2RAD, j = Vis(-2, 2); Colpo(ex + cn.x * sx + (mira == 1 ? j : 0), ey - 8 + cn.y + (mira == 1 ? 0 : j), std::cos(a) * sx * 330, -std::sin(a) * 330, 1, 1.2f, 1, false); Bossolo(ex + 8 * sx, ey - 42); tMostra = 0.3f;
                 Suona("ps_mitra", 0.7f); regista.Sparo();
             }
             if (pad.bombaP && tCannone <= 0) {
@@ -1162,7 +565,6 @@ public:
             return;
         }
         if (arma == 0 && pad.fuocoP) tSparo = std::min(tSparo, 0.0f);
-        bool grande = arma > 0;
         if (pad.fuoco && tSparo <= 0 && mira == 0) {   // a bruciapelo: colpo col calcio dell'arma
             for (auto& n : nemici)
                 if (n.stato == 0 && n.comp <= 3 && (n.x - ex) * sx > -4 && (n.x - ex) * sx < 24 && std::fabs(n.y - ey) < 20) {
@@ -1174,12 +576,12 @@ public:
         if (pad.fuoco && tSparo <= 0) {
             const float cad[5] = { 0.22f, 0.075f, 0.5f, 0.05f, 0.35f };
             tSparo = cad[arma];
-            Vector2 cn = Canna(mira, grande);
+            Vector2 cn = Canna(gradiMira, arma); tMostra = 0.6f;
             float x0 = ex + cn.x * sx, y0 = ey + cn.y;
-            float dx = mira == 0 ? sx : 0, dy = mira == 1 ? -1.0f : mira == 2 ? 1.0f : 0;
+            const float ang = gradiMira * DEG2RAD, dx = std::cos(ang) * sx, dy = -std::sin(ang); if (arma <= 2) Bossolo(ex + cn.x * 0.5f * sx, ey - 34); if (arma == 2 || arma == 4) Polverone({ x0 * SG, y0 * SG }, 3, 70, 16, C(0xe8e4dc, 120));
             switch (arma) {
                 case 0: Colpo(x0, y0, dx * 300, dy * 300, 0, 1.2f, 1, false); Suona("ps_pistola", 0.8f); break;
-                case 1: { float j = Vis(-2.5f, 2.5f); Colpo(x0 + (dy != 0 ? j : 0), y0 + (dx != 0 ? j : 0), dx * 330, dy * 330, 1, 1.2f, 1, false); Suona("ps_mitra", 0.8f); break; }
+                case 1: { float j = Vis(-2.5f, 2.5f); Colpo(x0 + dy * j, y0 + dx * j, dx * 330, dy * 330, 1, 1.2f, 1, false); Suona("ps_mitra", 0.8f); break; }
                 case 2: for (int k = -2; k <= 2; k++) { float a = std::atan2(dy, dx) + k * 0.12f; Colpo(x0, y0, std::cos(a) * 280, std::sin(a) * 280, 2, 0.22f, 2.5f, false); } Suona("ps_pallettoni"); break;
                 case 3: { float a = std::atan2(dy, dx) + Vis(-0.12f, 0.12f); Colpo(x0, y0, std::cos(a) * 170, std::sin(a) * 170, 3, 0.4f, 0.6f, false, 3); if ((int)(tempo * 20) % 3 == 0) Suona("ps_fiamme", 0.7f); break; }
                 case 4: Colpo(x0, y0, dx * 120, dy * 120, 4, 2.5f, 6, false, 2); Suona("ps_razzo"); break;
@@ -1193,6 +595,13 @@ public:
             Suona("ps_lancio");
         }
     }
+    void Bossolo(float x, float y) { if (rottami.size() < 200) rottami.push_back({ { x * SG, y * SG }, { -dir * Vis(60, 220), Vis(-420, -260) }, Vis(0, 360), Vis(-1400, 1400), 2.2f, 13, 5, 1, C(0xe0b050) }); }
+    // dove puntano le braccia: davanti, in alto, sotto; se davanti c'e' solo una cassa bassa, la canna si abbassa da sola
+    float GradiMira() const {
+        if (mira == 1) return 90; if (mira == 2) return -80; if (inCarro) return 0;
+        float vicino = 95; for (auto& n : nemici) if (n.stato == 0 && n.giu < 0.5f && (n.x - ex) * dir > 0 && std::fabs(n.y - ey) < 30) vicino = std::min(vicino, std::fabs(n.x - ex));
+        float g = 0; for (auto& o : oggetti) { if (!o.vivo || o.tipo > 2 || o.y > ey + 2 || o.y < ey - 20) continue; float d = (o.x + 6 - ex) * dir; if (d > 30 && d < vicino) { vicino = d; g = -std::atan2(28.0f - (ey - o.y), d) * RAD2DEG; } } return g;
+    }
     void AggiornaEroe(float dt, const Pad& pad) {
         if (tMorto > 0) {
             tMorto -= dt;
@@ -1204,7 +613,7 @@ public:
         float vel = inCarro ? 58 : NumDi(Gen(), "velocita", 72);
         evx = pad.x * vel;
         if (std::fabs(pad.x) > 0.2f) dir = pad.x > 0 ? 1 : -1;
-        mira = (pad.su || pad.y < -0.5f) ? 1 : ((pad.giu || pad.y > 0.5f) && !aTerra && !inCarro ? 2 : 0);
+        mira = (pad.su || pad.y < -0.5f) ? 1 : ((pad.giu || pad.y > 0.5f) && !aTerra && !inCarro ? 2 : 0); gradiMira = GradiMira();
         if (pad.saltoP) {
             if (inCarro && (pad.giu || pad.y > 0.5f)) {
                 inCarro = false; carroLibero = true; carroX = ex; carroY = ey; evy = -200; aTerra = false; tInv = std::max(tInv, 0.5f);
@@ -1226,7 +635,7 @@ public:
         ey += evy * dt;
         aTerra = false;
         float t = Atterra(ex, yp, ey, tDiscesa > 0);
-        if (t >= 0 && evy >= 0) { ey = t; evy = 0; aTerra = true; }
+        if (t >= 0 && evy >= 0) { if (evy > 120) Polverone({ ex * SG, t * SG - 4 }, 7, 170, 18); ey = t; evy = 0; aTerra = true; }
         if (std::fabs(evx) > 1) tAnim += dt;
         if (!inCarro && carroLibero && std::fabs(ex - carroX) < 18 && std::fabs(ey - carroY) < 24 && tInv < 0.4f) {
             inCarro = true; vitaCarro = VitaCarroMax(); carroLibero = false; Suona("ps_carro");
@@ -1237,6 +646,8 @@ public:
         Spara(pad, dt);
     }
 
+    static float Mischia(float a, float b, float k) { return a + (b - a) * k; }
+    void Lampo(Vector2 q) { q = { q.x * SG, q.y * SG }; part.Aggiungi({ q, { 0, 0 }, 0.08f, 0.08f, 34, C(0xffc860), 1, 0, true, 5 }); Polverone(q, 2, 40, 9, C(0xe8e4dc, 110)); }
     // velocita' per arrivare in (tx, ty) in T secondi con gravita' g
     static Vector2 Lancio(float x0, float y0, float tx, float ty, float T, float g) { return { (tx - x0) / T, (ty - y0) / T - 0.5f * g * T }; }
 
@@ -1246,13 +657,20 @@ public:
             case 3: return { n.x - 11, n.y - 50, 22, 50 };
             case 4: return { n.x - 22, n.y - 48, 44, 48 };
             case 5: return { n.x - 20, n.y - 9, 40, 18 };
-            default: return { n.x - 8, n.y - 46, 16, 46 };
+            default: return n.giu > 0.5f ? Rectangle{ n.x - 9, n.y - 27, 18, 27 } : Rectangle{ n.x - 8, n.y - 46, 16, 46 };
         }
     }
     int Vivi() const { int k = 0; for (auto& n : nemici) if (n.stato == 0) k++; return k; }
+    float Astuzia() const { return Limita(NumDi(Gen(), "astuzia", 0.6f) * (0.7f + 0.05f * missione), 0, 1); }
+    static float AngoloVerso(const Nemico& n, float x, float y) { return Limita(std::atan2(n.y - 34.5f - y, std::fabs(x - n.x)) * RAD2DEG, -80, 85); }
+    Vector2 CannaNemico(const Nemico& n) const { Vector2 c = Canna(n.mira, n.comp == 2 ? 2 : 0); return { n.x + c.x * n.dir, n.y + c.y }; }
+    // un riparo (sacchi o casse) fra il bandito e l'eroe
+    bool TrovaRiparo(Nemico& n) const {
+        float best = 95; bool trovato = false; for (auto& o : oggetti) { if (!o.vivo || (o.tipo != 4 && o.tipo != 0) || o.y < TERRA - 1) continue; float cx = o.tipo == 4 ? o.x : o.x + 7, lato = cx > ex ? 1.0f : -1.0f, p = cx + lato * (o.tipo == 4 ? 20 : 16), d = std::fabs(p - n.x); if (std::fabs(cx - ex) < 60 || d > best) continue; bool preso = false; for (auto& m : nemici) preso = preso || (&m != &n && m.stato == 0 && m.riparo && std::fabs(m.xRiparo - p) < 8); if (preso) continue; best = d; n.xRiparo = p; trovato = true; } return trovato;
+    }
     void NuovoNemico(int tipo, float x, bool alto, int i) {
         const json& e = NemJ(tipo);
-        Nemico n;
+        Nemico n; n.id = prossimoId++; n.aggira = caso.P(0.35f * Astuzia());
         n.tipo = tipo; n.comp = std::max(0, std::min(5, IntDi(e, "comportamento", 0)));
         n.hp = NumDi(e, "vita", 1);
         n.tFuoco = caso.F(0.8f, 1.8f);
@@ -1269,7 +687,7 @@ public:
         regista.Bersaglio();
         if (n.comp == 3 || n.comp == 5) Suona("ps_metallo", 0.6f);
         if (n.hp > 0) return;
-        n.stato = 1; n.t = 0; n.vy = -90; n.vx = -n.dir * 40;
+        n.stato = 1; n.t = 0; n.vy = -90; n.vx = -n.dir * 40; n.giu = 0; if (n.comp <= 2 || n.comp == 4) Polverone({ n.x * SG, (n.y - 26) * SG }, 4, 120, 14); else Spargi({ n.x * SG, (n.y - 25) * SG }, 12, 2, C(0x8a8a94), 520);
         Punti(IntDi(NemJ(n.tipo), "punti", 100), n.x, n.y - 50);
         Suona("ps_bandito", 0.8f, Vis(0.85f, 1.2f));
         if (n.comp == 5 || n.comp == 3 || n.comp == 4) {
@@ -1284,7 +702,7 @@ public:
         for (auto& n : nemici) {
             const json& e = NemJ(n.tipo);
             float vel = NumDi(e, "velocita", 1), fuoco = NumDi(e, "fuoco", 1);
-            n.lampo -= dt; n.t += dt;
+            n.lampo -= dt; n.t += dt; n.tMostra -= dt; n.tSchiva -= dt;
             if (n.stato == 1) {   // colpito: vola indietro e cade
                 n.vy += 400 * dt; n.x += n.vx * dt; n.y += n.vy * dt;
                 if (n.comp == 5 && n.y > TERRA - 8) { n.y = TERRA - 8; if (n.t < 5) { Esplosione(n.x, n.y, 26, true); n.t = 5; } }
@@ -1297,38 +715,45 @@ public:
             if (visibile) n.tFuoco -= dt * fuoco * (0.6f + 0.4f * sfida) * Crescita();
             float sx = (float)n.dir;
             switch (n.comp) {
-                case 0:   // pistolero
-                    if (n.stato == 2) { n.x -= sx * 50 * vel * dt; if (n.t > 0.6f) n.stato = 0; break; }
-                    if (std::fabs(dx) > 70 && n.t > 0.3f) { n.x += sx * 34 * vel * dt; n.tAnim += dt; }
-                    if (n.tFuoco <= 0 && std::fabs(dx) < 230 && visibile && tMorto <= 0) {
-                        n.tFuoco = caso.F(1.4f, 2.6f); n.t = 0;
-                        float vy = std::fabs(ey - n.y) > 20 ? (ey - 18 - (n.y - 25)) / std::max(0.4f, std::fabs(dx) / 110) : 0;
-                        Colpo(n.x + sx * 19, n.y - 25, sx * 110 * (0.85f + 0.15f * sfida), vy, 10, 3, 1, true, 1);
+                case 0: {   // pistolero: si ripara, sbuca, spara; schiva i colpi; qualcuno passa alle spalle
+                    if (n.stato == 2) { n.x -= sx * 58 * vel * dt; n.giu = 0; if (n.t > 0.6f) n.stato = 0; break; }
+                    const float furbo = Astuzia(); bool cammina = false; float meta = ex - sx * 78;
+                    if (n.aggira && !arena) { float altro = ex + sx * 90; if (n.riparo || std::fabs(dx) > 200) altro = meta; if (n.x > camX + 20 && n.x < camX + LW - 20) meta = altro; if (std::fabs(n.x - meta) < 14) n.aggira = false; }
+                    else if (!n.riparo && furbo > 0.05f && std::fabs(dx) > 70 && TrovaRiparo(n)) n.riparo = true;
+                    if (n.riparo) { if (std::fabs(dx) < 46 || (n.xRiparo - ex) * (n.x - ex) < 0) { n.riparo = false; n.giu = 0; } else meta = n.xRiparo; }
+                    if (std::fabs(n.x - meta) > 5 && (n.riparo || n.aggira || std::fabs(dx) > 78) && n.t > 0.3f) { float v = (meta > n.x ? 1 : -1) * (n.aggira ? 60 : 36) * vel; n.x += v * dt; n.tAnim += dt; cammina = true; if (n.aggira || n.riparo) n.dir = v > 0 ? 1 : -1; }
+                    n.giu = n.riparo && !cammina && n.tFuoco > 0.65f && n.tMostra <= 0 ? 1.0f : 0.0f; n.mira = AngoloVerso(n, ex, ey - 20);
+                    if (!cammina && !n.giu && n.tSchiva <= 0 && furbo > 0) for (auto& c : colpi) if (!c.nemico && c.tipo <= 2 && (n.x - c.x) * c.vx > 0 && std::fabs(n.x - c.x) < 46 && c.y > n.y - 46 && c.y < n.y) { n.tSchiva = 1.6f; if (caso.P(furbo * 0.45f)) { n.vy = -190; } break; }
+                    if (n.tFuoco <= 0 && std::fabs(dx) < 230 && visibile && tMorto <= 0 && !cammina) {
+                        n.tFuoco = caso.F(1.4f, 2.6f) * (n.riparo ? 0.85f : 1); n.t = 0; n.tMostra = 0.35f; n.dir = dx < 0 ? -1 : 1; Vector2 cn = CannaNemico(n); const float vp = 110 * (0.85f + 0.15f * sfida); float vy = std::fabs(ey - n.y) > 20 ? (ey - 18 - cn.y) / std::max(0.4f, std::fabs(ex - cn.x) / vp) : 0;
+                        Colpo(cn.x, vy == 0 ? n.y - 32 : cn.y, (float)n.dir * vp, vy, 10, 3, 1, true, 1); Lampo(cn);
                         Suona("ps_nemico", 0.5f);
                     }
                     break;
+                }
                 case 1: {   // dinamitardo
                     float d = std::fabs(dx);
                     if (d < 90) { n.x -= sx * 30 * vel * dt; n.tAnim += dt; }
                     else if (d > 150) { n.x += sx * 30 * vel * dt; n.tAnim += dt; }
                     if (n.tFuoco <= 0 && d < 230 && visibile && tMorto <= 0) {
                         n.tFuoco = caso.F(2.0f, 3.2f); n.t = 0;
-                        Vector2 v = Lancio(n.x - sx * 6, n.y - 50, ex + caso.F(-28, 28) + evx * 0.6f, ey - 8, 1.1f, 360);
+                        Vector2 v = Lancio(n.x - sx * 6, n.y - 50, ex + caso.F(-28, 28) * (1.3f - Astuzia()) + evx * (0.3f + 0.6f * Astuzia()), ey - 8, 1.1f, 360);
                         Colpo(n.x - sx * 6, n.y - 50, Limita(v.x, -170, 170), v.y, 11, 6, 1, true, 2);
                         Suona("ps_lancio", 0.6f);
                     }
                     break;
                 }
-                case 2:   // cecchino
+                case 2: {   // cecchino: segue col mirino, si ferma un istante e spara dove l'eroe sta per arrivare
+                    if (n.tFuoco > 0.25f || !visibile) { float T = std::fabs(dx) / 125, mx = ex + evx * T * Astuzia() * 0.9f, my = ey - 18, k = std::min(1.0f, dt * 7); if (n.xMira == 0) { n.xMira = mx; n.yMira = my; } n.xMira += (mx - n.xMira) * k; n.yMira += (my - n.yMira) * k; } n.mira = AngoloVerso(n, n.xMira, n.yMira);
                     if (n.tFuoco <= 0 && visibile && tMorto <= 0) {
-                        n.tFuoco = caso.F(2.2f, 3.4f); n.t = 0;
-                        float ax = ex - n.x, ay = ey - 18 - (n.y - 25), l = std::max(1.0f, std::sqrt(ax * ax + ay * ay));
-                        Colpo(n.x + sx * 19, n.y - 25, ax / l * 115 * (0.85f + 0.15f * sfida), ay / l * 115 * (0.85f + 0.15f * sfida), 10, 3, 1, true, 1);
+                        n.tFuoco = caso.F(2.2f, 3.4f); n.t = 0; n.tMostra = 0.35f; Vector2 cn = CannaNemico(n); float ax = n.xMira - cn.x, ay = n.yMira - cn.y, l = std::max(1.0f, std::sqrt(ax * ax + ay * ay)), vp = 125 * (0.85f + 0.15f * sfida);
+                        Colpo(cn.x, cn.y, ax / l * vp, ay / l * vp, 10, 3.4f, 1, true, 1); Lampo(cn);
                         Suona("ps_nemico", 0.5f);
                     }
                     break;
+                }
                 case 3:   // robot a vapore
-                    if (std::fabs(dx) > 40) { n.x += sx * 20 * vel * dt; n.tAnim += dt; }
+                    { float ira = n.hp < NumDi(e, "vita", 8) * 0.5f ? 1 + 1.1f * Astuzia() : 1; if (std::fabs(dx) > 40) { n.x += sx * 20 * vel * ira * dt; n.tAnim += dt * ira; } }
                     if (n.tFuoco <= 0 && std::fabs(dx) < 60 && tMorto <= 0) {
                         n.tFuoco = 2.2f; n.t = 0;
                         for (int k = 0; k < 4; k++) Colpo(n.x + sx * 24, n.y - 25 + Vis(-3, 3), sx * (60 + k * 22), Vis(-10, 10), 14, 0.55f, 1, true, 3);
@@ -1338,13 +763,13 @@ public:
                     n.x += n.vx * dt; n.dir = n.vx < 0 ? -1 : 1; n.tAnim += dt;
                     if (n.tFuoco <= 0 && std::fabs(dx) < 140 && visibile) {
                         n.tFuoco = 99;
-                        Colpo(n.x + n.dir * 20, n.y - 44, n.dir * 150, 0, 10, 3, 1, true, 1);
+                        n.tMostra = 0.35f; float ax = ex - n.x, ay = ey - 18 - (n.y - 54), l = std::max(1.0f, std::sqrt(ax * ax + ay * ay)), f = Astuzia(); Colpo(n.x + n.dir * 20, n.y - 54, Mischia(n.dir * 150.0f, ax / l * 150, f), Mischia(0, ay / l * 150, f), 10, 3, 1, true, 1);
                         Suona("ps_nemico", 0.5f);
                     }
                     if (CheckCollisionRecs(ScatolaNemico(n), ScatolaEroe())) ColpitoEroe();
                     break;
                 case 5: {   // girocottero
-                    float bx = ex + 30 * std::sin(n.t * 0.8f);
+                    float bx = ex + evx * 0.7f * Astuzia() + 30 * std::sin(n.t * 0.8f);
                     n.x += Limita(bx - n.x, -1, 1) * 50 * vel * dt;
                     n.y = n.baseY + 4 * std::sin(n.t * 2);
                     n.tAnim += dt;
@@ -1356,10 +781,11 @@ public:
                 n.vy += 520 * dt;
                 float yp = n.y; n.y += n.vy * dt;
                 float t = Atterra(n.x, yp, n.y, false);
-                if (t >= 0 && n.vy >= 0) { n.y = t; n.vy = 0; n.yPiatt = t; }
+                if (t >= 0 && n.vy >= 0) { n.y = t; n.vy = 0; n.yPiatt = t; } else if (n.vy < 0) n.yPiatt = TERRA;
                 if (n.y > TERRA) n.y = TERRA;
                 n.x = std::min(n.x, lunghezza - 6);
             }
+            if (n.comp <= 1 && !n.riparo) for (auto& m : nemici) if (&m != &n && m.stato == 0 && m.comp <= 1 && std::fabs(m.x - n.x) < 15 && std::fabs(m.y - n.y) < 20) n.x += (n.x > m.x || (n.x == m.x && n.id > m.id) ? 1 : -1) * 22 * dt;      // non si ammucchiano
             // fugge davanti alla dinamite che sta per scoppiare
             if (n.comp <= 1 && n.stato == 0)
                 for (auto& c : colpi) if (!c.nemico && c.tipo == 6 && std::fabs(c.x - n.x) < 36 && c.vy > 0) { n.stato = 2; n.t = 0; break; }
@@ -1395,7 +821,7 @@ public:
         o.vivo = false;
         if (o.tipo == 0) {
             for (int k = 0; k < 8; k++) fumo.push_back({ o.x + 7, o.y - 7, Vis(-70, 70), Vis(-120, -20), 0.6f, 0.6f, 1, Color{ 160, 112, 60, 255 } });
-            Suona("ps_metallo", 0.4f, 0.5f);
+            Spargi({ (o.x + 7) * SG, (o.y - 7) * SG }, 12, 0, C(0xb48450), 460); Polverone({ (o.x + 7) * SG, (o.y - 7) * SG }, 5, 90, 22); Suona("ps_metallo", 0.4f, 0.5f);
             if (caso.P(0.45f)) { float r = caso.F(); premi.push_back({ o.x + 7, o.y - 10, -90, r < 0.2f ? caso.I(1, 4) : r < 0.6f ? 5 : 6 }); }
             for (int j = 0; j < (int)oggetti.size(); j++)   // la cassa sopra cade con lei
                 if (j != i && oggetti[j].vivo && oggetti[j].tipo == 0 && std::fabs(oggetti[j].x - o.x - 7) < 9 && oggetti[j].y < o.y - 5) RompiOggetto(j);
@@ -1404,7 +830,7 @@ public:
             Scoppia(p);
         } else {
             for (int k = 0; k < 6; k++) fumo.push_back({ o.x + 5, o.y - 7, Vis(-60, 60), Vis(-100, -20), 0.5f, 0.5f, 1, Color{ 138, 90, 42, 255 } });
-            Suona("ps_metallo", 0.4f, 0.6f);
+            Spargi({ (o.x + 5) * SG, (o.y - 7) * SG }, 10, 0, C(0x9a6434), 420); Spargi({ (o.x + 5) * SG, (o.y - 7) * SG }, 3, 2, C(0x8a8a90), 360); Suona("ps_metallo", 0.4f, 0.6f);
         }
     }
     void AggiornaColpi(float dt) {
@@ -1543,7 +969,7 @@ public:
         BossP& b = boss;
         if (!b.vivo || b.tMorte > 0) return;
         if (b.ingresso > 0 || b.sotto) { Suona("ps_metallo", 0.4f); return; }
-        b.hp -= d; b.lampo = 0.06f;
+        b.hp -= d; b.lampo = 0.06f; Scintille({ x * SG, y * SG }, 5, C(0xffd890), 420);
         regista.Bersaglio();
         if ((int)(tempo * 20) % 4 == 0) Suona("ps_metallo", 0.5f);
         fumo.push_back({ x, y, Vis(-40, 40), Vis(-60, 0), 0.25f, 0.25f, 1, Color{ 255, 230, 150, 255 } });
@@ -1570,7 +996,7 @@ public:
             b.tMorte -= dt;
             if ((int)(b.tMorte * 12) != (int)((b.tMorte + dt) * 12)) {
                 Rectangle r = ScatolaBoss();
-                boom.push_back({ r.x + Vis(0, r.width), r.y + Vis(0, r.height), 0, 0.6f, Vis(10, 22), (unsigned)(b.tMorte * 1000) });
+                Esplosione(r.x + Vis(0, r.width), r.y + Vis(0, r.height), Vis(10, 22));
                 if ((int)(b.tMorte * 12) % 3 == 0) Suona("ps_esplosione", 0.7f);
                 tScosse = 0.3f;
             }
@@ -1716,7 +1142,7 @@ public:
     void Aggiorna(float dt, const Pad& pad) override {
         if (finito) return;
         dt = std::min(dt, 1 / 30.0f);
-        tempo += dt; tMissione += dt;
+        tempo += dt; tMissione += dt; part.Aggiorna(dt); AggiornaRottami(dt);
         tScritta -= dt; tScosse = std::max(0.0f, tScosse - dt);
         for (auto& b : boom) b.t += dt;
         boom.erase(std::remove_if(boom.begin(), boom.end(), [](const Boom& b) { return b.t > b.durata; }), boom.end());
@@ -1826,217 +1252,208 @@ public:
     }
 
     // ======================= DISEGNO =======================
-    float sx = 0, sy = 0;
-    int X(float wx) const { return (int)std::round(wx - camX + sx); }
-    void DisegnaBoom(const Boom& b) const {
-        float k = b.t / b.durata;
-        Rnd r{ b.seme | 1u };
-        for (int i = 0; i < 10; i++) {
-            float ox = r.F(-b.r, b.r), oy = -b.r * 0.6f - r.F(0, b.r * 1.3f) * k;
-            DrawCircle(X(b.x + ox), (int)(b.y + oy * (0.4f + k) + sy), (int)(r.F(3, 7) * (0.6f + k * 0.8f)), Color{ 58, 48, 44, (unsigned char)(220 * (1 - k)) });
+    float sx = 0, sy = 0;      // scossa, in pixel
+    static void Testo_(const std::string& t, float x, float alto, int dim, Color c, int allinea = 0, bool ombra = true) { Scritta(t, x, alto + dim * 0.55f, dim, c, allinea, ombra); }      // 'alto' = bordo di sopra
+    float X(float wx) const { return (wx - camX) * SG + sx; }
+    float Y(float wy) const { return wy * SG + sy; }
+    int Scena() const { return std::max(0, std::min(9, IntDi(Amb(IndAmb()), "scena", IndAmb() % 10))); }
+    static int LuogoDi(int scena) { const int l[10] = { amb::CANYON, amb::FRONTIERA, amb::GROTTA, amb::STAGNO, amb::CANYON, amb::CANYON, amb::CANYON, amb::MONTAGNE, amb::ISOLE, amb::FONDERIA }; return l[scena]; }
+    // quanto il colore scelto si scosta da quello di fabbrica: cosi' chi crea il gioco puo' tingere il paesaggio
+    static Color Rapporto(Color c, Color base) { float r = c.r / std::max(8.0f, (float)base.r), g = c.g / std::max(8.0f, (float)base.g), b = c.b / std::max(8.0f, (float)base.b), m = std::max(r, std::max(g, b)); if (m > 1) { r /= m; g /= m; b /= m; } return Color{ (unsigned char)(255 * r), (unsigned char)(255 * g), (unsigned char)(255 * b), 255 }; }
+    static Color Fabbrica(int scena, int quale) { static const unsigned t[10][3] = { { 0xe2c496, 0xb8967c, 0xba8c60 }, { 0xe2c496, 0xae8c74, 0xb08a5c }, { 0x5a4030, 0x6a5040, 0x6a4a32 }, { 0xe8d8b0, 0xa08870, 0x8a7a4a }, { 0xf0d8a8, 0x9a7a64, 0x6a4a30 }, { 0xf0c890, 0xa8846a, 0xa07a50 }, { 0xffd8a0, 0xc0603a, 0xd0884a }, { 0xe8f0f8, 0x8a8aa0, 0xc8d0dc }, { 0xf8d0e0, 0x8a7a8a, 0x7a6a6a }, { 0xa05a3a, 0x5a4a4a, 0x4a4044 } }; return C(t[scena][quale]); }
+    static void Palo(float x, float y0, float y1, float s, Color c) { materia::Asta({ x, y0 }, { x, y1 }, s, c); }
+    static void Finestra(float x, float y, float w, float h, bool accesa, Color telaio) { DrawRectangleRec({ x - 5, y - 5, w + 10, h + 10 }, telaio); DrawRectangleGradientV((int)x, (int)y, (int)w, (int)h, accesa ? C(0xffd27a) : C(0x3a4656), accesa ? C(0xc87a30) : C(0x161a22)); DrawRectangleRec({ x + w / 2 - 2, y, 4, h }, telaio); DrawRectangleRec({ x, y + h / 2 - 2, w, 4 }, telaio); if (accesa) Bagliore(x + w / 2, y + h / 2, w * 1.3f, C(0xff9a3a, 50)); }
+    void Casa(int num, float x, float w, float h, Rnd r, Color tinta) const {      // la facciata finta di un villaggio del West
+        const float base = 906; const Color tinte[6] = { C(0xb0805a), C(0x8a9a8c), C(0xb89a6a), C(0x9a6458), C(0x7a8a9e), C(0xc0b090) }; Color c = ColorTint(tinte[((num * 5 + num / 6) % 6 + 6) % 6], tinta), sc = Sc(c, 0.55f), telaio = Sc(c, 0.42f); float yt = base - h;
+        materia::Ombra({ x - 6, yt, w + 12, h }, 0.35f, 40); materia::Lastra(materia::ASSI, { x, yt, w, h }, c, { x * 0, 0 }, 0.7f, 5, 0.35f); materia::Lastra(materia::ASSI, { x - 14, yt - 18, w + 28, 26 }, sc, { 0, 0 }, 0.6f, 5); if (r.I(0, 1)) { materia::Lastra(materia::ASSI, { x + w * 0.2f, yt - 74, w * 0.6f, 60 }, c, { 90, 0 }, 0.6f, 5); materia::Lastra(materia::ASSI, { x + w * 0.2f - 10, yt - 84, w * 0.6f + 20, 16 }, sc, { 0, 0 }, 0.6f, 4); }
+        static const char* INSEGNE[8] = { "SALOON", "BANCA", "SCERIFFO", "EMPORIO", "HOTEL", "BARBIERE", "ARMERIA", "TELEGRAFO" }; float yi = yt + 26; materia::Lastra(materia::ASSI, { x + w * 0.14f, yi, w * 0.72f, 62 }, Sc(c, 0.36f), { 40, 0 }, 0.5f, 6); Testo_(INSEGNE[((num * 5) % 8 + 8) % 8], x + w / 2, yi + 9, 40, ColorTint(C(0xf0d890), tinta), 0, true);
+        int nf = std::max(2, (int)(w / 150)); for (int i = 0; i < nf; i++) if (h > 420) Finestra(x + w * (i + 0.5f) / nf - 32, yt + 116, 64, 82, r.I(0, 2) == 0, telaio);
+        float yp = base - 190; for (int i = 0; i < nf; i++) if (i != nf / 2) Finestra(x + w * (i + 0.5f) / nf - 36, yp + 46, 72, 80, r.I(0, 1) == 0, telaio); float px = x + w * (nf / 2 + 0.5f) / nf; DrawRectangleGradientV((int)px - 42, (int)yp + 34, 84, 156, C(0x1a120c), C(0x3a2616)); for (float s : { -1.0f, 1.0f }) { materia::Lastra(materia::ASSI, { px + (s < 0 ? -42 : 2), yp + 74, 40, 74 }, Sc(c, 0.7f), { 0, 0 }, 0.4f, 4); }
+        materia::Striscia(materia::ASSI, { x - 20, yp + 6 }, { x + w + 20, yp + 6 }, 20, sc, 0.5f); DrawRectangleGradientV((int)x, (int)yp + 24, (int)w, 60, Color{ 0, 0, 0, 120 }, Color{ 0, 0, 0, 0 }); for (int i = 0; i <= nf; i++) Palo(x - 8 + (w + 16) * i / nf, yp + 20, base, 13, sc); materia::Lastra(materia::ASSI, { x - 24, base - 14, w + 48, 18 }, sc, { 0, 0 }, 0.5f, 4);
+    }
+    static void Torre(float x, float a, float b, float l, Color c) { for (float y = a; y < b - 4; y += l) { materia::Asta({ x - l / 2, y }, { x + l / 2, y + l }, 7, Sc(c, 0.75f)); materia::Asta({ x + l / 2, y }, { x - l / 2, y + l }, 7, Sc(c, 0.85f)); } for (float s : { -0.5f, 0.5f }) Palo(x + s * l, a, b, 12, c); }
+    static void Fili(Vector2 a, Vector2 b, float cala, Color c) { Vector2 p = a; for (int i = 1; i <= 14; i++) { float t = i / 14.0f; Vector2 q{ a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t + cala * 4 * t * (1 - t) }; DrawLineEx(p, q, 3, c); p = q; } }
+    // Lo strato di mezzo: scorre a meta' velocita' davanti al paesaggio.
+    void StratoMedio(int scena, Color rocce) const {
+        const float par = 0.52f, off = camX * SG * par - sx * 0.6f; auto Giri = [&](float passo, float margine, const std::function<void(int, float, Rnd)>& f) { int i0 = (int)std::floor((off - margine) / passo), i1 = (int)std::ceil((off + 1920 + margine) / passo); for (int i = i0; i <= i1; i++) { Rnd r{ (uint32_t)(i * 7919 + scena * 104729 + 77) }; r.F(); r.F(); f(i, i * passo - off, r); } };
+        const Color velo = ColorTint(scena == 7 ? C(0xd4deee) : C(0xe6d2bc), rocce), legno = ColorTint(C(0x8a6240), rocce);
+        switch (scena) {
+            case 0: case 6: Giri(430, 300, [&](int i, float x, Rnd r) { x += r.F(-90, 90); int q = r.I(0, 5); if (q < 2) { float h = r.F(170, 290); sala::OmbraATerra(x + 20, 904, h * 0.35f, 14); Metti(i % 2 ? A_CACTUS : A_CACTUS2, { x, 906 }, h, velo, r.I(0, 1)); } else if (q < 4) { float h = r.F(150, 330); sala::OmbraATerra(x, 905, h * 0.7f, 20); Metti(i % 2 ? A_MASSO : A_MASSO2, { x, 914 }, h, ColorTint(scena == 6 ? C(0xf0a078) : velo, rocce), r.I(0, 1)); } else if (q == 4 && scena == 6) Metti(A_TESCHIO, { x, 908 }, 130, velo, r.I(0, 1)); });
+                if (scena == 0) Giri(760, 800, [&](int, float x, Rnd) { Palo(x, 470, 906, 17, legno); materia::Asta({ x - 60, 508 }, { x + 60, 508 }, 11, legno); for (int k : { -52, 52 }) { DrawCircleV({ x + k, 500 }, 6, C(0x9ad0c0)); Fili({ x + k, 498 }, { x + k + 760, 498 }, 46, C(0x2a2018, 200)); } }); break;
+            case 1: Giri(660, 700, [&](int i, float x, Rnd r) { float w = r.F(400, 560), h = r.F(360, 560); if (r.I(0, 6) == 0) { Metti(A_CACTUS, { x + 200, 906 }, 300, velo); return; } Casa(i, x, w, h, r, rocce); }); break;
+            case 2: Giri(520, 560, [&](int i, float x, Rnd r) { materia::Lastra(materia::ASSI, { x - 26, 300, 46, 606 }, legno, { 0, 0 }, 0.6f, 6, 0.3f); materia::Lastra(materia::ASSI, { x - 60, 262, 580, 46 }, legno, { x * 0, 0 }, 0.6f, 6); materia::Asta({ x + 18, 420 }, { x + 130, 304 }, 24, Sc(legno, 0.8f)); materia::Asta({ x - 22, 420 }, { x - 134, 304 }, 24, Sc(legno, 0.8f)); float osc = 6 * std::sin(tempo * 1.4f + i); Fili({ x + 250, 308 }, { x + 250 + osc, 408 }, 0, C(0x1a1410)); DrawRectangleRounded({ x + 236 + osc, 406, 28, 40 }, 0.4f, 6, C(0x4a3a24)); DrawRectangleRounded({ x + 241 + osc, 412, 18, 28 }, 0.5f, 6, C(0xffd880)); Bagliore(x + 250 + osc, 426, 200 + 14 * std::sin(tempo * 7 + i * 2), C(0xff9a3a, 96)); if (r.I(0, 2) == 0) Metti(A_MASSO, { x + 380, 912 }, 190, C(0xa88a70)); else if (r.I(0, 1)) for (int k = 0; k < 4; k++) cose::Disegna(cose::GEMMA_ROSSA + (i + k) % 3, { x + 330 + k * 34.0f, 884 - (k % 2) * 20.0f }, 46, k * 40.0f); }); break;
+            case 3: materia::Acqua(0, 1920, 820, 912, tempo, camX * SG * par, C(0x3a7088)); Giri(560, 400, [&](int i, float x, Rnd r) { for (int k = 0; k < 3; k++) Palo(x + k * 70.0f, 760 - (k % 2) * 16, 908, 24, legno); if (i % 2) materia::Lastra(materia::ASSI, { x - 30, 772, 210, 22 }, legno, { 0, 0 }, 0.5f, 5); if (r.I(0, 1)) Metti(A_MASSO2, { x + 330, 918 }, r.F(130, 210), velo, r.I(0, 1)); Metti(A_CACTUS2, { x + 450, 910 }, r.F(0, 1) < 0.4f ? 260 : 0.1f, velo); }); break;
+            case 4: Giri(980, 1000, [&](int, float x, Rnd) { for (float d : { -40.0f, 40.0f }) materia::Lastra(materia::ASSI, { x + d - 20, 250, 40, 1000 }, legno, { 0, 0 }, 0.6f, 6, 0.2f); for (int k = 0; k < 4; k++) materia::Lastra(materia::ASSI, { x - 74, 262 + k * 170.0f, 148, 26 }, Sc(legno, 0.85f), { 0, 0 }, 0.6f, 5); for (int s = 0; s < 2; s++) { Fili({ x, 270 + s * 40.0f }, { x + 980, 270 + s * 40.0f }, 380, C(0x3a2a1c)); for (int k = 1; k < 14 && !s; k++) { float t = k / 14.0f; DrawLineEx({ x + 980 * t, 270 + 380 * 4 * t * (1 - t) }, { x + 980 * t, 906 }, 3, C(0x3a2a1c, 190)); } } }); break;
+            case 5: Giri(44, 60, [&](int i, float x, Rnd r) { float h = 330 + r.F(-14, 14); Palo(x, 906 - h, 906, 42, Sc(legno, 0.9f + 0.1f * (i % 3))); DrawTriangle({ x, 906 - h - 34 }, { x - 20, 906 - h + 3 }, { x + 20, 906 - h + 3 }, Sc(legno, 1.15f)); }); materia::Lastra(materia::ASSI, { 0, 660, 1920, 22 }, Sc(legno, 0.7f), { off, 0 }, 0.6f, 4); materia::Lastra(materia::ASSI, { 0, 810, 1920, 22 }, Sc(legno, 0.7f), { off, 0 }, 0.6f, 4);
+                Giri(1500, 1200, [&](int i, float x, Rnd) { materia::Ombra({ x, 420, 300, 480 }, 0.4f, 40); materia::Lastra(materia::ASSI, { x, 430, 300, 476 }, legno, { 0, 0 }, 0.6f, 7, 0.3f); materia::Lastra(materia::ASSI, { x - 30, 404, 360, 34 }, Sc(legno, 0.7f), { 0, 0 }, 0.6f, 5); DrawTriangle({ x + 150, 250 }, { x - 40, 404 }, { x + 340, 404 }, Sc(legno, 0.55f)); DrawTriangle({ x + 150, 272 }, { x, 404 }, { x + 300, 404 }, Sc(legno, 0.75f)); for (int k = 0; k < 2; k++) Finestra(x + 60 + k * 120, 500, 60, 74, (i + k) % 2, Sc(legno, 0.5f)); materia::Bandiera(x + 150, 256, 150, C(0xb0302a), tempo + i); }); break;
+            case 7: Giri(230, 300, [&](int i, float x, Rnd r) { x += r.F(-70, 70); float h = r.F(170, 290); Metti(i % 2 ? A_ABETE : A_ABETE2, { x, 914 }, h, ColorTint(C(0xdce6f4), rocce), r.I(0, 1)); if (r.I(0, 3) == 0) Metti(A_MASSO, { x + 110, 916 }, 150, C(0xc8d4ea)); }); break;
+            case 8: Giri(620, 640, [&](int, float x, Rnd r) { if (r.I(0, 1)) sala::Nuvola(x + r.F(0, 200), r.F(560, 860), r.F(320, 560), (unsigned)r.I(1, 9999), 0.85f, C(0xfff0f8)); }); Giri(900, 600, [&](int i, float x, Rnd) { Torre(x, 470, 906, 46, C(0x7a6a74)); materia::Asta({ x - 4, 520 }, { x + 130, 520 }, 14, C(0x4a3c44)); DrawCircleV({ x + 120, 548 }, 24, C(0x241c22)); Color l = (int)(tempo * 1.2f + i) % 2 ? C(0xff4030) : C(0x40ff80); DrawCircleV({ x + 120, 548 }, 14, l); Bagliore(x + 120, 548, 80, ConAlfa(l, 0.5f)); }); break;
+            default: Giri(760, 780, [&](int i, float x, Rnd r) { Color fe = ColorTint(C(0x8a8a94), rocce); materia::Ombra({ x, 420, 600, 486 }, 0.4f, 40); materia::Lastra(materia::METALLO, { x, 420, 600, 486 }, fe, { 0, 0 }, 0.8f, 8, 0.45f); materia::Lastra(materia::METALLO, { x - 12, 396, 624, 32 }, Sc(fe, 0.6f), { 0, 0 }, 0.6f, 6); for (int k = 0; k < 3; k++) { float fx = x + 90 + k * 190.0f; DrawRectangleRounded({ fx - 8, 470, 96, 126 }, 0.5f, 8, Sc(fe, 0.35f)); DrawRectangleGradientV((int)fx, 480, 80, 106, C(0xffb040), C(0xb03810)); for (int b = 1; b < 4; b++) DrawRectangleRec({ fx + b * 20.0f - 3, 478, 6, 110 }, C(0x1a1618)); Bagliore(fx + 40, 536, 130, C(0xff6a1a, (unsigned char)(70 + 20 * std::sin(tempo * 5 + k + i)))); }
+                for (int k = 0; k < 2; k++) materia::Asta({ x, 660 + k * 40.0f }, { x + 760, 660 + k * 40.0f }, 24, k ? C(0xa86a3a) : C(0x6a6a74)); Metti(A_INGRANAGGIO, { x + 470, 790 }, 190, ColorTint(C(0xd0c0b0), rocce), false, tempo * 24 * (i % 2 ? 1 : -1)); Metti(A_INGRANAGGIO, { x + 340, 850 }, 118, ColorTint(C(0xd0c0b0), rocce), false, -tempo * 39 * (i % 2 ? 1 : -1) + 9); if (r.I(0, 1)) materia::Asta({ x + 680, 300 }, { x + 680, 906 }, 60, C(0x4a4a54)); }); break;
         }
-        const Color fuoco[4] = { C(0xd04818), C(0xf08828), C(0xffc848), C(0xfff0b8) };
-        for (int i = 0; i < 14; i++) {
-            float a = r.F(0, 6.28f), d = r.F(0, b.r) * (0.5f + k);
-            int rr = (int)(r.F(b.r * 0.25f, b.r * 0.5f) * (1 - k * 0.7f));
-            Color c = fuoco[(i + (int)(k * 4)) % 4];
-            if (k > 0.6f) c = Mescola(c, C(0x3a2a20), (k - 0.6f) * 2.5f);
-            if (rr > 0) DrawCircle(X(b.x + std::cos(a) * d), (int)(b.y + std::sin(a) * d * 0.8f - k * 8 + sy), (float)rr, c);
+    }
+    void Suolo(int scena, Color ter) const {
+        const float y0 = 900 + sy, m = camX * SG - sx; const float alto = 1090 - y0; using namespace materia;
+        auto Ferrovia = [&](float y) { float p = 78, o = std::fmod(m, p); for (float x = -o - p; x < 2000; x += p) Lastra(ASSI, { x, y - 5, 46, 42 }, C(0xa87a50), { 0, 0 }, 0.4f, 4); for (float dy : { 0.0f, 16.0f }) { DrawRectangleRec({ 0, y + dy, 1920, 9 }, C(0x34343c)); DrawRectangleRec({ 0, y + dy, 1920, 3 }, C(0x9a9eaa)); } };
+        switch (scena) {
+            case 2: Lastra(TERRA_, { 0, y0, 1920, alto }, Mescola(ter, WHITE, 0.25f), { m, 0 }, 0.9f, 0, 0.6f); Ferrovia(y0 + 40); break;
+            case 4: { Lastra(ASSI, { 0, y0, 1920, 44 }, Mescola(ter, WHITE, 0.35f), { m, 0 }, 0.8f, 5, 0.2f); for (float x = -std::fmod(m, 64.0f); x < 1930; x += 64) DrawRectangleRec({ x, y0, 4, 44 }, C(0x1a0e06, 150)); Lastra(ASSI, { 0, y0 + 44, 1920, 20 }, Sc(ter, 0.8f), { m, 0 }, 0.6f, 4); for (float x = -std::fmod(m, 460.0f) - 460; x < 2300; x += 460) { Asta({ x, y0 + 60 }, { x + 230, 1100 }, 26, Sc(ter, 1.1f)); Asta({ x + 460, y0 + 60 }, { x + 230, 1100 }, 26, Sc(ter, 0.95f)); Asta({ x, y0 + 60 }, { x, 1100 }, 34, Sc(ter, 1.2f)); } break; }
+            case 7: Lastra(SABBIA, { 0, y0, 1920, alto }, C(0xf2f7ff), { m, 0 }, 1.1f, 0, 0.35f); Ciglio(NEVE, 0, 1920, y0 + 4, m, WHITE, 30); break;
+            case 8: { Lastra(ASSI, { 0, y0, 1920, 26 }, C(0x8a6a5a), { m, 0 }, 0.6f, 4); Ferrovia(y0 + 2); float p = 520, o = std::fmod(m, p); Traliccio({ -o - p, y0 + 74 }, { 2400 - o, y0 + 74 }, 78, C(0x8a5a4a), 65); for (float x = -o; x < 2400; x += p) Torre(x, y0 + 110, 1130, 70, C(0x7a4a40)); break; }
+            case 9: Lastra(METALLO, { 0, y0, 1920, alto }, Mescola(ter, WHITE, 0.35f), { m, 0 }, 0.9f, 0, 0.6f); DrawRectangleRec({ 0, y0, 1920, 5 }, C(0xb0a8a8)); for (float x = -std::fmod(m, 320.0f); x < 1930; x += 320) { DrawRectangleRec({ x, y0, 4, alto }, C(0x100c0e, 200)); for (int k = 0; k < 6; k++) DrawTriangle({ x + 30 + k * 44.0f, y0 + 12 }, { x + 14 + k * 44.0f, y0 + 34 }, { x + 36 + k * 44.0f, y0 + 34 }, C(0xe0a030, 150)); } break;
+            default: Lastra(scena == 3 ? TERRA_ : SABBIA, { 0, y0, 1920, alto }, Mescola(ter, WHITE, 0.30f), { m, 0 }, 1.0f, 0, 0.5f); Ciglio(scena == 3 ? ERBA : FRANGIA_SABBIA, 0, 1920, y0 + 4, m, scena == 3 ? C(0x8a9a4a) : Mescola(ter, WHITE, 0.35f), scena == 3 ? 34 : 20); if (scena == 1) { float yy = y0 + 118; Lastra(ASSI, { 0, yy, 1920, 70 }, C(0x9a7450), { m, 0 }, 0.8f, 5, 0.3f); } break;
         }
-        if (k < 0.4f) for (int i = 0; i < 10; i++) DrawRectangle(X(b.x + r.F(-1.7f, 1.7f) * b.r * (0.5f + k * 2)), (int)(b.y + r.F(-1.6f, 0.5f) * b.r * (0.5f + k * 2)), 2, 2, C(0x3a2a20));
+        if (scena != 4 && scena != 8 && scena != 9) { int i0 = (int)(m / 150) - 1; for (int i = i0; i < i0 + 16; i++) { Rnd r{ (uint32_t)(i * 6011 + 13 + scena) }; r.F(); float x = i * 150 - m + r.F(0, 120), y = r.F(955, 1070); if (r.I(0, 2) == 0) Metti(r.I(0, 1) ? A_MASSO : A_MASSO2, { x, y }, r.F(20, 52), scena == 7 ? C(0xc8d4ea) : scena == 2 ? C(0xa08468) : C(0xe0c8a8), r.I(0, 1)); } }
+    }
+    static constexpr int TERRA_ = materia::TERRA;
+    void Impalcatura(float x, float y) const {      // torre di guardia: il piano e' 80 unita' sopra i piedi
+        const Color l = C(0x9a6e46); float t = y - 80 * SG; materia::Ombra({ x - 130, y - 14, 260, 20 }, 0.4f, 26); for (float d : { -105.0f, 0.0f, 105.0f }) materia::Lastra(materia::ASSI, { x + d - 11, t + 30, 22, y - t - 30 }, d == 0 ? Sc(l, 0.7f) : l, { d, 0 }, 0.5f, 5, 0.2f);
+        for (int k = 0; k < 3; k++) { float a = t + 60 + k * 112, b = a + 100; materia::Asta({ x - 100, a }, { x + 100, b }, 13, Sc(l, 0.72f)); materia::Asta({ x + 100, a }, { x - 100, b }, 13, Sc(l, 0.85f)); } materia::Lastra(materia::ASSI, { x - 28 * SG, t, 56 * SG, 34 }, C(0xb48858), { 0, 0 }, 0.6f, 6, 0.3f);
     }
     void DisegnaColpo(const Proiettile& c) const {
-        int x = X(c.x), y = (int)std::round(c.y + sy);
-        float s = c.vx >= 0 ? 1.0f : -1.0f;
+        Vector2 p{ X(c.x), Y(c.y) }, v{ c.vx * SG, c.vy * SG };
         switch (c.tipo) {
-            case 0: DrawRectangle(x - 2, y, 5, 2, C(0xfff4b0)); DrawRectangle(x - (int)(s * 5) - (s > 0 ? 0 : 2), y, 3, 2, C(0xf0a030)); break;
-            case 1:
-                if (std::fabs(c.vy) > std::fabs(c.vx)) { DrawRectangle(x, y - 3, 2, 7, C(0xfff4b0)); DrawRectangle(x, y + (c.vy < 0 ? 4 : -6), 2, 3, C(0xf0a030)); }
-                else { DrawRectangle(x - 3, y, 7, 2, C(0xfff4b0)); DrawRectangle(s > 0 ? x - 7 : x + 4, y, 4, 2, C(0xf0a030)); }
-                break;
-            case 2: DrawRectangle(x - 1, y - 1, 2, 2, C(0xffffff)); DrawRectangle(x - (int)s * 2, y - 1, 2, 2, C(0xf0a030)); break;
-            case 3: case 18: { float k = c.vita / 0.5f; DrawCircle(x, y, c.r, Color{ 240, 100, 30, (unsigned char)(220 * std::min(1.0f, k * 1.5f)) }); DrawCircle(x, y, c.r * 0.55f, Color{ 255, 220, 90, (unsigned char)(255 * std::min(1.0f, k * 1.5f)) }); break; }
-            case 4: { float a = std::atan2(c.vy, c.vx) * RAD2DEG; DrawRectanglePro({ (float)x, (float)y, 7, 3 }, { 3.5f, 1.5f }, a, C(0x9a9aa8)); DrawCircle(x - (int)(std::cos(a * DEG2RAD) * 5), y - (int)(std::sin(a * DEG2RAD) * 5), 2, C(0xffb040)); break; }
-            case 5: case 13: DrawCircle(x, y, 3, C(0x2e2e2c)); DrawRectangle(x - 1, y - 2, 1, 1, C(0xa0a0a0)); if (c.tipo == 13) DrawRectangle(x, y - 1, 1, 1, C(0xff4020)); break;
-            case 6: case 11: DrawRectanglePro({ (float)x, (float)y, 3, 7 }, { 1.5f, 3.5f }, c.t * 600, C(0xc03028)); if ((int)(c.t * 20) % 2) DrawRectangle(x - 1, y - 5, 2, 2, C(0xffe040)); break;
-            case 10: DrawRectangle(x - 1, y - 1, 3, 2, C(0xff7040)); DrawRectangle(x, y - 1, 1, 1, C(0xffe0a0)); break;
-            case 12: DrawEllipse(x, y, 3, 5, C(0x3a3a34)); DrawRectangle(x - 3, y - 6, 6, 2, C(0x5a5a50)); break;
-            case 14: DrawCircle(x, y, c.r, Color{ 240, 240, 240, (unsigned char)(200 * std::min(1.0f, c.vita * 2)) }); break;
-            case 15: DrawCircle(x, y, 3, C(0x8a7866)); DrawRectangle(x - 1, y - 2, 2, 1, C(0xb0a090)); break;
-            case 16: for (int k = 0; k < 4; k++) { DrawRectangle(x - 6 + k * 3, y - 2 - (k % 2) * 3, 3, 4 + (k % 2) * 3, C(0xc8a878)); } DrawRectangle(x - 7, y + 2, 14, 2, C(0x8a6a48)); break;
-            case 17: DrawCircle(x, y, 6, C(0x2e2e2c)); DrawCircle(x - 2, y - 2, 2, C(0x6a6a6a)); { float a = c.t * -10; DrawLine(x, y, x + (int)(std::cos(a) * 5), y + (int)(std::sin(a) * 5), C(0x101010)); } break;
+            case 0: case 1: sala::Pallottola(p, v, C(0xffd060)); break;
+            case 2: sala::Pallottola(p, { v.x * 0.5f, v.y * 0.5f }, C(0xfff0c0)); break;
+            case 10: sala::Pallottola(p, { v.x * 2, v.y * 2 }, C(0xff6030)); Bagliore(p.x, p.y, 26, C(0xff4020, 150)); break;
+            case 3: case 18: { float k = std::min(1.0f, c.vita / 0.4f), r = c.r * SG * 1.7f; amb::Macchia(1, p, r * 1.1f, C(0x2a1a14, (int)(70 * (1 - k))), c.t * 300); BeginBlendMode(BLEND_ADDITIVE); amb::Macchia(1, p, r, ConAlfa(Mescola(C(0xc02808), C(0xffa030), k), 0.85f * k), c.t * 420 + c.y); amb::Macchia(0, p, r * 0.7f, ConAlfa(C(0xffe890), 0.6f * k)); EndBlendMode(); break; }
+            case 4: { float a = std::atan2(c.vy, c.vx) * RAD2DEG, q = a * DEG2RAD; Vector2 e{ std::cos(q), std::sin(q) }; materia::Asta({ p.x - e.x * 26, p.y - e.y * 26 }, { p.x + e.x * 14, p.y + e.y * 14 }, 13, C(0xb8bcc8)); materia::Asta({ p.x + e.x * 12, p.y + e.y * 12 }, { p.x + e.x * 24, p.y + e.y * 24 }, 9, C(0xd04030)); Bagliore(p.x - e.x * 34, p.y - e.y * 34, 42 + Vis(0, 12), C(0xffa040, 210)); break; }
+            case 5: case 13: { float r = c.r * SG * 1.25f; DrawCircleGradient((int)(p.x - r * 0.3f), (int)(p.y - r * 0.3f), r * 1.3f, C(0x9a9aa4), C(0x1c1c22)); DrawCircleV(p, r, C(0x26262c)); DrawCircleGradient((int)(p.x - r * 0.3f), (int)(p.y - r * 0.35f), r * 0.6f, C(0xc0c4d0, 200), C(0x26262c, 0)); if (c.tipo == 13) Bagliore(p.x, p.y, r * 2.4f, C(0xff5020, 90)); break; }
+            case 6: case 11: { float a = c.t * 620 * DEG2RAD; Vector2 e{ std::cos(a), std::sin(a) }, n{ -e.y, e.x }; for (int k = -1; k <= 1; k++) materia::Asta({ p.x - e.x * 20 + n.x * k * 9, p.y - e.y * 20 + n.y * k * 9 }, { p.x + e.x * 20 + n.x * k * 9, p.y + e.y * 20 + n.y * k * 9 }, 10, C(0xc83a2c)); DrawLineEx({ p.x - n.x * 15, p.y - n.y * 15 }, { p.x + n.x * 15, p.y + n.y * 15 }, 6, C(0x2a1c12)); Vector2 m{ p.x + e.x * 32, p.y + e.y * 32 }; DrawLineEx({ p.x + e.x * 20, p.y + e.y * 20 }, m, 3, C(0xe0d0a0)); BeginBlendMode(BLEND_ADDITIVE); amb::Macchia(4, m, 18 + Vis(0, 8), C(0xffd060), c.t * 900); EndBlendMode(); Bagliore(m.x, m.y, 40, C(0xffa030, 160)); break; }
+            case 12: DrawEllipse((int)p.x, (int)p.y, 14, 24, C(0x2c2c2a)); DrawEllipse((int)p.x - 5, (int)p.y - 4, 4, 14, C(0x7a7a74)); DrawTriangle({ p.x - 15, p.y - 34 }, { p.x, p.y - 14 }, { p.x + 15, p.y - 34 }, C(0x8a3a2a)); DrawRectangleRec({ p.x - 13, p.y + 2, 26, 4 }, C(0xc89a4a)); break;
+            case 14: amb::Macchia(1, p, c.r * SG * 1.5f, C(0xf4f6fa, (int)(210 * std::min(1.0f, c.vita * 2))), c.t * 200); break;
+            case 15: Metti(A_MASSO, { p.x, p.y + 14 }, 46, WHITE, false, c.t * 260); break;
+            case 16: for (int k = 0; k < 6; k++) amb::Macchia(1, { p.x - 34 + k * 14.0f, p.y + 6 - (k % 3) * 22 - 12 * std::fabs(std::sin(c.t * 18 + k)) }, 34, C(k % 2 ? 0xd8b888 : 0xb09068, 170), c.t * 200 + k * 60); for (int k = 0; k < 3; k++) Metti(A_MASSO2, { p.x - 22 + k * 22.0f, p.y + 26 - 24 * std::fabs(std::sin(c.t * 14 + k)) }, 20); break;
+            case 17: sala::OmbraATerra(p.x, TERRA * SG + 4, 34, 8); Metti(A_PALLA, p, 62, WHITE, false, c.t * -330); break;
         }
     }
+    void AggiornaFigure() { for (auto i = figure.begin(); i != figure.end();) { if (!i->second.usata) i = figure.erase(i); else { i->second.usata = false; ++i; } } }
     void Disegna() override {
-        int ak = IndAmb();
-        PreparaAmbiente(ak);
-        int bi = IndBoss();
-        if (bi >= 0) PreparaBoss(bi);
-        sx = tScosse > 0 ? std::round(Vis(-2, 2) * std::min(1.0f, tScosse * 3)) : 0;
-        sy = tScosse > 0 ? std::round(Vis(-2, 2) * std::min(1.0f, tScosse * 3)) : 0;
-        int o1 = (int)std::fmod(camX * 0.12f, (float)LS), o2 = (int)std::fmod(camX * 0.45f, (float)LS), o3 = (int)std::fmod(std::round(camX), (float)LW);
-        // grafica propria (Studio): i piedi in 'piedi', alta h
-        auto Gr = [&](const json& j, float x, float piedi, float h, const char* anim, float t, bool specchia, Color tinta = WHITE, float rot = 0) {
-            return DisegnaGrafica(j, { x, piedi - h / 2 }, h, anim, t, specchia, tinta, rot);
-        };
-        if (!DisegnaSfondo(Amb(ak), camX)) {
-            DrawTexture(gLon[ak], -o1, 0, WHITE); DrawTexture(gLon[ak], -o1 + LS, 0, WHITE);
-            DrawTexture(gMed[ak], -o2 + (int)sx, (int)sy, WHITE); DrawTexture(gMed[ak], -o2 + LS + (int)sx, (int)sy, WHITE);
+        const int ak = IndAmb(), scena = Scena(), bi = IndBoss(); const json& am = Amb(ak); const float dtv = std::max(0.0f, std::min(0.05f, tempo - tVisto)); tVisto = tempo;
+        for (auto& g : gNem) g.Passo(); gCarro.Passo(); gBossS.Passo();
+        sx = tScosse > 0 ? Vis(-11, 11) * std::min(1.0f, tScosse * 3) : 0; sy = tScosse > 0 ? Vis(-9, 9) * std::min(1.0f, tScosse * 3) : 0;
+        auto Gr = [&](const json& j, float x, float piedi, float h, const char* anim, float t, bool specchia, Color tinta = WHITE, float rot = 0) { return DisegnaGrafica(j, { x, piedi - h * SG / 2 }, h * SG, anim, t, specchia, tinta, rot); };
+        const Color rocce = Rapporto(ColoreDi(am, "rocce", Fabbrica(scena, 1)), Fabbrica(scena, 1)), aria = Rapporto(ColoreDi(am, "orizzonte", Fabbrica(scena, 0)), Fabbrica(scena, 0));
+        if (!DisegnaSfondo(am, camX * SG)) {
+            const int lu = LuogoDi(scena); const float sm = 3.0f + scena * 1.7f; if (gFondale.luogo != lu || gFondale.seme != sm || !gFondale.Pronto()) gFondale.Prepara(lu, sm); else gFondale.Affina();
+            const Color caldo = scena == 3 ? C(0xffe6c4) : scena == 6 ? C(0xffd8c0) : scena == 5 ? C(0xfff0dc) : WHITE; gFondale.Disegna(tempo, { Limita(camX / std::max(1.0f, lunghezza - LW) * 2 - 1, -1, 1), (ey - 150) / 400 }, 0.10f, ColorTint(aria, caldo)); StratoMedio(scena, rocce);
         }
-        bool bossSotto = boss.vivo && boss.comp == 3;
-        Color tintaBoss = boss.lampo > 0 ? Color{ 255, 150, 150, 255 } : (boss.tMorte > 0 && (int)(tempo * 16) % 2 ? Color{ 255, 200, 160, 255 } : WHITE);
-        float hBoss = (float)MISURE_BOSS[std::max(0, std::min(9, boss.aspetto))].h;
-        if (bossSotto && !(boss.sotto && boss.fase == 0) && bi >= 0 && !Gr(BossJ(bi), (float)X(boss.x), boss.y + boss.yOff + sy, hBoss, "attacco|fermo", tempo, false, tintaBoss))
-            DisegnaSpr(gBossS[bi][boss.f], (float)X(boss.x), boss.y + boss.yOff + sy, false, tintaBoss);
-        DrawTexture(gSuo[ak], -o3 + (int)sx, Y_SUOLO + (int)sy, WHITE); DrawTexture(gSuo[ak], -o3 + LW + (int)sx, Y_SUOLO + (int)sy, WHITE);
-        // oggetti del mondo
-        for (auto& o : oggetti) {
-            if (!o.vivo || o.x < camX - 70 || o.x > camX + LW + 70) continue;
-            float y = o.y + sy;
-            switch (o.tipo) {
-                case 0: DisegnaSpr(gCassa, (float)X(o.x), y); break;
-                case 1: DisegnaSpr(gBarile, (float)X(o.x), y); break;
-                case 2: DisegnaSpr(gBarileP, (float)X(o.x), y); break;
-                case 3: DisegnaSpr(gImpalc, (float)X(o.x), y); break;
-                case 4: DisegnaSpr(gSacchi, (float)X(o.x), y); break;
-                case 5: DisegnaSpr(gRoccia, (float)X(o.x), y); break;
-            }
-        }
-        if (carroLibero && carroX > camX - 40 && carroX < camX + LW + 40) {
-            DisegnaSpr(gCarro[0][0], (float)X(carroX), carroY + sy);
-            if ((int)(tempo * 3) % 2) ScrittaPixel("SALI!", (float)X(carroX), carroY - 58, 1, C(0xffe080), 0);
-        }
+        // --- chi sta in scena ---
+        using namespace bestie; palco.luci = amb::LuciDi(LuogoDi(scena)); palco.Inizia(); struct Messo { int id, k; Vector2 p; float alfa, disteso; }; std::vector<Messo> pri, nem; Messo eroe{ 0, -1, { 0, 0 }, 1, 0 };
         for (auto& p : prigionieri) {
-            if (p.x < camX - 30 || p.x > camX + LW + 30) continue;
-            int f = p.stato == 0 ? (int)(tempo * 2.5f) % 2 : p.stato == 2 ? 4 : 2 + (int)(tempo * 8) % 2;
-            bool flip = p.stato == 3 || (p.stato == 1 && ex < p.x);
-            DisegnaSpr(gOst[f], (float)X(p.x), p.y + sy, flip);
-            if (p.stato == 0 && (int)(tempo * 1.5f + p.x) % 3 == 0) {
-                int bx = X(p.x) - 17, by = (int)(p.y - 70 + sy);
-                DrawRectangle(bx, by, 34, 12, C(0xfff8e0)); DrawRectangleLines(bx - 1, by - 1, 36, 14, C(0x2a1a10));
-                DrawTriangle({ (float)bx + 12, (float)by + 12 }, { (float)bx + 15, (float)by + 17 }, { (float)bx + 18, (float)by + 12 }, C(0xfff8e0));
-                DrawText("AIUTO", bx + 3, by + 1, 10, C(0xb02818));
-            }
-            if (p.stato == 2) ScrittaPixel("GRAZIE!", (float)X(p.x), p.y - 66 + sy, 1, WHITE, 0);
+            if (p.x < camX - 40 || p.x > camX + LW + 40) continue; Moto q; q.aTerra = true; q.verso = p.stato == 3 ? -1 : ex < p.x ? -1 : 1; q.tAzione = p.t; q.azione = p.stato == 0 ? SPAVENTO : p.stato == 2 ? FESTA : FERMO; q.haBersaglio = true; q.bersaglio = { ex * SG, (ey - 34) * SG };
+            pri.push_back({ p.id, Persona(p.id, AspettoOstaggio(p.id), q, { p.x * SG, p.y * SG }, dtv), { X(p.x), Y(p.y) }, 1, 0 });
         }
         for (auto& n : nemici) {
-            if (n.x < camX - 60 || n.x > camX + LW + 60 || n.tipo >= 12) continue;
-            int f = 0;
-            if (n.comp <= 2) {
-                if (n.stato == 2) f = 6;
-                else if (n.comp == 1 && n.t < 0.4f && n.stato == 0) f = 5;
-                else if (n.comp != 1 && n.t < 0.3f && n.stato == 0) f = 4;
-                else if (n.stato == 0 && std::fabs(ex - n.x) > 70 && n.comp == 0) f = (int)(n.tAnim * 8) % 4;
-                else if (n.comp == 1 && n.stato == 0) f = (int)(n.tAnim * 8) % 4;
-                else if (n.comp == 2) f = 4;
-            } else if (n.comp == 3) f = n.t < 0.4f ? 4 : (int)(n.tAnim * 6) % 4;
-            else if (n.comp == 4) f = (int)(n.tAnim * 8) % 2;
-            else f = (int)(tempo * 20) % 2;
-            bool flip = n.dir > 0;
-            Color tinta = n.lampo > 0 ? Color{ 255, 110, 110, 255 } : WHITE;
-            const float hNem[6] = { 46, 46, 46, 56, 64, 30 };
-            float hn = hNem[std::max(0, std::min(5, n.comp))];
-            float piediN = n.comp == 5 ? n.y + sy + hn / 2 : n.y + sy;
-            if (n.stato == 1 && GraficaDi(NemJ(n.tipo))) {
-                if ((int)(n.t * 14) % 2 && n.t > 0.6f) continue;
-                Gr(NemJ(n.tipo), (float)X(n.x), piediN, hn, "colpito|fermo", n.t, n.dir < 0, tinta, std::min(1.0f, n.t * 3) * 90 * (flip ? -1 : 1));
-                continue;
-            }
-            if (n.stato != 1 && Gr(NemJ(n.tipo), (float)X(n.x), piediN, hn, f == 4 || f == 5 ? "sparo|attacco|fermo" : f < 4 && n.stato == 0 ? "corsa|fermo" : "fermo",
-                                   n.tAnim, n.dir < 0, tinta)) continue;
-            if (n.stato == 1) {
-                if ((int)(n.t * 14) % 2 && n.t > 0.6f) continue;
-                if (n.comp == 5) DisegnaSpr(gNem[n.tipo][0], (float)X(n.x), n.y + sy, flip, C(0x8a8080), n.t * 90);
-                else DisegnaSpr(gNem[n.tipo][n.comp <= 2 ? 6 : 0], (float)X(n.x), n.y + sy, flip, tinta, std::min(1.0f, n.t * 3) * 90 * (flip ? -1 : 1));
-            } else DisegnaSpr(gNem[n.tipo][f], (float)X(n.x), n.y + sy, flip, tinta);
+            if (n.x < camX - 60 || n.x > camX + LW + 60 || n.tipo >= 12 || n.comp == 3 || n.comp == 5 || GraficaDi(NemJ(n.tipo))) continue; Moto q; q.verso = n.dir; q.haBersaglio = true; q.bersaglio = { ex * SG, (ey - 34) * SG }; q.aTerra = std::fabs(n.y - n.yPiatt) < 1 && n.vy <= 1; q.tAzione = n.t; float k = 0; Vector2 w{ n.x * SG, n.y * SG };
+            if (n.stato == 1) { q.azione = COLPITO; k = std::min(1.0f, n.t * 2.6f); q.aTerra = k >= 1; if (n.comp == 4) k = std::min(1.0f, n.t * 2); }
+            else if (n.comp == 4) { q.azione = SEDUTO; q.aTerra = true; w.y = (TERRA - 15.5f) * SG + 6 * std::sin(n.tAnim * 14); if (n.tFuoco < 0.35f || n.tMostra > 0) { q.mira = AngoloVerso(n, ex, ey - 18); q.rinculo = std::max(0.0f, n.tMostra * 3); } }
+            else if (n.stato == 2) q.azione = SPAVENTO;
+            else if (n.comp == 1) { if (n.t < 0.45f && n.tFuoco > 0.5f) q.azione = ATTACCO; else if (n.tFuoco < 0.4f) { q.azione = CARICA; q.tAzione = 0.4f - n.tFuoco; } }
+            else if (n.giu > 0.5f) { q.azione = SEDUTO; }
+            else if (n.comp == 2 || n.tFuoco < 0.6f || n.tMostra > 0) { q.mira = n.mira; q.dueMani = n.comp == 2; q.rinculo = std::max(0.0f, n.tMostra * 4); }
+            Color tinta = n.lampo > 0 ? C(0xff6a50) : WHITE; int id = n.id; nem.push_back({ id, Persona(id, AspettoBandito(n.tipo, n.comp, id), q, w, dtv, 1, n.stato == 1 ? 84 * k * (n.dir > 0 ? 1 : -1) : 0, tinta, n.lampo > 0 ? 0.5f : 0), { X(n.x), w.y + sy }, n.stato == 1 ? Limita((1.1f - n.t) * 4, 0, 1) : 1, n.stato == 1 ? k : 0 });
         }
-        if (boss.vivo && !bossSotto && bi >= 0 && !Gr(BossJ(bi), (float)X(boss.x), boss.y + boss.yOff + sy, hBoss, "attacco|fermo", tempo, false, tintaBoss))
-            DisegnaSpr(gBossS[bi][boss.f], (float)X(boss.x), boss.y + boss.yOff + sy, false, tintaBoss);
-        // l'eroe
-        bool lampeggia = tInv > 0 && tMorto <= 0 && std::fmod(tempo, 0.16f) < 0.06f;
-        if (tMorto > 0) {
-            if ((int)(tMorto * 10) % 2 || tMorto > 0.8f) {
-                if (!Gr(Gen(), (float)X(ex), ey + sy, 46, "colpito|fermo", tMorto, dir < 0, WHITE, ey >= TERRA - 1 ? -90.0f * dir : 0))
-                    DisegnaSpr(gEroe[giocatore][5][0][0], (float)X(ex), ey + sy, dir < 0, WHITE, ey >= TERRA - 1 ? -90.0f * dir : 0);
-            }
-        } else if (!lampeggia) {
-            if (inCarro) DisegnaSpr(gCarro[(int)(tAnim * 10) % 2][1], (float)X(ex), ey + sy, dir < 0);
-            else {
-                int g = !aTerra ? 5 : std::fabs(evx) > 1 ? 1 + (int)(tAnim * 10) % 4 : 0;
-                const float cad[5] = { 0.22f, 0.075f, 0.5f, 0.05f, 0.35f };
-                bool sparando = tSparo > cad[arma] - 0.05f;
-                const char* an = !aTerra ? "salto|fermo" : sparando ? "sparo|attacco|fermo" : g > 0 ? "corsa|fermo" : "fermo";
-                if (!Gr(Gen(), (float)X(ex), ey + sy, 46, an, tAnim, dir < 0))
-                    DisegnaSpr(gEroe[giocatore][g][mira][arma > 0 ? 1 : 0], (float)X(ex), ey + sy, dir < 0);
-                if (tSparo > cad[arma] - 0.05f && arma != 3) {
-                    Vector2 cn = Canna(mira, arma > 0);
-                    int fx = X(ex + cn.x * dir), fy = (int)(ey + cn.y + sy);
-                    DrawCircle(fx, fy, 3, C(0xffe060)); DrawCircle(fx, fy, 1.5f, C(0xfff8d8));
-                }
+        const float cad[5] = { 0.22f, 0.075f, 0.5f, 0.05f, 0.35f }; const bool sparando = !inCarro && tSparo > cad[arma] - 0.06f && tMorto <= 0; const bool grEroe = GraficaDi(Gen()) != nullptr;
+        if (!grEroe) {
+            Moto q; q.verso = dir; q.aTerra = aTerra; Vector2 w{ ex * SG, ey * SG }; float k = 0; tMostra = std::max(0.0f, tMostra - dtv);
+            if (tMorto > 0) { k = std::min(1.0f, (1.6f - tMorto) * 2.4f); q.azione = COLPITO; q.tAzione = 1.6f - tMorto; q.aTerra = k >= 1; }
+            else if (tFine >= 0 && aTerra && std::fabs(evx) < 1) { q.azione = FESTA; q.tAzione = 4.8f - tFine; }
+            else if (tLancio > 0) { q.azione = ATTACCO; q.tAzione = 0.3f - tLancio; }
+            else { miraVista += (gradiMira - miraVista) * std::min(1.0f, dtv * 22); if (inCarro || tMostra > 0 || arma > 0 || mira != 0) { q.mira = miraVista; q.dueMani = arma > 0; q.rinculo = sparando ? 1.0f : 0.0f; } }
+            if (inCarro) { w.y -= 8 * SG; q.aTerra = true; q.mira = miraVista; }
+            const bool scudo = tInv > 0 && tMorto <= 0 && !inCarro; eroe = { 1, Persona(1, AspettoEroe(giocatore, inCarro ? 1 : arma), q, w, dtv, 1, tMorto > 0 ? -84 * k * dir : 0, C(0xfff0c0), scudo ? 0.13f + 0.13f * std::sin(tempo * 26) : 0), { X(ex), w.y + sy }, 1, k };
+        }
+        palco.Recita(tempo);
+        // --- il boss e il terreno ---
+        const bool bossSotto = boss.vivo && boss.comp == 3; const Color tintaBoss = boss.lampo > 0 ? C(0xff9a90) : (boss.tMorte > 0 && (int)(tempo * 16) % 2 ? C(0xffc8a0) : WHITE);
+        auto Boss_ = [&]() {
+            if (bi < 0 || !boss.vivo) return; const Misura& mb = MISURE_BOSS[boss.aspetto]; const float bx = X(boss.x), by = Y(boss.y + boss.yOff); faseBoss += std::fabs(boss.x - xBoss) * 0.016f + dtv * (boss.aspetto == 4 || boss.aspetto == 2 ? 1.0f : 0.28f); xBoss = boss.x; if (boss.comp != 1 && !bossSotto) sala::OmbraATerra(bx, TERRA * SG + 6, mb.w * 2.6f, 26, 0.55f);
+            if (Gr(BossJ(bi), bx, by, (float)mb.h, "attacco|fermo", tempo, false, tintaBoss)) return; gBossS.Disegna(faseBoss, { bx, by }, 100 * SG, false, tintaBoss);
+            if (dtv > 0 && Vis() < dtv * 14 && boss.aspetto != 4 && boss.tMorte <= 0) { static const float CA[10][2] = { { -0.40f, 0.76f }, { 0.05f, 0.7f }, { 0.30f, 0.66f }, { 0.20f, 0.90f }, { 0, 0 }, { 0.44f, 0.60f }, { 0.02f, 0.46f }, { 0.12f, 0.92f }, { -0.20f, 0.78f }, { 0.20f, 1.24f } }; const float* c = CA[boss.aspetto]; part.Aggiungi({ { boss.x * SG + c[0] * 500, (boss.y + boss.yOff) * SG - c[1] * 500 }, { Vis(-10, 60), Vis(-170, -90) }, 1.5f, 1.5f, Vis(24, 44), Color{ 60, 56, 58, 130 }, 0.97f, -20, false, 6 }); }
+            const float sofferto = 1 - boss.hp / std::max(1.0f, boss.hpMax); if (dtv > 0 && sofferto > 0.45f && Vis() < dtv * 26 * sofferto) { Vector2 q{ boss.x * SG + Vis(-1, 1) * mb.w * 1.7f, (boss.y - mb.h * Vis(0.3f, 0.8f)) * SG }; part.Aggiungi({ q, { Vis(-20, 20), Vis(-120, -60) }, 0.6f, 0.6f, Vis(16, 34), Color{ 255, 120, 30, 170 }, 0.96f, -60, true, 6 }); if (Vis() < 0.3f) Scintille(q, 5, C(0xffd070), 260); } };
+        if (bossSotto && !(boss.sotto && boss.fase == 0)) Boss_();
+        Suolo(scena, ColoreDi(am, "terreno", Fabbrica(scena, 2)));
+        for (auto& o : oggetti) {
+            if (!o.vivo || o.x < camX - 70 || o.x > camX + LW + 70 || o.tipo == 4) continue; float x = X(o.x), y = Y(o.y);
+            switch (o.tipo) {
+                case 0: if (o.y >= TERRA - 1) sala::OmbraATerra(x + 37, y + 2, 50, 10); Metti(A_CASSA, { x + 37, y + 3 }, 80); break;
+                case 1: case 2: sala::OmbraATerra(x + 25, y + 2, 40, 9); Metti(o.tipo == 1 ? A_BARILE : A_BARILEP, { x + 25, y + 3 }, 74); if (o.tipo == 2) Bagliore(x + 25, y - 40, 70, C(0xff3a1a, (unsigned char)(30 + 20 * std::sin(tempo * 4 + o.x)))); break;
+                case 3: Impalcatura(x, y); break;
+                case 5: if (scena == 4 || scena == 8) break; sala::OmbraATerra(x, y + 1, 44, 8); Metti((int)o.x % 2 ? A_MASSO : A_MASSO2, { x, y + 6 }, 74, scena == 7 ? C(0xc8d4ea) : scena == 2 ? C(0xa08468) : C(0xe8d0b0)); break;
             }
         }
+        if (carroLibero && carroX > camX - 40 && carroX < camX + LW + 40) { sala::OmbraATerra(X(carroX), Y(carroY) + 3, 130, 18, 0.55f); gCarro.Disegna(0, { X(carroX), Y(carroY) }, 100 * SG); if ((int)(tempo * 3) % 2) Testo_("SALI!", X(carroX), Y(carroY) - 250, 44, C(0xffe080)); }
+        for (auto& p : prigionieri) {
+            if (p.x < camX - 40 || p.x > camX + LW + 40) continue; float x = X(p.x), y = Y(p.y); sala::OmbraATerra(x, y + 2, 46, 9);
+            if (p.stato == 0) { materia::Asta({ x + 4, y - 246 }, { x + 4, y + 2 }, 20, C(0x7a5436)); DrawCircleV({ x + 4, y - 247 }, 11, C(0xa07a54)); }
+        }
+        for (auto& m : pri) Posa(m.id, m.k, m.p);
+        for (auto& p : prigionieri) {
+            if (p.x < camX - 40 || p.x > camX + LW + 40) continue; float x = X(p.x), y = Y(p.y);
+            if (p.stato == 0) {
+                for (int k = 0; k < 3; k++) materia::Asta({ x - 28, y - 142 + k * 11.0f }, { x + 32, y - 146 + k * 11.0f }, 7, C(0xd0b078));
+                if ((int)(tempo * 1.5f + p.x) % 3 == 0) { DrawRectangleRounded({ x - 78, y - 330, 156, 56 }, 0.5f, 10, C(0xfff8e4)); DrawTriangle({ x - 14, y - 276 }, { x, y - 252 }, { x + 14, y - 276 }, C(0xfff8e4)); Testo_("AIUTO!", x, y - 322, 34, C(0xb02818), 0, false); }
+            } else if (p.stato == 2) Testo_("GRAZIE!", x, y - 310, 38, WHITE);
+        }
+        // --- nemici ---
+        for (auto& n : nemici) {
+            if (n.x < camX - 60 || n.x > camX + LW + 60 || n.tipo >= 12) continue; const float hNem[6] = { 46, 46, 46, 56, 64, 30 }; const float hn = hNem[std::max(0, std::min(5, n.comp))], x = X(n.x), y = Y(n.y); const Color tinta = n.lampo > 0 ? C(0xff8a80) : WHITE; const bool gira = n.dir > 0; sala::OmbraATerra(x, n.comp == 5 ? TERRA * SG + 4 : Y(n.yPiatt) + 2, n.comp == 4 ? 110 : n.comp == 5 ? 80 : 50, n.comp == 4 ? 15 : 10, n.comp == 5 ? 0.22f : 0.42f);
+            if (GraficaDi(NemJ(n.tipo))) { float piedi = n.comp == 5 ? y + hn * SG / 2 : y; bool attacca = n.t < 0.4f; if (n.stato == 1) { if (!((int)(n.t * 14) % 2 && n.t > 0.6f)) Gr(NemJ(n.tipo), x, piedi, hn, "colpito|fermo", n.t, n.dir < 0, tinta, std::min(1.0f, n.t * 3) * 90 * (gira ? -1 : 1)); } else Gr(NemJ(n.tipo), x, piedi, hn, attacca ? "sparo|attacco|fermo" : "corsa|fermo", n.tAnim, n.dir < 0, tinta); continue; }
+            const float alfa = n.stato == 1 ? Limita((1.1f - n.t) * 4, 0, 1) : 1;
+            if (n.comp == 3) { float cade = n.stato == 1 ? std::min(1.0f, n.t * 2.4f) * 80 * (gira ? -1 : 1) : 0; gNem[n.tipo].Disegna(n.t < 0.4f && n.stato == 0 ? 0 : 0.08f + 0.9f * (n.tAnim * 0.9f - std::floor(n.tAnim * 0.9f)), { x, y }, 100 * SG, gira, ConAlfa(tinta, alfa), cade); if (dtv > 0 && Vis() < dtv * 9) part.Aggiungi({ { n.x * SG - n.dir * 45, n.y * SG - 245 }, { Vis(-10, 10), Vis(-120, -70) }, 0.9f, 0.9f, Vis(10, 20), Color{ 220, 220, 226, 120 }, 0.97f, -20, false, 6 }); }
+            else if (n.comp == 4) { float cade = n.stato == 1 ? std::min(1.0f, n.t * 2) * 40 * (gira ? 1 : -1) : 0; gNem[n.tipo].Disegna(n.tAnim * 2.1f, { x, y }, 100 * SG, gira, ConAlfa(tinta, alfa), cade); if (dtv > 0 && n.stato == 0 && Vis() < dtv * 22) Polverone({ n.x * SG - n.dir * 60, TERRA * SG - 4 }, 1, 70, 20); }
+            else if (n.comp == 5) gNem[n.tipo].Disegna(tempo * 4.7f, { x, y }, 100 * SG, gira, n.stato == 1 ? C(0x8a8080) : tinta, n.stato == 1 ? n.t * 90 : 5 * std::sin(n.t * 1.7f));
+        }
+        for (auto& m : nem) if (m.alfa > 0) Posa(m.id, m.k, m.p, m.alfa, m.disteso);
+        for (auto& n : nemici) if (n.stato == 0 && n.comp == 2 && n.tFuoco < 0.7f && n.tFuoco > 0) { Vector2 q = CannaNemico(n); q = { X(q.x), Y(q.y) }; float k = 1 - n.tFuoco / 0.7f; Vector2 b{ X(n.xMira), Y(n.yMira) }; DrawLineEx(q, b, 2.5f, C(0xff3020, (int)(40 + 110 * k))); BeginBlendMode(BLEND_ADDITIVE); amb::Macchia(4, q, 16 + 26 * k, C(0xffffff, (int)(220 * k)), tempo * 90); EndBlendMode(); }
+        for (auto& o : oggetti) if (o.vivo && o.tipo == 4 && o.x > camX - 70 && o.x < camX + LW + 70) { sala::OmbraATerra(X(o.x), Y(o.y) + 14, 108, 14); Metti(A_SACCHI, { X(o.x), Y(o.y) + 14 }, 122, scena == 7 ? C(0xdce6f4) : WHITE); }
+        if (!bossSotto) Boss_();
+        // --- l'eroe ---
+        sala::OmbraATerra(X(ex), Y(SottoI(ex, ey)) + 2, inCarro ? 130 : 50, inCarro ? 18 : 10, inCarro ? 0.55f : 0.45f);
+        if (grEroe && !(tInv > 0 && tMorto <= 0 && std::fmod(tempo, 0.16f) < 0.06f) && !inCarro) { const char* an = tMorto > 0 ? "colpito|fermo" : !aTerra ? "salto|fermo" : sparando ? "sparo|attacco|fermo" : std::fabs(evx) > 1 ? "corsa|fermo" : "fermo"; Gr(Gen(), X(ex), Y(ey), 46, an, tMorto > 0 ? tMorto : tAnim, dir < 0, WHITE, tMorto > 0 && ey >= TERRA - 1 ? -90.0f * dir : 0); }
+        if (eroe.k >= 0) Posa(eroe.id, eroe.k, eroe.p, tMorto > 0 && tMorto < 0.5f ? tMorto * 2 : 1, eroe.disteso);
+        if (inCarro) { bool lampo = tInv > 0 && std::fmod(tempo, 0.16f) < 0.06f; gCarro.Disegna(ex * dir * 0.13f, { X(ex), Y(ey) }, 100 * SG, dir < 0, lampo ? C(0xff9080) : WHITE, aTerra ? 0.8f * std::sin(tempo * 21) : -6.0f * dir); }
         for (auto& c : colpi) DisegnaColpo(c);
+        if (sparando && arma != 3) { Vector2 cn = Canna(gradiMira, arma), q{ X(ex + cn.x * dir), Y(ey + cn.y) }; BeginBlendMode(BLEND_ADDITIVE); amb::Macchia(4, q, 42 + Vis(0, 26), C(0xffd870), Vis(0, 90)); amb::Macchia(0, q, 34, C(0xffa040)); EndBlendMode(); Bagliore(q.x, q.y, 130, C(0xffb050, 90)); }
         for (auto& q : premi) {
-            if (q.t > 9 && (int)(q.t * 8) % 2) continue;
-            int x = X(q.x), y = (int)(q.y + sy);
-            if (q.tipo >= 1 && q.tipo <= 4) { DisegnaSpr(gIcona, (float)x, (float)y); DrawText(SIGLE_ARMI[q.tipo], x - 3, y - 11, 10, C(0xffe060)); }
-            else if (q.tipo == 5) { DisegnaSpr(gIcona, (float)x, (float)y); DrawRectangle(x - 4, y - 10, 3, 7, C(0xc03028)); DrawRectangle(x + 1, y - 10, 3, 7, C(0xc03028)); DrawRectangle(x - 1, y - 12, 1, 2, C(0xffe040)); }
-            else if (q.tipo == 6) { DrawCircle(x, y - 4, 4, C(0xc08a20)); DrawCircle(x - 1, y - 5, 3, C(0xffd040)); DrawText("$", x - 2, y - 9, 10, C(0x7a4a10)); }
-            else ScrittaPixel("1UP", (float)x, (float)y - 10, 1, C(0x80ff90), 0);
+            if (q.t > 9 && (int)(q.t * 8) % 2) continue; float x = X(q.x), y = Y(q.y), b = 5 * std::sin(tempo * 4 + q.x); if (q.vy == 0) sala::OmbraATerra(x, y + 2, 34, 7);
+            if (q.tipo >= 1 && q.tipo <= 4) { Bagliore(x, y - 36, 84, C(0xffc050, 80)); Metti(A_CASSA, { x, y + b * 0 }, 66, C(0xd8f0e0)); DrawCircleV({ x, y - 29 }, 21, C(0x1c140e)); DrawRing({ x, y - 29 }, 19, 23, 0, 360, 28, C(0xe0b050)); Testo_(SIGLE_ARMI[q.tipo], x, y - 50, 38, C(0xffe070), 0, false); }
+            else if (q.tipo == 5) { Bagliore(x, y - 30, 76, C(0xff6040, 80)); for (int k = -1; k <= 1; k++) materia::Asta({ x + k * 14.0f, y - 52 }, { x + k * 14.0f, y - 2 }, 14, C(0xd03a2c)); DrawRectangleRec({ x - 22, y - 34, 44, 9 }, C(0x2a1c12)); DrawLineEx({ x, y - 52 }, { x + 8, y - 68 }, 3, C(0xe0d0a0)); BeginBlendMode(BLEND_ADDITIVE); amb::Macchia(4, { x + 8, y - 70 }, 18, C(0xffd060), tempo * 300); EndBlendMode(); }
+            else if (q.tipo == 6) { cose::Disegna(cose::SACCO, { x, y - 32 + b * 0 }, 76); cose::Disegna(cose::MONETA, { x + 26, y - 16 }, 36); }
+            else Testo_("1UP", x, y - 56, 44, C(0x80ff90));
         }
-        for (auto& b : boom) DisegnaBoom(b);
-        for (auto& f : fumo) {
-            float k = f.vita / f.durata;
-            Color c = f.c; c.a = (unsigned char)(c.a * std::min(1.0f, k * 1.5f));
-            if (f.r <= 1) DrawRectangle(X(f.x), (int)(f.y + sy), 2, 2, c);
-            else DrawCircle(X(f.x), (int)(f.y + sy), f.r * (1.6f - k * 0.6f), c);
-        }
-        // meteo
-        int meteo = IntDi(Amb(ak), "meteo", 0);
-        for (int i = 0; meteo > 0 && i < 70; i++) {
-            unsigned h = (unsigned)(i + 1) * 2654435761u;
-            float fx = (float)(h % 997) / 997 * (LW + 40), fy = (float)((h >> 10) % 991) / 991 * LH;
-            if (meteo == 1) { if (i > 36) break; float x = std::fmod(fx - tempo * 60 - camX * 0.6f + 4000, (float)LW + 40) - 20, y = fy + std::sin(tempo * 2 + i) * 6; DrawRectangle((int)x, (int)y, 2, 1, Color{ 240, 220, 180, 120 }); }
-            else if (meteo == 2) { float x = std::fmod(fx + std::sin(tempo + i) * 10 - camX * 0.8f + 4000, (float)LW + 40) - 20, y = std::fmod(fy + tempo * (20 + i % 5 * 6), (float)LH); DrawRectangle((int)x, (int)y, 1 + i % 2, 1 + i % 2, Color{ 255, 255, 255, 220 }); }
-            else if (meteo == 3) { float x = std::fmod(fx - camX + 4000 - tempo * 40, (float)LW + 40) - 20, y = std::fmod(fy + tempo * 260, (float)LH); DrawLine((int)x, (int)y, (int)x - 2, (int)y + 6, Color{ 180, 200, 230, 150 }); }
-            else { if (i > 30) break; float x = std::fmod(fx - camX * 0.9f + 4000 + std::sin(tempo + i) * 8, (float)LW + 40) - 20, y = LH - std::fmod(fy + tempo * (14 + i % 4 * 5), (float)LH); DrawRectangle((int)x, (int)y, 1, 1, Color{ 255, (unsigned char)(120 + i % 3 * 40), 40, 230 }); }
-        }
-        for (auto& t : testi) ScrittaPixel(t.t, (float)X(t.x), t.y + sy, 1, ConAlfa(t.c, std::min(1.0f, t.vita * 2)), 0);
-        DisegnaHud(bi);
+        // --- effetti ---
+        rlPushMatrix(); rlTranslatef(-camX * SG + sx, sy, 0); for (auto& r : rottami) { Color c = ConAlfa(r.c, std::min(1.0f, r.vita * 2)); DrawRectanglePro({ r.p.x, r.p.y, r.a, r.b }, { r.a / 2, r.b / 2 }, r.ang, c); DrawRectanglePro({ r.p.x, r.p.y, r.a * 0.9f, r.b * 0.3f }, { r.a * 0.45f, r.b * 0.42f }, r.ang, ConAlfa(Mescola(r.c, WHITE, 0.5f), std::min(0.7f, r.vita))); } part.Disegna(); rlPopMatrix();
+        for (auto& b : boom) { float k = b.t / b.durata, r = b.r * SG; if (k < 0.5f) { Bagliore(X(b.x), Y(b.y), r * (2.6f - 2 * k), C(0xffc070, (unsigned char)(230 * (1 - 2 * k)))); if (k < 0.12f) { BeginBlendMode(BLEND_ADDITIVE); amb::Macchia(0, { X(b.x), Y(b.y) }, r * 1.4f, WHITE); EndBlendMode(); } } }
+        for (auto& f : fumo) { float k = f.vita / f.durata; Color c = f.c; c.a = (unsigned char)(c.a * std::min(1.0f, k * 1.5f)); Vector2 q{ X(f.x), Y(f.y) }; if (f.r <= 1) amb::Macchia(2, q, 6 + 3 * k, c, std::atan2(f.vy, f.vx) * RAD2DEG, 1.5f); else amb::Macchia(1, q, f.r * SG * (2.6f - k * 1.4f), c, f.r * 40 + k * 70); }
+        Meteo(IntDi(am, "meteo", 0));
+        for (auto& t : testi) Testo_(t.t, X(t.x), Y(t.y), 38, ConAlfa(t.c, std::min(1.0f, t.vita * 2)));
+        AggiornaFigure(); DisegnaHud(bi);
     }
+    float SottoI(float x, float y) const { float b = TERRA; for (auto& p : piatt) if (PiattViva(p) && x >= p.x0 && x <= p.x1 && p.y >= y - 1 && p.y < b) b = p.y; return b; }
+    void Meteo(int meteo) const {
+        for (int i = 0; meteo > 0 && i < 110; i++) {
+            unsigned h = (unsigned)(i + 1) * 2654435761u; float fx = (float)(h % 997) / 997 * 2120, fy = (float)((h >> 10) % 991) / 991 * 1080, vic = 0.5f + (float)((h >> 5) % 100) / 100; const float cx = camX * SG; auto Giro = [](float v, float m) { v = std::fmod(v, m); return v < 0 ? v + m : v; };
+            if (meteo == 1) { if (i < 12) { float x = Giro(fx - tempo * 190 - cx * 0.7f, 2700) - 400; amb::Macchia(1, { x, 760 + fy * 0.22f + 16 * std::sin(tempo + i) }, 210, C(0xe8c898, 26), i * 40.0f, 1.8f); } else if (i < 60) { float x = Giro(fx - tempo * 420 * vic - cx * 0.6f, 2120) - 100, y = fy + 30 * std::sin(tempo * 2 + i); amb::Macchia(2, { x, y }, 3.5f * vic, C(0xf0dcb4, 120), 0, 2.4f); } }
+            else if (meteo == 2) { float x = Giro(fx + std::sin(tempo + i) * 50 - cx * 0.8f, 2120) - 100, y = Giro(fy + tempo * (90 + i % 5 * 26) * vic, 1100) - 10; amb::Macchia(0, { x, y }, 9 * vic, C(0xffffff, 235)); DrawCircleV({ x, y }, 3 * vic, C(0xffffff, 200)); }
+            else if (meteo == 3) { float x = Giro(fx - cx - tempo * 200, 2120) - 100, y = Giro(fy + tempo * 1400 * vic, 1120) - 40; DrawLineEx({ x, y }, { x - 9, y + 38 * vic }, 2, C(0xb8ccec, 120)); if (i < 40) { float g = Giro(tempo * 2.4f + i * 0.37f, 1); amb::Macchia(3, { Giro(fx * 1.3f - cx, 1920), 910 + (i % 6) * 26.0f }, 16 * g, C(0xc8dcf4, (int)(130 * (1 - g))), 0, 2.4f); } }
+            else { if (i > 44) break; float x = Giro(fx - cx * 0.9f + std::sin(tempo + i) * 40, 2120) - 100, y = 1090 - Giro(fy + tempo * (70 + i % 4 * 26), 1100); Bagliore(x, y, 15 * vic, Color{ 255, (unsigned char)(120 + i % 3 * 40), 40, 200 }); }
+        }
+    }
+    static void Quadro(float x, float y, float w, float h) { DrawRectangleRounded({ x, y, w, h }, 0.28f, 10, C(0x1c120a, 205)); DrawRectangleRoundedLinesEx({ x, y, w, h }, 0.28f, 10, 3, C(0xb8823e)); for (float px : { x + 12, x + w - 12 }) for (float py : { y + 12, y + h - 12 }) DrawCircleV({ px, py }, 3.5f, C(0xe8c070)); }
     void DisegnaHud(int bi) {
-        char b[32];
-        std::string chi = giocatore ? "2UP=" : "1UP=";
-        ScrittaPixel(chi + std::to_string(std::max(0, vite - 1)), 4, 3, 1, WHITE);
-        std::snprintf(b, sizeof b, "%06d", punteggio); ScrittaPixel(b, 4, 14, 1, WHITE);
-        DrawRectangle(70, 3, 78, 24, Color{ 10, 10, 40, 150 }); DrawRectangle(70, 3, 78, 1, C(0x8890c0));
-        if (inCarro) {
-            ScrittaPixel("CARRO", 74, 4, 1, C(0xf8d048));
-            float k = Limita(vitaCarro / VitaCarroMax(), 0, 1);
-            DrawRectangle(74, 17, 66, 6, C(0x301010)); DrawRectangle(74, 17, (int)(66 * k), 6, k > 0.34f ? C(0x60d060) : C(0xe04030));
-        } else {
-            ScrittaPixel("ARMI", 74, 4, 1, C(0xf8d048)); ScrittaPixel("BOMBE", 111, 4, 1, C(0xf8d048));
-            if (arma == 0) { DrawCircleLines(79, 20, 3, WHITE); DrawCircleLines(86, 20, 3, WHITE); }
-            else { std::snprintf(b, sizeof b, "%s%d", SIGLE_ARMI[arma], munizioni); ScrittaPixel(b, 74, 15, 1, WHITE); }
-            ScrittaPixel(std::to_string(bombe), 117, 15, 1, WHITE);
-        }
-        std::snprintf(b, sizeof b, "%02d", (int)std::ceil(timer));
-        ScrittaPixel(b, 192, 2, 2, timer < 10 && (int)(tempo * 4) % 2 ? C(0xff6040) : C(0xf8d048), 0);
-        ScrittaPixel("RECORD", 380, 3, 1, C(0xffd27a), 1);
-        std::snprintf(b, sizeof b, "%06d", std::max(record, punteggio)); ScrittaPixel(b, 380, 14, 1, WHITE, 1);
-        if (altroPunteggio >= 0) { std::snprintf(b, sizeof b, "%s %06d", giocatore ? "1UP" : "2UP", altroPunteggio); ScrittaPixel(b, 380, 25, 1, C(0xb0b8e0), 1); }
-        for (int i = 0; i < ostaggiLiberati && i < 20; i++) { DrawRectangle(4 + i * 6, 204, 4, 6, C(0xece0c4)); DrawRectangle(4 + i * 6, 201, 4, 3, C(0xf2b888)); }
-        ScrittaPixel("MISSIONE " + std::to_string(missione + 1), 192, 204, 1, ConAlfa(WHITE, 0.8f), 0);
-        if (boss.vivo && boss.ingresso <= 0 && boss.tMorte <= 0 && bi >= 0) {
-            float k = boss.hp / boss.hpMax;
-            DrawRectangle(111, 26, 162, 7, C(0x200808)); DrawRectangle(112, 27, (int)(160 * k), 5, C(0xe03a3a)); DrawRectangle(112, 27, (int)(160 * k), 1, C(0xff9a7a));
-        }
-        if (tScritta > 0) {
-            Color c = ConAlfa(C(0xf8d048), std::min(1.0f, tScritta * 2));
-            int scala = LarghezzaPixel(scritta, 2) < 370 ? 2 : 1;
-            ScrittaPixel(scritta, 192, 74, scala, c, 0);
-            ScrittaPixel(sotto, 192, 100, 1, ConAlfa(WHITE, std::min(1.0f, tScritta * 2)), 0);
-        } else if (tMissione > 3.2f && tMissione < 4.2f && !alBoss) ScrittaPixel("VIA!", 192, 80, 2, C(0xf8d048), 0);
+        char b[48]; Quadro(20, 16, 330, 104); Testo_(giocatore ? "GIOCATORE 2" : "GIOCATORE 1", 42, 24, 24, C(0xf0c878), -1); std::snprintf(b, sizeof b, "%06d", punteggio); Testo_(b, 42, 48, 48, WHITE, -1); for (int i = 0; i < std::min(5, vite - 1); i++) cose::Disegna(cose::CORONA, { 232.0f + i * 24, 40 }, 28); std::snprintf(b, sizeof b, "x%d", std::max(0, vite - 1)); Testo_(b, 330, 58, 34, C(0xffe0a0), 1);
+        Quadro(368, 16, 420, 104);
+        if (inCarro) { Testo_("BISONTE", 392, 26, 28, C(0xf0c878), -1); float k = Limita(vitaCarro / VitaCarroMax(), 0, 1); DrawRectangleRounded({ 392, 68, 372, 26 }, 0.6f, 8, C(0x2a0c08)); DrawRectangleRounded({ 394, 70, std::max(10.0f, 368 * k), 22 }, 0.6f, 8, k > 0.34f ? C(0x62c85a) : C(0xe04030)); }
+        else { Testo_(NOMI_ARMI[arma], 392, 26, 26, C(0xf0c878), -1); if (arma) { std::snprintf(b, sizeof b, "%d", munizioni); Testo_(b, 392, 56, 44, WHITE, -1); } else Testo_("senza limite", 392, 62, 32, C(0xe0d8c8), -1); for (int k = -1; k <= 1; k++) materia::Asta({ 684 + k * 10.0f, 50 }, { 684 + k * 10.0f, 92 }, 10, C(0xd03a2c)); DrawRectangleRec({ 668, 66, 32, 7 }, C(0x2a1c12)); Testo_(std::to_string(bombe), 766, 48, 44, WHITE, 1); }
+        std::snprintf(b, sizeof b, "%02d", (int)std::ceil(timer)); const bool poco = timer < 10; DrawCircleV({ 960, 68 }, 54, C(0x1c120a, 215)); DrawRing({ 960, 68 }, 46, 53, -90, -90 + 360 * Limita(timer / std::max(1.0f, (float)IntDi(Mis(), "tempo", 60)), 0, 1), 48, poco ? C(0xff5030) : C(0xe0a848)); Testo_(b, 960, 42, 48, poco && (int)(tempo * 4) % 2 ? C(0xff6040) : C(0xffe8b0));
+        Quadro(1570, 16, 330, altroPunteggio >= 0 ? 136.0f : 104.0f); Testo_("RECORD", 1878, 24, 24, C(0xf0c878), 1); std::snprintf(b, sizeof b, "%06d", std::max(record, punteggio)); Testo_(b, 1878, 48, 48, WHITE, 1); if (altroPunteggio >= 0) { std::snprintf(b, sizeof b, "%s %06d", giocatore ? "G1" : "G2", altroPunteggio); Testo_(b, 1878, 106, 28, C(0xc0c8e8), 1); }
+        if (ostaggiTotali > 0) { std::snprintf(b, sizeof b, "Ostaggi liberati %d / %d", ostaggiLiberati, ostaggiTotali); Testo_(b, 30, 1030, 30, C(0xffe8c0), -1); }
+        Testo_(Tappa(), 1890, 1030, 30, C(0xffe8c0), 1);
+        if (boss.vivo && boss.ingresso <= 0 && boss.tMorte <= 0 && bi >= 0) { float k = boss.hp / boss.hpMax; Quadro(560, 136, 800, 62); Testo_(TestoDi(BossJ(bi), "nome", NOMI_ASPETTI[boss.aspetto]), 960, 138, 26, C(0xffd890)); DrawRectangleRounded({ 584, 170, 752, 18 }, 0.8f, 8, C(0x2a0808)); DrawRectangleRounded({ 584, 170, std::max(14.0f, 752 * k), 18 }, 0.8f, 8, C(0xe0402c)); DrawRectangleRec({ 592, 173, std::max(0.0f, 736 * k), 4 }, C(0xffa080, 180)); }
+        if (tScritta > 0) { float a = std::min(1.0f, tScritta * 2); DrawRectangleGradientH(260, 340, 700, 200, C(0x000000, 0), C(0x000000, (int)(130 * a))); DrawRectangleGradientH(960, 340, 700, 200, C(0x000000, (int)(130 * a)), C(0x000000, 0)); Testo_(scritta, 960, 360, scritta.size() > 26 ? 66 : 96, ConAlfa(C(0xffc850), a)); Testo_(sotto, 960, 470, 44, ConAlfa(WHITE, a)); }
+        else if (tMissione > 3.2f && tMissione < 4.2f && !alBoss) Testo_("VIA!", 960, 380, 110, C(0xffc850));
     }
 
     // ======================= SALVATAGGI =======================
@@ -2073,10 +1490,9 @@ public:
     }
 };
 
-Spr Polvere::gEroe[2][6][3][2], Polvere::gNem[12][7], Polvere::gOst[5], Polvere::gCarro[2][2], Polvere::gBossS[20][2];
-Spr Polvere::gCassa, Polvere::gBarile, Polvere::gBarileP, Polvere::gImpalc, Polvere::gSacchi, Polvere::gRoccia, Polvere::gIcona;
-Texture2D Polvere::gLon[20], Polvere::gMed[20], Polvere::gSuo[20];
-std::string Polvere::gFirma, Polvere::gFirmaAmb[20], Polvere::gFirmaBoss[20];
+polvere::Serie Polvere::gNem[12], Polvere::gCarro, Polvere::gBossS;
+Texture2D Polvere::gArredi[Polvere::ARREDI];
+amb::Fondale Polvere::gFondale;
 
 }  // namespace
 

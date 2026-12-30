@@ -33,7 +33,7 @@ const std::vector<InfoArcade>& Elenco() {
     if (!e.empty()) return e;
     e.push_back({ "stellaria", "Stellaria: l'Invasione dei Prismi", "Sparatutto a ondate", "Il cannone in basso, gli alieni a ondate, barriere e bonus: 30 ondate in 6 cieli.", 0, CreaStellaria });
     e.push_back({ "sciame", "Sciame di Orione", "Sparatutto a formazioni", "Insetti che scendono in picchiata, boss, armi bonus: 15 livelli in 5 settori.", 0, CreaSciame });
-    e.push_back({ "polvere", "Polvere da Sparo: Commando del West", "Corri e spara (run-and-gun)", "Un eroe che corre e salta, banditi, boss e ostaggi: 10 missioni in pixel art.", 0, CreaPolvere });
+    e.push_back({ "polvere", "Polvere da Sparo: Commando del West", "Corri e spara (run-and-gun)", "Un eroe che corre e salta, banditi, boss e ostaggi: 10 missioni in 3D nel Far West a vapore.", 0, CreaPolvere });
     e.push_back({ "querciaverde", "Il Regno di Querciaverde", "Avventura isometrica", "Scene dipinte, missioni, raccolta, mercato, combattimenti: 12 capitoli.", 0, CreaQuerciaverde });
     e.push_back({ "lince", "Agente Lince: la Torre di Cobalto", "Infiltrazione a stanze", "Un'agente acrobatica, stanze e ascensori, robot di guardia, mobili da perquisire, codice e tempo limite.", 0, CreaLince });
     e.push_back({ "piramide", "Barrito e la Piramide degli Elementi", "Salti sulla piramide", "Salti in diagonale su una piramide che cambia colore, un mastino a molla che ti insegue; fuoco, ghiaccio, fulmini e terremoto.", 0, CreaPiramide });
@@ -71,7 +71,7 @@ std::string TitoloDi(const std::string& nome) {
 }
 
 ProgettoGioco ProgettoArcade(const std::string& nome) {
-    ProgettoGioco p = NuovoProgetto(Genere::Sparatutto, nome == "polvere" ? StileGrafico::PixelFine : StileGrafico::Disegnato, TitoloDi(nome));
+    ProgettoGioco p = NuovoProgetto(Genere::Sparatutto, StileGrafico::Disegnato, TitoloDi(nome));
     p.personaggi.clear(); p.oggetti.clear(); p.scenari.clear(); p.caselle.clear(); p.regole.clear(); p.variabili.clear(); p.effetti.clear();
     p.eroe.clear(); p.eroe2.clear();
     for (auto& m : p.mondo.mappe) { m.brano.clear(); m.scenarioLibreria.clear(); }

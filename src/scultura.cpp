@@ -111,7 +111,6 @@ void Pelle::Carica(Dati& d) {
     Mesh m{};
     m.vertexCount = (int)d.v.size() / 3; m.triangleCount = (int)d.i.size() / 3;
     m.vertices = Copia(d.v); m.normals = Copia(d.n); m.colors = Copia(d.c); m.tangents = Copia(d.t); m.texcoords = Copia(d.w); m.indices = Copia(d.i);
-    UploadMesh(&m, false);
     triangoli += m.triangleCount;
     mesh.push_back(m);
     d = Dati{};
@@ -120,7 +119,8 @@ void Pelle::Libera() { for (auto& m : mesh) UnloadMesh(m); mesh.clear(); triango
 
 static float H(unsigned& s) { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return (s % 1000003u) / 1000003.0f; }
 
-void Pelle::Costruisci() {
+void Pelle::Invia() { for (auto& m : mesh) if (m.vaoId == 0 && !m.vboId) UploadMesh(&m, false); }
+void Pelle::Calcola() {
     Libera();
     Dati d;
     // ---- la pelle delle forme: surface nets ----
@@ -437,7 +437,7 @@ static Sh& Prendi() {
 void ChiudiScultura() { if (gS.ok) { UnloadShader(gS.s); gS = Sh{}; } }
 
 // ===================== il palco =====================
-Palco::~Palco() { if (tela.id && IsWindowReady()) UnloadRenderTexture(tela); }
+Palco::~Palco() { if (tela.id && IsWindowReady()) { unsigned f = rlGetActiveFramebuffer(); UnloadRenderTexture(tela); if (f && f != tela.id) rlEnableFramebuffer(f); } }
 void Palco::Inizia() { attori.clear(); celle.clear(); }
 int Palco::Aggiungi(const Attore& a) { attori.push_back(a); return (int)attori.size() - 1; }
 

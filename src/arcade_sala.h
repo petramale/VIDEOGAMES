@@ -61,10 +61,10 @@ struct Persona {
     std::string maglia = "#3a7ad8", pantaloni = "#3b3f58", scarpe = "#6a3a1a", guanti;   // guanti vuoto = mani nude
     std::string salopette, cintura, sciarpa, gilet;   // facoltativi
     std::string cappello;          // "", carta, minatore, coloniale, cavaliere, cappuccio, mago, giullare, lavoro, cilindro, cuoco,
-                                   // fascia, elmetto, visiera, basco, bandana, berretto, postino, gnomo, corona, pilota
+                                   // fascia, elmetto, visiera, basco, bandana, berretto, postino, gnomo, corona, pilota, cowboy, bombetta, sombrero
     std::string coloreCappello = "#f2c12e", pennacchio = "#d8342a";
     std::string oggetto;           // rullo, zappa, lanterna, spada, arco, ampolla, chiave, scopino, spargifarina, pala, lancia,
-                                   // ascia, fucile, blaster, coltello, granita, spruzzino, martello, lettera, bastone
+                                   // ascia, fucile, blaster, coltello, granita, spruzzino, martello, lettera, bastone, pistola, mitra, lanciafiamme, razzi, dinamite
     std::string scudo;             // colore dello scudo (vuoto = niente)
     bool baffi = false, ciglia = false, fuliggine = false, macchie = false, gambeNude = false, braccia_nude = false;
     float grosso = 1;              // corporatura

@@ -59,7 +59,9 @@ public:
 
     float Distanza(Vector3 p) const;
     Vector3 Normale(Vector3 p) const;
-    void Costruisci();                 // crea i triangoli e li manda alla scheda grafica
+    void Costruisci() { Calcola(); Invia(); }
+    void Calcola();     // solo conti: si puo' fare in un altro filo (std::thread)
+    void Invia();       // porta la forma nella scheda grafica (solo dal filo principale)                 // crea i triangoli e li manda alla scheda grafica
     void Libera();
     void DaSolo() { conForme = false; }   // solo aculei/vele, senza la pelle delle forme
 
@@ -86,7 +88,9 @@ public:
     }
     // un occhio per lato (z e -z); 'osso' = la testa
     void Occhi(int osso, Vector3 c, float r, Color iride, bool fessura);
-    void Costruisci() { for (auto& p : pelli) p.Costruisci(); pronto = true; }
+    void Costruisci() { Calcola(); Invia(); }
+    void Calcola() { for (auto& p : pelli) p.Calcola(); }
+    void Invia() { for (auto& p : pelli) p.Invia(); pronto = true; }
     void Libera() { for (auto& p : pelli) p.Libera(); pelli.clear(); ossa.clear(); pronto = false; }
     // matrici mondo delle ossa per una posa
     void Matrici(const Posa& p, std::vector<Matrix>& out) const;

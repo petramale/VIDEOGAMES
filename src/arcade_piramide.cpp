@@ -316,7 +316,7 @@ public:
         auto v = CreaEroe(200); bestie::Moto m; m.pos = { 200, 200 }; for (int i = 0; i < 60; i++) v->Aggiorna(1 / 60.0f, m);
         scu::Palco pa; pa.Inizia(); auto a = v->Attore(); a.giro = 35; pa.Aggiungi(a); pa.Recita(0); Image im = pa.Foto(0); tVita = LoadTextureFromImage(im); SetTextureFilter(tVita, TEXTURE_FILTER_BILINEAR); UnloadImage(im);
     }
-    static int RobaDi(int l) { static const int R[amb::LUOGHI] = { amb::R_MUSCHIO, amb::R_TRONCO, amb::R_ROCCIA, amb::R_CORALLO, amb::R_MATTONI, amb::R_METALLO, amb::R_MARMO, amb::R_MUSCHIO, amb::R_GHIACCIO, amb::R_CASTELLO, amb::R_MATTONI, amb::R_CASTELLO, amb::R_TERRA, amb::R_METALLO, amb::R_TRONCO }; return R[std::max(0, std::min((int)amb::LUOGHI - 1, l))]; }
+    static int RobaDi(int l) { static const int R[amb::LUOGHI] = { amb::R_MUSCHIO, amb::R_TRONCO, amb::R_ROCCIA, amb::R_CORALLO, amb::R_MATTONI, amb::R_METALLO, amb::R_MARMO, amb::R_MUSCHIO, amb::R_GHIACCIO, amb::R_CASTELLO, amb::R_MATTONI, amb::R_CASTELLO, amb::R_TERRA, amb::R_METALLO, amb::R_TRONCO, amb::R_TERRA, amb::R_TRONCO, amb::R_GHIACCIO }; return R[std::max(0, std::min((int)amb::LUOGHI - 1, l))]; }
     void PreparaLivello() {
         const json& l = Liv(); int lu = Tema(); fondale.Prepara(lu, 2.3f + livello * 1.7f); fondale.Affina(); palco.luci = amb::LuciDi(lu);
         std::string f = std::to_string(lu); for (const char* k : { "latoSinistro", "coloreInizio", "coloreMezzo", "coloreFine" }) f += Esa(ColoreDi(l, k, Hex(0x808080)));

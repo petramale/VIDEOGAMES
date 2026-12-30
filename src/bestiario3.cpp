@@ -255,6 +255,11 @@ public:
         rolla = 0; float ta = m.tAzione;
         if (m.azione == FESTA) { float s = std::sin(ta * 9); R[BDX].z = 165 + 12 * s; R[BSX].z = 160 - 12 * s; R[BDX].x = 16; R[BSX].x = -16; R[BDX + 1].z = 16; R[BSX + 1].z = 16; R[TES].z += 10; S[BAC].y += 0.02f * std::fabs(s); }
         if (m.azione == ATTACCO) { float c = Lim(ta / 0.10f, 0, 1), r = 1 - Lim((ta - 0.20f) / 0.2f, 0, 1); R[BDX].z = 88 * c * r; R[BDX + 1].z = 70 * (1 - c); R[TOR].y = -26 * c * r; R[ADD].y = -14 * c * r; }
+        if (m.mira < 500) {      // punta l'arma: il busto si volta poco e le braccia restano ferme sul bersaglio
+            float tr = R[BAC].z + R[ADD].z + R[TOR].z, g = m.mira + 10 * m.rinculo; R[TES].z += Lim(m.mira * 0.35f, -30, 28); R[ADD].z += Lim(m.mira * 0.10f, -6, 9); tr += Lim(m.mira * 0.10f, -6, 9); R[BAC].y *= 0.3f; R[ADD].y *= 0.3f; R[TOR].y = m.dueMani ? 24.0f : -16.0f;
+            float pi = m.dueMani ? 58.0f + 14 * m.rinculo : 6.0f + 12 * m.rinculo; R[BDX] = { 0, 0, 90 + g - tr - pi }; R[BDX + 1] = { 0, 0, pi }; R[BDX + 2] = { 0, 0, 0 };
+            if (m.dueMani) { R[BSX] = { -20, 0, 90 + g - tr - 24 }; R[BSX + 1] = { -10, 0, 18 }; R[BSX + 2] = { 0, 0, 10 }; }
+        }
         if (m.azione == PRESO || m.azione == COLPITO) { rolla = 24 * std::sin(ta * 4); for (int c : { CDX, CSX }) { R[c].z = 20 + 32 * std::sin(ta * 11 + c); R[c + 1].z = -46; } for (int b : { BDX, BSX }) { R[b].z = 110 + 34 * std::sin(ta * 14 + b); R[b + 1].z = 26; } R[TES].z += 14; }
         if (m.azione == SALE) {      // sulla scala: una mano e il piede opposto alla volta
             float s = std::sin(ta * TAU); S[BAC] = { 0.02f, 0.006f * std::fabs(s), 0 }; for (int b : { BAC, ADD, TOR, COL }) R[b] = { 0, 0, 0 }; R[TES] = { 0, 0, 12 };

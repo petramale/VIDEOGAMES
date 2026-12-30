@@ -25,6 +25,9 @@ struct Moto {
     Vector2 bersaglio{ 0, 0 };  // che cosa guarda (pixel)
     bool haBersaglio = false;
     float ira = 0;              // 0..1
+    float mira = 999;           // persone: dove puntano le braccia (gradi, 0 = avanti, 90 = in alto); 999 = niente
+    bool dueMani = false;       // la sinistra regge la canna
+    float rinculo = 0;          // 0..1: il colpo appena partito
 };
 
 class Vivo {
@@ -67,8 +70,8 @@ struct Aspetto {
     Color camicia{ 206, 192, 160, 255 }, giacca{ 112, 64, 34, 255 }, pantaloni{ 92, 84, 62, 255 }, stivali{ 66, 42, 28, 255 }, sciarpa{ 176, 36, 30, 255 };
     bool donna = true, conGiacca = true, conSciarpa = true, conBorsa = true;
     // il corredo dei mestieri (vuoto = niente)
-    std::string cappello;       // carta, minatore, coloniale, cavaliere, cappuccio, mago, giullare, lavoro, cilindro, cuoco, fascia, elmetto, visiera, basco, bandana, berretto, postino, gnomo, corona, pilota
-    std::string oggetto;        // rullo, zappa, lanterna, spada, arco, ampolla, chiave, scopino, spargifarina, pala, lancia, ascia, fucile, blaster, coltello, granita, spruzzino, martello, lettera, bastone
+    std::string cappello;       // carta, minatore, coloniale, cavaliere, cappuccio, mago, giullare, lavoro, cilindro, cuoco, fascia, elmetto, visiera, basco, bandana, berretto, postino, gnomo, corona, pilota, cowboy, bombetta, sombrero
+    std::string oggetto;        // rullo, zappa, lanterna, spada, arco, ampolla, chiave, scopino, spargifarina, pala, lancia, ascia, fucile, blaster, coltello, granita, spruzzino, martello, lettera, bastone, pistola, mitra, lanciafiamme, razzi, dinamite
     Color coloreCappello{ 242, 193, 46, 255 }, pennacchio{ 216, 52, 42, 255 }, guanti{ 90, 70, 50, 255 }, cintura{ 90, 60, 34, 255 }, scudo{ 200, 52, 42, 255 };
     bool conGuanti = false, conCintura = false, conScudo = false, conSalopette = false, gambeNude = false, bracciaNude = false, baffi = false, sporco = false, macchie = false;
     int taglio = -1;            // capelli: 0 corti, 1 coda, 2 lunghi, 3 spettinati, 4 niente (-1 = secondo 'donna')
