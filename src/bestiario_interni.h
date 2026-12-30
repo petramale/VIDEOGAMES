@@ -19,10 +19,13 @@ void Corredo(Modello& M, const Aspetto& A);     // cappelli, attrezzi, armature,
 inline float Lim(float v, float a, float b) { return v < a ? a : v > b ? b : v; }
 inline std::string Chiave(Color c) { return "_" + std::to_string(c.r) + "." + std::to_string(c.g) + "." + std::to_string(c.b); }
 std::map<std::string, std::shared_ptr<Modello>>& Archivio();
+// I conti di un modello avviati prima, in un altro filo; Ritira aspetta che siano finiti (vuoto = nessuno li aveva chiesti).
+void InAnticipo(const std::string& nome, const std::function<void(Modello&)>& f);
+std::shared_ptr<Modello> Ritira(const std::string& nome);
 // Il modello si scolpisce una volta sola e lo usano tutte le creature uguali.
 inline std::shared_ptr<Modello> Condiviso(const std::string& nome, const std::function<void(Modello&)>& f) {
     auto& a = Archivio(); auto it = a.find(nome); if (it != a.end()) return it->second;
-    auto m = std::make_shared<Modello>(); f(*m); m->Costruisci(); a[nome] = m; return m;
+    auto m = Ritira(nome); if (m) m->Invia(); else { m = std::make_shared<Modello>(); f(*m); m->Costruisci(); } a[nome] = m; return m;
 }
 std::unique_ptr<Vivo> SuQuattroZampe(std::shared_ptr<Modello> m, float scala, float passo, bool ritto, float altezza, float lunghezza);
 }  // namespace bestie

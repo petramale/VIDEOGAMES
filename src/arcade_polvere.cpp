@@ -1426,7 +1426,7 @@ public:
         // --- effetti ---
         rlPushMatrix(); rlTranslatef(-camX * SG + sx, sy, 0); for (auto& r : rottami) { Color c = ConAlfa(r.c, std::min(1.0f, r.vita * 2)); DrawRectanglePro({ r.p.x, r.p.y, r.a, r.b }, { r.a / 2, r.b / 2 }, r.ang, c); DrawRectanglePro({ r.p.x, r.p.y, r.a * 0.9f, r.b * 0.3f }, { r.a * 0.45f, r.b * 0.42f }, r.ang, ConAlfa(Mescola(r.c, WHITE, 0.5f), std::min(0.7f, r.vita))); } part.Disegna(); rlPopMatrix();
         for (auto& b : boom) { float k = b.t / b.durata, r = b.r * SG; if (k < 0.5f) { Bagliore(X(b.x), Y(b.y), r * (2.6f - 2 * k), C(0xffc070, (unsigned char)(230 * (1 - 2 * k)))); if (k < 0.12f) { BeginBlendMode(BLEND_ADDITIVE); amb::Macchia(0, { X(b.x), Y(b.y) }, r * 1.4f, WHITE); EndBlendMode(); } } }
-        for (auto& f : fumo) { float k = f.vita / f.durata; Color c = f.c; c.a = (unsigned char)(c.a * std::min(1.0f, k * 1.5f)); Vector2 q{ X(f.x), Y(f.y) }; if (f.r <= 1) amb::Macchia(2, q, 6 + 3 * k, c, std::atan2(f.vy, f.vx) * RAD2DEG, 1.5f); else amb::Macchia(1, q, f.r * SG * (2.6f - k * 1.4f), c, f.r * 40 + k * 70); }
+        for (auto& f : fumo) { float k = f.vita / f.durata; Color c = f.c; c.a = (unsigned char)(c.a * std::min(1.0f, k * 1.5f)); Vector2 q{ X(f.x), Y(f.y) }; if (f.r <= 1 && f.c.r == f.c.b) amb::Macchia(1, q, 12 + 26 * (1 - k), c, k * 90); else if (f.r <= 1) amb::Macchia(2, q, 6 + 3 * k, c, std::atan2(f.vy, f.vx) * RAD2DEG, 1.5f); else amb::Macchia(1, q, f.r * SG * (2.6f - k * 1.4f), c, f.r * 40 + k * 70); }
         Meteo(IntDi(am, "meteo", 0));
         for (auto& t : testi) Testo_(t.t, X(t.x), Y(t.y), 38, ConAlfa(t.c, std::min(1.0f, t.vita * 2)));
         AggiornaFigure(); DisegnaHud(bi);

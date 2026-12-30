@@ -71,13 +71,16 @@ struct Aspetto {
     bool donna = true, conGiacca = true, conSciarpa = true, conBorsa = true;
     // il corredo dei mestieri (vuoto = niente)
     std::string cappello;       // carta, minatore, coloniale, cavaliere, cappuccio, mago, giullare, lavoro, cilindro, cuoco, fascia, elmetto, visiera, basco, bandana, berretto, postino, gnomo, corona, pilota, cowboy, bombetta, sombrero
-    std::string oggetto;        // rullo, zappa, lanterna, spada, arco, ampolla, chiave, scopino, spargifarina, pala, lancia, ascia, fucile, blaster, coltello, granita, spruzzino, martello, lettera, bastone, pistola, mitra, lanciafiamme, razzi, dinamite
+    std::string oggetto;        // rullo, zappa, lanterna, spada, arco, ampolla, chiave, scopino, spargifarina, pala, lancia, ascia, fucile, blaster, coltello, granita, spruzzino, martello, lettera, bastone, pistola, mitra, lanciafiamme, razzi, dinamite, piccone, falce, canna, secchio
     Color coloreCappello{ 242, 193, 46, 255 }, pennacchio{ 216, 52, 42, 255 }, guanti{ 90, 70, 50, 255 }, cintura{ 90, 60, 34, 255 }, scudo{ 200, 52, 42, 255 };
     bool conGuanti = false, conCintura = false, conScudo = false, conSalopette = false, gambeNude = false, bracciaNude = false, baffi = false, sporco = false, macchie = false;
+    bool conMantello = false, barba = false, conVeste = false, scheletro = false;      // mantello sulle spalle, barba piena, veste lunga fino ai piedi (monaci, maghi, dame), ossa animate
+    Color mantello{ 122, 74, 34, 255 }, lama{ 206, 212, 222, 255 };      // lama = il metallo della spada
     int taglio = -1;            // capelli: 0 corti, 1 coda, 2 lunghi, 3 spettinati, 4 niente (-1 = secondo 'donna')
     std::string Firma() const;
 };
 std::unique_ptr<Vivo> CreaUmano(const Aspetto& a, float scala);
+void PreparaUmano(const Aspetto& a);      // comincia a scolpirlo in un altro filo: quando si crea davvero e' (quasi) pronto
 std::unique_ptr<Vivo> CreaPipistrello(Color pelo, Color ali, float scala);
 std::unique_ptr<Vivo> CreaScarabeo(Color guscio, float scala);
 std::unique_ptr<Vivo> CreaRiccio(Color aculei, float scala);

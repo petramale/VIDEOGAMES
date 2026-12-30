@@ -1,10 +1,17 @@
 // BESTIARIO: la parte comune delle creature e il drago (vedi bestiario.h).
 #include "bestiario_interni.h"
+#include <future>
 
 namespace bestie {
 
 std::map<std::string, std::shared_ptr<Modello>>& Archivio() { static std::map<std::string, std::shared_ptr<Modello>> a; return a; }
-void Congeda() { for (auto& m : Archivio()) m.second->Libera(); Archivio().clear(); scu::ChiudiScultura(); }
+static std::map<std::string, std::future<std::shared_ptr<Modello>>>& InArrivo() { static std::map<std::string, std::future<std::shared_ptr<Modello>>> a; return a; }
+void InAnticipo(const std::string& nome, const std::function<void(Modello&)>& f) {
+    if (Archivio().count(nome) || InArrivo().count(nome)) return;
+    InArrivo()[nome] = std::async(std::launch::async, [f]() { auto m = std::make_shared<Modello>(); f(*m); m->Calcola(); return m; });
+}
+std::shared_ptr<Modello> Ritira(const std::string& nome) { auto it = InArrivo().find(nome); if (it == InArrivo().end()) return nullptr; auto m = it->second.get(); InArrivo().erase(it); return m; }
+void Congeda() { InArrivo().clear(); for (auto& m : Archivio()) m.second->Libera(); Archivio().clear(); scu::ChiudiScultura(); }
 
 void Vivo::Aggiorna(float dt, const Moto& mo) {
     if (dt <= 0) return;

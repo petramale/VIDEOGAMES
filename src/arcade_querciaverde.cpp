@@ -1,4 +1,4 @@
-// IL REGNO DI QUERCIAVERDE - avventura punta-e-clicca in scene isometriche dipinte.
+// IL REGNO DI QUERCIAVERDE - avventura punta-e-clicca in scene 3D viste di tre quarti (forme scolpite in querciaverde_forme.h).
 // Gioco originale di Mario Petramale - Elvantis. Lo stregone Morgrano ha spezzato la Ghianda d'Oro,
 // cuore del regno: l'eroe attraversa 12 capitoli (5 localita' ciascuno) raccogliendo risorse con un
 // clic, aiutando gli abitanti (missioni "!"), commerciando al mercato, creando oggetti con le ricette e
@@ -8,6 +8,10 @@
 // localita' con le loro uscite, gli elementi di ogni scena (persone, risorse, nemici, ostacoli,
 // forzieri, case...) e le missioni.
 #include "arcade.h"
+#include "querciaverde_forme.h"
+#include "bestiario.h"
+#include "materia.h"
+#include "rlgl.h"
 #include "flusso.h"
 #include "ui.h"
 #include "json.hpp"
@@ -24,6 +28,8 @@ using nlohmann::json;
 namespace arcade {
 namespace {
 using namespace arte;
+using namespace qv;
+using scu::Modello;
 
 constexpr float TAU = 6.2831853f;
 constexpr float PI_ = 3.14159265f;
@@ -36,15 +42,6 @@ const char* ORE[5] = { "Giorno", "Mattino", "Tramonto", "Notte", "Nebbia" };
 const char* TIPI_OGGETTO[8] = { "Risorsa", "Cibo (energia)", "Cura (vita)", "Attrezzo", "Arma", "Armatura", "Zaino (posti in piu')", "Oggetto di missione" };
 const char* TIPI_PUNTO[8] = { "Decorazione", "Risorsa", "Persona", "Nemico", "Mercante", "Ostacolo", "Forziere", "Riposo" };
 const char* TIPI_MISSIONE[4] = { "Porta oggetti", "Sconfiggi", "Libera la strada", "Parla con" };
-enum Forma {
-    F_CONTADINO, F_ANZIANO, F_DAMA, F_GUARDIA, F_MONACO, F_MERCANTE, F_RE, F_BAMBINO,
-    F_ALBERO, F_ABETE, F_MELO, F_CESPUGLIO, F_FUNGHI, F_ERBE, F_GRANO, F_CANNE, F_ROCCIA, F_FERRO, F_CARBONE, F_CRISTALLI,
-    F_POZZO, F_PESCI, F_CONCHIGLIE, F_ALVEARE, F_PALMA, F_CACTUS, F_RAME, F_DUNA, F_SALINA,
-    F_CASA_PAGLIA, F_CASA_TEGOLE, F_TORRE, F_MULINO, F_TENDA, F_CARRETTO, F_BARILI, F_CASSE, F_RECINTO, F_FALO, F_COLONNE,
-    F_STATUA, F_BARCA, F_FIORI, F_PONTILE,
-    F_TRONCO, F_PONTE, F_FRANA, F_ROVI, F_CANCELLO, F_GHIACCIO,
-    F_FORZIERE, F_QUERCIA, F_FARO, N_FORME
-};
 const char* FORME[N_FORME] = { "Contadino", "Anziano", "Dama", "Guardia", "Monaco", "Mercante con bancarella", "Re", "Bambino",
     "Albero", "Abete", "Melo", "Cespuglio di bacche", "Funghi", "Erbe", "Grano", "Canne", "Roccia", "Filone di ferro", "Filone di carbone", "Cristalli",
     "Pozzo", "Pesci nell'acqua", "Conchiglie", "Alveare", "Palma", "Cactus", "Filone di rame", "Duna di sabbia", "Salina",
@@ -52,13 +49,7 @@ const char* FORME[N_FORME] = { "Contadino", "Anziano", "Dama", "Guardia", "Monac
     "Statua", "Barca", "Fiori", "Pontile",
     "Tronco caduto", "Ponte rotto", "Frana di massi", "Rovi", "Cancello chiuso", "Muro di ghiaccio",
     "Forziere", "Grande quercia", "Faro" };
-enum FormaNemico { N_LUPO, N_BRIGANTE, N_CINGHIALE, N_RAGNO, N_SCHELETRO, N_SERPENTE, N_ORSO, N_TROLL, N_SPIRITO, N_GOLEM, N_SCORPIONE, N_DRAGO, N_STREGONE, N_CAVALIERE, N_FORME_NEMICO };
 const char* FORME_NEMICO[N_FORME_NEMICO] = { "Lupo", "Brigante", "Cinghiale", "Ragno", "Scheletro", "Serpente", "Orso", "Troll", "Spirito", "Golem", "Scorpione", "Drago", "Stregone", "Cavaliere" };
-enum Icona {
-    I_LEGNA, I_PIETRA, I_MINERALE, I_CARBONE, I_BACCHE, I_FUNGHI, I_GRANO, I_MELA, I_PESCE, I_ACQUA, I_ERBE, I_CANNE, I_CONCHIGLIA, I_PEPITA, I_CRISTALLO, I_PELLE,
-    I_MIELE, I_SALE, I_SABBIA, I_TAVOLA, I_CORDA, I_LINGOTTO, I_PANE, I_ZUPPA, I_POZIONE, I_TORCIA, I_MATTONI, I_VETRO, I_ASCIA, I_PICCONE, I_FALCE, I_CANNA,
-    I_SECCHIO, I_LANTERNA, I_PALA, I_BASTONE, I_SPADA, I_LANCIA, I_ARCO, I_GIUBBA, I_SCUDO, I_ARMATURA, I_ZAINO, I_LETTERA, I_CHIAVE, I_GHIANDA, I_AMULETO, I_FORMAGGIO, N_ICONE
-};
 const char* ICONE[N_ICONE] = { "Legna", "Pietra", "Minerale", "Carbone", "Bacche", "Funghi", "Grano", "Mela", "Pesce", "Fiasca d'acqua", "Erbe", "Canne", "Conchiglia",
     "Pepita", "Cristallo", "Pelle", "Miele", "Sale", "Sabbia", "Tavola", "Corda", "Lingotto", "Pane", "Zuppa", "Pozione", "Torcia", "Mattoni", "Vetro", "Ascia", "Piccone",
     "Falce", "Canna da pesca", "Secchio", "Lanterna", "Pala", "Bastone", "Spada", "Lancia", "Arco", "Giubba", "Scudo", "Armatura", "Zaino", "Lettera", "Chiave",
@@ -375,7 +366,7 @@ std::string NomeRisorsa(int forma, const char* oggetto) {
 json DatiPredefiniti() {
     json j;
     j["generale"] = { { "eroe", "Elio" }, { "vita", 10 }, { "energia", 10 }, { "oro", 30 }, { "zaino", 20 }, { "forza", 1 },
-                      { "veste", "#3a6a3a" }, { "mantello", "#7a4a22" }, { "capelli", "#5a3a1a" },
+                      { "astuzia", 1 }, { "veste", "#3a6a3a" }, { "mantello", "#7a4a22" }, { "capelli", "#5a3a1a" },
                       { "inizio1", O_BASTONE }, { "n1", 1 }, { "inizio2", O_ASCIA }, { "n2", 1 }, { "inizio3", O_SECCHIO }, { "n3", 1 }, { "inizio4", O_PANE }, { "n4", 2 },
                       { "riposo", 3 }, { "musicaMenu", "Querciaverde - Tema" }, { "musicaBattaglia", "Querciaverde - Battaglia" },
                       { "fine", "LA GHIANDA D'ORO E' DI NUOVO INTERA!" } };
@@ -594,7 +585,7 @@ json SchemaQuerciaverde() {
           Rf("lascia", "Lascia", "oggetti", "(niente)"), N("quantita", "Quanti", 0, 20, 1), V("grande", "Grande (boss)") }, 1, 200, "Nemico");
     Cat("generale", "Eroe e regole", false, "L'eroe all'inizio: nome, vita, energia, oro, posti nello zaino, forza di base, colori e gli oggetti di partenza.",
         { T("eroe", "Nome dell'eroe"), G, N("vita", "Vita", 3, 50, 1), N("energia", "Energia", 3, 50, 1), N("oro", "Oro all'inizio", 0, 9999, 5), N("zaino", "Posti nello zaino", 6, 60, 1),
-          N("forza", "Forza di base", 0, 20, 1), C("veste", "Colore della veste"), C("mantello", "Colore del mantello"), C("capelli", "Colore dei capelli"),
+          N("forza", "Forza di base", 0, 20, 1), N("astuzia", "Astuzia dei nemici (0 = restano fermi)", 0, 3, 1), C("veste", "Colore della veste"), C("mantello", "Colore del mantello"), C("capelli", "Colore dei capelli"),
           Rf("inizio1", "Oggetto iniziale 1", "oggetti", "(nessuno)"), N("n1", "Quanti", 0, 99, 1), Rf("inizio2", "Oggetto iniziale 2", "oggetti", "(nessuno)"), N("n2", "Quanti", 0, 99, 1),
           Rf("inizio3", "Oggetto iniziale 3", "oggetti", "(nessuno)"), N("n3", "Quanti", 0, 99, 1), Rf("inizio4", "Oggetto iniziale 4", "oggetti", "(nessuno)"), N("n4", "Quanti", 0, 99, 1),
           N("riposo", "Energia che torna da sola (punti al minuto)", 0, 20, 1), B("musicaMenu", "Musica del menu"), B("musicaBattaglia", "Musica della battaglia"), T("fine", "Scritta della vittoria") });
@@ -640,265 +631,6 @@ void Ombra(K& c, float x, float y, float rx, float ry, float a = 0.35f) {
 }
 void Linea(K& c, float x0, float y0, float x1, float y1, const std::string& col, float w) {
     c.strokeStyle(V(col)); c.lineWidth(w); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
-}
-
-// --- Figure umane in piccolo (eroe, abitanti, briganti...) -----------------------------------
-struct Look {
-    std::string veste = "#3a6a3a", calzoni = "#4a3a2a", pelle = "#e0b088", capelli = "#5a3a1a", cappello, mantello, stivali = "#3a2616";
-    int copricapo = 0;      // 0 capelli, 1 cappuccio, 2 cappello a tesa, 3 elmo, 4 corona, 5 crocchia, 6 cappello a punta, 7 benda
-    bool barba = false, gonna = false, tonaca = false, scheletro = false, armatura = false;
-    int attrezzo = 0;       // 0 niente, 1 spada, 2 ascia, 3 piccone, 4 bastone, 5 lancia, 6 falce, 7 canna, 8 secchio, 9 arco, 10 pala, 11 bastone magico
-    std::string colAttrezzo = "#c8ccd4";
-};
-// Disegna una persona con i piedi in (0,0), alta circa 100 unita'. passo 0..3 (camminata), braccio 0 fermo, 1 alzato, 2 colpo.
-void Figura(K& c, const Look& o, int passo, int braccio) {
-    float sw[4] = { 0, 6, 0, -6 };
-    float s = passo >= 0 ? sw[passo % 4] : 0;
-    float bob = (passo == 1 || passo == 3) ? -1.5f : 0;
-    Ombra(c, 3, 1, 20, 6, 0.38f);
-    c.save(); c.translate(0, bob);
-    std::string stoffa = o.scheletro ? "#e8e0c8" : o.veste;
-    // mantello dietro
-    if (!o.mantello.empty()) Pieno(c, { { -13, -76 }, { 12, -76 }, { 17, -30 + s * 0.3f }, { -19, -28 } }, sh(o.mantello, -0.15f));
-    // gambe
-    auto Gamba = [&](float dx, float sx, const std::string& col) {
-        if (o.scheletro) { Linea(c, dx, -42, dx + sx, -3, "#e8e0c8", 3); return; }
-        Linea(c, dx, -42, dx + sx, -6, col, 7);
-        Pieno(c, { { dx + sx - 4, -10 }, { dx + sx + 4, -10 }, { dx + sx + 7, 0 }, { dx + sx - 4, 0 } }, o.stivali);
-    };
-    if (!o.gonna && !o.tonaca) { Gamba(-5, -s, sh(o.calzoni, -0.2f)); Gamba(5, s, o.calzoni); }
-    // corpo
-    if (o.scheletro) {
-        for (int k = 0; k < 4; k++) Linea(c, -10, -70 + k * 6, 10, -70 + k * 6, "#e8e0c8", 2.5f);
-        Linea(c, 0, -76, 0, -42, "#d8d0b8", 3);
-        Pieno(c, { { -9, -46 }, { 9, -46 }, { 6, -38 }, { -6, -38 } }, "#d8d0b8");
-    } else {
-        float fondo = o.gonna || o.tonaca ? -1 : -36, larg = o.gonna || o.tonaca ? 20 : 15;
-        c.fillStyle(lg(-14, 0, 14, 0, { sh(stoffa, 0.18f), stoffa, sh(stoffa, -0.35f) }));
-        Via(c, { { -12, -78 }, { 12, -78 }, { larg, fondo }, { -larg - 1, fondo } }); c.fill();
-        if (o.armatura) {
-            c.fillStyle(lg(-12, -78, 12, -50, { "#e8eef4", "#9aa4b0", "#5a6470" }));
-            Via(c, { { -12, -78 }, { 12, -78 }, { 13, -52 }, { -13, -52 } }); c.fill();
-            Linea(c, -12, -64, 12, -64, "#4a525a", 1.5f);
-        }
-        if (!o.tonaca) Linea(c, -13, -50, 13, -50, "#3a2614", 3);
-        else Linea(c, -13, -54, 13, -54, sh(stoffa, -0.5f), 2);
-        if (o.gonna) for (int k = -1; k <= 1; k++) Linea(c, k * 7.f, -46, k * 9.f, -3, rgba("#000000", 0.15f), 1.5f);
-    }
-    // braccia
-    auto Braccio = [&](float spalla, float hx, float hy, bool davanti) {
-        std::string col = o.scheletro ? "#e8e0c8" : davanti ? stoffa : sh(stoffa, -0.25f);
-        Linea(c, spalla, -74, hx, hy, col, o.scheletro ? 3 : 6);
-        c.fillStyle(V(o.scheletro ? "#e8e0c8" : o.pelle)); c.beginPath(); c.arc(hx, hy, 3.2f, 0, TAU); c.fill();
-    };
-    float hx = 15 + s * 0.4f, hy = -46;
-    if (braccio == 1) { hx = 10; hy = -100; }
-    if (braccio == 2) { hx = 26; hy = -60; }
-    Braccio(-11, -15 - s * 0.4f, -46, false);
-    // attrezzo nella mano
-    if (o.attrezzo) {
-        float ang = braccio == 1 ? -2.2f : braccio == 2 ? -0.3f : -1.2f;
-        if (o.attrezzo == 4 || o.attrezzo == 5 || o.attrezzo == 11) ang = braccio == 2 ? -0.5f : -1.45f;
-        float ca = std::cos(ang), sa = std::sin(ang);
-        auto P = [&](float a, float b) { return Vector2{ hx + ca * a - sa * b, hy + sa * a + ca * b }; };
-        std::string legno = "#6a4424", ferro = o.colAttrezzo;
-        switch (o.attrezzo) {
-        case 1: { Linea(c, P(-6, 0).x, P(-6, 0).y, P(36, 0).x, P(36, 0).y, ferro, 4); Linea(c, P(0, -6).x, P(0, -6).y, P(0, 6).x, P(0, 6).y, "#6a4a1a", 3);
-                  Linea(c, P(4, -1).x, P(4, -1).y, P(34, -1).x, P(34, -1).y, rgba("#ffffff", 0.6f), 1); break; }
-        case 2: { Linea(c, P(-8, 0).x, P(-8, 0).y, P(30, 0).x, P(30, 0).y, legno, 3.5f);
-                  Pieno(c, { P(22, -2), P(32, -2), P(34, 10), P(24, 8) }, ferro); break; }
-        case 3: { Linea(c, P(-8, 0).x, P(-8, 0).y, P(30, 0).x, P(30, 0).y, legno, 3.5f);
-                  c.strokeStyle(V(ferro)); c.lineWidth(3.5f); c.beginPath(); c.moveTo(P(26, -14).x, P(26, -14).y); c.quadraticCurveTo(P(34, 0).x, P(34, 0).y, P(26, 14).x, P(26, 14).y); c.stroke(); break; }
-        case 4: case 11: { Linea(c, P(-30, 0).x, P(-30, 0).y, P(40, 0).x, P(40, 0).y, legno, 3.5f);
-                  if (o.attrezzo == 11) { c.glow(10, "#c070ff"); c.fillStyle(V("#e0a0ff")); c.beginPath(); c.arc(P(42, 0).x, P(42, 0).y, 5, 0, TAU); c.fill(); c.noGlow(); } break; }
-        case 5: { Linea(c, P(-30, 0).x, P(-30, 0).y, P(44, 0).x, P(44, 0).y, legno, 3); Pieno(c, { P(42, -4), P(56, 0), P(42, 4) }, ferro); break; }
-        case 6: { Linea(c, P(-6, 0).x, P(-6, 0).y, P(30, 0).x, P(30, 0).y, legno, 3);
-                  c.strokeStyle(V(ferro)); c.lineWidth(3); c.beginPath(); c.moveTo(P(30, 0).x, P(30, 0).y); c.quadraticCurveTo(P(40, 16).x, P(40, 16).y, P(24, 24).x, P(24, 24).y); c.stroke(); break; }
-        case 7: { Linea(c, P(-6, 0).x, P(-6, 0).y, P(50, 0).x, P(50, 0).y, legno, 2); Linea(c, P(50, 0).x, P(50, 0).y, P(54, 30).x, P(54, 30).y, rgba("#ffffff", 0.6f), 1); break; }
-        case 8: { Pieno(c, { { hx - 7, hy + 2 }, { hx + 7, hy + 2 }, { hx + 6, hy + 14 }, { hx - 6, hy + 14 } }, "#7a5a32"); break; }
-        case 9: { c.strokeStyle(V(legno)); c.lineWidth(3); c.beginPath(); c.arc(hx, hy, 16, -1.3f, 1.3f); c.stroke(); Linea(c, hx + 4, hy - 15, hx + 4, hy + 15, "#e0d8c0", 1); break; }
-        case 10: { Linea(c, P(-6, 0).x, P(-6, 0).y, P(34, 0).x, P(34, 0).y, legno, 3); Pieno(c, { P(32, -6), P(44, -5), P(44, 5), P(32, 6) }, ferro); break; }
-        }
-    }
-    // testa
-    float tx = 1, ty = -88;
-    if (!o.mantello.empty() && o.copricapo != 1) Pieno(c, { { -12, -80 }, { 12, -80 }, { 9, -74 }, { -9, -74 } }, o.mantello);
-    c.fillStyle(V(o.scheletro ? "#ece4cc" : o.pelle)); c.beginPath(); c.arc(tx, ty, 9.5f, 0, TAU); c.fill();
-    if (o.scheletro) { c.fillStyle(V("#2a2018")); c.beginPath(); c.arc(tx + 3, ty - 1, 2.6f, 0, TAU); c.fill(); c.beginPath(); c.arc(tx - 3, ty - 1, 2.4f, 0, TAU); c.fill(); }
-    else {
-        c.fillStyle(V(rgba("#000000", 0.15f))); c.beginPath(); c.arc(tx - 3, ty + 1, 8, 1.2f, 3.6f); c.fill();
-        c.fillStyle(V("#2a1a10")); c.fillRect(tx + 3.5f, ty - 2, 2, 2.4f);
-        if (o.barba) { c.fillStyle(V(o.capelli)); Via(c, { { tx - 6, ty + 2 }, { tx + 8, ty + 2 }, { tx + 4, ty + 14 }, { tx - 2, ty + 12 } }); c.fill(); }
-    }
-    std::string cap = o.cappello.empty() ? o.capelli : o.cappello;
-    switch (o.copricapo) {
-    case 0: c.fillStyle(V(o.capelli)); c.beginPath(); c.arc(tx - 1, ty - 2, 10, PI_ * 0.95f, TAU + 0.15f); c.fill(); break;
-    case 1: c.fillStyle(V(o.mantello.empty() ? cap : o.mantello)); Via(c, { { tx - 12, ty + 6 }, { tx - 10, ty - 10 }, { tx + 2, ty - 14 }, { tx + 10, ty - 6 }, { tx + 6, ty - 4 }, { tx - 4, ty + 8 } }); c.fill(); break;
-    case 2: c.fillStyle(V(cap)); c.beginPath(); c.ellipse(tx, ty - 6, 17, 4.5f, 0, 0, TAU); c.fill(); c.beginPath(); c.arc(tx, ty - 7, 8, PI_, TAU); c.fill(); break;
-    case 3: c.fillStyle(lg(tx - 10, 0, tx + 10, 0, { "#e0e6ee", "#8a94a0" })); c.beginPath(); c.arc(tx, ty - 1, 11, PI_ * 1.0f, TAU); c.fill();
-            c.fillRect(tx - 11, ty - 2, 22, 4); Linea(c, tx + 2, ty - 12, tx + 2, ty + 2, "#5a6470", 2); break;
-    case 4: c.fillStyle(V(o.capelli)); c.beginPath(); c.arc(tx - 1, ty - 2, 10, PI_ * 0.95f, TAU + 0.15f); c.fill();
-            c.glow(6, "#ffd040"); Pieno(c, { { tx - 9, ty - 8 }, { tx + 9, ty - 8 }, { tx + 10, ty - 19 }, { tx + 5, ty - 13 }, { tx, ty - 21 }, { tx - 5, ty - 13 }, { tx - 10, ty - 19 } }, "#f0c030"); c.noGlow(); break;
-    case 5: c.fillStyle(V(o.capelli)); c.beginPath(); c.arc(tx - 1, ty - 2, 10, PI_ * 0.95f, TAU + 0.15f); c.fill(); c.beginPath(); c.arc(tx - 7, ty - 9, 5.5f, 0, TAU); c.fill(); break;
-    case 6: c.fillStyle(V(cap)); c.beginPath(); c.ellipse(tx, ty - 6, 15, 4, 0, 0, TAU); c.fill(); Pieno(c, { { tx - 9, ty - 7 }, { tx + 9, ty - 7 }, { tx + 6, ty - 34 } }, cap); break;
-    case 7: c.fillStyle(V(o.capelli)); c.beginPath(); c.arc(tx - 1, ty - 2, 10, PI_ * 0.95f, TAU + 0.15f); c.fill(); Linea(c, tx - 10, ty - 3, tx + 10, ty - 3, cap, 4); break;
-    }
-    // braccio davanti
-    Braccio(10, hx, hy, true);
-    c.restore();
-}
-
-// --- Alberi e piante (dal vero, a pennellate) ---------------------------------------------
-void Latifoglia(K& c, R2& r, float s, float hue, bool mele, bool chiaro = false) {
-    Ombra(c, 40 * s, 6 * s, 80 * s, 24 * s, 0.32f);
-    c.fillStyle(lg(-9 * s, 0, 9 * s, 0, { "#6a4a2a", "#4a3420", "#2a1c10" }));
-    Via(c, { { -10 * s, 0 }, { -5 * s, -75 * s }, { 5 * s, -75 * s }, { 10 * s, 0 } }); c.fill();
-    Linea(c, 0, -70 * s, -26 * s, -105 * s, "#4a3420", 5 * s); Linea(c, 0, -70 * s, 24 * s, -110 * s, "#4a3420", 4 * s);
-    float L0 = chiaro ? 24 : 18;
-    for (int k = 0; k < 26; k++) {
-        float a = r.F() * TAU, d = std::sqrt(r.F()) * 60 * s;
-        float cx = std::cos(a) * d * 1.1f, cy = -125 * s + std::sin(a) * d * 0.9f;
-        float lite = -(std::cos(a) + std::sin(a)) * 0.5f * d / (60 * s);
-        for (int i = 0; i < 38; i++) {
-            float ex = cx + r.F(-22, 22) * s, ey = cy + r.F(-18, 18) * s, top = (cy - ey) / (18 * s);
-            Dab(c, ex, ey, r.F(4, 8) * s, Hsl(hue + r.F(-10, 10), r.F(30, 50), L0 + lite * 10 + top * 6 + r.F(0, 10), 0.92f), r.F(0, 3));
-        }
-    }
-    for (int i = 0; i < 70; i++) Dab(c, -25 * s + r.F(-30, 30) * s, -165 * s + r.F(-20, 20) * s, r.F(3, 6) * s, Hsl(hue - 15, 50, r.F(45, 60), 0.7f), r.F(0, 3));
-    if (mele) for (int i = 0; i < 22; i++) { c.fillStyle(V(i % 4 ? "#b8282a" : "#e04a3a")); c.beginPath(); c.arc(r.F(-55, 55) * s, -125 * s + r.F(-40, 40) * s, 3.8f * s, 0, TAU); c.fill(); }
-}
-void Abete(K& c, R2& r, float s, bool neve) {
-    Ombra(c, 30 * s, 6 * s, 60 * s, 18 * s, 0.32f);
-    c.fillStyle(V("#3a2616")); c.fillRect(-5 * s, -30 * s, 10 * s, 34 * s);
-    for (int l = 0; l < 9; l++) {
-        float yy = -25 * s - l * 22 * s, ww = (70 - l * 7) * s;
-        for (int i = 0; i < 70; i++) {
-            float t = r.F(-1, 1);
-            std::string col = neve && r.F() < 0.3f && t < 0.4f ? Hsl(210, 20, r.F(85, 96), 0.95f) : Hsl(r.F(120, 150), r.F(25, 40), r.F(14, 30) + (t < 0 ? 8 : 0), 0.92f);
-            float px = t * ww, py = yy + std::fabs(t) * 14 * s + r.F(-6, 6) * s;
-            Linea(c, t * ww * 0.3f, py - 10 * s, px, py, col, 2.2f);
-        }
-    }
-}
-void Cespuglio(K& c, R2& r, float s, float hue, int bacche, const std::string& colBacche = "#c02040") {
-    Ombra(c, 8 * s, 2 * s, 36 * s, 10 * s, 0.3f);
-    for (int i = 0; i < 90; i++) { float ex = r.F(-30, 30) * s, ey = r.F(-38, -2) * s; Dab(c, ex, ey, r.F(3, 7) * s, Hsl(hue + r.F(-8, 8), r.F(30, 50), r.F(18, 40) + (-ey / s - 20) * 0.6f, 0.95f), r.F(0, 3)); }
-    for (int i = 0; i < bacche; i++) {
-        float x = r.F(-26, 26) * s, y = r.F(-34, -6) * s;
-        c.fillStyle(V(colBacche)); c.beginPath(); c.arc(x, y, 2.8f * s, 0, TAU); c.fill();
-        c.fillStyle(V("rgba(255,255,255,0.6)")); c.beginPath(); c.arc(x - 0.8f * s, y - 0.8f * s, 0.9f * s, 0, TAU); c.fill();
-    }
-}
-void Sasso(K& c, R2& r, float x, float y, float rx, float ry, const std::string& col) {
-    c.fillStyle(rgs(x - rx * 0.3f, y - ry * 0.5f, 1, rx * 1.3f, { { 0, sh(col, 0.35f) }, { 0.6f, col }, { 1, sh(col, -0.45f) } }));
-    c.beginPath();
-    for (int i = 0; i < 9; i++) { float a = PI_ + i * PI_ / 8, rr = 0.85f + r.F() * 0.25f; c.lineTo(x + std::cos(a) * rx * rr, y + std::sin(a) * ry * 1.6f * rr); }
-    c.lineTo(x + rx, y + ry * 0.2f); c.lineTo(x - rx, y + ry * 0.2f); c.closePath(); c.fill();
-    c.strokeStyle(V(rgba("#1a140c", 0.35f))); c.lineWidth(1.5f); c.stroke();
-}
-void Roccia(K& c, R2& r, float s, const std::string& col, const std::string& vena, int nVene) {
-    Ombra(c, 12 * s, 4 * s, 62 * s, 14 * s, 0.35f);
-    Sasso(c, r, 0, 0, 56 * s, 34 * s, col);
-    Sasso(c, r, -30 * s, 4 * s, 26 * s, 16 * s, sh(col, -0.08f));
-    Sasso(c, r, 34 * s, 4 * s, 22 * s, 13 * s, sh(col, 0.05f));
-    for (int i = 0; i < nVene; i++) {
-        float x = r.F(-36, 36) * s, y = r.F(-46, -8) * s;
-        c.glow(vena == "#7adcff" ? 8.f : 0.f, vena);
-        Dab(c, x, y, r.F(4, 7) * s, vena, r.F(0, 3), 0.7f);
-        c.noGlow();
-        Dab(c, x - 1.5f * s, y - 1.5f * s, 1.6f * s, rgba("#ffffff", 0.6f), 0);
-    }
-    for (int i = 0; i < 40; i++) Dab(c, r.F(-50, 50) * s, r.F(-50, -4) * s, r.F(1, 3) * s, rgba(r.F() < 0.5f ? "#ffffff" : "#000000", 0.08f), 0);
-}
-void Cristalli(K& c, R2& r, float s, const std::string& col) {
-    Ombra(c, 6 * s, 2 * s, 46 * s, 12 * s, 0.35f);
-    Sasso(c, r, 0, 2 * s, 40 * s, 14 * s, "#5a5660");
-    for (int i = 0; i < 6; i++) {
-        float x = r.F(-28, 28) * s, h = r.F(40, 100) * s, w = r.F(9, 16) * s, a = r.F(-0.35f, 0.35f);
-        c.save(); c.translate(x, -6 * s); c.rotate(a);
-        c.glow(14, rgba(col, 0.8f));
-        c.fillStyle(lg(-w, 0, w, 0, { sh(col, 0.6f), col, sh(col, -0.45f) }));
-        Via(c, { { -w, 0 }, { -w * 0.8f, -h * 0.8f }, { 0, -h }, { w * 0.8f, -h * 0.8f }, { w, 0 } }); c.fill(); c.noGlow();
-        Linea(c, 0, -h, 0, 0, rgba("#ffffff", 0.5f), 1.2f);
-        c.restore();
-    }
-}
-
-// --- Casa isometrica a graticcio (G = spigolo davanti in basso) ------------------------------
-void Casa(K& c, R2& r, Vector2 G, float Rl, float Ll, float Hh, float rh, bool paglia, bool porta, const std::string& muroCol) {
-    Vector2 Rv{ Rl, -Rl / 2 }, Lv{ -Ll, -Ll / 2 }, up{ 0, -Hh };
-    Vector2 Gt = Pv(G, up), Rt = Pv(Gt, Rv), Lt = Pv(Gt, Lv), Bt = Pv(Rt, Lv);
-    Vector2 r0 = Pv(Pv(Gt, Lv, 0.5f), { 0, -rh }), r1 = Pv(r0, Rv);
-    Pieno(c, { G, Pv(G, Rv), Pv(Pv(G, Rv), { Hh * 0.9f, Hh * 0.15f }), Pv(Pv(Pv(G, Rv), Lv), { Hh * 1.1f, Hh * 0.1f }), Pv(Pv(G, Rv), Lv) }, "rgba(20,25,5,0.36)");
-    auto Muro = [&](Vector2 o, Vector2 e, bool scuro) {
-        std::vector<Vector2> P = { o, Pv(o, e), Pv(Pv(o, e), up), Pv(o, up) };
-        Pieno(c, P, scuro ? sh(muroCol, -0.25f) : muroCol);
-        c.save(); Via(c, P); c.clip();
-        for (int i = 0; i < 500; i++) { float u = r.F(), v = r.F(); Vector2 p = Pv(Pv(o, e, u), up, v); c.fillStyle(V(r.F() < 0.5f ? "rgba(255,250,230,0.07)" : "rgba(80,60,40,0.07)")); c.fillRect(p.x, p.y, r.F(3, 9), r.F(2, 4)); }
-        for (int row = 0; row < 3; row++)
-            for (int k = 0; k < 20; k++) {
-                float u = (k + (row % 2) * 0.5f) / 20, v = row * 8 / Hh + 0.02f;
-                Vector2 p = Pv(Pv(o, e, u), up, v);
-                c.fillStyle(V(Hsl(35, r.F(8, 16), r.F(scuro ? 30 : 40, scuro ? 42 : 56)))); c.beginPath(); c.ellipse(p.x, p.y, std::fabs(e.x) / 22, 5, std::atan2(e.y, e.x), 0, TAU); c.fill();
-            }
-        std::string trave = scuro ? "#3a2616" : "#4e321c";
-        auto L = [&](float u1, float v1, float u2, float v2) { Vector2 a = Pv(Pv(o, e, u1), up, v1), b = Pv(Pv(o, e, u2), up, v2); Linea(c, a.x, a.y, b.x, b.y, trave, 6); };
-        L(0, 0.2f, 1, 0.2f); L(0, 0.6f, 1, 0.6f); L(0, 1, 1, 1); L(0, 0.2f, 0, 1); L(1, 0.2f, 1, 1);
-        int n = std::max(2, (int)std::round(std::hypot(e.x, e.y) / 90));
-        for (int k = 1; k < n; k++) { L(k / (float)n, 0.2f, k / (float)n, 1); if (k % 2) L((k - 1) / (float)n, 0.2f, k / (float)n, 0.6f); else L((k - 1) / (float)n, 0.6f, k / (float)n, 0.2f); }
-        for (int k = 0; k < n; k++) {
-            if (porta && k == 0 && !scuro) {
-                Vector2 a = Pv(Pv(o, e, (k + 0.25f) / n), up, 0.04f), b = Pv(a, e, 0.5f / n), bt = Pv(b, up, 0.48f), at = Pv(a, up, 0.48f);
-                Pieno(c, { a, b, bt, at }, "#3a2414");
-                for (int q = 1; q < 4; q++) { Vector2 x = Pv(a, e, q * 0.125f / n), y = Pv(x, up, 0.48f); Linea(c, x.x, x.y, y.x, y.y, "#6a4a2a", 2); }
-                continue;
-            }
-            Vector2 a = Pv(Pv(o, e, (k + 0.3f) / n), up, 0.72f), b = Pv(a, e, 0.4f / n), bt = Pv(b, up, 0.18f), at = Pv(a, up, 0.18f);
-            bool luce = r.F() < 0.5f;
-            Pieno(c, { a, b, bt, at }, luce ? "#e0b858" : "#2a2a22");
-            c.strokeStyle(V("#4e321c")); c.lineWidth(3); Via(c, { a, b, bt, at }); c.stroke();
-        }
-        c.restore();
-    };
-    Muro(Pv(G, Lv), { Ll, Ll / 2 }, false);
-    Muro(G, Rv, true);
-    std::vector<Vector2> gab = { Gt, Lt, r0 };
-    Pieno(c, gab, sh(muroCol, -0.08f));
-    c.save(); Via(c, gab); c.clip();
-    Linea(c, Pv(Gt, Lv, 0.5f).x, Pv(Gt, Lv, 0.5f).y, r0.x, r0.y, "#4e321c", 5);
-    c.restore();
-    auto Falda = [&](Vector2 A, Vector2 B, Vector2 C, Vector2 D, const std::string& base) {
-        Pieno(c, { A, B, C, D }, base);
-        c.save(); Via(c, { A, B, C, D }); c.clip();
-        const int righe = 20;
-        for (int rr = 0; rr <= righe; rr++) {
-            float v = rr / (float)righe;
-            Vector2 p = Pv(A, { D.x - A.x, D.y - A.y }, v), q = Pv(B, { C.x - B.x, C.y - B.y }, v);
-            int n = (int)std::round(std::hypot(q.x - p.x, q.y - p.y) / 14);
-            for (int k = 0; k < n; k++) {
-                float u = (k + (rr % 2) * 0.5f + r.F(-0.15f, 0.15f)) / n;
-                float x = p.x + (q.x - p.x) * u, y = p.y + (q.y - p.y) * u;
-                if (paglia) Linea(c, x, y, x + r.F(-3, 3) + (A.x - D.x) * 0.05f, y + (A.y - D.y) * 0.05f + r.F(6, 12), Hsl(r.F(36, 46), r.F(35, 55), r.F(38, 62), 0.9f), 2);
-                else {
-                    c.fillStyle(V(Hsl(r.F(20, 35), r.F(5, 15), r.F(30, 50)))); c.beginPath(); c.ellipse(x, y, 7, 4.5f, std::atan2(q.y - p.y, q.x - p.x), 0, TAU); c.fill();
-                    c.fillStyle(V("rgba(0,0,0,0.25)")); c.fillRect(x - 6, y + 3, 12, 1.5f);
-                }
-            }
-        }
-        c.restore();
-        c.strokeStyle(V("rgba(30,20,10,0.6)")); c.lineWidth(3); Via(c, { A, B, C, D }); c.stroke();
-    };
-    Falda(Pv(Lt, { -10, 6 }), Pv(Bt, { 10, -4 }), r1, r0, paglia ? "#a08048" : "#6a6458");
-    Falda(Pv(Gt, { -14, 10 }), Pv(Rt, { 16, 8 }), Pv(r1, { 6, 0 }), Pv(r0, { -4, 0 }), paglia ? "#8a6a38" : "#5a554a");
-    Vector2 ch = Pv(Pv(r0, Rv, 0.7f), { 0, 10 });
-    for (int k = 0; k < 9; k++) { c.fillStyle(V(Hsl(30, 10, r.F(38, 58)))); c.fillRect(ch.x - 12 + (k % 3) * 8, ch.y - 20 - (k / 3) * 10, 9, 9); }
-}
-// La posizione del comignolo (per il fumo dal vivo), rispetto al piede della casa
-Vector2 Comignolo(float Rl, float Ll, float Hh, float rh) {
-    Vector2 G{ 0, 0 }, Rv{ Rl, -Rl / 2 }, Lv{ -Ll, -Ll / 2 }, up{ 0, -Hh };
-    Vector2 r0 = Pv(Pv(Pv(G, up), Lv, 0.5f), { 0, -rh });
-    Vector2 ch = Pv(Pv(r0, Rv, 0.7f), { 0, 10 });
-    return { ch.x, ch.y - 40 };
 }
 
 // --- Le forme degli elementi: misura della texture, piede, densita' e area cliccabile --------
@@ -952,423 +684,6 @@ Spec SpecForma(int f) {
     return { 100, 100, 50, 90, 1, 80, 80, 0 };
 }
 
-Look LookPersona(int f, const std::string& col, unsigned seme) {
-    Look o;
-    R2 r(seme);
-    o.veste = col; o.calzoni = sh(col, -0.5f);
-    const char* capelli[] = { "#3a2414", "#6a4422", "#2a1a12", "#9a6a3a", "#b89a6a", "#5a3a20" };
-    const char* pelli[] = { "#e8b890", "#d8a078", "#c08060", "#f0c8a0", "#a87050" };
-    o.capelli = capelli[(int)(r.F() * 6) % 6]; o.pelle = pelli[(int)(r.F() * 5) % 5];
-    switch (f) {
-    case F_CONTADINO: o.copricapo = r.F() < 0.5f ? 2 : 0; o.cappello = "#c8a860"; break;
-    case F_ANZIANO: o.capelli = "#e8e8e0"; o.barba = true; o.tonaca = true; o.attrezzo = 4; o.copricapo = 0; break;
-    case F_DAMA: o.gonna = true; o.copricapo = 5; break;
-    case F_GUARDIA: o.copricapo = 3; o.attrezzo = 5; o.armatura = r.F() < 0.5f; o.mantello = sh(col, -0.3f); break;
-    case F_MONACO: o.tonaca = true; o.copricapo = 1; o.mantello = sh(col, -0.15f); break;
-    case F_MERCANTE: o.copricapo = 2; o.cappello = "#7a2a2a"; o.barba = true; break;
-    case F_RE: o.copricapo = 4; o.barba = true; o.tonaca = true; o.mantello = "#a01a2a"; o.capelli = "#d8d8d0"; break;
-    case F_BAMBINO: o.copricapo = 0; break;
-    }
-    return o;
-}
-Look LookEroe(const json& gen, int arma) {
-    Look o;
-    o.veste = Esa(ColoreDi(gen, "veste", Hex(0x3a6a3a))); o.mantello = Esa(ColoreDi(gen, "mantello", Hex(0x7a4a22)));
-    o.capelli = Esa(ColoreDi(gen, "capelli", Hex(0x5a3a1a))); o.calzoni = "#4a3a2a"; o.copricapo = 1; o.pelle = "#e8b890";
-    o.attrezzo = arma;
-    return o;
-}
-
-// Dipinge una forma con il piede in (0,0). stato: 0 normale, 1 esaurita (ceppo, cespuglio spoglio), 2 ostacolo superato.
-void DipingiForma(K& c, int f, const std::string& col, unsigned seme, int stato) {
-    R2 r(seme * 7919u + (unsigned)f * 131u + 17u);
-    if (f <= F_BAMBINO && f != F_MERCANTE) {
-        c.save(); if (f == F_BAMBINO) c.scale(0.72f, 0.72f);
-        Figura(c, LookPersona(f, col, seme), 0, 0);
-        c.restore(); return;
-    }
-    switch (f) {
-    case F_MERCANTE: {
-        Ombra(c, 10, 4, 100, 18, 0.35f);
-        c.save(); c.translate(0, -28); Figura(c, LookPersona(F_MERCANTE, col, seme), -1, 0); c.restore();
-        // banco
-        Pieno(c, { { -90, -10 }, { 90, -10 }, { 90, -60 }, { -90, -60 } }, "#7a5430");
-        for (int i = 0; i < 6; i++) Linea(c, -90 + i * 36.f, -60, -90 + i * 36.f, -10, "#5a3a1e", 2);
-        Pieno(c, { { -96, -60 }, { 96, -60 }, { 86, -72 }, { -86, -72 } }, "#9a6e40");
-        const char* merci[] = { "#c83030", "#e0c060", "#7a9ab0", "#5a9a3a", "#d07a3a", "#c8a070" };
-        for (int i = 0; i < 9; i++) { float x = -76 + i * 19.f; c.fillStyle(V(merci[i % 6])); c.beginPath(); c.arc(x, -72, 7, PI_, TAU); c.fill(); }
-        // tendone a strisce
-        Linea(c, -92, -60, -92, -150, "#4a3018", 5); Linea(c, 92, -60, 92, -150, "#4a3018", 5);
-        for (int i = 0; i < 8; i++) Pieno(c, { { -100 + i * 25.f, -150 }, { -75 + i * 25.f, -150 }, { -73 + i * 25.f, -128 }, { -98 + i * 25.f, -128 } }, i % 2 ? "#f0e6c8" : col);
-        for (int i = 0; i < 8; i++) { c.fillStyle(V(i % 2 ? "#f0e6c8" : col)); c.beginPath(); c.arc(-86 + i * 25.f, -128, 12.5f, 0, PI_); c.fill(); }
-        break;
-    }
-    case F_ALBERO: if (stato == 1) goto ceppo; Latifoglia(c, r, 1.0f, 88 + r.F(-12, 10), false); break;
-    case F_MELO: if (stato == 1) { Latifoglia(c, r, 0.95f, 95, false); break; } Latifoglia(c, r, 0.95f, 95, true); break;
-    case F_ABETE: if (stato == 1) goto ceppo; Abete(c, r, 1.0f, col == "#ffffff"); break;
-    ceppo: {
-        Ombra(c, 10, 2, 30, 9, 0.3f);
-        c.fillStyle(lg(-18, 0, 18, 0, { "#7a5a32", "#5a3e22", "#3a2614" })); Via(c, { { -18, 0 }, { -16, -24 }, { 16, -26 }, { 18, 0 } }); c.fill();
-        c.fillStyle(V("#c8a070")); c.beginPath(); c.ellipse(0, -25, 16, 6, 0, 0, TAU); c.fill();
-        c.strokeStyle(V("#8a6a40")); c.lineWidth(1.2f); c.beginPath(); c.ellipse(0, -25, 9, 3.4f, 0, 0, TAU); c.stroke();
-        for (int i = 0; i < 8; i++) Dab(c, r.F(-40, 40), r.F(-4, 4), r.F(3, 6), Hsl(30, 40, r.F(30, 50), 0.8f), r.F(0, 3));
-        break;
-    }
-    case F_CESPUGLIO: Cespuglio(c, r, 1.0f, 95, stato == 1 ? 0 : 16); break;
-    case F_FUNGHI: {
-        Ombra(c, 0, 0, 30, 6, 0.25f);
-        for (int i = 0; i < 5; i++) Dab(c, r.F(-24, 24), r.F(-4, 2), r.F(4, 8), Hsl(90, 35, r.F(20, 35)), r.F(0, 3));
-        if (stato == 1) break;
-        for (int i = 0; i < 4; i++) {
-            float x = -18 + i * 12 + r.F(-3, 3), h = r.F(10, 20), rr = r.F(7, 11);
-            Linea(c, x, 0, x, -h, "#efe6d0", 4);
-            c.fillStyle(rgs(x - 3, -h - 3, 1, rr, { { 0, "#e8a070" }, { 1, i % 2 ? "#a0502a" : "#c8402a" } })); c.beginPath(); c.ellipse(x, -h, rr, rr * 0.6f, 0, PI_, TAU); c.fill();
-            for (int d = 0; d < 3; d++) { c.fillStyle(V("#fff4e0")); c.beginPath(); c.arc(x + r.F(-rr * 0.6f, rr * 0.6f), -h - r.F(1, rr * 0.4f), 1.3f, 0, TAU); c.fill(); }
-        }
-        break;
-    }
-    case F_ERBE: {
-        Ombra(c, 0, 0, 32, 7, 0.25f);
-        int n = stato == 1 ? 6 : 26;
-        for (int i = 0; i < n; i++) { float x = r.F(-26, 26), h = r.F(14, 34) * (stato == 1 ? 0.4f : 1); c.strokeStyle(V(Hsl(r.F(95, 125), 45, r.F(28, 48)))); c.lineWidth(2.5f); c.beginPath(); c.moveTo(x, 0); c.quadraticCurveTo(x + r.F(-8, 8), -h * 0.6f, x + r.F(-10, 10), -h); c.stroke(); }
-        if (stato != 1) for (int i = 0; i < 7; i++) { c.fillStyle(V(i % 2 ? "#e8e0f8" : "#b080e0")); c.beginPath(); c.arc(r.F(-22, 22), r.F(-30, -14), 2.6f, 0, TAU); c.fill(); }
-        break;
-    }
-    case F_GRANO: {
-        Pieno(c, { { -80, -20 }, { 0, -60 }, { 80, -20 }, { 0, 20 } }, "#6a5030");
-        for (int i = 0; i < 70; i++) Dab(c, r.F(-60, 60), r.F(-40, 10), r.F(2, 4), Hsl(30, 30, r.F(20, 35)), 0);
-        if (stato == 1) { for (int i = 0; i < 60; i++) { float u = r.F(-1, 1), v = r.F(-1, 1); float x = (u - v) * 70, y = (u + v) * 18 - 20; Linea(c, x, y, x, y - 5, "#b8a050", 1.5f); } break; }
-        for (int i = 0; i < 260; i++) {
-            float u = r.F(-1, 1), v = r.F(-1, 1), x = (u - v) * 72, y = (u + v) * 19 - 20, h = r.F(28, 46);
-            Linea(c, x, y, x + r.F(-3, 3), y - h, Hsl(r.F(40, 50), r.F(50, 70), r.F(45, 62)), 1.6f);
-            Dab(c, x + r.F(-3, 3), y - h, 2.6f, Hsl(42, 70, r.F(55, 70)), -1.2f, 0.45f);
-        }
-        break;
-    }
-    case F_CANNE: {
-        Ombra(c, 0, 0, 50, 10, 0.25f);
-        Pieno(c, { { -50, -4 }, { 0, -22 }, { 50, -4 }, { 0, 14 } }, rgba("#3a6a7a", 0.6f));
-        int n = stato == 1 ? 10 : 40;
-        for (int i = 0; i < n; i++) {
-            float x = r.F(-44, 44), y = r.F(-12, 6), h = r.F(50, 110) * (stato == 1 ? 0.35f : 1);
-            Linea(c, x, y, x + r.F(-6, 6), y - h, Hsl(r.F(60, 80), 40, r.F(35, 55)), 2);
-            if (stato != 1 && r.F() < 0.5f) Dab(c, x + r.F(-6, 6), y - h, 3.5f, "#6a4a2a", 1.5f, 0.35f);
-        }
-        break;
-    }
-    case F_ROCCIA: if (stato == 1) { Roccia(c, r, 0.55f, "#8a8478", "", 0); break; } Roccia(c, r, 1, "#9a9488", "", 0); break;
-    case F_FERRO: if (stato == 1) { Roccia(c, r, 0.55f, "#7a7068", "", 0); break; } Roccia(c, r, 1, "#7a7068", "#c07a5a", 8); break;
-    case F_CARBONE: if (stato == 1) { Roccia(c, r, 0.55f, "#5a5654", "", 0); break; } Roccia(c, r, 1, "#5a5654", "#1a1a1e", 10); break;
-    case F_RAME: if (stato == 1) { Roccia(c, r, 0.55f, "#8a6a52", "", 0); break; } Roccia(c, r, 1, "#8a6a52", "#3ac0a0", 4); Roccia(c, r, 0.01f, "#000000", "#e08a3a", 0);
-        for (int i = 0; i < 6; i++) Dab(c, r.F(-30, 30), r.F(-40, -10), 5, "#e08a3a", r.F(0, 3), 0.7f);
-        break;
-    case F_CRISTALLI: if (stato == 1) { Sasso(c, r, 0, 2, 40, 14, "#5a5660"); break; } Cristalli(c, r, 1, col.size() > 1 && col != "#6a5a4a" ? col : "#7adcff"); break;
-    case F_POZZO: {
-        Ombra(c, 20, 6, 62, 18, 0.35f);
-        for (int rr = 0; rr < 4; rr++)
-            for (int k = 0; k < 14; k++) { float a = k / 14.f * PI_; c.fillStyle(V(Hsl(30, 8, r.F(36, 58)))); c.beginPath(); c.ellipse(-std::cos(a) * 44, -rr * 12 + std::sin(a) * 16 - 4, 9, 7, 0, 0, TAU); c.fill(); }
-        c.fillStyle(V("#1e2a30")); c.beginPath(); c.ellipse(0, -50, 36, 13, 0, 0, TAU); c.fill();
-        c.fillStyle(V(rgba("#4a8ab0", 0.5f))); c.beginPath(); c.ellipse(0, -48, 26, 8, 0, 0, TAU); c.fill();
-        Linea(c, -40, -44, -40, -124, "#4a3020", 7); Linea(c, 40, -44, 40, -124, "#4a3020", 7);
-        for (int k = 0; k < 60; k++) { float u = k / 60.f; c.fillStyle(V(Hsl(r.F(36, 44), 40, r.F(35, 55)))); c.fillRect(-56 + u * 112, -144 + std::fabs(u - 0.5f) * 40 - r.F(0, 10), 6, 14); }
-        Linea(c, 0, -124, 0, -76, "#8a7050", 1.5f);
-        Pieno(c, { { -8, -80 }, { 8, -80 }, { 7, -66 }, { -7, -66 } }, "#7a5a32");
-        break;
-    }
-    case F_PESCI: {
-        c.fillStyle(rgs(0, -20, 4, 88, { { 0, "#5ab0d0" }, { 0.7f, "#2a6a8a" }, { 1, "rgba(42,106,138,0)" } })); c.beginPath(); c.ellipse(0, -20, 88, 34, 0, 0, TAU); c.fill();
-        for (int i = 0; i < 10; i++) Sasso(c, r, std::cos(i * 0.63f) * 82, -20 + std::sin(i * 0.63f) * 32, 12, 7, "#8a8478");
-        for (int i = 0; i < 6; i++) { c.strokeStyle(V(rgba("#ffffff", 0.35f))); c.lineWidth(1.5f); c.beginPath(); c.ellipse(r.F(-50, 50), r.F(-34, -8), r.F(8, 16), 3, 0, 0, TAU); c.stroke(); }
-        if (stato != 1) for (int i = 0; i < 4; i++) {
-            float x = r.F(-45, 45), y = r.F(-30, -10), a = r.F(-0.5f, 0.5f);
-            c.save(); c.translate(x, y); c.rotate(a);
-            Dab(c, 0, 0, 10, rgba("#c8d8e0", 0.8f), 0, 0.4f); Pieno(c, { { -9, 0 }, { -16, -4 }, { -16, 4 } }, rgba("#c8d8e0", 0.8f));
-            c.restore();
-        }
-        break;
-    }
-    case F_CONCHIGLIE: {
-        for (int i = 0; i < 10; i++) Dab(c, r.F(-40, 40), r.F(-12, 2), r.F(6, 12), Hsl(40, 40, r.F(70, 82), 0.6f), r.F(0, 3));
-        int n = stato == 1 ? 1 : 6;
-        for (int i = 0; i < n; i++) {
-            float x = r.F(-36, 36), y = r.F(-10, 0);
-            c.fillStyle(lg(x, y - 12, x, y, { "#fff0e8", i % 2 ? "#f0a890" : "#e8c8a0" })); c.beginPath(); c.moveTo(x - 9, y); c.lineTo(x, y - 12); c.lineTo(x + 9, y); c.closePath(); c.fill();
-            for (int k = -1; k <= 1; k++) Linea(c, x, y - 11, x + k * 6.f, y, rgba("#a06050", 0.5f), 1);
-        }
-        break;
-    }
-    case F_ALVEARE: {
-        Ombra(c, 6, 2, 30, 8, 0.3f);
-        c.fillStyle(V("#5a3e22")); c.fillRect(-16, -40, 32, 40);
-        for (int k = 0; k < 5; k++) { c.fillStyle(V(stato == 1 ? "#8a7a60" : k % 2 ? "#e0a030" : "#c88a20")); c.beginPath(); c.ellipse(0, -48 - k * 12, 26 - k * 3.5f, 9, 0, 0, TAU); c.fill(); }
-        c.fillStyle(V("#2a1a0a")); c.beginPath(); c.arc(0, -52, 4, 0, TAU); c.fill();
-        break;
-    }
-    case F_PALMA: {
-        Ombra(c, 50, 4, 70, 16, 0.3f);
-        c.strokeStyle(V("#8a6a40")); c.lineWidth(12); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(30, -120, 10, -230); c.stroke();
-        for (int i = 0; i < 12; i++) Linea(c, 5 + i * 1.5f, -i * 19.f, 20 - i * 0.6f, -i * 19.f - 4, "#5a4020", 2);
-        for (int i = 0; i < 8; i++) {
-            float a = i * TAU / 8 + 0.3f, L = r.F(80, 110);
-            c.strokeStyle(V(Hsl(r.F(95, 120), 45, r.F(25, 38)))); c.lineWidth(10); c.beginPath(); c.moveTo(10, -230);
-            c.quadraticCurveTo(10 + std::cos(a) * L * 0.6f, -250 + std::sin(a) * L * 0.3f - 20, 10 + std::cos(a) * L, -230 + std::sin(a) * L * 0.5f + 30); c.stroke();
-        }
-        break;
-    }
-    case F_CACTUS: {
-        Ombra(c, 20, 2, 34, 8, 0.3f);
-        auto Braccio = [&](float x, float y, float w, float h) { c.fillStyle(lg(x - w, 0, x + w, 0, { "#7ab060", "#3a7a3a", "#1a4a2a" })); c.beginPath(); c.ellipse(x, y - h / 2, w, h / 2, 0, 0, TAU); c.fill(); };
-        Braccio(0, 0, 16, 140); Braccio(-26, -50, 9, 50); Braccio(26, -70, 9, 50);
-        Linea(c, -16, -60, -26, -60, "#3a7a3a", 9); Linea(c, 16, -80, 26, -80, "#3a7a3a", 9);
-        for (int i = 0; i < 30; i++) Linea(c, r.F(-14, 14), -r.F(5, 135), r.F(-16, 16), -r.F(5, 135), "rgba(255,255,220,0.25)", 1);
-        break;
-    }
-    case F_DUNA: {
-        c.fillStyle(rgs(-20, -40, 5, 90, { { 0, "#f0d8a0" }, { 1, "#c89858" } })); c.beginPath(); c.ellipse(0, -14, 86, stato == 1 ? 14 : 34, 0, PI_, TAU); c.fill();
-        c.fillStyle(V("#c89858")); c.beginPath(); c.ellipse(0, -14, 86, 10, 0, 0, PI_); c.fill();
-        for (int i = 0; i < 6; i++) { c.strokeStyle(V(rgba("#8a6030", 0.35f))); c.lineWidth(1.5f); c.beginPath(); c.ellipse(r.F(-30, 30), -16 - i * 4.f, 60 - i * 8.f, 6, 0, PI_ * 1.1f, PI_ * 1.9f); c.stroke(); }
-        if (stato != 1) { Linea(c, 40, -30, 60, -80, "#6a4424", 4); Pieno(c, { { 34, -24 }, { 46, -36 }, { 52, -22 }, { 40, -14 } }, "#9aa0a8"); }
-        break;
-    }
-    case F_SALINA: {
-        Pieno(c, { { -86, -24 }, { 0, -64 }, { 86, -24 }, { 0, 16 } }, "#8a8478");
-        Pieno(c, { { -72, -24 }, { 0, -56 }, { 72, -24 }, { 0, 8 } }, stato == 1 ? "#6a9ab0" : "#f4f4f0");
-        if (stato != 1) for (int i = 0; i < 4; i++) { float x = r.F(-30, 30), y = r.F(-34, -14); c.fillStyle(lg(0, y - 16, 0, y, { "#ffffff", "#d8d8d8" })); Via(c, { { x - 12, y }, { x, y - 16 }, { x + 12, y } }); c.fill(); }
-        break;
-    }
-    case F_CASA_PAGLIA: Casa(c, r, { 0, 0 }, 280, 180, 140, 120, true, true, col.size() > 1 && col != "#6a5a4a" ? col : "#c8b48c"); break;
-    case F_CASA_TEGOLE: Casa(c, r, { 0, 0 }, 300, 200, 160, 130, false, true, col.size() > 1 && col != "#6a5a4a" ? col : "#d0bc94"); break;
-    case F_TORRE: {
-        Ombra(c, 60, 4, 110, 26, 0.35f);
-        c.fillStyle(lg(-70, 0, 70, 0, { "#c8c0b0", "#9a9284", "#5a544a" })); Via(c, { { -70, -10 }, { -64, -340 }, { 64, -340 }, { 70, -10 } }); c.fill();
-        c.beginPath(); c.ellipse(0, -10, 70, 22, 0, 0, PI_); c.fill();
-        for (int row = 0; row < 26; row++) for (int k = 0; k < 7; k++) { float x = -60 + k * 20 + (row % 2) * 10.f, y = -20 - row * 12.f; c.strokeStyle(V(rgba("#3a342a", 0.35f))); c.lineWidth(1); c.strokeRect(x - 9, y - 5, 18, 10); }
-        Pieno(c, { { -12, -150 }, { 12, -150 }, { 12, -110 }, { -12, -110 } }, "#2a2014"); Pieno(c, { { -10, -260 }, { 10, -260 }, { 10, -230 }, { -10, -230 } }, "#e0b858");
-        for (int k = 0; k < 6; k++) Pieno(c, { { -72 + k * 26.f, -340 }, { -58 + k * 26.f, -340 }, { -58 + k * 26.f, -364 }, { -72 + k * 26.f, -364 } }, "#a8a090");
-        Pieno(c, { { -80, -364 }, { 80, -364 }, { 0, -450 } }, "#6a3a3a");
-        Linea(c, 0, -450, 0, -470, "#3a2a1a", 2); Pieno(c, { { 0, -470 }, { 22, -464 }, { 0, -458 } }, "#c02a2a");
-        break;
-    }
-    case F_MULINO: {
-        Ombra(c, 60, 4, 120, 28, 0.35f);
-        c.fillStyle(lg(-80, 0, 80, 0, { "#e0d0b0", "#b8a888", "#7a6a50" })); Via(c, { { -80, -6 }, { -56, -330 }, { 56, -330 }, { 80, -6 } }); c.fill();
-        Pieno(c, { { -16, -6 }, { 16, -6 }, { 16, -70 }, { -16, -70 } }, "#3a2414");
-        Pieno(c, { { -10, -200 }, { 10, -200 }, { 10, -170 }, { -10, -170 } }, "#2a2a22");
-        Pieno(c, { { -70, -330 }, { 70, -330 }, { 0, -420 } }, "#8a6a38");
-        for (int i = 0; i < 60; i++) Linea(c, r.F(-60, 60), -330 - r.F(0, 70), r.F(-60, 60), -330 - r.F(0, 70), Hsl(40, 45, r.F(40, 60), 0.6f), 1.5f);
-        c.fillStyle(V("#3a2a1a")); c.beginPath(); c.arc(0, -330, 10, 0, TAU); c.fill();
-        break;
-    }
-    case F_TENDA: {
-        Ombra(c, 30, 4, 110, 22, 0.35f);
-        std::string tela = col.size() > 1 && col != "#6a5a4a" && col != "#c8b48c" ? col : "#d8c8a0";
-        Pieno(c, { { -100, 0 }, { 0, -170 }, { 20, -10 } }, sh(tela, 0.1f));
-        Pieno(c, { { 20, -10 }, { 0, -170 }, { 110, -20 } }, sh(tela, -0.25f));
-        Pieno(c, { { -20, -8 }, { 0, -110 }, { 10, -8 } }, "#2a1a10");
-        for (int i = 0; i < 5; i++) Linea(c, -100 + i * 24.f, -i * 1.f, 0, -170, rgba("#8a2a2a", 0.5f), 3);
-        Linea(c, 0, -170, 0, -190, "#5a3a1a", 3); Pieno(c, { { 0, -190 }, { 18, -185 }, { 0, -180 } }, "#c02a2a");
-        break;
-    }
-    case F_CARRETTO: {
-        Ombra(c, 20, 4, 110, 20, 0.35f);
-        Pieno(c, { { -70, -10 }, { 60, -60 }, { 60, -80 }, { -70, -30 } }, "#7a5430");
-        Pieno(c, { { -70, -30 }, { 60, -80 }, { 30, -95 }, { -100, -45 } }, "#9a6e40");
-        for (int k = 0; k < 5; k++) { float x = -80 + k * 26.f, y = -50 - k * 10.f; c.fillStyle(V("#c8b080")); c.beginPath(); c.ellipse(x, y, 13, 17, 0, 0, TAU); c.fill(); c.fillStyle(V("rgba(0,0,0,0.2)")); c.beginPath(); c.ellipse(x + 4, y + 2, 7, 13, 0, 0, TAU); c.fill(); }
-        c.strokeStyle(V("#3a2616")); c.lineWidth(5); c.beginPath(); c.ellipse(-30, -14, 16, 20, 0, 0, TAU); c.stroke();
-        Linea(c, 60, -70, 120, -76, "#3a2616", 5);
-        break;
-    }
-    case F_BARILI: {
-        for (int k = 0; k < 2; k++) {
-            float x = -18 + k * 30.f, y = -k * 4.f;
-            Ombra(c, x + 8, y + 3, 16, 6, 0.3f);
-            c.fillStyle(lg(x - 13, 0, x + 13, 0, { "#9a6a3a", "#6a4626", "#3a2616" })); c.fillRect(x - 13, y - 34, 26, 34);
-            c.fillStyle(V("#3a3a3a")); c.fillRect(x - 13, y - 28, 26, 3); c.fillRect(x - 13, y - 9, 26, 3);
-            c.fillStyle(V("#5a3a1e")); c.beginPath(); c.ellipse(x, y - 34, 13, 5, 0, 0, TAU); c.fill();
-        }
-        break;
-    }
-    case F_CASSE: {
-        auto Cassa = [&](float x, float y) {
-            Pieno(c, { { x, y }, { x + 24, y - 12 }, { x + 24, y - 36 }, { x, y - 24 } }, "#7a5430");
-            Pieno(c, { { x, y }, { x - 20, y - 10 }, { x - 20, y - 34 }, { x, y - 24 } }, "#9a6e40");
-            Pieno(c, { { x, y - 24 }, { x + 24, y - 36 }, { x + 4, y - 46 }, { x - 20, y - 34 } }, "#b08050");
-            Linea(c, x - 20, y - 22, x, y - 12, "#5a3a1e", 2); Linea(c, x, y - 12, x + 24, y - 24, "#5a3a1e", 2);
-        };
-        Ombra(c, 10, 2, 44, 10, 0.3f); Cassa(-14, 0); Cassa(20, 6); Cassa(2, -24);
-        break;
-    }
-    case F_RECINTO: {
-        for (int k = 0; k < 9; k++) {
-            float x = -150 + k * 37.f, y = 30 - k * 18.f;
-            Pieno(c, { { x - 6, y }, { x - 6, y - 60 }, { x, y - 70 }, { x + 6, y - 60 }, { x + 6, y } }, Hsl(30, r.F(25, 35), r.F(26, 36)));
-        }
-        Linea(c, -150, -10, 146, -154, "#5a3a1e", 5); Linea(c, -150, -35, 146, -179, "#5a3a1e", 5);
-        break;
-    }
-    case F_FALO: {
-        for (int i = 0; i < 9; i++) { float a = i * TAU / 9; Sasso(c, r, std::cos(a) * 34, std::sin(a) * 12, 9, 6, "#8a8478"); }
-        Linea(c, -24, -4, 20, -14, "#4a3020", 6); Linea(c, -20, -14, 24, -4, "#5a3a20", 6);
-        break;
-    }
-    case F_COLONNE: {
-        Ombra(c, 30, 4, 120, 20, 0.3f);
-        Pieno(c, { { -120, -10 }, { 0, -60 }, { 120, -10 }, { 0, 40 } }, "#a8a090");
-        auto Col = [&](float x, float y, float h) {
-            c.fillStyle(lg(x - 16, 0, x + 16, 0, { "#e8e0d0", "#b8b0a0", "#7a7468" })); c.fillRect(x - 16, y - h, 32, h);
-            for (int k = -1; k <= 1; k++) Linea(c, x + k * 8.f, y - h, x + k * 8.f, y, rgba("#5a544a", 0.4f), 1.5f);
-            c.fillStyle(V("#d8d0c0")); c.fillRect(x - 22, y - h - 10, 44, 10);
-            for (int i = 0; i < 6; i++) Dab(c, x + r.F(-14, 14), y - r.F(0, h), r.F(4, 8), Hsl(100, 30, r.F(25, 40), 0.7f), r.F(0, 3));
-        };
-        Col(-70, -10, 190); Col(10, -40, 120); Col(80, 4, 70);
-        for (int i = 0; i < 3; i++) Sasso(c, r, r.F(-100, 100), r.F(-10, 20), r.F(14, 24), r.F(8, 12), "#b8b0a0");
-        break;
-    }
-    case F_STATUA: {
-        Ombra(c, 20, 4, 60, 14, 0.3f);
-        Pieno(c, { { -40, 0 }, { 40, 0 }, { 40, -50 }, { -40, -50 } }, "#a8a090"); Pieno(c, { { -46, -50 }, { 46, -50 }, { 40, -60 }, { -40, -60 } }, "#c8c0b0");
-        c.save(); c.translate(0, -60); c.scale(1.9f, 1.9f);
-        Look o; o.veste = "#b8b0a0"; o.calzoni = "#a8a090"; o.pelle = "#c0b8a8"; o.capelli = "#a8a090"; o.stivali = "#989080"; o.mantello = "#a09888"; o.copricapo = 4; o.attrezzo = 1; o.colAttrezzo = "#c0b8a8";
-        Figura(c, o, -1, 0);
-        c.restore();
-        for (int i = 0; i < 14; i++) Dab(c, r.F(-40, 40), r.F(-60, -2), r.F(3, 7), Hsl(100, 30, r.F(25, 40), 0.6f), r.F(0, 3));
-        break;
-    }
-    case F_BARCA: {
-        Ombra(c, 0, -2, 140, 20, 0.25f);
-        c.fillStyle(lg(0, -60, 0, 0, { "#9a6e40", "#6a4626", "#3a2616" })); c.beginPath(); c.moveTo(-130, -50); c.quadraticCurveTo(-90, 0, 0, 0); c.quadraticCurveTo(90, 0, 130, -60); c.lineTo(-130, -50); c.closePath(); c.fill();
-        for (int k = 1; k < 4; k++) Linea(c, -120 + k * 4.f, -50 + k * 9.f, 120 - k * 6.f, -58 + k * 10.f, rgba("#2a1a0a", 0.4f), 1.5f);
-        Linea(c, 0, -50, 0, -110, "#5a3a1e", 3);
-        break;
-    }
-    case F_FIORI: {
-        for (int i = 0; i < 30; i++) Dab(c, r.F(-90, 90), r.F(-30, 0), r.F(4, 8), Hsl(r.F(80, 110), 40, r.F(25, 40)), r.F(0, 3));
-        const char* fc[] = { "#e8d040", "#e05a40", "#f0f0e0", "#c060d0", "#ff90b0" };
-        for (int i = 0; i < 60; i++) { c.fillStyle(V(fc[i % 5])); c.beginPath(); c.arc(r.F(-90, 90), r.F(-30, -2), 2.8f, 0, TAU); c.fill(); }
-        break;
-    }
-    case F_PONTILE: {
-        Pieno(c, { { -160, 0 }, { -40, -60 }, { 160, -60 }, { 40, 0 } }, rgba("#2a6a8a", 0.55f));
-        for (int k = 0; k < 10; k++) { float x = -130 + k * 26.f; Pieno(c, { { x, -2 }, { x + 70, -38 }, { x + 90, -38 }, { x + 20, -2 } }, k % 2 ? "#9a6e40" : "#8a6038"); }
-        for (int k = 0; k < 4; k++) Linea(c, -110 + k * 70.f, 10, -110 + k * 70.f, -30, "#4a3020", 6);
-        break;
-    }
-    case F_TRONCO: {
-        if (stato == 2) { for (int i = 0; i < 12; i++) Dab(c, r.F(-150, 150), r.F(-20, 10), r.F(4, 9), Hsl(30, 40, r.F(30, 45), 0.8f), r.F(0, 3)); break; }
-        Ombra(c, 10, 4, 170, 24, 0.35f);
-        c.save(); c.rotate(-0.28f);
-        c.fillStyle(lg(0, -40, 0, 0, { "#8a6a42", "#5a3e22", "#2a1c10" })); c.fillRect(-160, -40, 320, 40);
-        for (int i = 0; i < 20; i++) Linea(c, -160 + i * 16.f, -38 + r.F(0, 10), -150 + i * 16.f, -2 - r.F(0, 10), rgba("#2a1a0a", 0.4f), 1.5f);
-        c.fillStyle(V("#c8a070")); c.beginPath(); c.ellipse(160, -20, 10, 20, 0, 0, TAU); c.fill();
-        for (int i = 0; i < 4; i++) { c.strokeStyle(V("#8a6a40")); c.lineWidth(1); c.beginPath(); c.ellipse(160, -20, 2 + i * 2.f, 5 + i * 4.f, 0, 0, TAU); c.stroke(); }
-        c.restore();
-        Cespuglio(c, r, 0.8f, 90, 0);
-        break;
-    }
-    case F_PONTE: {
-        // acqua sotto il ponte (fa parte del disegno: il canale attraversa la scena in orizzontale)
-        if (stato == 2) {
-            for (int k = 0; k < 11; k++) { float x = -150 + k * 30.f; Pieno(c, { { x, -10 }, { x + 26, -10 }, { x + 26, -60 }, { x, -60 } }, k % 2 ? "#a07848" : "#8a6038"); Linea(c, x, -10, x, -60, "#4a3020", 2); }
-            Linea(c, -160, -64, 160, -64, "#5a3a1e", 6); Linea(c, -160, -6, 160, -6, "#5a3a1e", 6);
-            for (int k = 0; k < 5; k++) { Linea(c, -150 + k * 75.f, -64, -150 + k * 75.f, -100, "#4a3020", 6); }
-            Linea(c, -150, -96, 150, -96, "#5a3a1e", 4);
-            break;
-        }
-        for (int k = 0; k < 4; k++) { float x = -150 + k * 30.f; Pieno(c, { { x, -10 }, { x + 26, -10 }, { x + 26, -60 }, { x, -60 } }, "#8a6038"); }
-        for (int k = 0; k < 3; k++) { float x = 70 + k * 30.f; Pieno(c, { { x, -10 }, { x + 26, -10 }, { x + 26, -60 }, { x, -60 } }, "#7a5430"); }
-        Linea(c, -160, -64, -30, -64, "#5a3a1e", 6); Linea(c, 70, -64, 160, -64, "#5a3a1e", 6);
-        c.save(); c.translate(10, -20); c.rotate(0.6f); c.fillStyle(V("#6a4626")); c.fillRect(-30, -6, 60, 10); c.restore();
-        Linea(c, -150, -64, -150, -100, "#4a3020", 6); Linea(c, 150, -64, 150, -100, "#4a3020", 6);
-        break;
-    }
-    case F_FRANA: {
-        if (stato == 2) { for (int i = 0; i < 10; i++) Sasso(c, r, r.F(-160, 160), r.F(-10, 10), r.F(8, 14), r.F(5, 8), "#8a8478"); break; }
-        Ombra(c, 10, 4, 170, 30, 0.35f);
-        for (int i = 0; i < 16; i++) { float x = r.F(-140, 140), y = r.F(-30, 0) - (140 - std::fabs(x)) * 0.6f * r.F(0.5f, 1); Sasso(c, r, x, y + 0.f, r.F(26, 50), r.F(18, 30), Hsl(30, r.F(5, 12), r.F(40, 58))); }
-        break;
-    }
-    case F_ROVI: {
-        if (stato == 2) { for (int i = 0; i < 20; i++) Dab(c, r.F(-140, 140), r.F(-14, 6), r.F(4, 9), Hsl(20, 30, r.F(10, 25), 0.85f), r.F(0, 3)); break; }
-        Ombra(c, 10, 4, 150, 24, 0.3f);
-        for (int i = 0; i < 70; i++) {
-            float x0 = r.F(-140, 140), y0 = r.F(-10, 4);
-            c.strokeStyle(V(Hsl(r.F(280, 320), 25, r.F(18, 30)))); c.lineWidth(r.F(2, 4)); c.beginPath(); c.moveTo(x0, y0);
-            c.bezierCurveTo(x0 + r.F(-40, 40), y0 - r.F(30, 90), x0 + r.F(-60, 60), y0 - r.F(40, 140), x0 + r.F(-60, 60), y0 - r.F(20, 120)); c.stroke();
-        }
-        for (int i = 0; i < 40; i++) Dab(c, r.F(-130, 130), r.F(-130, -10), r.F(3, 6), Hsl(r.F(280, 330), 40, r.F(25, 40), 0.8f), r.F(0, 3));
-        for (int i = 0; i < 14; i++) { c.glow(8, "#c060ff"); c.fillStyle(V("#e0a0ff")); c.beginPath(); c.arc(r.F(-120, 120), r.F(-120, -20), 2.2f, 0, TAU); c.fill(); c.noGlow(); }
-        break;
-    }
-    case F_CANCELLO: {
-        Ombra(c, 10, 4, 160, 22, 0.3f);
-        auto Pilastro = [&](float x) { c.fillStyle(lg(x - 24, 0, x + 24, 0, { "#c8c0b0", "#8a8478", "#5a544a" })); c.fillRect(x - 24, -240, 48, 240); c.fillStyle(V("#a8a090")); c.fillRect(x - 30, -256, 60, 18); };
-        Pilastro(-140); Pilastro(140);
-        if (stato == 2) {
-            for (int k = 0; k < 5; k++) Linea(c, -116 + k * 10.f, -4, -112 + k * 10.f, -200, "#2a2a30", 4);
-            for (int k = 0; k < 5; k++) Linea(c, 76 + k * 10.f, -4, 72 + k * 10.f, -200, "#2a2a30", 4);
-            break;
-        }
-        for (int k = 0; k < 23; k++) { float x = -114 + k * 10.4f; Linea(c, x, -2, x, -210 + std::fabs(k - 11.f) * 3, "#2a2a30", 4); Pieno(c, { { x - 3, -210 + std::fabs(k - 11.f) * 3 }, { x, -220 + std::fabs(k - 11.f) * 3 }, { x + 3, -210 + std::fabs(k - 11.f) * 3 } }, "#2a2a30"); }
-        Linea(c, -116, -60, 116, -60, "#2a2a30", 5); Linea(c, -116, -150, 116, -150, "#2a2a30", 5);
-        c.fillStyle(V("#d0b050")); c.fillRect(-10, -110, 20, 24); c.fillStyle(V("#2a2010")); c.beginPath(); c.arc(0, -102, 3, 0, TAU); c.fill();
-        break;
-    }
-    case F_GHIACCIO: {
-        if (stato == 2) { for (int i = 0; i < 16; i++) Dab(c, r.F(-150, 150), r.F(-10, 8), r.F(6, 14), rgba("#a8d8f0", 0.5f), r.F(0, 3)); break; }
-        Ombra(c, 10, 4, 160, 24, 0.3f);
-        for (int i = 0; i < 9; i++) {
-            float x = -130 + i * 32.f + r.F(-8, 8), h = r.F(120, 220), w = r.F(26, 40);
-            c.glow(10, "rgba(160,220,255,0.6)");
-            c.fillStyle(lg(x - w, 0, x + w, 0, { "#f0faff", "#a8d8f0", "#5a9ac8" }));
-            Via(c, { { x - w, 0 }, { x - w * 0.7f, -h * 0.8f }, { x, -h }, { x + w * 0.7f, -h * 0.85f }, { x + w, 0 } }); c.fill(); c.noGlow();
-            Linea(c, x - w * 0.3f, -h * 0.9f, x - w * 0.5f, -10, rgba("#ffffff", 0.6f), 2);
-        }
-        break;
-    }
-    case F_FORZIERE: {
-        Ombra(c, 6, 2, 40, 9, 0.35f);
-        if (stato == 1) {
-            Pieno(c, { { -34, 0 }, { 34, 0 }, { 34, -30 }, { -34, -30 } }, "#6a4626");
-            Pieno(c, { { -34, -30 }, { 34, -30 }, { 30, -60 }, { -30, -60 } }, "#8a5e32");
-            c.fillStyle(V("#1a1008")); c.fillRect(-30, -34, 60, 6);
-            break;
-        }
-        c.fillStyle(lg(0, -30, 0, 0, { "#9a6a3a", "#6a4626" })); c.fillRect(-34, -30, 68, 30);
-        c.fillStyle(lg(0, -50, 0, -30, { "#b07a42", "#8a5e32" })); c.beginPath(); c.moveTo(-34, -30); c.quadraticCurveTo(0, -60, 34, -30); c.closePath(); c.fill();
-        for (int k = -1; k <= 1; k += 2) { c.fillStyle(V("#d0b050")); c.fillRect(k * 22 - 4.f, -44, 8, 44); }
-        c.fillStyle(V("#f0d060")); c.fillRect(-6, -32, 12, 12);
-        break;
-    }
-    case F_QUERCIA: {
-        Ombra(c, 80, 10, 200, 50, 0.32f);
-        c.fillStyle(lg(-30, 0, 30, 0, { "#7a5a32", "#4a3420", "#2a1c10" }));
-        Via(c, { { -46, 0 }, { -24, -140 }, { -60, -220 }, { -20, -200 }, { 0, -260 }, { 20, -200 }, { 70, -230 }, { 26, -140 }, { 50, 0 } }); c.fill();
-        for (int i = 0; i < 12; i++) Linea(c, r.F(-30, 30), -r.F(0, 140), r.F(-30, 30), -r.F(0, 140), rgba("#1a1008", 0.3f), 2);
-        for (int k = 0; k < 60; k++) {
-            float a = r.F() * TAU, d = std::sqrt(r.F()) * 170;
-            float cx = std::cos(a) * d * 1.2f, cy = -300 + std::sin(a) * d * 0.75f, lite = -(std::cos(a) + std::sin(a)) * 0.5f * d / 170;
-            for (int i = 0; i < 30; i++) { float ex = cx + r.F(-30, 30), ey = cy + r.F(-24, 24); Dab(c, ex, ey, r.F(5, 10), Hsl(85 + r.F(-10, 10), r.F(35, 50), 20 + lite * 12 + (cy - ey) / 24 * 6 + r.F(0, 10), 0.92f), r.F(0, 3)); }
-        }
-        c.glow(18, "#ffd040");
-        for (int i = 0; i < 12; i++) { float x = r.F(-160, 160), y = -300 + r.F(-110, 110); c.fillStyle(V("#e0b030")); c.beginPath(); c.ellipse(x, y, 5, 7, 0, 0, TAU); c.fill(); }
-        c.noGlow();
-        break;
-    }
-    case F_FARO: {
-        Ombra(c, 60, 4, 110, 24, 0.35f);
-        c.fillStyle(lg(-60, 0, 60, 0, { "#f0ece4", "#c8c0b0", "#8a8478" }));
-        Via(c, { { -56, 0 }, { -32, -430 }, { 32, -430 }, { 56, 0 } }); c.fill();
-        for (int k = 0; k < 4; k++) { float y0 = -40 - k * 110.f; Pieno(c, { { -54 + k * 5.6f, y0 }, { 54 - k * 5.6f, y0 }, { 52 - k * 5.6f, y0 - 40 }, { -52 + k * 5.6f, y0 - 40 } }, "#b03030"); }
-        Pieno(c, { { -40, -430 }, { 40, -430 }, { 40, -444 }, { -40, -444 } }, "#3a3a3a");
-        c.fillStyle(V(rgba("#f0e8a0", 0.8f))); c.fillRect(-26, -494, 52, 50);
-        for (int k = 0; k < 4; k++) Linea(c, -26 + k * 17.3f, -494, -26 + k * 17.3f, -444, "#3a3a3a", 2);
-        Pieno(c, { { -36, -494 }, { 36, -494 }, { 0, -540 } }, "#3a3a3a");
-        break;
-    }
-    default: break;
-    }
-}
-
 // --- Nemici (guardano a destra; piedi in 0,0) --------------------------------------------------
 Spec SpecNemico(int f) {
     switch (f) {
@@ -1383,523 +698,198 @@ Spec SpecNemico(int f) {
     }
     return { 100, 100, 50, 90, 2, 80, 80, 0 };
 }
-void DipingiNemico(K& c, int f, const std::string& col, unsigned seme) {
-    R2 r(seme * 31u + (unsigned)f * 977u);
-    std::string chiaro = sh(col, 0.35f), scuro = sh(col, -0.45f);
-    switch (f) {
-    case N_LUPO: {
-        Ombra(c, 0, 2, 52, 9, 0.38f);
-        Linea(c, -40, -40, -62, -56, scuro, 8);   // coda
-        for (int k = 0; k < 4; k++) { float x = -30 + k * 18.f + (k % 2) * 4; Linea(c, x, -30, x + (k % 2 ? 4 : -2), 0, k < 2 ? scuro : col, 7); }
-        c.fillStyle(lg(0, -64, 0, -22, { chiaro, col, scuro })); c.beginPath(); c.ellipse(-4, -40, 44, 18, -0.05f, 0, TAU); c.fill();
-        for (int i = 0; i < 40; i++) Linea(c, r.F(-44, 36), r.F(-56, -26), r.F(-44, 36) - 6, r.F(-56, -26) + 4, rgba(i % 2 ? "#ffffff" : "#000000", 0.18f), 1.5f);
-        c.fillStyle(V(col)); Via(c, { { 28, -54 }, { 52, -60 }, { 70, -48 }, { 66, -40 }, { 44, -36 }, { 30, -34 } }); c.fill();
-        Pieno(c, { { 36, -58 }, { 40, -76 }, { 48, -58 } }, scuro); Pieno(c, { { 46, -60 }, { 54, -76 }, { 56, -58 } }, col);
-        c.fillStyle(V("#ffe040")); c.beginPath(); c.arc(52, -52, 2.6f, 0, TAU); c.fill();
-        c.fillStyle(V("#1a1a1a")); c.beginPath(); c.arc(69, -46, 2.6f, 0, TAU); c.fill();
-        Linea(c, 58, -40, 68, -42, "#f0f0f0", 1.5f);
-        break;
-    }
-    case N_CINGHIALE: {
-        Ombra(c, 0, 2, 50, 9, 0.38f);
-        for (int k = 0; k < 4; k++) { float x = -26 + k * 16.f; Linea(c, x, -24, x, 0, scuro, 7); }
-        c.fillStyle(lg(0, -62, 0, -16, { chiaro, col, scuro })); c.beginPath(); c.ellipse(-4, -36, 42, 24, 0, 0, TAU); c.fill();
-        for (int i = 0; i < 16; i++) Linea(c, -30 + i * 3.f, -58 + std::fabs(i - 8.f), -32 + i * 3.f, -66 + std::fabs(i - 8.f), scuro, 2);
-        c.fillStyle(V(col)); Via(c, { { 28, -52 }, { 56, -40 }, { 60, -26 }, { 30, -20 } }); c.fill();
-        c.fillStyle(V(sh(col, 0.5f))); c.beginPath(); c.ellipse(60, -32, 5, 7, 0, 0, TAU); c.fill();
-        Linea(c, 50, -28, 58, -42, "#f8f0e0", 3); Linea(c, 44, -26, 50, -40, "#f8f0e0", 2.5f);
-        c.fillStyle(V("#ff4020")); c.beginPath(); c.arc(42, -44, 2.4f, 0, TAU); c.fill();
-        Pieno(c, { { 30, -50 }, { 34, -62 }, { 40, -50 } }, scuro);
-        break;
-    }
-    case N_RAGNO: {
-        Ombra(c, 0, 0, 70, 12, 0.38f);
-        for (int k = 0; k < 4; k++)
-            for (int sd = -1; sd <= 1; sd += 2) {
-                float bx = -6 + k * 10.f, by = -34, kx = bx + sd * 0 + (k - 1.5f) * 26, ky = -66 + k * 2.f, fx = bx + (k - 1.5f) * 46, fy = sd < 0 ? 0 : -4;
-                c.strokeStyle(V(sd < 0 ? scuro : col)); c.lineWidth(5); c.beginPath(); c.moveTo(bx, by); c.lineTo(kx, ky); c.lineTo(fx, fy); c.stroke();
-            }
-        c.fillStyle(rgs(-30, -50, 2, 40, { { 0, chiaro }, { 0.6f, col }, { 1, scuro } })); c.beginPath(); c.ellipse(-26, -40, 34, 26, 0, 0, TAU); c.fill();
-        for (int i = 0; i < 3; i++) Pieno(c, { { -40 + i * 10.f, -60 }, { -34 + i * 10.f, -50 }, { -28 + i * 10.f, -60 } }, "#c02020");
-        c.fillStyle(V(col)); c.beginPath(); c.ellipse(16, -34, 20, 16, 0, 0, TAU); c.fill();
-        for (int i = 0; i < 4; i++) { c.glow(6, "#ff3030"); c.fillStyle(V("#ff3030")); c.beginPath(); c.arc(22 + (i % 2) * 7.f, -40 + (i / 2) * 6.f, 2.4f, 0, TAU); c.fill(); c.noGlow(); }
-        Linea(c, 32, -28, 38, -18, "#e8e0d0", 2.5f); Linea(c, 28, -26, 32, -16, "#e8e0d0", 2.5f);
-        break;
-    }
-    case N_SCORPIONE: {
-        Ombra(c, 0, 0, 70, 12, 0.38f);
-        for (int k = 0; k < 3; k++) for (int sd = -1; sd <= 1; sd += 2) { float bx = -20 + k * 14.f; Linea(c, bx, -20, bx - 10 + k * 4.f, sd < 0 ? 0 : -6, scuro, 4); }
-        for (int k = 0; k < 4; k++) { c.fillStyle(V(k % 2 ? col : sh(col, -0.15f))); c.beginPath(); c.ellipse(-10 + k * 14.f, -24, 14, 11, 0, 0, TAU); c.fill(); }
-        // coda arcuata
-        float tx = -20, ty = -24;
-        for (int k = 0; k < 6; k++) { float a = PI_ * 0.95f + k * 0.42f; float nx = -44 + std::cos(a) * 30 * (1 - k * 0.04f), ny = -54 + std::sin(a) * 32; c.fillStyle(V(k % 2 ? col : scuro)); c.beginPath(); c.arc(nx, ny, 9 - k * 0.6f, 0, TAU); c.fill(); tx = nx; ty = ny; }
-        Pieno(c, { { tx - 4, ty }, { tx + 14, ty + 6 }, { tx + 2, ty + 8 } }, "#2a1a0a");
-        // chele
-        for (int sd = 0; sd < 2; sd++) { float y = -20 - sd * 8.f; Linea(c, 30, y, 50, y - 6, col, 6); c.fillStyle(V(chiaro)); c.beginPath(); c.ellipse(58, y - 8, 12, 7, -0.3f, 0, TAU); c.fill(); Linea(c, 60, y - 8, 72, y - 2, scuro, 3); }
-        c.fillStyle(V("#1a0a0a")); c.beginPath(); c.arc(40, -30, 2.2f, 0, TAU); c.fill();
-        break;
-    }
-    case N_SERPENTE: {
-        Ombra(c, 0, 0, 56, 10, 0.38f);
-        c.strokeStyle(lg(-50, 0, 50, 0, { scuro, col, chiaro })); c.lineWidth(18);
-        c.beginPath(); c.moveTo(-56, -8); c.bezierCurveTo(-30, 10, -10, -30, 10, -10); c.bezierCurveTo(30, 10, 30, -40, 10, -64); c.stroke();
-        for (int i = 0; i < 14; i++) { float t = i / 14.f; Dab(c, -50 + t * 70, -6 - std::sin(t * 6) * 10 - t * 20, 3, rgba(chiaro, 0.5f), 0); }
-        c.fillStyle(V(col)); c.beginPath(); c.ellipse(18, -70, 18, 11, 0.4f, 0, TAU); c.fill();
-        c.fillStyle(V("#ffe040")); c.beginPath(); c.arc(24, -74, 3, 0, TAU); c.fill();
-        c.fillStyle(V("#000000")); c.fillRect(23.5f, -77, 1.4f, 6);
-        Linea(c, 34, -64, 46, -60, "#d02020", 1.5f); Linea(c, 46, -60, 50, -64, "#d02020", 1.5f); Linea(c, 46, -60, 50, -57, "#d02020", 1.5f);
-        break;
-    }
-    case N_ORSO: {
-        Ombra(c, 0, 2, 70, 12, 0.38f);
-        for (int k = 0; k < 4; k++) { float x = -40 + k * 26.f; Linea(c, x, -40, x + 2, -2, k < 2 ? scuro : col, 16); }
-        c.fillStyle(lg(0, -110, 0, -30, { chiaro, col, scuro })); c.beginPath(); c.ellipse(-6, -66, 62, 40, -0.06f, 0, TAU); c.fill();
-        for (int i = 0; i < 70; i++) Linea(c, r.F(-60, 50), r.F(-100, -36), r.F(-60, 50) - 6, r.F(-100, -36) + 6, rgba(i % 2 ? "#ffffff" : "#000000", 0.14f), 2);
-        c.fillStyle(V(col)); c.beginPath(); c.ellipse(58, -82, 26, 22, 0, 0, TAU); c.fill();
-        c.beginPath(); c.arc(44, -102, 8, 0, TAU); c.fill(); c.beginPath(); c.arc(64, -104, 7, 0, TAU); c.fill();
-        c.fillStyle(V(sh(col, -0.2f))); c.beginPath(); c.ellipse(78, -76, 12, 9, 0, 0, TAU); c.fill();
-        c.fillStyle(V("#1a1a1a")); c.beginPath(); c.arc(86, -78, 3.5f, 0, TAU); c.fill(); c.beginPath(); c.arc(64, -88, 2.6f, 0, TAU); c.fill();
-        break;
-    }
-    case N_TROLL: case N_GOLEM: {
-        bool golem = f == N_GOLEM;
-        Ombra(c, 0, 2, 70, 14, 0.4f);
-        if (golem) {
-            auto Blocco = [&](float x, float y, float w, float h) { c.fillStyle(lg(x - w, y - h, x + w, y + h, { chiaro, col, scuro })); Via(c, { { x - w, y - h * 0.8f }, { x - w * 0.7f, y - h }, { x + w, y - h * 0.9f }, { x + w * 0.9f, y + h }, { x - w * 0.9f, y + h } }); c.fill(); };
-            Blocco(-22, -30, 18, 30); Blocco(24, -30, 18, 30);
-            Blocco(0, -100, 52, 44); Blocco(-66, -110, 18, 34); Blocco(66, -104, 18, 34); Blocco(-70, -60, 16, 18); Blocco(72, -56, 16, 18);
-            Blocco(0, -160, 26, 20);
-            c.glow(12, "#ffb040");
-            c.fillStyle(V("#ffd070")); c.fillRect(-14, -166, 9, 6); c.fillRect(6, -166, 9, 6);
-            for (int i = 0; i < 4; i++) Linea(c, -30 + i * 16.f, -110 + (i % 2) * 14.f, -22 + i * 16.f, -96 + (i % 2) * 14.f, "#ffb040", 2.5f);
-            c.noGlow();
-        } else {
-            Linea(c, -20, -70, -26, -4, scuro, 22); Linea(c, 20, -70, 26, -4, col, 22);
-            c.fillStyle(lg(0, -170, 0, -60, { chiaro, col, scuro })); c.beginPath(); c.ellipse(0, -110, 52, 58, 0, 0, TAU); c.fill();
-            Pieno(c, { { -46, -76 }, { 46, -76 }, { 40, -54 }, { -40, -54 } }, "#6a4a2a");
-            Linea(c, -46, -130, -70, -66, scuro, 18);
-            c.fillStyle(V(col)); c.beginPath(); c.arc(0, -172, 26, 0, TAU); c.fill();
-            Pieno(c, { { -8, -164 }, { 0, -150 }, { 8, -164 } }, sh(col, -0.2f));
-            c.fillStyle(V("#ffe040")); c.beginPath(); c.arc(-9, -176, 3.6f, 0, TAU); c.fill(); c.beginPath(); c.arc(9, -176, 3.6f, 0, TAU); c.fill();
-            Linea(c, -10, -158, -6, -152, "#f8f0e0", 3); Linea(c, 10, -158, 6, -152, "#f8f0e0", 3);
-            // clava
-            Linea(c, 46, -130, 70, -76, col, 18);
-            c.save(); c.translate(76, -80); c.rotate(-0.4f);
-            c.fillStyle(lg(-10, 0, 10, 0, { "#8a6a42", "#4a3420" })); Via(c, { { -6, 0 }, { -16, -100 }, { 16, -100 }, { 6, 0 } }); c.fill();
-            for (int i = 0; i < 6; i++) Pieno(c, { { -16, -50 - i * 9.f }, { -24, -46 - i * 9.f }, { -16, -42 - i * 9.f } }, "#c8c0b0");
-            c.restore();
-        }
-        break;
-    }
-    case N_SPIRITO: {
-        c.glow(26, rgba(col, 0.9f));
-        c.fillStyle(lgs(0, -150, 0, 0, { { 0, rgba(chiaro, 0.95f) }, { 0.6f, rgba(col, 0.7f) }, { 1, rgba(col, 0) } }));
-        c.beginPath(); c.moveTo(-40, -90); c.bezierCurveTo(-46, -160, 46, -160, 40, -90);
-        c.bezierCurveTo(36, -40, 20, -20, 10, 0); c.bezierCurveTo(0, -20, -10, -10, -20, -4); c.bezierCurveTo(-26, -30, -40, -40, -40, -90); c.closePath(); c.fill();
-        c.noGlow();
-        Linea(c, -36, -90, -60, -60, rgba(col, 0.7f), 8); Linea(c, 36, -90, 62, -66, rgba(col, 0.7f), 8);
-        c.fillStyle(V("#0a1a20")); c.beginPath(); c.ellipse(-12, -118, 7, 10, 0, 0, TAU); c.fill(); c.beginPath(); c.ellipse(12, -118, 7, 10, 0, 0, TAU); c.fill();
-        c.beginPath(); c.ellipse(0, -94, 8, 5, 0, 0, TAU); c.fill();
-        break;
-    }
-    case N_DRAGO: {
-        Ombra(c, 0, 2, 150, 24, 0.4f);
-        // ali
-        c.fillStyle(lg(0, -250, 0, -100, { chiaro, scuro }));
-        Via(c, { { -20, -120 }, { -120, -240 }, { -150, -170 }, { -170, -200 }, { -160, -120 }, { -90, -110 } }); c.fill();
-        Via(c, { { 20, -130 }, { 80, -250 }, { 140, -210 }, { 160, -230 }, { 150, -140 }, { 70, -110 } }); c.fill();
-        for (int k = 0; k < 3; k++) { Linea(c, -20, -120, -120 - k * 20.f, -240 + k * 40.f, scuro, 3); Linea(c, 20, -130, 80 + k * 30.f, -250 + k * 20.f, scuro, 3); }
-        // coda
-        c.strokeStyle(V(col)); c.lineWidth(22); c.beginPath(); c.moveTo(-60, -60); c.quadraticCurveTo(-140, -20, -170, -60); c.stroke();
-        Pieno(c, { { -170, -60 }, { -190, -80 }, { -186, -46 } }, scuro);
-        for (int k = 0; k < 4; k++) { float x = -60 + k * 40.f; Linea(c, x, -60, x + 4, -2, k < 2 ? scuro : col, 20); }
-        c.fillStyle(lg(0, -150, 0, -40, { chiaro, col, scuro })); c.beginPath(); c.ellipse(0, -90, 90, 50, -0.1f, 0, TAU); c.fill();
-        c.fillStyle(V(sh(col, 0.5f))); c.beginPath(); c.ellipse(10, -66, 60, 20, -0.1f, 0, TAU); c.fill();
-        for (int k = 0; k < 7; k++) Pieno(c, { { -70 + k * 22.f, -132 + k * 2.f }, { -60 + k * 22.f, -152 + k * 2.f }, { -50 + k * 22.f, -132 + k * 2.f } }, scuro);
-        // collo e testa
-        c.strokeStyle(V(col)); c.lineWidth(30); c.beginPath(); c.moveTo(60, -110); c.quadraticCurveTo(100, -150, 120, -180); c.stroke();
-        c.fillStyle(V(col)); Via(c, { { 104, -200 }, { 160, -196 }, { 176, -176 }, { 150, -164 }, { 110, -166 } }); c.fill();
-        Pieno(c, { { 108, -198 }, { 96, -226 }, { 120, -200 } }, scuro); Pieno(c, { { 122, -200 }, { 116, -230 }, { 134, -198 } }, scuro);
-        c.glow(10, "#ffd040"); c.fillStyle(V("#ffd040")); c.beginPath(); c.ellipse(138, -188, 5, 3.5f, 0, 0, TAU); c.fill(); c.noGlow();
-        for (int k = 0; k < 4; k++) Pieno(c, { { 148 + k * 6.f, -168 }, { 151 + k * 6.f, -160 }, { 154 + k * 6.f, -168 } }, "#f8f0e0");
-        break;
-    }
-    default: {   // figure umane: brigante, scheletro, stregone, cavaliere
-        Look o;
-        o.veste = col; o.calzoni = sh(col, -0.5f);
-        if (f == N_BRIGANTE) { o.copricapo = 7; o.cappello = "#1a1a1a"; o.mantello = sh(col, -0.35f); o.attrezzo = 1; o.barba = r.F() < 0.5f; }
-        if (f == N_SCHELETRO) { o.scheletro = true; o.attrezzo = 1; o.colAttrezzo = "#8a8a7a"; o.copricapo = -1; }
-        if (f == N_STREGONE) { o.tonaca = true; o.copricapo = 6; o.cappello = sh(col, -0.2f); o.attrezzo = 11; o.barba = true; o.capelli = "#c8c8d0"; o.mantello = sh(col, -0.4f); }
-        if (f == N_CAVALIERE) { o.armatura = true; o.copricapo = 3; o.attrezzo = 1; o.mantello = "#5a0a1a"; o.colAttrezzo = "#9098a8"; o.veste = "#3a3a46"; }
-        c.save(); c.scale(1.08f, 1.08f); Figura(c, o, -1, 2); c.restore();
-        if (f == N_STREGONE) { c.glow(20, "#c070ff"); c.fillStyle(V(rgba("#c070ff", 0.25f))); c.beginPath(); c.ellipse(0, -50, 40, 60, 0, 0, TAU); c.fill(); c.noGlow(); }
-        break;
-    }
-    }
-}
-
-// --- Icone degli oggetti (96x96, centro 48,48) ---------------------------------------------
-void DipingiIcona(K& c, int ic, const std::string& col) {
-    R2 r((unsigned)ic * 97u + 5u);
-    std::string ch = sh(col, 0.4f), sc = sh(col, -0.45f);
-    c.translate(48, 48);
-    auto Contorno = [&]() { c.strokeStyle(V(rgba("#1a1008", 0.85f))); c.lineWidth(2.5f); c.stroke(); };
-    auto Tondo = [&](float x, float y, float rr, const std::string& a, const std::string& b) { c.fillStyle(rgs(x - rr * 0.35f, y - rr * 0.35f, 1, rr * 1.1f, { { 0, a }, { 1, b } })); c.beginPath(); c.arc(x, y, rr, 0, TAU); c.fill(); Contorno(); };
-    auto Manico = [&](float x0, float y0, float x1, float y1) { Linea(c, x0, y0, x1, y1, "#1a1008", 8); Linea(c, x0, y0, x1, y1, "#8a5a30", 5); };
-    switch (ic) {
-    case I_LEGNA:
-        for (int k = 0; k < 3; k++) { float y = 14 - k * 13.f, x = (k == 2) ? 0 : (k ? 10.f : -10.f); c.fillStyle(lg(0, y - 9, 0, y + 9, { "#a07040", "#6a4626" })); c.beginPath(); c.rect(x - 28, y - 9, 50, 18); c.fill(); Contorno();
-            c.fillStyle(V("#e0c090")); c.beginPath(); c.ellipse(x + 22, y, 6, 9, 0, 0, TAU); c.fill(); Contorno(); }
-        break;
-    case I_PIETRA: case I_MINERALE: case I_CARBONE: case I_PEPITA: {
-        std::string base = ic == I_PIETRA ? "#a8a294" : ic == I_CARBONE ? "#3a3a40" : ic == I_PEPITA ? col : "#8a7a6e";
-        c.fillStyle(rgs(-10, -12, 2, 40, { { 0, sh(base, 0.45f) }, { 1, sh(base, -0.35f) } }));
-        Via(c, { { -28, 18 }, { -32, -4 }, { -14, -26 }, { 12, -28 }, { 30, -8 }, { 26, 20 } }); c.fill(); Contorno();
-        if (ic == I_MINERALE) for (int i = 0; i < 6; i++) Dab(c, r.F(-18, 18), r.F(-16, 12), 5, "#d07a5a", r.F(0, 3), 0.7f);
-        if (ic == I_CARBONE) for (int i = 0; i < 5; i++) Dab(c, r.F(-18, 18), r.F(-16, 12), 3, "rgba(255,255,255,0.35)", 0);
-        if (ic == I_PEPITA) for (int i = 0; i < 4; i++) Dab(c, r.F(-16, 16), r.F(-16, 10), 3, "rgba(255,255,255,0.6)", 0);
-        break;
-    }
-    case I_BACCHE: for (int i = 0; i < 7; i++) Tondo(std::cos(i * 0.9f) * 14 * (i ? 1 : 0), std::sin(i * 0.9f) * 12 * (i ? 1 : 0) + 4, 11, ch, col);
-        Pieno(c, { { -4, -20 }, { 18, -30 }, { 8, -16 } }, "#4a8a3a"); break;
-    case I_FUNGHI: Linea(c, 0, 30, 0, 0, "#1a1008", 16); Linea(c, 0, 30, 0, 0, "#f0e6d0", 12);
-        c.fillStyle(rgs(-8, -14, 2, 34, { { 0, "#f08060" }, { 1, col == "#c8a070" ? "#b04020" : col } })); c.beginPath(); c.ellipse(0, -2, 34, 24, 0, PI_, TAU); c.closePath(); c.fill(); Contorno();
-        for (int i = 0; i < 5; i++) { c.fillStyle(V("#fff4e0")); c.beginPath(); c.arc(r.F(-22, 22), r.F(-18, -6), 3.2f, 0, TAU); c.fill(); } break;
-    case I_GRANO: for (int k = -1; k <= 1; k++) { Linea(c, k * 10.f, 34, k * 14.f, -10, "#8a7030", 3); for (int i = 0; i < 5; i++) { Dab(c, k * 14.f - 5, -12 + i * 7.f, 5, col, -0.6f, 0.5f); Dab(c, k * 14.f + 5, -12 + i * 7.f, 5, col, 0.6f, 0.5f); } } break;
-    case I_MELA: Tondo(0, 4, 28, ch, col); Linea(c, 0, -22, 4, -34, "#5a3a1e", 4); Pieno(c, { { 4, -26 }, { 22, -34 }, { 12, -20 } }, "#4a9a3a"); Dab(c, -10, -6, 6, "rgba(255,255,255,0.5)", -0.6f); break;
-    case I_PESCE: c.fillStyle(lg(0, -18, 0, 18, { "#d8e8f0", col, sc })); c.beginPath(); c.ellipse(-4, 0, 32, 16, 0, 0, TAU); c.fill(); Contorno();
-        Pieno(c, { { 24, 0 }, { 40, -16 }, { 40, 16 } }, col); c.fillStyle(V("#1a1a1a")); c.beginPath(); c.arc(-22, -4, 3, 0, TAU); c.fill(); break;
-    case I_ACQUA: case I_POZIONE: {
-        c.fillStyle(lg(-20, 0, 20, 0, { ch, col, sc })); c.beginPath(); c.arc(0, 10, 24, 0, TAU); c.fill(); Contorno();
-        c.fillStyle(V("#d8e0e0")); c.fillRect(-8, -30, 16, 20); c.strokeStyle(V("#1a1008")); c.lineWidth(2.5f); c.strokeRect(-8, -30, 16, 20);
-        c.fillStyle(V("#8a5a30")); c.fillRect(-6, -38, 12, 9);
-        Dab(c, -10, 2, 6, "rgba(255,255,255,0.55)", -0.7f); break;
-    }
-    case I_ERBE: for (int i = 0; i < 9; i++) { float a = -2.4f + i * 0.2f; Linea(c, 0, 30, std::cos(a) * 34, 30 + std::sin(a) * 50, sh(col, r.F(-0.2f, 0.3f)), 5); Dab(c, std::cos(a) * 34, 30 + std::sin(a) * 50, 7, col, a, 0.45f); } break;
-    case I_CANNE: for (int i = 0; i < 5; i++) { float x = -16 + i * 8.f; Linea(c, x, 34, x + 4, -30, "#1a1008", 6); Linea(c, x, 34, x + 4, -30, col, 3.5f); } Dab(c, 2, -30, 6, "#6a4a2a", 1.5f, 0.4f); break;
-    case I_CONCHIGLIA: c.fillStyle(lg(0, -30, 0, 26, { "#fff4ec", col, "#c08070" })); c.beginPath(); c.moveTo(-32, 22); c.lineTo(0, -30); c.lineTo(32, 22); c.quadraticCurveTo(0, 34, -32, 22); c.fill(); Contorno();
-        for (int k = -2; k <= 2; k++) Linea(c, 0, -28, k * 13.f, 24, rgba("#8a5040", 0.5f), 2);
-        break;
-    case I_CRISTALLO: c.glow(10, col); c.fillStyle(lg(-20, 0, 20, 0, { "#ffffff", col, sc })); Via(c, { { 0, -38 }, { 18, -10 }, { 10, 34 }, { -10, 34 }, { -18, -10 } }); c.fill(); c.noGlow(); Contorno(); Linea(c, 0, -38, 0, 34, rgba("#ffffff", 0.6f), 2); break;
-    case I_PELLE: c.fillStyle(lg(0, -30, 0, 30, { ch, col, sc })); Via(c, { { -30, -24 }, { -14, -30 }, { 0, -24 }, { 14, -30 }, { 30, -24 }, { 26, 0 }, { 32, 24 }, { 10, 30 }, { -10, 30 }, { -32, 24 }, { -26, 0 } }); c.fill(); Contorno(); break;
-    case I_MIELE: c.fillStyle(lg(-24, 0, 24, 0, { "#c88a40", "#8a5a30" })); c.beginPath(); c.ellipse(0, 8, 26, 26, 0, 0, TAU); c.fill(); Contorno();
-        c.fillStyle(V(col)); c.beginPath(); c.ellipse(0, -14, 20, 7, 0, 0, TAU); c.fill(); Dab(c, 6, -6, 6, col, 1.4f, 0.5f); c.fillStyle(V("#f0e6c8")); c.fillRect(-14, 2, 28, 12); break;
-    case I_SALE: case I_SABBIA: c.fillStyle(lg(0, -26, 0, 30, { "#d8c8a0", "#a08860" })); Via(c, { { -26, 30 }, { -30, -8 }, { -16, -26 }, { 16, -26 }, { 30, -8 }, { 26, 30 } }); c.fill(); Contorno();
-        c.fillStyle(V(col)); c.beginPath(); c.ellipse(0, -18, 16, 6, 0, 0, TAU); c.fill(); Linea(c, -16, -26, 16, -26, "#6a4a2a", 3); break;
-    case I_TAVOLA: for (int k = 0; k < 3; k++) { c.save(); c.translate(0, 14 - k * 12.f); c.rotate(-0.2f); c.fillStyle(lg(0, -6, 0, 6, { ch, col })); c.beginPath(); c.rect(-34, -6, 68, 12); c.fill(); Contorno(); Linea(c, -28, 0, 28, 0, rgba("#6a4626", 0.5f), 1); c.restore(); } break;
-    case I_CORDA: for (int k = 0; k < 4; k++) { c.strokeStyle(V("#1a1008")); c.lineWidth(9); c.beginPath(); c.ellipse(0, 0, 30 - k * 6.f, 22 - k * 4.f, 0, 0, TAU); c.stroke(); c.strokeStyle(V(col)); c.lineWidth(6); c.stroke(); } break;
-    case I_LINGOTTO: c.fillStyle(lg(0, -14, 0, 20, { ch, col, sc })); Via(c, { { -34, 18 }, { -22, -12 }, { 22, -12 }, { 34, 18 } }); c.fill(); Contorno(); Pieno(c, { { -20, -10 }, { 20, -10 }, { 14, -4 }, { -14, -4 } }, "rgba(255,255,255,0.4)"); break;
-    case I_PANE: c.fillStyle(lg(0, -20, 0, 24, { "#f0c070", col, "#8a5020" })); c.beginPath(); c.ellipse(0, 4, 36, 22, 0, 0, TAU); c.fill(); Contorno();
-        for (int k = -1; k <= 1; k++) Linea(c, k * 14.f - 6, -6, k * 14.f + 6, 6, "#7a4a1a", 3);
-        break;
-    case I_ZUPPA: c.fillStyle(lg(0, 0, 0, 30, { "#a07a5a", "#5a3e2a" })); c.beginPath(); c.ellipse(0, 6, 36, 26, 0, 0, PI_); c.fill(); Contorno();
-        c.fillStyle(V(col)); c.beginPath(); c.ellipse(0, 6, 34, 10, 0, 0, TAU); c.fill(); Contorno();
-        for (int k = 0; k < 3; k++) { c.strokeStyle(V("rgba(255,255,255,0.5)")); c.lineWidth(2.5f); c.beginPath(); c.moveTo(-12 + k * 12.f, -4); c.quadraticCurveTo(-6 + k * 12.f, -18, -12 + k * 12.f, -30); c.stroke(); } break;
-    case I_TORCIA: Manico(-6, 34, 6, -6); c.glow(16, "#ffa030"); Pieno(c, { { -8, -4 }, { 14, -8 }, { 10, -24 }, { 4, -40 }, { -2, -26 }, { -12, -18 } }, "#ffb040"); Pieno(c, { { -2, -6 }, { 8, -8 }, { 4, -24 } }, "#fff0a0"); c.noGlow(); break;
-    case I_MATTONI: for (int k = 0; k < 3; k++) for (int q = 0; q < 2 - (k == 2); q++) { float x = -30 + q * 32.f + (k % 2) * 16, y = 14 - k * 16.f; c.fillStyle(lg(0, y, 0, y + 14, { ch, col })); c.beginPath(); c.rect(x, y, 30, 14); c.fill(); Contorno(); } break;
-    case I_VETRO: c.glow(6, "#ffffff"); c.fillStyle(lg(-26, -26, 26, 26, { "rgba(255,255,255,0.9)", rgba(col, 0.7f), rgba(sc, 0.8f) })); Via(c, { { -28, -24 }, { 24, -30 }, { 30, 24 }, { -24, 30 } }); c.fill(); c.noGlow(); Contorno();
-        Linea(c, -14, -14, 4, -18, "rgba(255,255,255,0.9)", 3); break;
-    case I_ASCIA: Manico(-24, 34, 18, -30); c.fillStyle(lg(0, -30, 0, 0, { "#e8eef4", col })); Via(c, { { 8, -30 }, { 34, -38 }, { 38, -6 }, { 18, -12 } }); c.fill(); Contorno(); break;
-    case I_PICCONE: Manico(-24, 34, 14, -20); c.strokeStyle(V("#1a1008")); c.lineWidth(10); c.beginPath(); c.moveTo(-14, -26); c.quadraticCurveTo(14, -36, 38, -8); c.stroke();
-        c.strokeStyle(V(col)); c.lineWidth(6); c.stroke(); break;
-    case I_FALCE: Manico(-20, 34, 4, -30); c.strokeStyle(V("#1a1008")); c.lineWidth(9); c.beginPath(); c.moveTo(4, -30); c.quadraticCurveTo(34, -30, 36, 4); c.stroke(); c.strokeStyle(V(col)); c.lineWidth(5); c.stroke(); break;
-    case I_CANNA: Manico(-30, 34, 26, -34); Linea(c, 26, -34, 30, 20, "#e0e0e0", 1.5f); c.fillStyle(V("#d03030")); c.beginPath(); c.arc(30, 22, 4, 0, TAU); c.fill(); break;
-    case I_SECCHIO: c.fillStyle(lg(-24, 0, 24, 0, { ch, col, sc })); Via(c, { { -28, -14 }, { 28, -14 }, { 20, 30 }, { -20, 30 } }); c.fill(); Contorno();
-        Linea(c, -26, -2, 26, -2, "#3a3a3a", 3); Linea(c, -24, 18, 24, 18, "#3a3a3a", 3);
-        c.strokeStyle(V("#3a3a3a")); c.lineWidth(3); c.beginPath(); c.arc(0, -14, 26, PI_, TAU); c.stroke(); break;
-    case I_LANTERNA: c.fillStyle(V("#3a3a3a")); c.fillRect(-20, -26, 40, 6); c.fillRect(-20, 24, 40, 6); c.glow(18, "#ffc040"); c.fillStyle(V("#ffd870")); c.fillRect(-16, -20, 32, 44); c.noGlow();
-        for (int k = -1; k <= 1; k++) Linea(c, k * 16.f, -20, k * 16.f, 24, "#3a3a3a", 3);
-        c.strokeStyle(V("#3a3a3a")); c.lineWidth(3); c.beginPath(); c.arc(0, -26, 12, PI_, TAU); c.stroke(); break;
-    case I_PALA: Manico(-26, 34, 12, -14); c.fillStyle(lg(0, -40, 0, -8, { "#e8eef4", col })); Via(c, { { 6, -14 }, { 18, -42 }, { 38, -34 }, { 30, -6 } }); c.fill(); Contorno(); break;
-    case I_BASTONE: Manico(-26, 36, 26, -36); break;
-    case I_SPADA: {
-        c.rotate(-0.78f);
-        c.glow(col == "#7adcff" || col == "#f0d060" ? 12.f : 0.f, col);
-        c.fillStyle(lg(-6, 0, 6, 0, { "#ffffff", col, sc })); Via(c, { { -6, 14 }, { -5, -38 }, { 0, -46 }, { 5, -38 }, { 6, 14 } }); c.fill(); c.noGlow(); Contorno();
-        c.fillStyle(V("#c8a040")); c.beginPath(); c.rect(-18, 14, 36, 7); c.fill(); Contorno();
-        c.fillStyle(V("#5a3a1e")); c.beginPath(); c.rect(-4, 21, 8, 16); c.fill(); Contorno();
-        c.fillStyle(V("#c8a040")); c.beginPath(); c.arc(0, 40, 5, 0, TAU); c.fill(); break;
-    }
-    case I_LANCIA: Manico(-30, 36, 18, -18); c.fillStyle(lg(0, -40, 0, -10, { "#ffffff", col })); Via(c, { { 14, -12 }, { 34, -40 }, { 24, -6 } }); c.fill(); Contorno(); break;
-    case I_ARCO: c.strokeStyle(V("#1a1008")); c.lineWidth(9); c.beginPath(); c.arc(-14, 0, 38, -1.2f, 1.2f); c.stroke(); c.strokeStyle(V(col)); c.lineWidth(5); c.stroke();
-        Linea(c, -14 + 38 * std::cos(-1.2f), 38 * std::sin(-1.2f), -14 + 38 * std::cos(1.2f), 38 * std::sin(1.2f), "#e8e0c8", 1.5f);
-        Linea(c, -30, 0, 34, 0, "#8a5a30", 3); Pieno(c, { { 34, -5 }, { 44, 0 }, { 34, 5 } }, "#c8ccd4"); break;
-    case I_GIUBBA: c.fillStyle(lg(-30, 0, 30, 0, { ch, col, sc })); Via(c, { { -16, -32 }, { 16, -32 }, { 36, -18 }, { 30, 0 }, { 22, -4 }, { 22, 32 }, { -22, 32 }, { -22, -4 }, { -30, 0 }, { -36, -18 } }); c.fill(); Contorno();
-        Linea(c, 0, -30, 0, 32, rgba("#1a1008", 0.5f), 2); Linea(c, -22, 10, 22, 10, "#3a2616", 4); break;
-    case I_SCUDO: c.fillStyle(lg(-30, 0, 30, 0, { ch, col, sc })); c.beginPath(); c.moveTo(-30, -30); c.lineTo(30, -30); c.lineTo(28, 6); c.quadraticCurveTo(20, 28, 0, 38); c.quadraticCurveTo(-20, 28, -28, 6); c.closePath(); c.fill(); Contorno();
-        Linea(c, 0, -28, 0, 34, "#5a3a1e", 4); Linea(c, -28, -4, 28, -4, "#5a3a1e", 4); c.fillStyle(V("#c8a040")); c.beginPath(); c.arc(0, -4, 7, 0, TAU); c.fill(); break;
-    case I_ARMATURA: c.fillStyle(lg(-30, 0, 30, 0, { "#ffffff", col, sc })); Via(c, { { -18, -32 }, { 18, -32 }, { 34, -22 }, { 28, 4 }, { 22, 2 }, { 20, 32 }, { -20, 32 }, { -22, 2 }, { -28, 4 }, { -34, -22 } }); c.fill(); Contorno();
-        Linea(c, -20, -6, 20, -6, rgba("#1a1008", 0.6f), 2); Linea(c, -20, 12, 20, 12, rgba("#1a1008", 0.6f), 2); Linea(c, 0, -30, 0, -6, rgba("#1a1008", 0.6f), 2); break;
-    case I_ZAINO: c.fillStyle(lg(-28, 0, 28, 0, { ch, col, sc })); c.beginPath(); c.moveTo(-26, 34); c.lineTo(-30, -14); c.quadraticCurveTo(0, -40, 30, -14); c.lineTo(26, 34); c.closePath(); c.fill(); Contorno();
-        c.fillStyle(V(sh(col, -0.2f))); c.beginPath(); c.moveTo(-30, -14); c.quadraticCurveTo(0, -40, 30, -14); c.lineTo(24, 4); c.lineTo(-24, 4); c.closePath(); c.fill(); Contorno();
-        c.fillStyle(V("#c8a040")); c.fillRect(-5, 0, 10, 10); break;
-    case I_LETTERA: c.fillStyle(V(col)); c.beginPath(); c.rect(-34, -22, 68, 46); c.fill(); Contorno(); Linea(c, -34, -22, 0, 4, "#8a6a40", 2); Linea(c, 34, -22, 0, 4, "#8a6a40", 2);
-        c.fillStyle(V("#c02a2a")); c.beginPath(); c.arc(0, 6, 7, 0, TAU); c.fill(); break;
-    case I_CHIAVE: c.rotate(-0.6f); c.strokeStyle(V("#1a1008")); c.lineWidth(10); c.beginPath(); c.arc(0, -20, 14, 0, TAU); c.stroke(); c.strokeStyle(V(col)); c.lineWidth(6); c.stroke();
-        Linea(c, 0, -6, 0, 36, "#1a1008", 10); Linea(c, 0, -6, 0, 36, col, 6); Linea(c, 0, 24, 12, 24, col, 6); Linea(c, 0, 34, 10, 34, col, 6); break;
-    case I_GHIANDA: c.glow(16, "#ffd040"); c.fillStyle(rgs(-8, -4, 2, 34, { { 0, "#fff0a0" }, { 0.5f, col }, { 1, "#a06010" } })); c.beginPath(); c.ellipse(0, 10, 22, 26, 0, 0, TAU); c.fill(); c.noGlow(); Contorno();
-        c.fillStyle(lg(0, -26, 0, -4, { "#a07040", "#6a4626" })); c.beginPath(); c.ellipse(0, -10, 26, 14, 0, PI_, TAU); c.closePath(); c.fill(); Contorno();
-        for (int k = -2; k <= 2; k++) Linea(c, k * 9.f - 4, -18, k * 9.f + 4, -10, "#4a3020", 1.5f);
-        Linea(c, 0, -22, 4, -34, "#5a3a1e", 4); break;
-    case I_AMULETO: c.strokeStyle(V("#c8a040")); c.lineWidth(3); c.beginPath(); c.arc(0, -10, 26, PI_ * 1.1f, TAU - 0.3f); c.stroke(); c.glow(12, col); Tondo(0, 14, 18, ch, col); c.noGlow(); break;
-    case I_FORMAGGIO: c.fillStyle(lg(0, -20, 0, 26, { "#fff0a0", col, "#c89830" })); Via(c, { { -34, 24 }, { -34, -4 }, { 30, -24 }, { 34, 6 }, { 34, 24 } }); c.fill(); Contorno();
-        for (int i = 0; i < 4; i++) { c.fillStyle(V("#c89830")); c.beginPath(); c.arc(r.F(-24, 24), r.F(0, 18), r.F(3, 6), 0, TAU); c.fill(); } break;
-    default: Tondo(0, 0, 26, ch, col); break;
-    }
-}
-
-// --- Le scene (sfondo 1920x1080) ---------------------------------------------------------------
-void HslDi(Color col, float& h, float& s, float& l) {
-    float r = col.r / 255.f, g = col.g / 255.f, b = col.b / 255.f, mx = std::max({ r, g, b }), mn = std::min({ r, g, b });
-    l = (mx + mn) / 2; h = s = 0;
-    if (mx != mn) {
-        float d = mx - mn; s = l > 0.5f ? d / (2 - mx - mn) : d / (mx + mn);
-        if (mx == r) h = (g - b) / d + (g < b ? 6 : 0); else if (mx == g) h = (b - r) / d + 2; else h = (r - g) / d + 4;
-        h *= 60;
-    }
-    s *= 100; l *= 100;
-}
 struct InfoScena {
     int scena = 0; Color erba{}, terreno{}; unsigned seme = 1;
     bool uscite[4] = { false, false, false, false };
     float canale = -1;                   // y del canale d'acqua (sotto un ponte), -1 = niente
+    std::vector<Vector2> laghi;          // dove si pesca: ci vuole l'acqua
     std::vector<Vector2> liberi;         // dove stanno gli elementi: niente decorazioni li'
 };
 const Vector2 FRECCIA[4] = { { 960, 64 }, { 1866, 560 }, { 1700, 1012 }, { 54, 560 } };
 const Vector2 ARRIVO[4] = { { 960, 300 }, { 1730, 600 }, { 1640, 900 }, { 190, 620 } };
 
-void DipingiScena(K& c, const InfoScena& in) {
-    R2 r(in.seme * 7u + 3u);
-    const int W = 1920, H = 1080;
-    int sc = in.scena;
-    float eh, es, el, th, ts, tl;
-    HslDi(in.erba, eh, es, el); HslDi(in.terreno, th, ts, tl);
-    std::string erba = Esa(in.erba), terra = Esa(in.terreno);
-    bool verde = sc == 0 || sc == 1 || sc == 2 || sc == 3 || sc == 5 || sc == 8 || sc == 9;
-    auto Lontano = [&](float x, float y, float d) { for (auto& p : in.liberi) if (std::fabs(p.x - x) < d && std::fabs(p.y - y) < d * 0.7f) return false; return true; };
-    // 1. fondo
-    c.fillStyle(V(erba)); c.fillRect(0, 0, W, H);
-    if (verde) {
-        for (int i = 0; i < 22000; i++) {
-            float x = r.F() * W, y = r.F() * H, n = std::sin(x / 140) + std::cos(y / 110) + std::sin((x + y) / 70) * 0.5f;
-            Linea(c, x, y, x + r.F(-3, 3), y - r.F(4, 10), Hsl(eh + n * 6 + r.F(-6, 6), es + r.F(-8, 8), el - 8 + n * 4 + r.F(0, 14), 0.75f), r.F(1, 2.2f));
-        }
-    } else {
-        for (int i = 0; i < 9000; i++) {
-            float x = r.F() * W, y = r.F() * H, n = std::sin(x / 160) + std::cos(y / 120);
-            Dab(c, x, y, r.F(2, 7), Hsl(eh + r.F(-6, 6), es + r.F(-6, 6), el + n * 3 + r.F(-10, 8), 0.5f), r.F(-0.3f, 0.3f), 0.45f);
-        }
-        if (sc == 10 || sc == 7)   // increspature della sabbia
-            for (int i = 0; i < 260; i++) { float x = r.F() * W, y = r.F() * H; c.strokeStyle(V(Hsl(eh, es, el - 14, 0.25f))); c.lineWidth(1.6f); c.beginPath(); c.ellipse(x, y, r.F(30, 90), r.F(4, 9), -0.15f, PI_ * 1.1f, PI_ * 1.9f); c.stroke(); }
-    }
-    // 2. sentieri verso le uscite e piazza centrale
-    auto Sentiero = [&](Vector2 a, Vector2 b, float w) {
-        Vector2 m{ (a.x + b.x) / 2 + r.F(-120, 120), (a.y + b.y) / 2 + r.F(-60, 60) };
-        for (int i = 0; i <= 120; i++) {
-            float t = i / 120.f, u = 1 - t;
-            float x = u * u * a.x + 2 * u * t * m.x + t * t * b.x, y = u * u * a.y + 2 * u * t * m.y + t * t * b.y;
-            for (int k = 0; k < 10; k++) Dab(c, x + r.F(-w, w), y + r.F(-w, w) * 0.5f, r.F(8, 18), Hsl(th + r.F(-4, 4), ts + r.F(-6, 6), tl + r.F(-8, 6), 0.55f), r.F(0, 3), 0.55f);
-        }
-    };
-    Vector2 centro{ 960, 640 };
-    if (sc == 0 || sc == 9) {
-        std::vector<Vector2> piazza = { { 260, 540 }, { 760, 270 }, { 1240, 270 }, { 1640, 440 }, { 1560, 720 }, { 1000, 950 }, { 420, 900 }, { 180, 720 } };
-        Pieno(c, piazza, terra);
-        c.save(); Via(c, piazza); c.clip();
-        if (sc == 0) for (int i = 0; i < 9000; i++) { float x = r.F(150, 1700), y = r.F(250, 980); Dab(c, x, y, r.F(3, 8), Hsl(th + r.F(-6, 6), ts + r.F(-6, 6), tl + r.F(-12, 10), 0.9f), 0, 0.55f); }
-        else for (int row = 0; row < 40; row++) for (int k = 0; k < 40; k++) {
-            float x = 150 + k * 48 + (row % 2) * 24, y = 250 + row * 20;
-            c.fillStyle(V(Hsl(th + r.F(-4, 4), ts, tl + r.F(-10, 8)))); c.beginPath(); c.rect(x, y, 44, 17); c.fill();
-        }
-        for (int i = 0; i < 40; i++) Dab(c, r.F(200, 1600), r.F(260, 940), r.F(40, 140), "rgba(60,45,30,0.14)", 0, 0.3f);
-        c.restore();
-    }
-    for (int d = 0; d < 4; d++) if (in.uscite[d]) Sentiero(centro, FRECCIA[d], d % 2 ? 50 : 60);
-    // 3. elementi tipici del paesaggio
-    if (sc == 2) {   // campi arati ai lati
-        for (int f = 0; f < 3; f++) {
-            float x0 = f == 0 ? 120 : f == 1 ? 1500 : 220, y0 = f == 0 ? 330 : f == 1 ? 760 : 860;
-            if (!Lontano(x0 + 120, y0, 160)) continue;
-            Pieno(c, { { x0, y0 }, { x0 + 160, y0 - 80 }, { x0 + 320, y0 }, { x0 + 160, y0 + 80 } }, "#6a5030");
-            for (int k = 0; k < 9; k++) Linea(c, x0 + 18 * k, y0 - 9 * k + 0, x0 + 160 + 18 * k, y0 + 80 - 9 * k, "rgba(60,40,20,0.45)", 3);
-            for (int i = 0; i < 300; i++) { float u = r.F(), v = r.F(); Dab(c, x0 + 160 * u + 160 * v, y0 - 80 * u + 80 * v, 3, Hsl(r.F(70, 100), 45, r.F(28, 42)), 0); }
-        }
-    }
-    if (sc == 5) {   // pozze della palude
-        for (int i = 0; i < 14; i++) {
-            float x = r.F(100, 1820), y = r.F(160, 940);
-            if (!Lontano(x, y, 170)) continue;
-            float rx = r.F(70, 160);
-            c.fillStyle(rgs(x, y, 4, rx, { { 0, "#2a4a4a" }, { 0.8f, "#1e3a36" }, { 1, "rgba(30,58,54,0)" } })); c.beginPath(); c.ellipse(x, y, rx, rx * 0.4f, 0, 0, TAU); c.fill();
-            for (int k = 0; k < 4; k++) Dab(c, x + r.F(-rx * 0.6f, rx * 0.6f), y + r.F(-10, 10), r.F(6, 12), "#4a7a3a", 0, 0.5f);
-            for (int k = 0; k < 18; k++) { float px = x + r.F(-rx, rx), py = y + r.F(-rx * 0.4f, rx * 0.4f); Linea(c, px, py, px + r.F(-4, 4), py - r.F(20, 50), Hsl(r.F(60, 80), 40, r.F(30, 45)), 2); }
-        }
-    }
-    if (sc == 7) {   // il mare in alto
-        c.fillStyle(lg(0, 0, 0, 260, { "#2a5a8a", "#3a8ab0", "#5ab8c8" }));
-        c.beginPath(); c.moveTo(0, 0); c.lineTo(W, 0); c.lineTo(W, 190);
-        for (int x = W; x >= 0; x -= 40) c.lineTo((float)x, 210 + std::sin(x * 0.01f) * 22 + std::sin(x * 0.037f) * 8);
-        c.closePath(); c.fill();
-        for (int i = 0; i < 400; i++) { float x = r.F() * W, y = r.F(10, 200); Linea(c, x, y, x + r.F(10, 30), y, rgba("#ffffff", r.F(0.1f, 0.35f)), 1.5f); }
-        for (int x = 0; x < W; x += 12) Dab(c, (float)x, 212 + std::sin(x * 0.01f) * 22 + std::sin(x * 0.037f) * 8, r.F(6, 12), "rgba(255,255,255,0.6)", 0, 0.4f);
-    }
-    if (sc == 4 || sc == 6) {   // parete di roccia o montagne in alto
-        if (sc == 6) {
-            for (int m = 0; m < 6; m++) {
-                float x = m * 380 - 60 + r.F(-40, 40), h = r.F(160, 230);
-                Pieno(c, { { x - 260, 230 }, { x, 230 - h }, { x + 260, 230 } }, Hsl(215, 18, r.F(42, 55)));
-                Pieno(c, { { x - 70, 230 - h * 0.72f }, { x, 230 - h }, { x + 80, 230 - h * 0.7f }, { x + 30, 230 - h * 0.6f }, { x - 20, 230 - h * 0.66f } }, "#f4f8ff");
-            }
-            c.fillStyle(lg(0, 160, 0, 260, { "rgba(232,238,244,0)", erba })); c.fillRect(0, 160, W, 100);
-        } else {
-            c.fillStyle(lg(0, 0, 0, 250, { "#4a3a2e", "#7a6450", "#8a7058" }));
-            c.beginPath(); c.moveTo(0, 0); c.lineTo(W, 0); c.lineTo(W, 200);
-            for (int x = W; x >= 0; x -= 60) c.lineTo((float)x, 210 + r.F(-30, 30));
-            c.closePath(); c.fill();
-            for (int i = 0; i < 300; i++) Dab(c, r.F(0, W), r.F(0, 210), r.F(6, 20), Hsl(25, 15, r.F(22, 44), 0.6f), r.F(0, 3), 0.5f);
-            if (in.uscite[0]) {   // ingresso della miniera
-                c.fillStyle(V("#140c08")); c.beginPath(); c.ellipse(960, 210, 90, 120, 0, PI_, TAU); c.fill(); c.fillRect(870, 150, 180, 60);
-                Linea(c, 870, 210, 870, 100, "#6a4a2a", 14); Linea(c, 1050, 210, 1050, 100, "#6a4a2a", 14); Linea(c, 856, 100, 1064, 100, "#7a5430", 16);
-            }
-        }
-    }
-    if (sc == 11) {   // pareti della grotta tutt'intorno
-        for (int i = 0; i < 900; i++) {
-            float a = r.F() * TAU, rr = r.F(0.86f, 1.25f);
-            float x = 960 + std::cos(a) * 1080 * rr, y = 560 + std::sin(a) * 620 * rr;
-            Dab(c, x, y, r.F(30, 80), Hsl(280, 8, r.F(10, 22), 0.95f), r.F(0, 3), 0.6f);
-        }
-        for (int i = 0; i < 30; i++) {
-            float a = r.F() * TAU, x = 960 + std::cos(a) * 980, y = 560 + std::sin(a) * 560;
-            c.glow(14, "#7adcff"); Pieno(c, { { x - 8, y }, { x, y - r.F(20, 50) }, { x + 8, y } }, i % 3 ? "#7adcff" : "#c890ff"); c.noGlow();
-        }
-    }
-    if (sc == 9) {   // mura del castello in alto
-        c.fillStyle(lg(0, 0, 0, 230, { "#8a8478", "#a8a090", "#6a645a" })); c.fillRect(0, 0, W, 210);
-        for (int row = 0; row < 12; row++) for (int k = 0; k < 42; k++) { c.strokeStyle(V("rgba(40,36,30,0.35)")); c.lineWidth(1); c.strokeRect(k * 48.f + (row % 2) * 24 - 24, row * 18.f, 48, 18); }
-        for (int k = 0; k < 40; k++) c.fillStyle(V("#6a645a")), c.fillRect(k * 50.f, 0, 26, 24);
-        for (int t = 0; t < 4; t++) { float x = 120 + t * 560; c.fillStyle(lg(x - 70, 0, x + 70, 0, { "#c8c0b0", "#8a8478", "#5a544a" })); c.fillRect(x - 70, 0, 140, 250); Pieno(c, { { x - 80, 0 }, { x + 80, 0 }, { x, -60 } }, "#6a3a3a"); }
-        if (in.uscite[0]) { c.fillStyle(V("#1a140e")); c.beginPath(); c.ellipse(960, 210, 80, 110, 0, PI_, TAU); c.fill(); c.fillRect(880, 150, 160, 62); }
-    }
-    if (sc == 3 || in.canale >= 0) {   // fiume o canale
-        float y0 = in.canale >= 0 ? in.canale - 40 : 200;
-        c.fillStyle(lg(0, y0 - 50, 0, y0 + 50, { "#2a6a8a", "#4a9ab8", "#2a6a8a" }));
-        c.beginPath(); c.moveTo(0, y0 - 40);
-        for (int x = 0; x <= W; x += 40) c.lineTo((float)x, y0 - 44 + std::sin(x * 0.006f) * 14);
-        for (int x = W; x >= 0; x -= 40) c.lineTo((float)x, y0 + 44 + std::sin(x * 0.006f + 1) * 14);
-        c.closePath(); c.fill();
-        for (int i = 0; i < 260; i++) { float x = r.F() * W, y = y0 + r.F(-34, 34); Linea(c, x, y, x + r.F(10, 26), y, rgba("#ffffff", r.F(0.1f, 0.35f)), 1.5f); }
-        for (int x = 0; x < W; x += 14) { Dab(c, (float)x, y0 - 44 + std::sin(x * 0.006f) * 14, r.F(5, 10), Hsl(eh, es, el - 10, 0.9f), 0, 0.5f); Dab(c, (float)x, y0 + 44 + std::sin(x * 0.006f + 1) * 14, r.F(5, 10), Hsl(th, ts, tl - 10, 0.9f), 0, 0.5f); }
-    }
-    if (sc == 10) {   // dune
-        for (int i = 0; i < 7; i++) {
-            float x = r.F(0, W), y = r.F(150, 950);
-            if (!Lontano(x, y, 200)) continue;
-            c.fillStyle(rgs(x - 60, y - 40, 10, 220, { { 0, Hsl(eh, es, el + 8, 0.7f) }, { 1, Hsl(eh, es, el, 0) } })); c.beginPath(); c.ellipse(x, y, 220, 70, 0, 0, TAU); c.fill();
-            c.fillStyle(V(Hsl(eh, es, el - 12, 0.35f))); c.beginPath(); c.ellipse(x + 60, y + 20, 160, 40, 0, 0, PI_); c.fill();
-        }
-    }
-    if (sc == 8) {   // lastre di pietra antica
-        for (int i = 0; i < 60; i++) {
-            float x = r.F(150, 1770), y = r.F(260, 920);
-            if (!Lontano(x, y, 90)) continue;
-            Pieno(c, { { x - 40, y }, { x, y - 20 }, { x + 40, y }, { x, y + 20 } }, Hsl(40, 6, r.F(48, 62), 0.85f));
-            Dab(c, x + r.F(-20, 20), y, r.F(6, 12), Hsl(100, 30, r.F(25, 35), 0.6f), 0, 0.5f);
-        }
-    }
-    // 4. bordo: alberi, rocce o cristalli (lasciando liberi i passaggi delle uscite)
-    auto Bordo = [&](float x, float y, float s) {
-        c.save(); c.translate(x, y);
-        R2 rr((unsigned)(x * 13 + y * 7));
-        if (sc == 1 || sc == 5) { if (rr.F() < 0.5f) Abete(c, rr, s, false); else Latifoglia(c, rr, s, sc == 5 ? 70.f : 88 + rr.F(-12, 10), false); }
-        else if (sc == 6) Abete(c, rr, s, true);
-        else if (sc == 0 || sc == 2 || sc == 3 || sc == 8 || sc == 9) { if (rr.F() < 0.3f) Abete(c, rr, s, false); else if (rr.F() < 0.8f) Latifoglia(c, rr, s * 0.95f, 88 + rr.F(-14, 12), false); else Cespuglio(c, rr, s * 1.5f, 85, 0); }
-        else if (sc == 7 || sc == 10) { if (rr.F() < 0.5f) { c.save(); c.scale(s * 0.9f, s * 0.9f); DipingiForma(c, sc == 7 ? F_PALMA : F_CACTUS, "", (unsigned)(x + y), 0); c.restore(); } else Roccia(c, rr, s * 0.9f, sc == 10 ? "#b8885a" : "#9a9488", "", 0); }
-        else if (sc == 4) Roccia(c, rr, s, "#8a7a68", "", 0);
-        else if (sc == 11) Cristalli(c, rr, s * 0.8f, rr.F() < 0.5f ? "#7adcff" : "#c890ff");
-        c.restore();
-    };
-    bool cimeAlte = sc == 7 || sc == 4 || sc == 9 || sc == 11 || sc == 6;
-    if (!cimeAlte && in.canale < 0 && sc != 3)
-        for (float x = 40; x < W; x += r.F(130, 190)) { if (in.uscite[0] && x > 800 && x < 1120) continue; Bordo(x + r.F(-20, 20), r.F(120, 210), r.F(0.8f, 1.15f)); }
-    for (float y = 300; y < 1000; y += r.F(150, 210)) {
-        if (!(in.uscite[3] && y > 430 && y < 720) && y < 950) Bordo(r.F(20, 90), y, r.F(0.75f, 1.05f));
-        if (!(in.uscite[1] && y > 430 && y < 720) && !(in.uscite[2] && y > 860)) Bordo(r.F(1830, 1900), y, r.F(0.75f, 1.05f));
-    }
-    // piccoli dettagli sparsi
-    for (int i = 0; i < 40; i++) {
-        float x = r.F(140, 1780), y = r.F(260, 960);
-        if (!Lontano(x, y, 110)) continue;
-        c.save(); c.translate(x, y);
-        R2 rr((unsigned)i * 31u + in.seme);
-        if (verde) { if (rr.F() < 0.5f) Cespuglio(c, rr, rr.F(0.6f, 1.0f), eh + rr.F(-10, 10), 0); else for (int k = 0; k < 14; k++) { c.fillStyle(V(k % 3 ? "#e8d040" : "#f0f0e0")); c.beginPath(); c.arc(rr.F(-30, 30), rr.F(-10, 10), 2.4f, 0, TAU); c.fill(); } }
-        else if (sc == 6) Dab(c, 0, 0, rr.F(10, 20), "rgba(255,255,255,0.7)", 0, 0.4f);
-        else Sasso(c, rr, 0, 0, rr.F(8, 18), rr.F(5, 10), sc == 10 ? "#b8885a" : sc == 11 ? "#4a4250" : "#9a9488");
-        c.restore();
-    }
-    // 5. luce calda e vignettatura
-    c.fillStyle(lgs(0, 0, W, H, { { 0, "rgba(255,225,160,0.16)" }, { 1, "rgba(40,30,80,0.14)" } })); c.fillRect(0, 0, W, H);
-    c.fillStyle(rgs(W / 2.f, H / 2.f, 620, 1150, { { 0, "rgba(0,0,0,0)" }, { 1, sc == 11 ? "rgba(5,0,10,0.75)" : "rgba(10,8,0,0.5)" } })); c.fillRect(0, 0, W, H);
-}
-
 // ============================================================================================
-// Texture condivise (si dipingono la prima volta che servono)
+// Figure 3D condivise: si scolpiscono in fili a parte e si fotografano la prima volta che servono
 // ============================================================================================
 struct Tex { Texture2D t{}; Spec s{}; };
 std::map<std::string, Tex> gSprite;
-std::map<std::string, Texture2D> gScene;
-std::deque<std::string> gOrdineScene;
-Texture2D gPale{}, gPergamena{};
+Fucina gFucina;
+struct SfondoPronto { std::string chiave; RenderTexture2D tela{}; };
+std::deque<SfondoPronto> gScene;
+Texture2D gPergamena{};
+using Figura3 = std::shared_ptr<Lavoro>;
 
-const Tex& SpriteForma(int f, Color col, unsigned seme, int stato) {
-    // le forme che non dipendono dal colore o dalla variante condividono la texture
-    bool colore = f <= F_BAMBINO || f == F_TENDA || f == F_CRISTALLI || f == F_CASA_PAGLIA || f == F_CASA_TEGOLE;
-    bool varia = f <= F_BAMBINO || f == F_ALBERO || f == F_ABETE || f == F_MELO || f == F_ROCCIA || f == F_FERRO || f == F_CARBONE || f == F_RAME || f == F_CESPUGLIO;
-    std::string k = "f" + std::to_string(f) + (colore ? Esa(col) : "") + "|" + std::to_string(varia ? seme % 5 : 0) + "|" + std::to_string(stato);
-    auto it = gSprite.find(k);
-    if (it != gSprite.end()) return it->second;
-    Tex t; t.s = SpecForma(f);
-    std::string cs = Esa(col);
-    t.t = Dipingi((int)(t.s.w * t.s.dens), (int)(t.s.h * t.s.dens), [&](K& c) { c.scale(t.s.dens, t.s.dens); c.translate(t.s.ax, t.s.ay); DipingiForma(c, f, cs, varia ? seme % 5 : 0, stato); });
-    return gSprite[k] = t;
+Figura3 FiguraForma(int f, Color col, unsigned seme, int stato) {
+    // le forme che non dipendono dal colore o dalla variante condividono la figura
+    bool colore = f == F_MERCANTE || f == F_TENDA || f == F_CRISTALLI || f == F_CASA_PAGLIA || f == F_CASA_TEGOLE || f == F_ABETE || f >= X_MURO;
+    bool varia = f == F_ALBERO || f == F_ABETE || f == F_MELO || f == F_ROCCIA || f == F_FERRO || f == F_CARBONE || f == F_RAME || f == F_CESPUGLIO || f >= X_MURO;
+    unsigned v = varia ? seme % (f >= X_MURO ? 6 : 4) : 0; Color c = colore ? col : WHITE; if (f == F_ABETE) c = col.r > 200 && col.b > 200 ? WHITE : BLACK;
+    std::string k = "f" + std::to_string(f) + (colore ? Esa(c) : "") + "|" + std::to_string(v) + "|" + std::to_string(stato);
+    return gFucina.Chiedi(k, Inquadra(f), [=](Modello& M) { Scolpisci(M, f, c, v, stato); });
 }
-const Tex& SpriteNemico(int f, Color col) {
-    std::string k = "n" + std::to_string(f) + Esa(col);
-    auto it = gSprite.find(k);
-    if (it != gSprite.end()) return it->second;
-    Tex t; t.s = SpecNemico(f);
-    std::string cs = Esa(col);
-    t.t = Dipingi((int)(t.s.w * t.s.dens), (int)(t.s.h * t.s.dens), [&](K& c) { c.scale(t.s.dens, t.s.dens); c.translate(t.s.ax, t.s.ay); DipingiNemico(c, f, cs, 1); });
-    return gSprite[k] = t;
+// La figura col piede in (x, y). vento = di quanti pixel si piega la cima.
+void Posa(const Figura3& l, float x, float y, float scala = 1, bool flip = false, Color tinta = WHITE, float vento = 0) {
+    const Texture2D& t = gFucina.Foto(*l); const Posa3& q = l->q; float u = q.u * scala, L = 2 * q.mezzo * u, X = x + q.dx * scala - L / 2, Y = y - q.yc * std::cos(q.inclina * DEG2RAD) * u - L / 2, a = flip ? 1.f : 0.f, b = 1 - a, k = L / std::max(1.0f, y - Y), g = vento * (1 - k);
+    rlSetTexture(t.id); rlBegin(RL_QUADS); rlNormal3f(0, 0, 1); rlColor4ub(tinta.r, tinta.g, tinta.b, tinta.a);
+    rlTexCoord2f(a, 0); rlVertex2f(X + vento, Y); rlTexCoord2f(a, 1); rlVertex2f(X + g, Y + L); rlTexCoord2f(b, 1); rlVertex2f(X + L + g, Y + L); rlTexCoord2f(b, 0); rlVertex2f(X + L + vento, Y); rlEnd(); rlSetTexture(0);
 }
-const Tex& SpriteIcona(int ic, Color col) {
-    std::string k = "i" + std::to_string(ic) + Esa(col);
-    auto it = gSprite.find(k);
-    if (it != gSprite.end()) return it->second;
-    Tex t; t.s = { 96, 96, 48, 48, 1, 96, 96, 0 };
-    std::string cs = Esa(col);
-    t.t = Dipingi(96, 96, [&](K& c) { DipingiIcona(c, ic, cs); });
-    return gSprite[k] = t;
-}
-const Tex& SpriteEroe(const Look& o, int passo, int braccio) {
-    std::string k = "e" + o.veste + o.mantello + o.capelli + "|" + std::to_string(o.attrezzo) + o.colAttrezzo + "|" + std::to_string(passo) + "|" + std::to_string(braccio);
-    auto it = gSprite.find(k);
-    if (it != gSprite.end()) return it->second;
-    Tex t; t.s = { 110, 130, 55, 118, 2, 46, 92, 0 };
-    t.t = Dipingi((int)(t.s.w * t.s.dens), (int)(t.s.h * t.s.dens), [&](K& c) { c.scale(t.s.dens, t.s.dens); c.translate(t.s.ax, t.s.ay); Figura(c, o, passo, braccio); });
-    return gSprite[k] = t;
-}
-// Disegna una texture con il piede in (x, y)
-void Piede(const Tex& t, float x, float y, float scala = 1, bool flip = false, Color tinta = WHITE) {
-    if (!t.t.id) return;
-    float k = scala / t.s.dens;
-    Rectangle src = { 0, 0, (float)(flip ? -t.t.width : t.t.width), (float)t.t.height };
-    float ax = flip ? t.t.width - t.s.ax * t.s.dens : t.s.ax * t.s.dens;
-    DrawTexturePro(t.t, src, { x - ax * k, y - t.s.ay * t.s.dens * k, t.t.width * k, t.t.height * k }, { 0, 0 }, 0, tinta);
+Figura3 FiguraIcona(int ic, Color col) {
+    Posa3 q; q.mezzo = 1.08f; q.yc = 0; q.giro = 18; q.inclina = 18; q.lato = 160;
+    return gFucina.Chiedi("i" + std::to_string(ic) + Esa(col), q, [=](Modello& M) { ScolpisciIcona(M, ic, col); }, true);
 }
 void Icona(int ic, Color col, float x, float y, float dim) {
-    const Tex& t = SpriteIcona(ic, col);
-    DrawTexturePro(t.t, { 0, 0, 96, 96 }, { x - dim / 2, y - dim / 2, dim, dim }, { 0, 0 }, 0, WHITE);
+    if (CosaDi(ic) >= 0) { cose::Disegna(CosaDi(ic), { x, y }, dim); return; }
+    const Texture2D& t = gFucina.Foto(*FiguraIcona(ic, col));
+    DrawTexturePro(t, { 0, 0, (float)t.width, (float)t.height }, { x - dim / 2, y - dim / 2, dim, dim }, { 0, 0 }, 0, WHITE);
+}
+const int PASSI_M = 8, COLPI_M = 6;      // le pose dei mostri scolpiti a pose (troll, golem, scorpione)
+bool APose(int f) { return f == N_TROLL || f == N_GOLEM || f == N_SCORPIONE; }
+Figura3 FiguraMostro(int f, Color col, int posa) {
+    return gFucina.Chiedi("m" + std::to_string(f) + Esa(col) + "|" + std::to_string(posa), InquadraMostro(f), [=](Modello& M) { Mostro(M, f, col, posa < PASSI_M ? posa / (float)PASSI_M : 0, posa < PASSI_M ? 0 : (posa - PASSI_M + 1) / (float)COLPI_M); });
+}
+
+// --- Le persone e le bestie dal vivo -----------------------------------------------------------
+bestie::Aspetto VestePersona(int f, Color col, unsigned seme) {
+    bestie::Aspetto a; R2 r(seme * 31u + 7u); a.donna = a.conGiacca = a.conSciarpa = a.conBorsa = false; a.conCintura = true;
+    const Color capelli[] = { { 72, 44, 24, 255 }, { 112, 70, 34, 255 }, { 42, 28, 20, 255 }, { 168, 116, 60, 255 }, { 190, 158, 104, 255 }, { 132, 62, 34, 255 } }, pelli[] = { { 232, 184, 146, 255 }, { 216, 164, 126, 255 }, { 186, 128, 94, 255 }, { 240, 200, 164, 255 }, { 150, 100, 70, 255 } };
+    a.capelli = capelli[(int)(r.F() * 6) % 6]; a.pelle = pelli[(int)(r.F() * 5) % 5]; a.camicia = col; a.pantaloni = Mescola(Mescola(col, BLACK, 0.55f), { 96, 78, 56, 255 }, 0.5f); a.stivali = { 80, 54, 34, 255 };
+    switch (f) {
+    case F_CONTADINO: if (r.F() < 0.6f) { a.cappello = "sombrero"; a.coloreCappello = { 204, 172, 98, 255 }; } a.conSalopette = r.F() < 0.5f; if (a.conSalopette) { a.pantaloni = { 84, 96, 120, 255 }; a.conCintura = false; } a.oggetto = r.F() < 0.6f ? "zappa" : ""; a.baffi = r.F() < 0.4f; a.barba = !a.baffi && r.F() < 0.4f; break;
+    case F_ANZIANO: a.capelli = { 226, 226, 218, 255 }; a.barba = true; a.conVeste = true; a.oggetto = "bastone"; a.taglio = 3; break;
+    case F_DAMA: a.donna = true; a.conVeste = true; a.taglio = r.F() < 0.5f ? 1 : 2; break;
+    case F_GUARDIA: a.cappello = "cavaliere"; a.coloreCappello = { 168, 174, 186, 255 }; a.pennacchio = col; a.oggetto = "lancia"; a.conMantello = true; a.mantello = col; break;
+    case F_MONACO: a.conVeste = true; a.cappello = "cappuccio"; a.coloreCappello = Mescola(col, BLACK, 0.15f); a.barba = r.F() < 0.5f; break;
+    case F_MERCANTE: a.cappello = "basco"; a.coloreCappello = { 132, 44, 44, 255 }; a.baffi = true; a.conGiacca = true; a.giacca = { 120, 76, 42, 255 }; break;
+    case F_RE: a.cappello = "corona"; a.barba = true; a.capelli = { 214, 210, 198, 255 }; a.conVeste = true; a.conMantello = true; a.mantello = { 168, 28, 42, 255 }; a.taglio = 2; break;
+    case F_BAMBINO: a.taglio = 3; a.donna = r.F() < 0.5f; a.gambeNude = r.F() < 0.5f; break;
+    }
+    return a;
+}
+bestie::Aspetto VesteEroe(const json& gen, int arnese, Color lama) {
+    bestie::Aspetto a; a.donna = a.conGiacca = a.conSciarpa = a.conBorsa = false; a.conCintura = a.conGuanti = a.conMantello = true;
+    a.camicia = ColoreDi(gen, "veste", Hex(0x3a6a3a)); a.mantello = ColoreDi(gen, "mantello", Hex(0x7a4a22)); a.capelli = ColoreDi(gen, "capelli", Hex(0x5a3a1a)); a.pelle = { 232, 184, 146, 255 }; a.pantaloni = { 96, 80, 58, 255 }; a.stivali = { 74, 48, 30, 255 }; a.guanti = { 96, 64, 40, 255 }; a.taglio = 3;
+    const char* o[] = { "", "spada", "ascia", "piccone", "bastone", "lancia", "falce", "canna", "secchio", "arco", "pala" };
+    a.oggetto = arnese >= 0 && arnese <= 10 ? o[arnese] : ""; if (a.oggetto == "spada") a.lama = lama;
+    return a;
+}
+bestie::Aspetto VesteNemico(int f, Color col) {
+    bestie::Aspetto a; a.donna = a.conGiacca = a.conSciarpa = a.conBorsa = false; a.conCintura = true; a.camicia = col; a.pantaloni = Mescola(col, { 50, 42, 36, 255 }, 0.7f); a.pelle = { 206, 152, 116, 255 }; a.capelli = { 44, 30, 22, 255 };
+    switch (f) {
+    case N_BRIGANTE: a.cappello = "bandana"; a.coloreCappello = { 156, 40, 34, 255 }; a.barba = true; a.sporco = true; a.conGiacca = true; a.giacca = Mescola(col, { 90, 60, 36, 255 }, 0.5f); a.camicia = { 188, 172, 140, 255 }; a.oggetto = "ascia"; break;
+    case N_SCHELETRO: a.scheletro = true; a.conScudo = true; a.scudo = { 116, 72, 44, 255 }; a.oggetto = "spada"; a.lama = { 176, 160, 130, 255 }; break;
+    case N_STREGONE: a.conVeste = true; a.conMantello = true; a.mantello = Mescola(col, BLACK, 0.5f); a.cappello = "cappuccio"; a.coloreCappello = Mescola(col, BLACK, 0.35f); a.barba = true; a.capelli = { 206, 206, 214, 255 }; a.pelle = { 188, 196, 172, 255 }; a.oggetto = "bastone"; break;
+    default: a.cappello = "cavaliere"; a.coloreCappello = Mescola(col, { 90, 92, 104, 255 }, 0.4f); a.pennacchio = { 170, 30, 36, 255 }; a.conMantello = true; a.mantello = { 60, 24, 30, 255 }; a.conScudo = true; a.scudo = { 120, 26, 32, 255 }; a.oggetto = "spada"; break;
+    }
+    return a;
+}
+bool Umano(int f) { return f == N_BRIGANTE || f == N_SCHELETRO || f == N_STREGONE || f == N_CAVALIERE; }
+float AltezzaNemico(int f) {      // pixel per unita' del modello
+    switch (f) { case N_LUPO: return 128; case N_CINGHIALE: return 122; case N_ORSO: return 150; case N_RAGNO: return 118; case N_SERPENTE: return 138; case N_SPIRITO: return 165; case N_DRAGO: return 230; case N_TROLL: return 205; case N_GOLEM: return 215; case N_SCORPIONE: return 150; }
+    return 138;
+}
+std::unique_ptr<bestie::Vivo> CreaNemico(int f, Color c, float S) {
+    using namespace bestie; const Color sc = Mescola(c, BLACK, 0.45f), ch = Mescola(c, WHITE, 0.45f);
+    switch (f) {
+    case N_LUPO: return CreaAnimale(LUPO, c, sc, S); case N_CINGHIALE: return CreaAnimale(CINGHIALE, c, sc, S); case N_ORSO: return CreaAnimale(ORSO, c, sc, S);
+    case N_RAGNO: return CreaRagno(c, { 200, 60, 40, 255 }, S); case N_SERPENTE: return CreaSerpente(c, ch, sc, S); case N_SPIRITO: return CreaSpettro(c, S);
+    case N_DRAGO: { ColoriDrago d; d.dorso = c; d.fianco = Mescola(c, { 240, 210, 120, 255 }, 0.3f); d.pancia = Mescola(c, { 246, 226, 180, 255 }, 0.7f); d.macchie = sc; d.vela = Mescola(c, { 220, 120, 60, 255 }, 0.5f); return CreaDrago(d, S, 1); }
+    }
+    return CreaUmano(VesteNemico(f, c), S);
+}
+
+// ============================================================================================
+// Il terreno delle scene: chiazze e sentieri di materia coi bordi sfumati, visti di tre quarti
+// ============================================================================================
+void Vertice(float x, float y, Color c, float K) { rlColor4ub(c.r, c.g, c.b, c.a); rlTexCoord2f(x / K, y / (K * 0.72f)); rlVertex2f(x, y); }
+void Chiazza(int mat, Color t, Vector2 c, float rx, float ry, float sf, unsigned seme, float K = 420) {      // una macchia tondeggiante dal bordo irregolare
+    Color z = t; z.a = 0; const int N = 56; auto R = [&](int i) { float a = i * TAU / N; return 1 + 0.10f * std::sin(a * 3 + seme) + 0.06f * std::sin(a * 5 + seme * 2.3f) + 0.035f * std::sin(a * 11 + seme * 1.7f); }; auto P = [&](int i, float k) { float a = i * TAU / N, r = R(i % N) * k; return Vector2{ c.x + rx * r * std::cos(a), c.y + ry * r * std::sin(a) }; };
+    rlSetTexture(materia::Di(mat).id); rlBegin(RL_QUADS); rlNormal3f(0, 0, 1); const float in = std::max(0.05f, 1 - sf);
+    for (int i = 0; i < N; i++) { Vector2 a = P(i, in), b = P(i + 1, in), d = P(i, 1), e = P(i + 1, 1); Vertice(c.x, c.y, t, K); Vertice(b.x, b.y, t, K); Vertice(a.x, a.y, t, K); Vertice(a.x, a.y, t, K); Vertice(a.x, a.y, t, K); Vertice(b.x, b.y, t, K); Vertice(e.x, e.y, z, K); Vertice(d.x, d.y, z, K); }
+    rlEnd(); rlSetTexture(0);
+}
+void Sentiero(int mat, Color t, const std::vector<Vector2>& p, const std::function<float(float)>& mezza, float sf, float K = 420, Vector2 scorre = { 0, 0 }) {      // un nastro lungo i punti p; mezza(0..1) = mezza larghezza
+    Color z = t; z.a = 0; size_t n = p.size(); if (n < 2) return; std::vector<std::array<Vector2, 4>> v(n);
+    for (size_t i = 0; i < n; i++) { Vector2 a = p[i ? i - 1 : 0], b = p[std::min(n - 1, i + 1)]; float dx = b.x - a.x, dy = (b.y - a.y) / 0.62f, l = std::max(0.001f, std::hypot(dx, dy)); Vector2 nn{ -dy / l, dx / l * 0.62f }; float m = mezza(i / (float)(n - 1)), w1 = sf * (0.30f * std::sin(i * 0.9f) + 0.25f * std::sin(i * 2.3f + 1)), w2 = sf * (0.30f * std::sin(i * 1.1f + 2) + 0.25f * std::sin(i * 2.7f)); v[i] = { Pv(p[i], nn, -m - sf / 2 + w1), Pv(p[i], nn, -m + sf / 2 + w1), Pv(p[i], nn, m - sf / 2 + w2), Pv(p[i], nn, m + sf / 2 + w2) }; }
+    rlSetTexture(materia::Di(mat).id); rlBegin(RL_QUADS); rlNormal3f(0, 0, 1); auto V2 = [&](Vector2 q, Color c) { rlColor4ub(c.r, c.g, c.b, c.a); rlTexCoord2f((q.x + scorre.x) / K, (q.y + scorre.y) / (K * 0.72f)); rlVertex2f(q.x, q.y); };
+    for (size_t i = 0; i + 1 < n; i++) for (int k = 0; k < 3; k++) { Color a = k == 0 ? z : t, b = k == 2 ? z : t; V2(v[i][k], a); V2(v[i][k + 1], b); V2(v[i + 1][k + 1], b); V2(v[i + 1][k], a); }
+    rlEnd(); rlSetTexture(0);
+}
+std::vector<Vector2> Curva(Vector2 a, Vector2 m, Vector2 b, int n = 30) { std::vector<Vector2> v; for (int i = 0; i <= n; i++) { float t = i / (float)n, u = 1 - t; v.push_back({ u * u * a.x + 2 * u * t * m.x + t * t * b.x, u * u * a.y + 2 * u * t * m.y + t * t * b.y }); } return v; }
+// la riva di un fiume o del mare in x (0 = quella di sopra, 1 = quella di sotto)
+float Riva(float x, int lato) { return std::sin(x * 0.006f + lato) * 14 + std::sin(x * 0.017f + 2 * lato) * 7; }
+
+struct Arredo { int forma = 0; float x = 0, y = 0, s = 1; unsigned seme = 0; Color col{}; bool vento = false, fondo = false; };
+struct Scenario { std::string chiave; std::vector<Arredo> arredi; std::vector<Vector3> pozze; float fiume = -1; };      // pozze: x, y, raggio
+bool Verde(int sc) { return sc == 0 || sc == 1 || sc == 2 || sc == 3 || sc == 5 || sc == 8 || sc == 9; }
+
+Scenario PensaScena(const InfoScena& in) {      // che cosa sta dove (sempre uguale per la stessa scena)
+    Scenario S; R2 r(in.seme * 7u + 3u); const int sc = in.scena, W = 1920; const Color bianco{ 240, 244, 250, 255 };
+    auto Lontano = [&](float x, float y, float d) { for (auto& p : in.liberi) if (std::fabs(p.x - x) < d && std::fabs(p.y - y) < d * 0.7f) return false; return true; };
+    auto Strada = [&](float x, float y) { if (std::fabs(y - 600 - (x - 960) * 0.02f) < 85 && ((x < 960 && in.uscite[3]) || (x > 960 && in.uscite[1]))) return true; if (std::fabs(x - 960) < 110 && y < 640 && in.uscite[0]) return true; return in.uscite[2] && x > 900 && std::fabs((y - 640) - (x - 960) * 0.5f) < 90; };
+    auto Metti = [&](int f, float x, float y, float s, Color c = WHITE, bool vento = false, bool fondo = false) { S.arredi.push_back({ f, x, y, s, (unsigned)(r.F() * 997), c, vento, fondo }); };
+    S.fiume = in.canale >= 0 ? in.canale - 40 : sc == 3 ? 200.f : -1;
+    for (auto& q : in.laghi) if (!(S.fiume > 0 && std::fabs(q.y - S.fiume) < 60) && !(sc == 7 && q.y < 290)) { S.pozze.push_back({ q.x, q.y - 8, 128 }); if (sc != 6 && sc != 10) { Metti(X_CANNETO, q.x - 112, q.y - 2, 0.7f, WHITE, true); Metti(X_CANNETO, q.x + 104, q.y - 26, 0.6f, WHITE, true); } }
+    // il fondale alto
+    if (sc == 4) { const Color c{ 150, 130, 108, 255 }; for (float x = -40; x < W + 160; x += 235) { if (in.uscite[0] && std::fabs(x - 960) < 230) continue; Metti(X_RUPE, x + r.F(-15, 15), 222 + r.F(-10, 10), r.F(0.95f, 1.12f), c, false, true); } if (in.uscite[0]) Metti(X_MINIERA, 960, 232, 1.05f, c, false, true); else Metti(X_RUPE, 960, 226, 1.05f, c, false, true); }
+    if (sc == 6) { for (int i = 0; i < 8; i++) Metti(X_MONTE, i * 290.f - 60 + r.F(-30, 30), 175 + r.F(-12, 12), r.F(0.75f, 1.05f), { 122, 130, 150, 255 }, false, true); for (float x = 30; x < W; x += r.F(85, 130)) if (!in.uscite[0] || std::fabs(x - 960) > 150) Metti(F_ABETE, x, r.F(205, 238), r.F(0.45f, 0.72f), bianco, true); }
+    if (sc == 9) { for (float x = 30; x < W + 100; x += 258) { if (in.uscite[0] && std::fabs(x - 960) < 250) continue; Metti(X_MURO, x, 226, 1.0f, { 150, 40, 46, 255 }, false, true); } for (float x : { 150.f, 640.f, 1280.f, 1770.f }) Metti(X_TORRIONE, x, 240, 0.92f, WHITE, false, true); if (in.uscite[0]) Metti(X_PORTONE, 960, 236, 1.12f, WHITE, false, true); }
+    if (sc == 11) { const Color c{ 96, 86, 110, 255 }; for (float x = -20; x < W + 120; x += 200) if (!in.uscite[0] || std::fabs(x - 960) > 190) Metti(X_RUPE, x, 190 + r.F(-10, 14), r.F(0.95f, 1.2f), c, false, true); for (float x = 40; x < W; x += r.F(120, 190)) if (!in.uscite[0] || std::fabs(x - 960) > 150) Metti(X_STALATTITE, x, 232 + r.F(-8, 12), r.F(0.6f, 0.95f), c); }
+    // il bosco (o le rocce) tutt'intorno
+    auto Bordo = [&](float x, float y, float s) {
+        float q = r.F();
+        if (sc == 1 || sc == 5) Metti(q < 0.45f ? F_ABETE : F_ALBERO, x, y, s, BLACK, true); else if (sc == 6) Metti(F_ABETE, x, y, s, bianco, true);
+        else if (sc == 7) Metti(q < 0.6f ? F_PALMA : F_ROCCIA, x, y, s * 0.95f, WHITE, q < 0.6f); else if (sc == 10) Metti(q < 0.55f ? F_CACTUS : X_RUPE, x, y, q < 0.55f ? s * 1.15f : s * 0.5f, { 206, 160, 112, 255 });
+        else if (sc == 4) Metti(q < 0.75f ? X_RUPE : F_ABETE, x, y, q < 0.75f ? s * 0.72f : s * 0.8f, q < 0.75f ? Color{ 150, 130, 108, 255 } : BLACK, q >= 0.75f); else if (sc == 11) Metti(X_STALATTITE, x, y, s * 1.05f, { 96, 86, 110, 255 });
+        else Metti(q < 0.28f ? F_ABETE : q < 0.86f ? F_ALBERO : F_CESPUGLIO, x, y, q < 0.86f ? s : s * 1.3f, BLACK, true);
+    };
+    if (sc == 0 || sc == 1 || sc == 2 || sc == 5 || sc == 8 || sc == 10) if (in.canale < 0) for (int giro = 0; giro < 2; giro++) for (float x = giro ? 20.f : 70.f; x < W; x += r.F(105, 165)) { if (in.uscite[0] && std::fabs(x - 960) < 160) continue; Bordo(x + r.F(-18, 18), giro ? r.F(178, 228) : r.F(90, 140), r.F(0.82f, 1.12f)); }
+    if (sc == 3) for (float x = 40; x < W; x += r.F(110, 170)) { if (in.uscite[0] && std::fabs(x - 960) < 160) continue; Bordo(x, r.F(95, 135), r.F(0.7f, 0.95f)); }
+    for (int l = 0; l < 2; l++) for (float y = 300; y < 1090; y += r.F(105, 160)) { float x = l ? r.F(1845, 1915) : r.F(5, 75); if (in.uscite[l ? 1 : 3] && y > 455 && y < 745) continue; if (l && in.uscite[2] && y > 880) continue; if (S.fiume > 0 && std::fabs(y - S.fiume) < 90) continue; if (sc == 7 && y < 330) continue; Bordo(x, y, r.F(0.72f, 1.02f)); }
+    for (float x = 90; x < W; x += r.F(120, 210)) if ((x < 340 || x > 1580) && !(in.uscite[2] && x > 1500)) Metti(Verde(sc) ? F_CESPUGLIO : sc == 6 ? F_ABETE : F_ROCCIA, x, r.F(1062, 1092), r.F(0.9f, 1.3f), sc == 6 ? bianco : BLACK, Verde(sc) || sc == 6);
+    // rive: canne e ninfee
+    if (S.fiume > 0) for (float x = 40; x < W; x += r.F(110, 230)) { if (std::fabs(x - 960) < 230) continue; bool su = r.F() < 0.5f; Metti(X_CANNETO, x, S.fiume + (su ? -46 : 58) + Riva(x, !su), r.F(0.6f, 0.95f), WHITE, true); if (r.F() < 0.5f) Metti(X_NINFEE, x + 70, S.fiume + r.F(-18, 24), r.F(0.6f, 0.9f), WHITE, false, true); }
+    if (sc == 5) for (int i = 0; i < 26 && S.pozze.size() < 10; i++) { float x = r.F(180, 1740), y = r.F(330, 900), R = r.F(80, 165); if (!Lontano(x, y, 165) || Strada(x, y)) continue; bool ok = true; for (auto& q : S.pozze) ok = ok && std::hypot(q.x - x, (q.y - y) * 2) > q.z + R + 20; if (!ok) continue; S.pozze.push_back({ x, y, R }); Metti(X_NINFEE, x + r.F(-20, 20), y, R / 140, WHITE, false, true); Metti(X_CANNETO, x - R * 0.85f, y + 4, r.F(0.6f, 0.9f), WHITE, true); Metti(X_CANNETO, x + R * 0.8f, y - 12, r.F(0.5f, 0.8f), WHITE, true); }
+    // dettagli della localita'
+    auto Sparsi = [&](int f, int quanti, float s0, float s1, float d, Color c = WHITE, bool v = false) { for (int i = 0, n = 0; i < quanti * 5 && n < quanti; i++) { float x = r.F(150, 1770), y = r.F(300, 960); if (!Lontano(x, y, d) || Strada(x, y)) continue; bool ok = !(S.fiume > 0 && std::fabs(y - S.fiume) < 85); if (f != X_CIUFFO) for (auto& q : S.arredi) if (q.forma != X_CIUFFO && std::fabs(q.x - x) < (f == F_FIORI ? 80 : 135) && std::fabs(q.y - y) < 85) { ok = false; break; } for (auto& q : S.pozze) ok = ok && std::hypot(q.x - x, (q.y - y) * 2) > q.z + 30; if (!ok) continue; Metti(f, x, y, r.F(s0, s1), c, v); n++; } };
+    if (sc == 0 || sc == 9) { Sparsi(X_LAMPIONE, 3, 0.95f, 1.05f, 120); if (sc == 0) Sparsi(X_STACCIONATA, 3, 0.85f, 1, 130); }
+    if (sc == 2) { Sparsi(X_COVONI, 5, 0.75f, 0.95f, 130); Sparsi(X_STACCIONATA, 3, 0.9f, 1, 130); } if (sc == 1 || sc == 5) Sparsi(X_CEPPO, 3, 0.8f, 1.1f, 110);
+    if (Verde(sc)) { Sparsi(X_CIUFFO, sc == 9 ? 8 : 20, 0.45f, 0.85f, 90, WHITE, true); Sparsi(F_FIORI, 5, 0.45f, 0.75f, 120, WHITE, true); Sparsi(F_CESPUGLIO, 3, 0.6f, 0.85f, 120, BLACK, true); }
+    if (sc == 4 || sc == 6 || sc == 10 || sc == 11 || sc == 7 || sc == 8) Sparsi(F_ROCCIA, sc == 11 ? 3 : 5, 0.30f, 0.6f, 110); if (sc == 7) Sparsi(F_CONCHIGLIE, 4, 0.5f, 0.7f, 110); if (sc == 8) Sparsi(F_COLONNE, 1, 0.5f, 0.6f, 190); if (sc == 11) Sparsi(X_STALATTITE, 3, 0.4f, 0.6f, 140, { 96, 86, 110, 255 });
+    return S;
+}
+
+void DipingiTerreno(const InfoScena& in, const Scenario& S) {      // dentro la tela: suolo, sentieri, piazza, fondale; l'acqua resta un buco
+    const int sc = in.scena; R2 r(in.seme * 5u + 11u);
+    // la materia scurisce: si parte da colori piu' chiari e vivi, senza cambiare la tinta scelta
+    auto Vivo_ = [](Color c, float luce, float sat) { float m = (c.r + c.g + c.b) / 3.f; auto f = [&](float v) { return (unsigned char)Clamp((m + (v - m) * sat) * luce, 0, 255); }; return Color{ f(c.r), f(c.g), f(c.b), 255 }; };
+    const Color e = Verde(sc) ? Vivo_(in.erba, 1.32f, 1.25f) : sc == 6 ? Color{ 238, 243, 250, 255 } : in.erba, t = Vivo_(in.terreno, 1.15f, 1.3f);
+    const int mat = Verde(sc) ? materia::PRATO : sc == 4 ? materia::TERRA : sc == 11 ? materia::ROCCIA : materia::SABBIA, via = sc == 9 ? materia::LASTRICO : sc == 11 || sc == 4 ? materia::TERRA : sc == 6 ? materia::TERRA : materia::TERRA; const Color tv = Mescola(t, WHITE, 0.24f);
+    ClearBackground(e); rlDrawRenderBatchActive(); rlDisableBackfaceCulling(); rlPushMatrix(); float k = 1080 / (1080 - sala::HUD); rlScalef(k, k, 1); rlTranslatef(0, -sala::HUD, 0); sala::Suolo(mat, e, in.seme * 313.f, in.seme * 177.f, 0.82f, in.seme, 0.8f); rlPopMatrix();
+    for (int i = 0; i < 9; i++) Chiazza(mat, ConAlfa(Mescola(e, i % 2 ? Color{ 40, 50, 20, 255 } : Color{ 240, 226, 150, 255 }, 0.35f), 0.35f), { r.F(0, 1920), r.F(200, 1080) }, r.F(180, 420), r.F(80, 190), 0.95f, i + in.seme);
+    const Vector2 centro{ 960, 640 };
+    if (sc == 0 || sc == 9) { Chiazza(materia::TERRA, Mescola(tv, BLACK, 0.25f), { 940, 628 }, 800, 372, 0.18f, in.seme); Chiazza(sc == 9 ? materia::LASTRICO : materia::TERRA, tv, { 940, 622 }, 770, 350, 0.14f, in.seme, sc == 9 ? 330.f : 420.f); if (sc == 0) Chiazza(materia::LASTRICO, ConAlfa(Mescola(tv, { 190, 184, 172, 255 }, 0.45f), 0.92f), { 950, 640 }, 330, 150, 0.22f, in.seme + 4, 300); }
+    if (sc == 2) for (int i = 0; i < 3; i++) { float x = i == 0 ? 300.f : i == 1 ? 1560.f : 420.f, y = i == 0 ? 360.f : i == 1 ? 830.f : 880.f; Chiazza(materia::TERRA, { 150, 112, 72, 255 }, { x, y }, 210, 78, 0.12f, i + 3, 300); for (int q = -5; q <= 5; q++) { auto v = Curva({ x - 165, y + q * 11.f - 14 }, { x, y + q * 11.f }, { x + 165, y + q * 11.f + 14 }, 14); Sentiero(materia::TERRA, { 92, 66, 42, 170 }, v, [](float) { return 2.2f; }, 3); } }
+    for (int d = 0; d < 4; d++) if (in.uscite[d]) { Vector2 a = FRECCIA[d]; if (d == 0) a.y = sc == 9 || sc == 4 || sc == 6 || sc == 11 ? 225.f : -30.f; if (d == 1) a.x = 1960; if (d == 3) a.x = -40; if (d == 2) a = { 1790, 1110 }; auto v = Curva(centro, { (centro.x + a.x) / 2 + r.F(-110, 110), (centro.y + a.y) / 2 + r.F(-50, 50) }, a); float m = d % 2 ? 62.f : 70.f; Sentiero(materia::TERRA, ConAlfa(Mescola(tv, BLACK, 0.30f), 0.8f), v, [=](float q) { return m + 12 + 5 * std::sin(q * 9); }, 30); Sentiero(via, tv, v, [=](float q) { return m + 5 * std::sin(q * 9); }, 26); }
+    if (sc != 0 && sc != 9) Chiazza(materia::TERRA, tv, centro, 175, 84, 0.35f, in.seme + 2);
+    if (sc == 8) for (int i = 0; i < 7; i++) Chiazza(materia::LASTRICO, ConAlfa({ 196, 190, 172, 255 }, 0.8f), { r.F(250, 1650), r.F(330, 880) }, r.F(90, 200), r.F(40, 90), 0.4f, i, 300);
+    if (sc == 6) for (int i = 0; i < 12; i++) Chiazza(materia::SABBIA, ConAlfa({ 246, 249, 255, 255 }, 0.75f), { r.F(0, 1920), r.F(260, 1060) }, r.F(80, 240), r.F(30, 80), 0.7f, i);
+    if (sc == 10) for (int i = 0; i < 8; i++) { float x = r.F(100, 1820), y = r.F(300, 1000); Chiazza(materia::SABBIA, ConAlfa(Mescola(e, BLACK, 0.4f), 0.35f), { x + 40, y + 22 }, 230, 50, 0.8f, i); Chiazza(materia::SABBIA, ConAlfa(Mescola(e, WHITE, 0.4f), 0.7f), { x, y - 8 }, 240, 46, 0.8f, i); }
+    // l'acqua: riva scura e bagnata, poi il buco da cui si vede l'acqua viva
+    std::vector<Vector2> fiume; if (S.fiume > 0) for (int i = 0; i <= 50; i++) { float x = -40 + i * 40.f; fiume.push_back({ x, S.fiume + (Riva(x, 0) + Riva(x, 1)) / 2 }); } const Color fango = Mescola(t, { 60, 46, 32, 255 }, 0.55f);
+    if (!fiume.empty()) Sentiero(materia::TERRA, fango, fiume, [](float) { return 96.f; }, 34); for (auto& q : S.pozze) Chiazza(materia::TERRA, fango, { q.x, q.y }, q.z * 1.16f, q.z * 0.50f, 0.2f, (unsigned)q.x);
+    if (sc == 7) { std::vector<Vector2> b; for (int i = 0; i <= 50; i++) { float x = -40 + i * 40.f; b.push_back({ x, 236 + Riva(x, 0) * 1.4f }); } Sentiero(materia::SABBIA, Mescola(e, { 120, 90, 60, 255 }, 0.5f), b, [](float) { return 40.f; }, 50); }
+    auto Fondi = [&](int s, int d, int sa, int da) { rlDrawRenderBatchActive(); rlSetBlendFactorsSeparate(s, d, sa, da, 0x8006, 0x8006); rlSetBlendMode(RL_BLEND_CUSTOM_SEPARATE); };
+    BeginBlendMode(BLEND_CUSTOM_SEPARATE); Fondi(0, 1, 1, 0); DrawRectangle(-10, -10, 1940, 1100, WHITE);      // tutto pieno
+    Fondi(0, 0x0303, 0, 0x0303);      // chi disegna adesso cancella
+    if (!fiume.empty()) Sentiero(materia::PRATO, WHITE, fiume, [](float) { return 78.f; }, 12); for (auto& q : S.pozze) Chiazza(materia::PRATO, WHITE, { q.x, q.y }, q.z, q.z * 0.42f, 0.08f, (unsigned)q.x);
+    if (sc == 7) { std::vector<Vector2> b; for (int i = 0; i <= 50; i++) { float x = -40 + i * 40.f; b.push_back({ x, 70 + Riva(x, 0) * 1.4f }); } Sentiero(materia::PRATO, WHITE, b, [](float) { return 225.f; }, 26); DrawRectangle(0, 0, 1920, 120, WHITE); }
+    Fondi(0x0302, 0x0303, 1, 0x0303);
+    if (sc == 6) DrawRectangleGradientV(0, 0, 1920, 210, { 132, 164, 206, 255 }, { 226, 234, 244, 255 }); if (sc == 4 || sc == 11) DrawRectangleGradientV(0, 0, 1920, 215, { 16, 13, 14, 255 }, { 52, 44, 40, 255 }); if (sc == 9) DrawRectangle(0, 0, 1920, 210, { 70, 62, 56, 255 });
+    for (auto& a : S.arredi) if (a.fondo && a.forma != X_NINFEE) { if (a.forma != X_MONTE) for (int i = 3; i > 0; i--) DrawEllipse((int)a.x, (int)a.y - 6, 125 * a.s + 14 * i, 22 * a.s + 9 * i, ConAlfa(BLACK, 0.11f)); Posa(FiguraForma(a.forma, a.col, a.seme, 0), a.x, a.y, a.s); }
+    if (sc == 6) for (int i = 0; i < 14; i++) Chiazza(materia::SABBIA, { 244, 248, 254, 255 }, { i * 150.f, 226 + r.F(-8, 8) }, 170, 34, 0.6f, i);
+    // luce calda dall'alto a sinistra e angoli piu' scuri
+    DrawRectangleGradientEx({ 0, 0, 1920, 1080 }, { 255, 232, 170, 34 }, { 30, 26, 60, 26 }, { 30, 26, 60, 40 }, { 255, 232, 170, 10 });
+    EndBlendMode(); rlDrawRenderBatchActive(); rlEnableBackfaceCulling();
 }
 
 // ============================================================================================
@@ -1913,6 +903,8 @@ struct Luogo { std::string nome, musica; int capitolo = 1, scena = 0, ora = 0, s
 struct Punto { std::string nome, frase; int luogo = 0, tipo = 0, forma = 0, oggetto = -1, quantita = 0, attrezzo = -1, costo = 0, usi = 0, nemico = -1, blocca = 0; float x = 0, y = 0, ricrescita = 0; Color colore{}; };
 struct Missione { int capitolo = 1; std::string nome, testo, fine; int chi = -1, tipo = 0, oggetto = -1, quantita = 0, bersaglio = -1, richiede = -1, oro = 0, premio = -1, premioQ = 0; };
 struct StatoPunto { int usati = 0; float attesa = 0; bool fatto = false; };
+// Chi si muove da solo: abitanti a passeggio, nemici di ronda che vedono l'eroe, lo inseguono e mordono.
+struct Mobile { Vector2 p{ 0, 0 }, meta{ 0, 0 }, vel{ 0, 0 }; int stato = 0; float t = 0, calma = 0, ira = 0; };      // stato: 0 passeggia, 1 insegue, 2 torna, 3 morde, 4 si ferma e guarda l'eroe
 
 enum class Az { Niente, Cammina, Lavora, Combatte, Viaggia, Riposa };
 enum class Pan { Niente, Dialogo, Mercato, Lavori, Zaino, Diario, Mappa, Capitolo, Fine };
@@ -1945,7 +937,7 @@ public:
     std::vector<std::vector<int>> puntiDi;   // gli elementi di ogni localita'
     std::string firmaDati;
     int vitaMax = 10, energiaMax = 10, zainoBase = 20, forzaBase = 1, riposoAperto = 3;
-    Look lookEroe;
+    int astuzia = 1;
 
     // L'elemento k-esimo di un elenco dei dati (vuoto se manca).
     const json& J(const char* k, int i) const {
@@ -1997,7 +989,7 @@ public:
         const json& g = cfg["generale"];
         vitaMax = std::max(1, IntDi(g, "vita", 10)); energiaMax = std::max(1, IntDi(g, "energia", 10)); zainoBase = std::max(4, IntDi(g, "zaino", 20));
         forzaBase = std::max(0, IntDi(g, "forza", 1)); riposoAperto = IntDi(g, "riposo", 3);
-        lookEroe = LookEroe(g, 0);
+        astuzia = std::max(0, std::min(3, IntDi(g, "astuzia", 1)));
     }
 
     // --- stato della partita (si salva) ---
@@ -2157,7 +1149,7 @@ public:
     }
     void Entra(int l, int daDir) {
         luogo = std::max(0, std::min((int)luoghi.size() - 1, l));
-        visitati[luogo] = 1;
+        visitati[luogo] = 1; Popola();
         if (daDir >= 0) { ex = ARRIVO[(daDir + 2) % 4].x; ey = ARRIVO[(daDir + 2) % 4].y; }
         // a volte qualcuno ha perso una borsa di monete (cambia a ogni partita)
         if (borsaLuogo < 0 && caso.P(0.18f)) {
@@ -2174,12 +1166,15 @@ public:
     }
 
     // ---------------- interazione ----------------
+    // dove sta adesso (abitanti e nemici si muovono intorno al loro posto)
+    Vector2 Dove(int i) const { return i >= 0 && i < (int)mob.size() && (punti[i].tipo == 2 || punti[i].tipo == 3) ? mob[i].p : Vector2{ punti[i].x, punti[i].y }; }
     Rectangle Area(int i) const {   // area cliccabile di un elemento
         const Punto& p = punti[i];
         Spec s = p.tipo == 3 ? SpecNemico(nem[p.nemico].forma) : SpecForma(p.forma);
         float k = p.tipo == 3 && nem[p.nemico].grande ? 1.35f : 1;
         float hw = std::max(60.f, s.hw * k), hh = std::max(60.f, s.hh * k);
-        return { p.x + s.hx - hw / 2, p.y - hh, hw, hh + 14 };
+        Vector2 q = Dove(i);
+        return { q.x + s.hx - hw / 2, q.y - hh, hw, hh + 14 };
     }
     bool Interattivo(int i) const { return punti[i].tipo != 0 && Presente(i); }
     int UscitaVisibile(int d) const { int l = luoghi[luogo].uscite[d]; return Visibile(l) ? l : -1; }
@@ -2218,9 +1213,10 @@ public:
     }
     void VaiA(float x, float y) { dx = Clamp(x, 90, 1830); dy = Clamp(y, 240, 935); az = Az::Cammina; }
     void Vai(int i) {
-        const Punto& p = punti[i];
+        Punto p = punti[i]; { Vector2 q = Dove(i); p.x = q.x; p.y = q.y; }
         Rectangle a = Area(i);
         float off = std::min(150.f, std::max(46.f, a.width * 0.42f));
+        if (p.tipo == 3) off = std::max(off, (Umano(nem[p.nemico].forma) ? 74.f : 104.f) * (nem[p.nemico].grande ? 1.25f : 1));
         float lato = ex < p.x ? -1.f : 1.f;
         if (p.tipo == 7 && (p.forma == F_CASA_PAGLIA || p.forma == F_CASA_TEGOLE)) { VaiA(p.x - 70, p.y + 30); azPunto = i; azUscita = -1; return; }
         if (p.tipo == 5) { VaiA(p.x + lato * 40, p.y + 70); azPunto = i; azUscita = -1; return; }
@@ -2249,7 +1245,7 @@ public:
     void Esegui(int i) {
         if (i == -2) { if (BorsaQui()) { Guadagna(borsaOro, { borsaX, borsaY }); Avvisa("Hai trovato una borsa di monete!"); borsaLuogo = -1; } az = Az::Niente; return; }
         const Punto& p = punti[i];
-        versoSx = p.x < ex;
+        versoSx = Dove(i).x < ex;
         az = Az::Niente;
         switch (p.tipo) {
         case 1: {
@@ -2295,7 +1291,7 @@ public:
         return 0;
     }
     void Completa(int i) {
-        const Punto& p = punti[i];
+        Punto p = punti[i]; { Vector2 q = Dove(i); p.x = q.x; p.y = q.y; }
         az = Az::Niente;
         switch (p.tipo) {
         case 1: {
@@ -2311,11 +1307,12 @@ public:
             int d = Danno(n.potenza);
             vita = std::max(1, vita - d);
             sp[i].fatto = true; if (p.ricrescita > 0) sp[i].attesa = p.ricrescita;
+            caduti.push_back({ i, { p.x, p.y }, 0 });
             Guadagna(n.oro, { p.x, p.y });
             if (n.lascia >= 0 && n.quantita > 0 && CiSta(n.lascia)) Aggiungi(n.lascia, n.quantita, { p.x, p.y - 30 });
             Numero_({ "-" + std::to_string(d) + " vita", { ex, ey - 120 }, 1.6f, Hex(0xff7a6a) });
             punteggio += n.potenza * 25;
-            part.Esplosione({ p.x, p.y - 50 }, n.col, 40, 260, 30, 0.8f);
+            for (int k = 0; k < 14; k++) { Particella q; q.p = { p.x + Vis(-50, 50), p.y - Vis(0, 20) }; q.v = { Vis(-90, 90), Vis(-70, -10) }; q.vita = q.durata = Vis(0.6f, 1.3f); q.r = Vis(14, 30); q.c = ConAlfa(Hex(0xc8b898), 0.5f); q.attrito = 2; q.gravita = -20; q.additiva = false; q.forma = 6; part.Aggiungi(q); }
             Suona("qv_vittoria"); regista.Bersaglio(); regista.Sparo();
             for (size_t m = 0; m < mis.size(); m++) if (statoMis[m] == 1 && mis[m].tipo == 1 && mis[m].bersaglio == i) { statoMis[m] = 2; Avvisa("Missione compiuta: torna da " + (mis[m].chi >= 0 ? punti[mis[m].chi].nome : std::string("chi te l'ha chiesta")), Hex(0xffe070)); }
             Musica();
@@ -2572,6 +1569,7 @@ public:
         voli.erase(std::remove_if(voli.begin(), voli.end(), [](const Volo& a) { return a.t >= 1; }), voli.end());
         part.Aggiorna(dt);
         if (tScossa > 0) tScossa -= dt;
+        MuoviTutti(dt);
         regista.Osserva(dt, ex / 1920, ey / 1080, false);
         if (az == Az::Niente && pan == Pan::Niente && riposoAperto > 0 && energia < energiaMax) {
             tRiposo += dt;
@@ -2614,7 +1612,7 @@ public:
             if (az != Az::Riposa) {
                 float ritmo = az == Az::Combatte ? 0.42f : 0.36f;
                 if ((int)(prima / ritmo) != (int)(azT / ritmo)) {
-                    const Punto& q = punti[azPunto];
+                    Punto q = punti[azPunto]; { Vector2 w = Dove(azPunto); q.x = w.x; q.y = w.y; }
                     if (az == Az::Combatte) { Suona("qv_spada", 0.8f, Vis(0.9f, 1.1f)); tScossa = 0.15f; part.Esplosione({ (ex + q.x) / 2, q.y - 50 }, Hex(0xfff0a0), 10, 240, 6, 0.3f); }
                     else {
                         int a = ArneseDi(azPunto);
@@ -2850,54 +1848,120 @@ public:
                 c.rotate(-0.7f);
                 c.fillStyle(V("#8a5a30")); c.beginPath(); c.rect(-5, -10, 10, 50); c.fill(); Bordo();
                 c.fillStyle(lg(0, -34, 0, -10, { "#d8e0e8", "#7a8490" })); c.beginPath(); c.rect(-26, -34, 52, 24); c.fill(); Bordo(); break;
-            case 3: c.translate(-48, -48); DipingiIcona(c, I_ZAINO, "#8a5a30"); break;
+            case 3: break;
             case 4: c.glow(8, "#ffd040"); c.fillStyle(rgs(-8, -8, 2, 34, { { 0, "#fff0a0" }, { 0.6f, "#f0c030" }, { 1, "#a07010" } })); c.beginPath(); c.arc(0, 0, 30, 0, TAU); c.fill(); c.noGlow(); Bordo();
                 c.strokeStyle(V("#a07010")); c.lineWidth(3); c.beginPath(); c.arc(0, 0, 21, 0, TAU); c.stroke(); break;
             case 5: c.fillStyle(rgs(-10, -10, 2, 40, { { 0, "#ff9090" }, { 1, "#b01020" } })); c.beginPath(); c.moveTo(0, 32); c.bezierCurveTo(-44, 0, -30, -36, 0, -16); c.bezierCurveTo(30, -36, 44, 0, 0, 32); c.fill(); Bordo(); break;
             case 6: c.glow(8, "#80d0ff"); Pieno(c, { { 6, -38 }, { -22, 6 }, { -2, 6 }, { -8, 38 }, { 22, -8 }, { 2, -8 } }, "#7ac8ff"); c.noGlow(); Via(c, { { 6, -38 }, { -22, 6 }, { -2, 6 }, { -8, 38 }, { 22, -8 }, { 2, -8 } }); Bordo(); break;
-            case 7: c.translate(-48, -48); DipingiIcona(c, I_SPADA, "#d8e0e8"); break;
+            case 7: break;
             case 8:   // freccia dorata
                 c.glow(10, "rgba(0,0,0,0.6)"); Pieno(c, { { 34, 0 }, { -22, -26 }, { -10, 0 }, { -22, 26 } }, "#f0c830"); c.noGlow();
                 Pieno(c, { { 30, 0 }, { -14, -18 }, { -6, 0 } }, "#fff0a0"); Via(c, { { 34, 0 }, { -22, -26 }, { -10, 0 }, { -22, 26 } }); c.strokeStyle(V("#5a3a00")); c.lineWidth(2.5f); c.stroke(); break;
-            case 9: c.translate(-48, -48); DipingiIcona(c, I_ZAINO, "#c8a040"); break;
+            case 9: break;
             }
         });
         return gSprite[key] = t;
     }
-    const Tex& Ritratto(int punto) const {   // busto in un cerchio (eroe = -1)
-        Look o = punto < 0 ? lookEroe : LookPersona(punti[punto].forma, Esa(punti[punto].colore), (unsigned)punto % 5);
-        if (punto >= 0 && punti[punto].forma == F_MERCANTE) o = LookPersona(F_MERCANTE, Esa(punti[punto].colore), (unsigned)punto % 5);
-        std::string key = "r" + o.veste + o.capelli + o.pelle + std::to_string(o.copricapo) + o.mantello + (o.barba ? "b" : "");
-        auto it = gSprite.find(key);
-        if (it != gSprite.end()) return it->second;
-        Tex t; t.s = { 160, 160, 80, 80, 1, 160, 160, 0 };
-        t.t = Dipingi(160, 160, [&](K& c) {
-            c.fillStyle(rgs(80, 60, 10, 90, { { 0, "#f0e0b0" }, { 1, "#a88a58" } })); c.beginPath(); c.arc(80, 80, 78, 0, TAU); c.fill();
-            c.save(); c.beginPath(); c.arc(80, 80, 74, 0, TAU); c.clip();
-            c.translate(76, 330); c.scale(3.0f, 3.0f);
-            Look q = o; q.attrezzo = 0;
-            Figura(c, q, -1, 0);
-            c.restore();
-            c.strokeStyle(V("#c8a050")); c.lineWidth(5); c.beginPath(); c.arc(80, 80, 76, 0, TAU); c.stroke();
-        });
-        return gSprite[key] = t;
+    // ---------------- abitanti e nemici che si muovono ----------------
+    std::vector<Mobile> mob; struct Caduto { int i; Vector2 p; float t; }; std::vector<Caduto> caduti;
+    void Popola() {
+        mob.assign(punti.size(), Mobile{}); caduti.clear();
+        for (int i : puntiDi[luogo]) { Mobile& m = mob[i]; m.p = m.meta = { punti[i].x, punti[i].y }; m.t = 0.5f + (i * 37 % 20) * 0.1f; }
+        if (!IsWindowReady()) return;
+        Anticipa(luogo); for (int d = 0; d < 4; d++) if (luoghi[luogo].uscite[d] >= 0) Anticipa(luoghi[luogo].uscite[d]);
     }
-    Texture2D SfondoScena() {
-        const Luogo& L = luoghi[luogo];
-        InfoScena in;
-        in.scena = L.scena; in.erba = L.erba; in.terreno = L.terreno; in.seme = (unsigned)L.seme + 1;
-        for (int d = 0; d < 4; d++) in.uscite[d] = L.uscite[d] >= 0;
-        for (int i : puntiDi[luogo]) { in.liberi.push_back({ punti[i].x, punti[i].y - 30 }); if (punti[i].forma == F_PONTE) in.canale = punti[i].y; }
-        char k[200];
-        std::snprintf(k, sizeof k, "%d|%s|%s|%u|%d%d%d%d|%.0f|%zu", in.scena, Esa(in.erba).c_str(), Esa(in.terreno).c_str(), in.seme, in.uscite[0], in.uscite[1], in.uscite[2], in.uscite[3], in.canale, in.liberi.size());
-        std::string key = k;
-        for (auto& q : in.liberi) key += "," + std::to_string((int)q.x) + ":" + std::to_string((int)q.y);
-        auto it = gScene.find(key);
-        if (it != gScene.end()) return it->second;
-        Texture2D t = Dipingi(1920, 1080, [&](K& c) { DipingiScena(c, in); }, false);
-        gScene[key] = t; gOrdineScene.push_back(key);
-        while (gOrdineScene.size() > 6) { UnloadTexture(gScene[gOrdineScene.front()]); gScene.erase(gOrdineScene.front()); gOrdineScene.pop_front(); }
-        return t;
+    void MuoviTutti(float dt) {
+        if (mob.size() != punti.size()) Popola();
+        for (auto& c : caduti) c.t += dt; caduti.erase(std::remove_if(caduti.begin(), caduti.end(), [](const Caduto& c) { return c.t > 1.6f; }), caduti.end());
+        const bool libero = pan == Pan::Niente && az != Az::Viaggia && az != Az::Riposa;
+        for (int i : puntiDi[luogo]) {
+            const Punto& p = punti[i]; if ((p.tipo != 2 && p.tipo != 3) || !Presente(i)) { if (p.tipo == 3) { mob[i].p = { p.x, p.y }; mob[i].stato = 0; mob[i].calma = 3; } continue; }
+            Mobile& m = mob[i]; const bool nemico = p.tipo == 3; const Vector2 casa{ p.x, p.y }; float dEroe = std::hypot(ex - m.p.x, (ey - m.p.y) * 1.3f), v = 0; m.t -= dt; m.calma = std::max(0.f, m.calma - dt);
+            const bool scelto = azPunto == i && (az == Az::Cammina || az == Az::Combatte); m.ira += ((nemico && (m.stato == 1 || m.stato == 3 || scelto) ? 1.f : 0.f) - m.ira) * std::min(1.f, dt * 5);
+            if (!nemico) {      // gli abitanti: due passi, poi si fermano; se arriva l'eroe si voltano e salutano
+                bool bimbo = p.forma == F_BAMBINO; float giro = bimbo ? 95.f : 42.f; if (scelto || (dEroe < 190 && !bimbo) || pan == Pan::Dialogo) { m.stato = 4; m.vel = { 0, 0 }; continue; }
+                m.stato = 0; v = bimbo ? 135.f : 48.f; if (m.t <= 0) { m.t = Vis(bimbo ? 0.6f : 2.5f, bimbo ? 2.2f : 6.5f); m.meta = { Clamp(casa.x + Vis(-giro, giro), 110, 1810), Clamp(casa.y + Vis(-giro, giro) * 0.35f, 250, 930) }; }
+            } else {
+                const bool grosso = nem[p.nemico].grande; const float vista = astuzia ? 150.f + 75 * astuzia : 0, guinzaglio = 230.f + 50 * astuzia; float dCasa = std::hypot(m.p.x - casa.x, m.p.y - casa.y);
+                if (scelto) { m.vel = { 0, 0 }; if (m.stato != 4) { m.stato = 4; } continue; }      // l'ha sfidato: aspetta in guardia
+                if (m.stato == 4) m.stato = 2;
+                if (m.stato == 0) {      // di ronda
+                    v = grosso ? 38.f : 60.f; if (m.t <= 0) { m.t = caso.F(1.6f, 4.2f); m.meta = { Clamp(casa.x + caso.F(-75, 75), 110, 1810), Clamp(casa.y + caso.F(-26, 26), 250, 930) }; }
+                    if (libero && vista > 0 && m.calma <= 0 && dEroe < vista) { m.stato = 1; m.t = 0.45f; Suona("qv_no", 0.25f, Vis(0.6f, 0.75f)); }      // l'ha visto: prima ringhia, poi parte. Il branco si sveglia insieme
+                    if (m.stato == 1) for (int j : puntiDi[luogo]) if (j != i && punti[j].tipo == 3 && Presente(j) && mob[j].stato == 0 && mob[j].calma <= 0 && punti[j].nemico == p.nemico && std::hypot(mob[j].p.x - m.p.x, mob[j].p.y - m.p.y) < 420) { mob[j].stato = 1; mob[j].t = 0.7f; }
+                } else if (m.stato == 1) {      // insegue: anticipa dove va l'eroe e in branco gira ai fianchi
+                    if (m.t > 0) { m.vel = { 0, 0 }; continue; } if (!libero || dCasa > guinzaglio || dEroe > vista * 1.7f || az == Az::Combatte) { m.stato = 2; m.calma = 2.5f; continue; }
+                    v = (grosso ? 150.f : 190.f) + 30 * astuzia; Vector2 q{ ex, ey }; if (az == Az::Cammina) { float l = std::max(1.f, std::hypot(dx - ex, dy - ey)), a = std::min(l, 60.f * astuzia); q.x += (dx - ex) / l * a; q.y += (dy - ey) / l * a; } if (dEroe > 130 && astuzia > 1) { float s = i % 2 ? 1.f : -1.f; q.y += s * 60; } m.meta = q;
+                    if (dEroe < (grosso ? 105.f : 80.f)) { m.stato = 3; m.t = 0.55f; m.vel = { 0, 0 }; continue; }
+                } else if (m.stato == 3) {      // il colpo: chi si sposta in tempo lo schiva
+                    float prima = m.t + dt; m.vel = { 0, 0 };
+                    if (prima > 0.25f && m.t <= 0.25f && dEroe < (grosso ? 140.f : 112.f) && libero && az != Az::Combatte) {
+                        if (vita > 1) vita--; tScossa = 0.2f; tFerito = 0.5f; Suona("qv_colpito", 0.8f); Numero_({ "-1 vita", { ex, ey - 130 }, 1.4f, Hex(0xff7a6a) }); float s = ex < m.p.x ? -1.f : 1.f; ex = Clamp(ex + s * 46, 90, 1830); part.Esplosione({ ex, ey - 60 }, Hex(0xffd0a0), 12, 220, 5, 0.35f); if (az == Az::Lavora) az = Az::Niente;
+                    }
+                    if (m.t <= 0) { m.stato = 2; m.calma = 9.f - astuzia; } continue;
+                } else { v = 110; m.meta = casa; if (dCasa < 12) { m.stato = 0; m.t = 1.5f; } }
+            }
+            float ddx = m.meta.x - m.p.x, ddy = m.meta.y - m.p.y, l = std::hypot(ddx, ddy); if (l < 5) { m.vel = { 0, 0 }; continue; }
+            float k = std::min(1.f, dt * 6); m.vel.x += (ddx / l * v - m.vel.x) * k; m.vel.y += (ddy / l * v - m.vel.y) * k; m.p.x = Clamp(m.p.x + m.vel.x * dt, 90, 1830); m.p.y = Clamp(m.p.y + m.vel.y * dt, 240, 940);
+        }
+        if (tFerito > 0) tFerito -= dt;
+    }
+    float tFerito = 0;
+
+    // ---------------- le figure dal vivo ----------------
+    struct Attore3 { std::unique_ptr<bestie::Vivo> v; std::string chi; float dir = 35, S = 100, fase = 0, tAz = 0; int azione = 0; };
+    std::map<int, Attore3> attori; int luogoAttori = -1; scu::Palco palco; float tVisto = 0; Vector2 eroePrima{ 0, 0 }; mutable std::map<std::string, Texture2D> volti;
+    ~Querciaverde() override { for (auto& t : volti) UnloadTexture(t.second); }
+    Color LamaEroe() const { int a = Migliore(4); return a >= 0 && ogg[a].icona == I_SPADA ? Mescola(ogg[a].col, { 214, 220, 230, 255 }, 0.35f) : Color{ 206, 212, 222, 255 }; }
+    int ArneseOra() const { return (az == Az::Lavora || az == Az::Combatte) && azPunto >= 0 ? ArneseDi(azPunto) : azPunto >= 0 && az == Az::Cammina && punti[azPunto].tipo == 3 ? ArneseDi(azPunto) : 0; }
+    int StatoDi(int i) const { const Punto& p = punti[i]; return p.tipo == 1 && p.usi > 0 && sp[i].usati >= p.usi ? 1 : p.tipo == 5 && sp[i].fatto ? 2 : p.tipo == 6 && sp[i].fatto ? 1 : 0; }
+    InfoScena Descrivi(int l) const {
+        const Luogo& L = luoghi[l]; InfoScena in; in.scena = L.scena; in.erba = L.erba; in.terreno = L.terreno; in.seme = (unsigned)L.seme + 1;
+        for (int d = 0; d < 4; d++) in.uscite[d] = L.uscite[d] >= 0; for (int i : puntiDi[l]) { in.liberi.push_back({ punti[i].x, punti[i].y - 30 }); if (punti[i].forma == F_PONTE) in.canale = punti[i].y; if (punti[i].forma == F_PESCI) in.laghi.push_back({ punti[i].x, punti[i].y }); } return in;
+    }
+    std::string Chiave(const InfoScena& in) const {
+        char k[200]; std::snprintf(k, sizeof k, "%d|%s|%s|%u|%d%d%d%d|%.0f|%zu", in.scena, Esa(in.erba).c_str(), Esa(in.terreno).c_str(), in.seme, in.uscite[0], in.uscite[1], in.uscite[2], in.uscite[3], in.canale, in.liberi.size());
+        std::string key = k; for (auto& q : in.liberi) key += "," + std::to_string((int)q.x) + ":" + std::to_string((int)q.y); return key;
+    }
+    std::map<std::string, Scenario> scenari;
+    const Scenario& ScenaDi(int l) { InfoScena in = Descrivi(l); std::string k = Chiave(in); auto it = scenari.find(k); if (it != scenari.end()) return it->second; if (scenari.size() > 40) scenari.clear(); Scenario s = PensaScena(in); s.chiave = k; return scenari[k] = s; }
+    void Anticipa(int l) {      // comincia a scolpire tutto cio' che servira' in quella localita'
+        for (auto& a : ScenaDi(l).arredi) FiguraForma(a.forma, a.col, a.seme, 0);
+        for (int i : puntiDi[l]) {
+            const Punto& p = punti[i]; if (p.tipo == 3) { const Nemico& n = nem[p.nemico]; if (APose(n.forma)) for (int k = 0; k < PASSI_M + COLPI_M; k++) FiguraMostro(n.forma, n.col, k); else if (Umano(n.forma)) bestie::PreparaUmano(VesteNemico(n.forma, n.col)); continue; }
+            if (p.forma <= F_BAMBINO) bestie::PreparaUmano(VestePersona(p.forma, p.colore, (unsigned)i % 5)); if (p.forma > F_BAMBINO || p.forma == F_MERCANTE) { FiguraForma(p.forma, p.colore, (unsigned)i, StatoDi(i)); if (p.forma == F_MULINO) FiguraForma(X_PALE, WHITE, 0, 0); }
+        }
+        if (l == luogo) { std::vector<int> arn = { 0 }; for (int i : puntiDi[l]) if (punti[i].tipo == 1 || punti[i].tipo == 3 || punti[i].tipo == 5) { int a = ArneseDi(i); if (std::find(arn.begin(), arn.end(), a) == arn.end()) arn.push_back(a); } for (int a : arn) bestie::PreparaUmano(VesteEroe(JG(), a, LamaEroe())); }
+    }
+    Attore3& Prendi(int id, const std::string& chi, float S, const std::function<std::unique_ptr<bestie::Vivo>()>& crea) { Attore3& a = attori[id]; if (a.chi != chi) { a.v = crea(); a.chi = chi; a.S = S; } return a; }
+    static void Volgi(float& d, float meta, float k) { d += std::remainder(meta - d, 360.f) * std::min(1.f, k); }
+
+    const Tex& Ritratto(int punto) const {   // busto in un cerchio (eroe = -1)
+        bestie::Aspetto o = punto < 0 ? VesteEroe(JG(), 0, WHITE) : VestePersona(punti[punto].forma <= F_BAMBINO ? punti[punto].forma : F_CONTADINO, punti[punto].colore, (unsigned)punto % 5); o.oggetto.clear();
+        std::string key = "r" + std::to_string(punto) + Esa(o.camicia) + Esa(o.capelli) + Esa(o.mantello);
+        auto it = gSprite.find(key); if (it != gSprite.end()) return it->second;
+        auto v = bestie::CreaUmano(o, 400); bestie::Moto m; for (int i = 0; i < 60; i++) v->Aggiorna(1 / 60.f, m); scu::Attore a = v->Attore(); a.giro = 62; a.inclina = 4; a.centro = { 0.0f, 0.885f }; a.mezzo = 0.175f; a.unita = 160 / a.mezzo; a.sguardo = { 0, 0 };
+        rlDrawRenderBatchActive(); unsigned fbo = rlGetActiveFramebuffer(); const int N = 320; Image im; { scu::Palco P; P.Inizia(); P.Aggiungi(a); P.Recita(0); im = P.Foto(0); } if (fbo) rlEnableFramebuffer(fbo); else rlDisableFramebuffer(); if (im.width != N) ImageResize(&im, N, N); ImageFormat(&im, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+        Color* q = (Color*)im.data; for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { float d = std::hypot(x - 159.5f, y - 159.5f) / 160; Color& c = q[y * N + x]; Color f = Mescola({ 236, 220, 178, 255 }, { 132, 104, 62, 255 }, std::min(1.f, d * d)); if (d > 0.90f) c = Mescola({ 244, 206, 116, 255 }, { 120, 80, 30, 255 }, std::fabs((d - 0.95f) / 0.05f)); else { float k = c.a / 255.f; c = { (unsigned char)(c.r * k + f.r * (1 - k)), (unsigned char)(c.g * k + f.g * (1 - k)), (unsigned char)(c.b * k + f.b * (1 - k)), 255 }; } c.a = (unsigned char)(255 * std::min(1.f, std::max(0.f, (1 - d) * 80))); }
+        Tex t; t.s = { 160, 160, 80, 80, 2, 160, 160, 0 }; t.t = LoadTextureFromImage(im); UnloadImage(im); GenTextureMipmaps(&t.t); SetTextureFilter(t.t, TEXTURE_FILTER_TRILINEAR); return gSprite[key] = t;
+    }
+    void SfondoScena(float sx, float sy) {
+        const Scenario& S = ScenaDi(luogo); InfoScena in = Descrivi(luogo); const int sc = in.scena; RenderTexture2D* tela = nullptr; for (auto& g : gScene) if (g.chiave == S.chiave) tela = &g.tela;
+        if (!tela) {
+            for (auto& a : S.arredi) if (a.fondo) gFucina.Foto(*FiguraForma(a.forma, a.col, a.seme, 0)); rlDrawRenderBatchActive(); unsigned fbo = rlGetActiveFramebuffer(); int vw = rlGetFramebufferWidth(), vh = rlGetFramebufferHeight(); Matrix pr = rlGetMatrixProjection(), mv = rlGetMatrixModelview();
+            if (gScene.size() >= 4) { UnloadRenderTexture(gScene.front().tela); gScene.pop_front(); } SfondoPronto g; g.chiave = S.chiave; g.tela = LoadRenderTexture(1920, 1080); SetTextureFilter(g.tela.texture, TEXTURE_FILTER_BILINEAR);
+            BeginTextureMode(g.tela); DipingiTerreno(in, S); EndTextureMode(); if (fbo) rlEnableFramebuffer(fbo); rlViewport(0, 0, vw, vh); rlSetFramebufferWidth(vw); rlSetFramebufferHeight(vh); rlSetMatrixProjection(pr); rlSetMatrixModelview(mv); gScene.push_back(g); tela = &gScene.back().tela;
+        }
+        // l'acqua viva sotto ai buchi
+        if (sc == 7) { sala::AcquaAlta({ 0, 0, 1920, 330 }, 0, 0, tempo, { 34, 120, 160, 255 }, 0.8f); DrawRectangleGradientV(0, 60, 1920, 240, ConAlfa(Hex(0x7ae0d0), 0), ConAlfa(Hex(0x9af0dc), 0.55f)); }
+        if (S.fiume > 0) sala::AcquaAlta({ 0, S.fiume - 130, 1920, 260 }, tempo * 60, 0, tempo, { 40, 116, 150, 255 }, 0.55f);
+        for (auto& q : S.pozze) sala::AcquaAlta({ q.x - q.z * 1.2f, q.y - q.z * 0.6f, q.z * 2.4f, q.z * 1.2f }, 0, 0, tempo * 0.35f, { 44, 84, 74, 255 }, 0.45f);
+        BeginBlendMode(BLEND_ALPHA_PREMULTIPLY); DrawTexturePro(tela->texture, { 0, 0, 1920, -1080 }, { sx, sy, 1920, 1080 }, { 0, 0 }, 0, WHITE); EndBlendMode();
+        rlDrawRenderBatchActive(); rlDisableBackfaceCulling();
+        if (sc == 7) for (int o = 0; o < 2; o++) { float f = std::fmod(tempo * 0.22f + o * 0.5f, 1.f), a = std::sin(f * PI_); std::vector<Vector2> b; for (int i = 0; i <= 50; i++) { float x = -40 + i * 40.f; b.push_back({ x, 170 + 118 * f + Riva(x, 0) * 1.4f + 5 * std::sin(x * 0.03f + tempo * 2 + o) }); } Sentiero(materia::ONDE, ConAlfa(WHITE, 0.75f * a), b, [&](float) { return 5 + 7 * a; }, 14, 160); }
+        if (S.fiume > 0) for (int l = 0; l < 2; l++) { std::vector<Vector2> b; for (int i = 0; i <= 50; i++) { float x = -40 + i * 40.f; b.push_back({ x, S.fiume + (Riva(x, 0) + Riva(x, 1)) / 2 + (l ? 44 : -44) + 3 * std::sin(x * 0.05f - tempo * 4) }); } Sentiero(materia::ONDE, ConAlfa(WHITE, 0.35f), b, [](float) { return 2.5f; }, 7, 120, { -tempo * 90, 0 }); }
+        rlDrawRenderBatchActive(); rlEnableBackfaceCulling();
+        for (auto& a : S.arredi) if (a.forma == X_NINFEE) Posa(FiguraForma(a.forma, a.col, a.seme, 0), a.x + 3 * std::sin(tempo + a.x), a.y + 2 * std::sin(tempo * 1.3f + a.x), a.s);
     }
     void Pannello(Rectangle r, float alfa = 1) {
         if (!gPergamena.id)
@@ -2930,82 +1994,121 @@ public:
 
     void Disegna() override {
         if (caps.empty()) { ClearBackground(BLACK); return; }
-        const Luogo& L = luoghi[luogo];
+        const Luogo& L = luoghi[luogo]; const Luogo& L0 = L;
         float sx = tScossa > 0 ? Vis(-5, 5) : 0, sy = tScossa > 0 ? Vis(-4, 4) : 0;
-        if (!DisegnaSfondo(J("luoghi", luogo), 0)) DrawTexture(SfondoScena(), (int)sx, (int)sy, WHITE);
-        // acqua che luccica e lucciole
-        if (L.scena == 7 || L.scena == 3) for (int i = 0; i < 18; i++) { float x = std::fmod(i * 137.f + tempo * 30, 1920.f), y = (L.scena == 7 ? 60 : 180) + std::fmod(i * 53.f, 110.f); Bagliore(x, y, 14 + 6 * std::sin(tempo * 3 + i), ConAlfa(WHITE, 0.25f)); }
+        if (mob.size() != punti.size()) Popola(); gFucina.Passo();
+        float dt = tempo - tVisto; tVisto = tempo; if (dt < 0 || dt > 0.25f) dt = 1 / 60.f;
+        if (luogoAttori != luogo) { attori.clear(); luogoAttori = luogo; eroePrima = { ex, ey }; }
+        const bool mia = DisegnaSfondo(J("luoghi", luogo), 0); if (!mia) SfondoScena(sx, sy);
+        // --- le figure dal vivo salgono sul palco ---
+        struct M3 { int k = -1; float S = 100; Vector2 c{ 0, 0 }; }; std::map<int, M3> mess; palco.Inizia(); palco.luci.forza = 1.28f; palco.luci.cielo = { 178, 190, 212, 255 }; palco.luci.terra = { 112, 100, 82, 255 };
+        auto Sali = [&](int id, Attore3& a, const bestie::Moto& m0, float dirMeta, float rolla = 0, float mischia = 0, float stesa = 0) {
+            bestie::Moto m = m0; if ((int)m.azione != a.azione) { a.azione = m.azione; a.tAz = 0; } else a.tAz += dt; if (m.tAzione < 0) m.tAzione = a.tAz; Volgi(a.dir, dirMeta, dt * 9); a.v->Aggiorna(dt, m); scu::Attore q = a.v->Attore(); q.giro = a.dir; q.inclina = 15 + stesa * 62; q.rolla += rolla; if (mischia > 0) { q.tinta = { 255, 240, 220, 255 }; q.mischia = mischia; }
+            M3 e; e.S = a.S; e.c = q.centro; e.k = palco.Aggiungi(q); mess[id] = e; };
+        auto Cala = [&](int id, float x, float y, float alfa = 1, float giu = 0) { auto it = mess.find(id); if (it == mess.end()) return; const M3& e = it->second; palco.Posa_(it->second.k, { x + e.c.x * e.S * 0.0f, y - e.c.y * std::cos(15 * DEG2RAD) * e.S * (1 - giu) - 0.12f * e.S * giu }, alfa); };
+        auto Dir = [&](Vector2 v, float fermo) { return std::hypot(v.x, v.y) > 12 ? std::atan2(v.y, v.x) * RAD2DEG : fermo; };
+        const bool duello = az == Az::Combatte && azPunto >= 0; const float ritmo = 0.42f;
+        for (int i : puntiDi[luogo]) {
+            const Punto& p = punti[i]; const Mobile& w = mob[i]; if (!Presente(i)) continue; bestie::Moto m; m.haBersaglio = true; m.bersaglio = { ex, ey - 110 }; m.pos = w.p; m.vel = { std::hypot(w.vel.x, w.vel.y / 0.7f), 0 }; m.tAzione = -1; const float verso = ex < w.p.x ? 148.f : 32.f;
+            if (p.tipo == 3) {
+                const Nemico& n = nem[p.nemico]; if (GraficaDi(J("nemici", p.nemico)) || APose(n.forma)) continue; float S = AltezzaNemico(n.forma) * (n.grande ? 1.3f : 1); Attore3& a = Prendi(i, "n" + std::to_string(p.nemico), S, [&] { return CreaNemico(n.forma, n.col, S); });
+                m.ira = w.ira * 0.8f; if (w.stato == 1 && w.t > 0) m.azione = bestie::RUGGITO; if (w.stato == 3) { m.azione = bestie::ATTACCO; m.tAzione = std::max(0.f, 0.55f - w.t); }
+                if (duello && azPunto == i) { float f = std::fmod(azT, 2 * ritmo); if (f < ritmo * 0.55f) { m.azione = bestie::COLPITO; m.tAzione = f * 0.6f; } else if (f > ritmo) { m.azione = bestie::ATTACCO; m.tAzione = f - ritmo; } }
+                Sali(i, a, m, w.stato == 0 || w.stato == 2 || (w.stato == 1 && w.t <= 0) ? Dir(w.vel, a.dir > 90 ? 148.f : 32.f) : verso, 0, i == sopra ? 0.16f : 0);
+            } else if (p.forma <= F_BAMBINO && !GraficaDi(J("punti", i))) {
+                float S = p.forma == F_BAMBINO ? 92.f : p.forma == F_DAMA ? 130.f : 137.f; Attore3& a = Prendi(i, "p", S, [&] { return bestie::CreaUmano(VestePersona(p.forma, p.colore, (unsigned)i % 5), S); });
+                if (w.stato == 4 && p.tipo == 2 && a.tAz < 1.6f && Segno(i) && !(pan == Pan::Dialogo)) m.azione = a.azione == bestie::FESTA || a.fase < 1 ? bestie::FESTA : bestie::FERMO; if (m.azione == bestie::FESTA) a.fase = a.azione == bestie::FESTA && a.tAz > 1.3f ? 2 : a.fase; if (w.stato != 4 && std::hypot(ex - w.p.x, ey - w.p.y) > 420) a.fase = 0; if (a.fase >= 1) m.azione = bestie::FERMO;
+                Sali(i, a, m, p.forma == F_MERCANTE ? 90 - Clamp((ex - w.p.x) * 0.08f, -40, 40) : w.stato == 4 ? (ex < w.p.x ? 132.f : 48.f) : Dir(w.vel, a.dir > 90 ? 128.f : 52.f), 0, i == sopra ? 0.16f : 0);
+            }
+        }
+        for (auto& c : caduti) { auto it = attori.find(c.i); if (it == attori.end() || !it->second.v) continue; bestie::Moto m; m.azione = c.t < 0.35f ? bestie::COLPITO : bestie::STORDITO; m.tAzione = std::min(c.t, 0.3f); m.pos = c.p; float d = it->second.dir, giu = std::min(1.f, c.t * 2.6f); if (Umano(nem[punti[c.i].nemico].forma)) Sali(100000 + c.i, it->second, m, d, (d > 90 ? -1 : 1) * 86 * giu); else Sali(100000 + c.i, it->second, m, d > 90 ? 180.f : 0.f, 0, 0, giu * giu); }      // gli animali si rovesciano sul fianco
+        if (!GraficaDi(JG())) {      // l'eroe
+            int ar = ArneseOra(); Color la = LamaEroe(); Attore3& a = Prendi(-1, "e" + std::to_string(ar) + Esa(la), 140, [&] { return bestie::CreaUmano(VesteEroe(JG(), ar, la), 140); }); bestie::Moto m; m.pos = { ex, ey }; m.tAzione = -1; Vector2 v{ (ex - eroePrima.x) / dt, (ey - eroePrima.y) / dt }; if (az != Az::Cammina) v = { 0, 0 }; m.vel = { std::min(520.f, std::hypot(v.x, v.y / 0.75f)), 0 };
+            float d = Dir(v, versoSx ? 138.f : 42.f); if (az == Az::Lavora || duello) d = versoSx ? 158.f : 22.f;
+            if (az == Az::Lavora) { if (ar == 7) { m.mira = 34 + 5 * std::sin(azT * 7); m.dueMani = true; } else if (ar == 8 || ar == 0) m.azione = bestie::CARICA; else { m.azione = bestie::ATTACCO; m.tAzione = std::fmod(azT, 0.36f); } }
+            if (duello) { float f = std::fmod(azT, 2 * ritmo); if (ar == 9) { m.mira = 4; m.dueMani = true; m.rinculo = f < 0.2f ? 1 - f * 5 : 0; } else if (f < ritmo) { m.azione = bestie::ATTACCO; m.tAzione = f; } else if (f > ritmo * 1.25f && f < ritmo * 1.6f) { m.azione = bestie::COLPITO; m.tAzione = 0.04f; } }
+            if (tFerito > 0.2f) { m.azione = bestie::COLPITO; m.tAzione = 0.5f - tFerito; } Sali(-1, a, m, d, 0, tFerito > 0 ? 0.3f : 0);
+        }
+        eroePrima = { ex, ey }; palco.Recita(tempo);
         // --- elementi in ordine di profondita' ---
         struct D { float y; int tipo, i; };
-        std::vector<D> lista;
-        for (int i : puntiDi[luogo]) if (Presente(i)) lista.push_back({ punti[i].y, 0, i });
+        std::vector<D> lista; static const std::vector<Arredo> nessuno; const std::vector<Arredo>& arredi = mia ? nessuno : ScenaDi(luogo).arredi;
+        for (int i : puntiDi[luogo]) if (Presente(i)) lista.push_back({ Dove(i).y, 0, i });
+        for (size_t i = 0; i < arredi.size(); i++) if (!arredi[i].fondo) lista.push_back({ arredi[i].y, 3, (int)i });
+        for (auto& c : caduti) lista.push_back({ c.p.y, 4, c.i });
         lista.push_back({ ey, 1, -1 });
         if (BorsaQui()) lista.push_back({ borsaY, 2, -1 });
-        std::sort(lista.begin(), lista.end(), [](const D& a, const D& b) { return a.y < b.y; });
+        std::stable_sort(lista.begin(), lista.end(), [](const D& a, const D& b) { return a.y < b.y; });
+        const float brezza = std::sin(tempo * 0.7f) * 0.5f + 0.5f; auto Vento = [&](float x, float y, float forte) { return forte * (0.35f + 0.65f * brezza) * std::sin(tempo * 1.9f - x * 0.006f + y * 0.004f) + forte * 0.25f * std::sin(tempo * 5.3f + x * 0.03f); };
+        for (auto& d : lista) {      // prima tutte le ombre a terra
+            if (d.tipo == 3) { const Arredo& a = arredi[d.i]; if (a.forma == X_CIUFFO || a.forma == F_FIORI || a.forma == X_NINFEE || a.forma == F_CONCHIGLIE) continue; float r = SpecForma(a.forma).hw * 0.5f; if (a.forma >= X_MURO) r = a.forma == X_LAMPIONE ? 26.f : 62.f; sala::OmbraATerra(a.x + 16 * a.s + sx, a.y - 2 + sy, r * a.s * 0.95f, r * a.s * 0.34f, 0.5f); }
+            else if (d.tipo == 0) { const Punto& p = punti[d.i]; Vector2 q = Dove(d.i); float r = p.tipo == 3 ? SpecNemico(nem[p.nemico].forma).hw * 0.42f * (nem[p.nemico].grande ? 1.3f : 1) : p.forma <= F_BAMBINO && p.forma != F_MERCANTE ? 27.f : SpecForma(p.forma).hw * 0.5f; if (p.forma == F_PESCI || p.forma == F_PONTE || p.forma == F_FIORI || p.forma == F_SALINA || p.forma == F_CONCHIGLIE) { if (p.tipo != 3) continue; } bool casa = p.tipo != 3 && (p.forma == F_CASA_PAGLIA || p.forma == F_CASA_TEGOLE); sala::OmbraATerra(q.x + (casa ? 70 : 12) + sx, q.y - (casa ? 34 : 3) + sy, r * (casa ? 1.05f : 1), r * (casa ? 0.42f : 0.36f), 0.55f); }
+            else if (d.tipo == 1) sala::OmbraATerra(ex + 6 + sx, ey - 2 + sy, 30, 11, 0.6f); else if (d.tipo == 4) sala::OmbraATerra(mob[d.i].p.x, d.y - 2, 50, 14, 0.4f);
+        }
         for (auto& d : lista) {
-            if (d.tipo == 1) { DisegnaEroe(sx, sy); continue; }
+            if (d.tipo == 1) {
+                if (GraficaDi(JG())) { const char* an = az == Az::Cammina ? "corsa|fermo" : az == Az::Combatte ? "attacco|sparo|fermo" : az == Az::Lavora ? "attacco|fermo" : "fermo"; DisegnaGrafica(JG(), { ex + sx, ey + sy - 46 }, 92, an, tempo, versoSx); }
+                else { float lx = duello ? (versoSx ? -1 : 1) * 14 * std::max(0.f, std::sin(std::fmod(azT, 2 * ritmo) / ritmo * PI_)) : 0; Cala(-1, ex + sx + lx, ey + sy); auto it = attori.find(-1); if (it != attori.end() && az == Az::Cammina && it->second.v->PassoOra()) for (int k = 0; k < 3; k++) { Particella q; q.p = { ex + Vis(-10, 10), ey - 3 }; q.v = { Vis(-24, 24), Vis(-26, -6) }; q.vita = q.durata = Vis(0.35f, 0.7f); q.r = Vis(5, 10); q.c = ConAlfa(Mescola(L.terreno, WHITE, 0.4f), 0.4f); q.attrito = 2; q.additiva = false; q.forma = 6; part.Aggiungi(q); } }
+                if (Qui().ora == 3 || Qui().scena == 11) Bagliore(ex, ey - 40, 220, ConAlfa(Hex(0xffc070), 0.28f));
+                continue;
+            }
             if (d.tipo == 2) { Icona(I_ZAINO, Hex(0xc8a040), borsaX + sx, borsaY - 22 + sy, 54); Bagliore(borsaX, borsaY - 24, 50 + 10 * std::sin(tempo * 4), ConAlfa(Hex(0xffe080), 0.4f)); continue; }
+            if (d.tipo == 3) { const Arredo& a = arredi[d.i]; bool davanti = a.y > ey && std::fabs(a.x - ex) < 90 * a.s && a.y - ey < 230 * a.s && a.forma != X_CIUFFO && a.forma != F_FIORI; float alto = SpecForma(a.forma).hh; Posa(FiguraForma(a.forma, a.col, a.seme, 0), a.x + sx, a.y + sy, a.s, a.seme % 2, davanti ? ConAlfa(WHITE, 0.6f) : WHITE, a.vento ? Vento(a.x, a.y, a.s * (a.forma >= X_MURO ? 7 : 3 + alto * 0.018f)) : 0); if (a.forma == X_LAMPIONE) Bagliore(a.x + (a.seme % 2 ? -29 : 29) * a.s, a.y - 128 * a.s, 46, ConAlfa(Hex(0xffc060), 0.45f)); continue; }
+            if (d.tipo == 4) { for (auto& c : caduti) if (c.i == d.i) { float al = std::min(1.f, (1.6f - c.t) * 1.6f); const Nemico& n = nem[punti[c.i].nemico]; if (mess.count(100000 + c.i)) Cala(100000 + c.i, c.p.x + sx, c.p.y + sy, al, std::min(1.f, c.t * 2.6f)); else if (APose(n.forma)) { float S = AltezzaNemico(n.forma) * (n.grande ? 1.3f : 1) / 100; Posa(FiguraMostro(n.forma, n.col, 0), c.p.x + sx, c.p.y + sy + 40 * std::min(1.f, c.t), S * (1 - 0.35f * std::min(1.f, c.t)), ex < c.p.x, ConAlfa(WHITE, al)); } } continue; }
             int i = d.i;
             const Punto& p = punti[i];
             bool evid = (i == sopra);
             if (p.tipo == 3) {
-                const Nemico& n = nem[p.nemico];
-                float k = n.grande ? 1.35f : 1, resp = 1 + 0.02f * std::sin(tempo * 3 + i);
-                bool flip = ex < p.x;
-                float lx = 0;
-                if (az == Az::Combatte && azPunto == i) lx = (flip ? 1 : -1) * 10 * std::fabs(std::sin(azT * 7));
-                const Tex& t = SpriteNemico(n.forma, n.col);
-                float hg = SpecNemico(n.forma).hh * k * resp;
-                if (DisegnaGrafica(J("nemici", p.nemico), { p.x + sx + lx, p.y + sy - hg / 2 }, hg, az == Az::Combatte && azPunto == i ? "attacco|fermo" : "fermo", tempo + i * 0.3f, flip,
-                                   evid ? Color{ 255, 240, 220, 255 } : WHITE)) {}
-                else Piede(t, p.x + sx + lx, p.y + sy, k * resp, flip);
-                if (evid && !GraficaDi(J("nemici", p.nemico))) { BeginBlendMode(BLEND_ADDITIVE); Piede(t, p.x + sx + lx, p.y + sy, k * resp, flip, Color{ 255, 230, 200, 60 }); EndBlendMode(); }
-                if (n.forma == N_SPIRITO) Bagliore(p.x, p.y - 80 * k, 120 * k, ConAlfa(n.col, 0.3f));
-                // potenza sopra la testa
-                Spec s = SpecNemico(n.forma);
-                bool forte = Potenza() < n.potenza;
-                Scritta(std::to_string(n.potenza), p.x + sx, p.y - s.hh * k - 26 + sy, 30, forte ? Hex(0xff6a5a) : Hex(0xfff0c0), 0);
+                const Nemico& n = nem[p.nemico]; const Mobile& w = mob[i]; Vector2 q = w.p;
+                float k = n.grande ? 1.35f : 1; bool mioTurno = duello && azPunto == i, flip = w.stato == 0 || w.stato == 2 ? (std::fabs(w.vel.x) > 8 ? w.vel.x < 0 : ex < q.x) : ex < q.x; float f = mioTurno ? std::fmod(azT, 2 * ritmo) : 0;
+                float lx = mioTurno ? (flip ? -1 : 1) * (f > ritmo ? 16 * std::sin((f - ritmo) / ritmo * PI_) : -9 * std::sin(f / ritmo * PI_)) : w.stato == 3 ? (flip ? -1 : 1) * 24 * std::sin(std::min(1.f, (0.55f - w.t) / 0.55f) * PI_) : 0;
+                float hg = SpecNemico(n.forma).hh * k;
+                if (DisegnaGrafica(J("nemici", p.nemico), { q.x + sx + lx, q.y + sy - hg / 2 }, hg, mioTurno ? "attacco|fermo" : "fermo", tempo + i * 0.3f, flip, evid ? Color{ 255, 240, 220, 255 } : WHITE)) {}
+                else if (APose(n.forma)) {
+                    Attore3& a = attori[i]; a.fase += std::hypot(w.vel.x, w.vel.y) * dt / 95; float S = AltezzaNemico(n.forma) * (n.grande ? 1.3f : 1) / 100, att = w.stato == 3 ? (0.55f - w.t) / 0.55f : mioTurno && f > ritmo ? (f - ritmo) / ritmo : 0; int posa = att > 0 ? PASSI_M + std::min(COLPI_M - 1, (int)(att * COLPI_M)) : (int)(a.fase * PASSI_M) % PASSI_M; if (std::hypot(w.vel.x, w.vel.y) < 10 && att <= 0) posa = 0;
+                    float resp = 1 + 0.012f * std::sin(tempo * 2.4f + i); Posa(FiguraMostro(n.forma, n.col, posa), q.x + sx + lx, q.y + sy, S * resp, flip, evid ? Color{ 255, 236, 214, 255 } : WHITE); if (posa % 4 == 2 && w.vel.x * w.vel.x + w.vel.y * w.vel.y > 400 && Vis() < 0.3f) { Particella z; z.p = { q.x + Vis(-20, 20), q.y - 3 }; z.v = { Vis(-30, 30), Vis(-30, -8) }; z.vita = z.durata = 0.7f; z.r = Vis(8, 16); z.c = ConAlfa(Hex(0xc8b898), 0.4f); z.additiva = false; z.forma = 6; part.Aggiungi(z); }
+                } else { bool vola = n.forma == N_SPIRITO; Cala(i, q.x + sx + lx, q.y + sy - (vola ? 14 + 6 * std::sin(tempo * 2 + i) : 0), vola ? 0.88f : 1); }
+                if (n.forma == N_SPIRITO) Bagliore(q.x, q.y - 80 * k, 120 * k, ConAlfa(n.col, 0.3f));
+                if (n.forma == N_STREGONE && Vis() < 0.3f) { Particella z; z.p = { q.x + Vis(-40, 40), q.y - Vis(20, 130) }; z.v = { Vis(-10, 10), Vis(-50, -20) }; z.vita = z.durata = 0.8f; z.r = Vis(3, 6); z.c = ConAlfa(Mescola(n.col, WHITE, 0.4f), 0.8f); part.Aggiungi(z); }
+                // potenza sopra la testa; "!" quando ha visto l'eroe
+                Spec s = SpecNemico(n.forma); bool forte = Potenza() < n.potenza; float alto = std::max(s.hh * k, (Umano(n.forma) ? 138.f : AltezzaNemico(n.forma) * 0.85f) * (n.grande ? 1.3f : 1));
+                if (!mioTurno) Scritta(std::to_string(n.potenza), q.x + sx, q.y - alto - 22 + sy, 30, forte ? Hex(0xff6a5a) : Hex(0xfff0c0), 0); if (w.stato == 1) Scritta("!", q.x + 34 + sx, q.y - alto - 26 - 6 * std::fabs(std::sin(tempo * 9)) + sy, 46, Hex(0xff5040), 0);
                 continue;
             }
-            int stato = 0;
-            if (p.tipo == 1 && p.usi > 0 && sp[i].usati >= p.usi) stato = 1;
-            if (p.tipo == 5 && sp[i].fatto) stato = 2;
-            if (p.tipo == 6 && sp[i].fatto) stato = 1;
-            const Tex& t = SpriteForma(p.forma, p.colore, (unsigned)i, stato);
-            bool flip = p.forma <= F_BAMBINO && p.forma != F_MERCANTE && ex < p.x;
-            float scala = 1;
-            if (p.tipo == 1 && az == Az::Lavora && azPunto == i) scala = 1 + 0.02f * std::sin(azT * 30);
+            Vector2 w = Dove(i); int stato = StatoDi(i); bool flip = p.forma <= F_BAMBINO && p.forma != F_MERCANTE && ex < w.x; float scala = 1;
+            if (p.tipo == 1 && az == Az::Lavora && azPunto == i) scala = 1 + 0.015f * std::sin(azT * 30);
             const json& pj = J("punti", i);
             if (GraficaDi(pj)) {
-                float hg = t.s.hh * scala;
-                DisegnaGrafica(pj, { p.x + sx, p.y + sy - hg / 2 }, hg, stato ? "spenta|aperto|aperta|fermo" : "fermo", tempo + i * 0.3f, flip, evid ? Color{ 255, 240, 220, 255 } : WHITE);
+                float hg = SpecForma(p.forma).hh * scala;
+                DisegnaGrafica(pj, { w.x + sx, w.y + sy - hg / 2 }, hg, stato ? "spenta|aperto|aperta|fermo" : "fermo", tempo + i * 0.3f, flip, evid ? Color{ 255, 240, 220, 255 } : WHITE);
             } else {
-                Piede(t, p.x + sx, p.y + sy, scala, flip);
-                if (evid) { BeginBlendMode(BLEND_ADDITIVE); Piede(t, p.x + sx, p.y + sy, scala, flip, Color{ 255, 230, 200, 55 }); EndBlendMode(); }
+                if (p.forma <= F_BAMBINO) Cala(i, w.x + sx, w.y + sy - (p.forma == F_MERCANTE ? 26 : 0));
+                if (p.forma > F_BAMBINO || p.forma == F_MERCANTE) {
+                    bool pianta = p.forma == F_ALBERO || p.forma == F_ABETE || p.forma == F_MELO || p.forma == F_CESPUGLIO || p.forma == F_ERBE || p.forma == F_GRANO || p.forma == F_CANNE || p.forma == F_PALMA || p.forma == F_FIORI || p.forma == F_QUERCIA; float alto = SpecForma(p.forma).hh, colpo = az == Az::Lavora && azPunto == i ? 5 * std::exp(-std::fmod(azT, 0.36f) * 9) * std::sin(azT * 60) : 0;
+                    bool davanti = p.y > ey && std::fabs(p.x - ex) < SpecForma(p.forma).hw * 0.5f && p.y - ey < alto * 0.8f && alto > 200; Color c = evid ? Color{ 255, 244, 226, 255 } : WHITE; float px = p.x, py = p.y; if (p.forma == F_PESCI) { px += 26 * std::sin(tempo * 0.9f + i); py += 8 * std::cos(tempo * 0.9f + i); c = ConAlfa(c, 0.82f); }
+                    Figura3 l = FiguraForma(p.forma, p.colore, (unsigned)i, stato); Posa(l, px + sx, py + sy, scala, false, davanti ? ConAlfa(c, 0.6f) : c, (pianta && !stato ? Vento(p.x, p.y, 2 + alto * 0.016f) : 0) + colpo); if (evid) { BeginBlendMode(BLEND_ADDITIVE); Posa(l, px + sx, py + sy, scala, false, Color{ 255, 230, 200, 40 }, (pianta && !stato ? Vento(p.x, p.y, 2 + alto * 0.016f) : 0) + colpo); EndBlendMode(); }
+                }
             }
             // dettagli vivi: fumo, fuoco, pale del mulino
-            if ((p.forma == F_CASA_PAGLIA || p.forma == F_CASA_TEGOLE) && Vis() < 0.08f) {
-                Vector2 c = p.forma == F_CASA_PAGLIA ? Comignolo(280, 180, 140, 120) : Comignolo(300, 200, 160, 130);
-                Particella q; q.p = { p.x + c.x, p.y + c.y }; q.v = { Vis(5, 20), Vis(-50, -30) }; q.vita = q.durata = Vis(2.5f, 3.5f); q.r = Vis(8, 14); q.c = ConAlfa(Hex(0xe8e8e0), 0.35f); q.attrito = 1; q.additiva = false;
+            if ((p.forma == F_CASA_PAGLIA || p.forma == F_CASA_TEGOLE) && Vis() < 0.12f) {
+                Particella q; q.p = { p.x + (p.forma == F_CASA_PAGLIA ? 14.f : 14.f) + Vis(-4, 4), p.y - (p.forma == F_CASA_PAGLIA ? 252.f : 286.f) }; q.v = { Vis(5, 22), Vis(-50, -30) }; q.vita = q.durata = Vis(2.5f, 3.8f); q.r = Vis(9, 18); q.c = ConAlfa(Hex(0xe8e8e0), 0.30f); q.attrito = 0.5f; q.additiva = false; q.forma = 6;
                 part.Aggiungi(q);
             }
             if (p.forma == F_FALO) {
-                for (int k = 0; k < 2; k++) { Particella q; q.p = { p.x + Vis(-14, 14), p.y - 14 }; q.v = { Vis(-10, 10), Vis(-90, -50) }; q.vita = q.durata = Vis(0.4f, 0.8f); q.r = Vis(5, 9); q.c = Vis() < 0.5f ? Hex(0xffa030) : Hex(0xffe070); part.Aggiungi(q); }
-                Bagliore(p.x, p.y - 30, 110, ConAlfa(Hex(0xff9030), 0.45f));
+                for (int k = 0; k < 2; k++) { Particella q; q.p = { p.x + Vis(-16, 16), p.y - 12 }; q.v = { Vis(-10, 10), Vis(-110, -60) }; q.vita = q.durata = Vis(0.4f, 0.85f); q.r = Vis(8, 15); q.c = ConAlfa(Vis() < 0.5f ? Hex(0xff8a20) : Hex(0xffd060), 0.75f); part.Aggiungi(q); } if (Vis() < 0.15f) { Particella q; q.p = { p.x + Vis(-10, 10), p.y - 50 }; q.v = { Vis(-20, 20), Vis(-160, -90) }; q.vita = q.durata = 1.2f; q.r = 2.4f; q.c = Hex(0xffc060); part.Aggiungi(q); }
+                Bagliore(p.x, p.y - 30, 120 + 8 * std::sin(tempo * 13), ConAlfa(Hex(0xff9030), 0.45f));
             }
-            if (p.forma == F_MULINO) {
-                if (!gPale.id) gPale = Dipingi(420, 420, [](K& c) { c.translate(210, 210); for (int k = 0; k < 4; k++) { c.save(); c.rotate(k * TAU / 4); c.fillStyle(V("#5a3a1e")); c.fillRect(-5, -200, 10, 190); c.fillStyle(V("rgba(240,230,210,0.9)")); c.fillRect(6, -196, 46, 150); for (int q = 0; q < 6; q++) Linea(c, 6, -190 + q * 25.f, 52, -190 + q * 25.f, "#8a6a40", 2); c.restore(); } });
-                Sprite(gPale, p.x + sx, p.y - 330 + sy, 0.8f, tempo * 25);
-            }
+            if (p.forma == F_MULINO && !GraficaDi(pj)) { const Texture2D& t = gFucina.Foto(*FiguraForma(X_PALE, WHITE, 0, 0)); float S = 400; DrawTexturePro(t, { 0, 0, (float)t.width, (float)t.height }, { p.x + sx, p.y - PALE_Y * std::cos(16 * DEG2RAD) * 100 + 0.98f * std::sin(16 * DEG2RAD) * 100 + sy, S, S }, { S / 2, S / 2 }, tempo * 22 + 5 * std::sin(tempo * 0.6f), WHITE); }
+            if (p.forma == F_FARO) { float a = tempo * 0.8f; for (int k = 0; k < 2; k++) { float c = std::cos(a + k * PI_), al = 0.10f + 0.10f * std::fabs(std::sin(a)); BeginBlendMode(BLEND_ADDITIVE); Vector2 o{ p.x, p.y - 427 }; DrawTriangle(o, { o.x + c * 700, o.y + 60 }, { o.x + c * 700, o.y - 60 }, ConAlfa(Hex(0xffe8a0), al)); DrawTriangle(o, { o.x + c * 700, o.y - 60 }, { o.x + c * 700, o.y + 60 }, ConAlfa(Hex(0xffe8a0), al)); EndBlendMode(); } Bagliore(p.x, p.y - 427, 90, ConAlfa(Hex(0xffe8a0), 0.6f)); }
+            if ((p.forma == F_CRISTALLI && !stato) && Vis() < 0.06f) { Particella q; q.p = { p.x + Vis(-40, 40), p.y - Vis(10, 110) }; q.vita = q.durata = 0.7f; q.r = Vis(6, 12); q.c = Mescola(p.colore, WHITE, 0.6f); q.forma = 5; part.Aggiungi(q); }
             if (p.tipo == 2 || (p.tipo == 4)) {
                 int s = p.tipo == 2 ? Segno(i) : 0;
-                if (s) {
-                    float b = std::sin(tempo * 4 + i) * 5;
-                    Scritta(s == 2 ? "?" : "!", p.x + sx, p.y - 120 + b + sy, 54, s == 2 ? Hex(0xfff070) : Hex(0xffd820), 0);
-                }
+                if (s) { float b = std::sin(tempo * 4 + i) * 5; Bagliore(w.x, w.y - 172 + b, 46, ConAlfa(Hex(0xffd040), 0.4f)); Scritta(s == 2 ? "?" : "!", w.x + sx, w.y - (p.forma == F_BAMBINO ? 122 : 172) + b + sy, 58, s == 2 ? Hex(0xfff070) : Hex(0xffd820), 0); }
             }
             if (p.tipo == 6 && !sp[i].fatto) Bagliore(p.x, p.y - 30, 40 + 6 * std::sin(tempo * 3), ConAlfa(Hex(0xffe090), 0.3f));
         }
+        // farfalle di giorno sui prati
+        if (!mia && Verde(L.scena) && L.ora != 3 && L.ora != 4) for (int k = 0; k < 5; k++) { float t = tempo * 0.35f + k * 9.7f + L.seme, x = 960 + 780 * std::sin(t * 0.61f + k * 2) + 60 * std::sin(t * 3.1f), y = 560 + 280 * std::sin(t * 0.83f + k) + 34 * std::sin(t * 4.7f); const Color c[5] = { { 240, 150, 50, 255 }, { 250, 226, 110, 255 }, { 120, 170, 240, 255 }, { 240, 240, 250, 255 }, { 220, 110, 160, 255 } }; sala::OmbraATerra(x + 8, y + 70, 9, 4, 0.35f); float ap = 0.35f + 0.65f * std::fabs(std::sin(tempo * 13 + k)); const Texture2D& q = gFucina.Foto(*FiguraForma(X_FARFALLA, c[k], 1, 0)); float S = 46; DrawTexturePro(q, { 0, 0, (float)q.width, (float)q.height }, { x, y, S * ap, S }, { S * ap / 2, S / 2 }, std::sin(t * 2) * 40, WHITE); }
         // frecce dorate
         for (int d = 0; d < 4; d++) {
             if (UscitaVisibile(d) < 0) continue;
@@ -3018,7 +2121,7 @@ public:
             Sprite(Ui(8).t, q.x + dir.x * b, q.y + dir.y * b, s, rot, chiusa ? Color{ 150, 140, 130, 200 } : WHITE);
         }
         // ora del giorno
-        DisegnaLuce(L.ora, L.scena);
+        DisegnaLuce(L0.ora, L0.scena);
         part.Disegna();
         for (auto& n : numeri) Scritta(n.t, n.p.x, n.p.y, 30, ConAlfa(n.c, std::min(1.f, n.vita * 1.5f)), 0);
         DisegnaInterfaccia();
@@ -3029,21 +2132,6 @@ public:
             DrawRectangle(0, 0, 1920, 1080, ConAlfa(Hex(0x05040a), a * 0.92f));
             Scritta("Riposi...", 960, 520, 64, ConAlfa(Hex(0xf0e0b0), a), 0);
         }
-    }
-    void DisegnaEroe(float sx, float sy) {
-        Look o = lookEroe;
-        int pass = 0, br = 0;
-        float lx = 0;
-        if (az == Az::Cammina) pass = passo;
-        if (az == Az::Lavora && azPunto >= 0) { o.attrezzo = ArneseDi(azPunto); br = std::fmod(azT, 0.36f) < 0.18f ? 1 : 2; if (o.attrezzo == 8 || o.attrezzo == 7) br = 0; }
-        if (az == Az::Combatte && azPunto >= 0) { o.attrezzo = ArneseDi(azPunto); br = std::fmod(azT, 0.42f) < 0.2f ? 1 : 2; lx = (versoSx ? -1 : 1) * 12 * std::fabs(std::sin(azT * 7.5f)); }
-        int a = Migliore(4);
-        if (o.attrezzo && a >= 0 && az == Az::Combatte) o.colAttrezzo = Esa(ogg[a].col);
-        const Tex& t = SpriteEroe(o, pass, br);
-        float hg = t.s.hh;
-        const char* an = az == Az::Cammina ? "corsa|fermo" : az == Az::Combatte ? "attacco|sparo|fermo" : az == Az::Lavora ? "attacco|fermo" : "fermo";
-        if (!DisegnaGrafica(JG(), { ex + sx + lx, ey + sy - hg / 2 }, hg, an, tempo, versoSx)) Piede(t, ex + sx + lx, ey + sy, 1, versoSx);
-        if (Qui().ora == 3 || Qui().scena == 11) Bagliore(ex, ey - 40, 220, ConAlfa(Hex(0xffc070), 0.28f));
     }
     const Luogo& Qui() const { return luoghi[luogo]; }
     void DisegnaLuce(int ora, int scena) {
@@ -3116,7 +2204,7 @@ public:
             bool s = sopraBottone == k && pan == Pan::Niente;
             DrawCircleV(a, 38, Hex(0x3a2a18)); DrawCircleLines((int)a.x, (int)a.y, 38, Hex(0xc8a050)); DrawCircleLines((int)a.x, (int)a.y, 34, Hex(0x8a6a30));
             if (s) Bagliore(a.x, a.y, 60, ConAlfa(Hex(0xffe0a0), 0.35f));
-            Sprite(Ui(k).t, a.x, a.y, 0.6f);
+            if (k == 3) Icona(I_ZAINO, Hex(0x8a5a30), a.x, a.y, 66); else Sprite(Ui(k).t, a.x, a.y, 0.6f);
         }
         // missioni attive
         float y = 96;
@@ -3133,11 +2221,11 @@ public:
         // barra in basso: ritratto, localita', oro, vita, energia, forza, zaino, cibo
         DrawRectangleRounded(BARRA, 0.18f, 8, ConAlfa(Hex(0x1e140a), 0.86f));
         DrawRectangleRoundedLines(BARRA, 0.18f, 8, Hex(0xa8844a));
-        DrawTexturePro(Ritratto(-1).t, { 0, 0, 160, 160 }, { BARRA.x - 20, BARRA.y - 30, 150, 150 }, { 0, 0 }, 0, WHITE);
+        DrawTexturePro(Ritratto(-1).t, { 0, 0, 320, 320 }, { BARRA.x - 20, BARRA.y - 30, 150, 150 }, { 0, 0 }, 0, WHITE);
         Scritta(luoghi[luogo].nome, BARRA.x + 150, BARRA.y + 30, 32, Hex(0xf0d890), -1);
         Scritta("Cap. " + std::to_string(cap + 1) + " - " + caps[cap].nome, BARRA.x + 150, BARRA.y + 62, 18, Hex(0xc8b890), -1, false);
         float x = BARRA.x + 160, yy = BARRA.y + 96;
-        auto Voce = [&](int ic, const std::string& t, Color c) { Sprite(Ui(ic).t, x + 14, yy, 0.34f); Scritta(t, x + 36, yy + 1, 26, c, -1); x += 44 + ::Ui::LarghezzaForte(t, 26) + 26; };
+        auto Voce = [&](int ic, const std::string& t, Color c) { if (ic == 7) Icona(I_SPADA, Hex(0xd8e0e8), x + 14, yy, 40); else if (ic == 3) Icona(I_ZAINO, Hex(0x8a5a30), x + 14, yy, 38); else Sprite(Ui(ic).t, x + 14, yy, 0.34f); Scritta(t, x + 36, yy + 1, 26, c, -1); x += 44 + ::Ui::LarghezzaForte(t, 26) + 26; };
         Voce(4, std::to_string(oro), Hex(0xffe080));
         Voce(5, std::to_string(vita) + "/" + std::to_string(vitaMax), vita <= 3 ? Hex(0xff8a7a) : Hex(0xf0e6c8));
         Voce(6, std::to_string(energia) + "/" + std::to_string(energiaMax), energia <= 2 ? Hex(0xff8a7a) : Hex(0xf0e6c8));
@@ -3222,7 +2310,7 @@ public:
             Rectangle d = DlgRett();
             Pannello(d, al);
             if (dlgPunto >= 0) {
-                DrawTexturePro(Ritratto(dlgPunto).t, { 0, 0, 160, 160 }, { d.x + 24, d.y + 24, 180, 180 }, { 0, 0 }, 0, WHITE);
+                DrawTexturePro(Ritratto(dlgPunto).t, { 0, 0, 320, 320 }, { d.x + 24, d.y + 24, 180, 180 }, { 0, 0 }, 0, WHITE);
                 Scritta(punti[dlgPunto].nome, d.x + 114, d.y + 230, 26, INK, 0, false);
             }
             float tx = d.x + 240, ty = d.y + 40;
