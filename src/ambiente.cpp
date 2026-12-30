@@ -265,7 +265,8 @@ scu::Luci LuciDi(int l) {
 int gQualita = 0;   // 0 = si affina mentre si gioca; altrimenti larghezza in pixel, calcolata subito
 void CalcolaSubito(int larghezza) { gQualita = larghezza; }
 
-void Fondale::Libera() { if (tela.id) Butta(tela); if (fine.id) Butta(fine); tela = fine = RenderTexture2D{}; luogo = -1; fatto = 1; }
+void Fondale::Libera() { if (!IsWindowReady()) { tela = fine = RenderTexture2D{}; return; }      // la finestra e' gia' chiusa: la scheda grafica ha liberato tutto
+    if (tela.id) Butta(tela); if (fine.id) Butta(fine); tela = fine = RenderTexture2D{}; luogo = -1; fatto = 1; }
 void Fondale::Prepara(int l, float s) {
     l = std::max(0, std::min(LUOGHI - 1, l));
     if (tela.id && luogo == l && seme == s) return;
@@ -316,7 +317,8 @@ void Fondale::Disegna(float t, Vector2 o, float velo, Color tinta) const {
     EndShaderMode();
 }
 
-void Terreno::Libera() { if (tela.id) Butta(tela); if (mappa.id) UnloadTexture(mappa); tela = RenderTexture2D{}; mappa = Texture2D{}; }
+void Terreno::Libera() { if (!IsWindowReady()) { tela = RenderTexture2D{}; mappa = Texture2D{}; return; }
+    if (tela.id) Butta(tela); if (mappa.id) UnloadTexture(mappa); tela = RenderTexture2D{}; mappa = Texture2D{}; }
 void Terreno::Prepara(const std::vector<unsigned char>& c, int l, int a, float cella, Vector2 o, int roba, float s, Color tinta, int L, int A) {
     if (mappa.id) UnloadTexture(mappa);
     Image im = GenImageColor(l, a, BLANK); ImageFormat(&im, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
@@ -339,7 +341,7 @@ void Terreno::Ombra(Vector2 s, float f) const {
     EndShaderMode();
 }
 
-void Cubo::Libera() { if (tela.id) Butta(tela); tela = RenderTexture2D{}; }
+void Cubo::Libera() { if (tela.id && IsWindowReady()) Butta(tela); tela = RenderTexture2D{}; }
 void Cubo::Prepara(int roba, Color so, Color la, float usura, float luce, int lato) {
     if (tela.id && tela.texture.width != lato) Libera();
     if (!tela.id) tela = NuovaTela(lato, lato);
